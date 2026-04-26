@@ -1,0 +1,214 @@
+import { useRef } from "react";
+import {
+  useFieldArray,
+  type Control,
+  type FieldArrayWithId,
+  type FieldErrors,
+  type FieldNamesMarkedBoolean,
+  type UseFormClearErrors,
+  type UseFormGetValues,
+  type UseFormSetError,
+  type UseFormSetValue,
+  type UseFormTrigger,
+} from "react-hook-form";
+import { type RecursoItem } from "../types";
+import {
+  CAMPO_ARRAY_POR_SECCION,
+  CAMPO_BORRADOR_POR_SECCION,
+  SECCIONES_RECURSOS,
+  type FormPedidoFormValues,
+  type NombreArrayRecurso,
+  type NuevoRecurso,
+  type SeccionRecurso,
+} from "../pages/FormPedido/formPedidoConfig";
+
+type UseRecursosFormParams = {
+  control: Control<FormPedidoFormValues>;
+  getValues: UseFormGetValues<FormPedidoFormValues>;
+  setValue: UseFormSetValue<FormPedidoFormValues>;
+  trigger: UseFormTrigger<FormPedidoFormValues>;
+  setError: UseFormSetError<FormPedidoFormValues>;
+  clearErrors: UseFormClearErrors<FormPedidoFormValues>;
+  errors: FieldErrors<FormPedidoFormValues>;
+  touchedFields: FieldNamesMarkedBoolean<FormPedidoFormValues>;
+  isSubmitted: boolean;
+};
+
+type AppendRecursoFn = () => Promise<void>;
+type RemoveRecursoFn = (index: number) => void;
+
+type RecursosSeccion = {
+  items: FieldArrayWithId<FormPedidoFormValues, NombreArrayRecurso, "id">[];
+  append: AppendRecursoFn;
+  remove: RemoveRecursoFn;
+};
+
+type RecursosPorSeccion = Record<SeccionRecurso, RecursosSeccion>;
+
+type ValidacionRecursoFn = (value: string) => boolean | string;
+
+type ValidacionRecursoGetter = (
+  seccion: SeccionRecurso,
+  campo: keyof NuevoRecurso
+) => ValidacionRecursoFn;
+
+export function useRecursosForm({
+  control,
+  getValues,
+  setValue,
+  trigger,
+  setError,
+  clearErrors,
+  errors,
+  touchedFields,
+  isSubmitted,
+}: UseRecursosFormParams) {
+  const seccionValidandoRef = useRef<SeccionRecurso | null>(null);
+
+  const {
+    fields: equipos,
+    append: appendEquipoBase,
+    remove: removeEquipoBase,
+  } = useFieldArray({
+    control,
+    name: "equipos",
+  });
+  const {
+    fields: materiales,
+    append: appendMaterialBase,
+    remove: removeMaterialBase,
+  } = useFieldArray({
+    control,
+    name: "materiales",
+  });
+  const {
+    fields: reactivos,
+    append: appendReactivoBase,
+    remove: removeReactivoBase,
+  } = useFieldArray({
+    control,
+    name: "reactivos",
+  });
+
+  const buildAppendRecurso = (
+    seccion: SeccionRecurso,
+    appendFn: (value: RecursoItem) => void
+  ): AppendRecursoFn => {
+    return async () => {
+      const campoBorrador = CAMPO_BORRADOR_POR_SECCION[seccion];
+      const nombreCampo = `${campoBorrador}.nombre` as const;
+      const cantidadCampo = `${campoBorrador}.cantidad` as const;
+
+      seccionValidandoRef.current = seccion;
+      const esValido = await trigger([nombreCampo, cantidadCampo]);
+      if (!esValido) {
+        seccionValidandoRef.current = null;
+        return;
+      }
+      seccionValidandoRef.current = null;
+
+      const nuevo = getValues(campoBorrador);
+
+      const recurso: RecursoItem = {
+        id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+        nombre: nuevo.nombre.trim(),
+        cantidad: Number(nuevo.cantidad),
+      };
+
+      appendFn(recurso);
+      clearErrors(CAMPO_ARRAY_POR_SECCION[seccion]);
+      setValue(campoBorrador, { nombre: "", cantidad: "" }, { shouldDirty: true, shouldValidate: false });
+      clearErrors([nombreCampo, cantidadCampo]);
+    };
+  };
+
+  const buildRemoveRecurso = (
+    seccion: SeccionRecurso,
+    removeFn: (index: number) => void
+  ): RemoveRecursoFn => {
+    return (index: number) => {
+      removeFn(index);
+      clearErrors(CAMPO_ARRAY_POR_SECCION[seccion]);
+    };
+  };
+
+  const recursosPorSeccion: RecursosPorSeccion = {
+    equipo: {
+      items: equipos,
+      append: buildAppendRecurso("equipo", appendEquipoBase),
+      remove: buildRemoveRecurso("equipo", removeEquipoBase),
+    },
+    material: {
+      items: materiales,
+      append: buildAppendRecurso("material", appendMaterialBase),
+      remove: buildRemoveRecurso("material", removeMaterialBase),
+    },
+    reactivo: {
+      items: reactivos,
+      append: buildAppendRecurso("reactivo", appendReactivoBase),
+      remove: buildRemoveRecurso("reactivo", removeReactivoBase),
+    },
+  };
+
+  const getErrorRecurso = (seccion: SeccionRecurso, campo: keyof NuevoRecurso) => {
+    const campoBorrador = CAMPO_BORRADOR_POR_SECCION[seccion];
+    const touchedDraft = (touchedFields[campoBorrador] as Record<keyof NuevoRecurso, boolean> | undefined)?.[campo];
+    const erroresBorrador = errors[campoBorrador] as
+      | Record<keyof NuevoRecurso, { message?: string } | undefined>
+      | undefined;
+    const mensaje = erroresBorrador?.[campo]?.message ?? "";
+    if (!isSubmitted && !touchedDraft && !mensaje) {
+      return "";
+    }
+
+    return mensaje;
+  };
+
+  const getMensajeErrorLista = (seccion: SeccionRecurso) => {
+    const campoArray = CAMPO_ARRAY_POR_SECCION[seccion];
+    return (errors[campoArray] as { message?: string } | undefined)?.message ?? "";
+  };
+
+  const getValidacionRecurso: ValidacionRecursoGetter = (seccion, campo) => {
+    if (campo === "nombre") {
+      return (value: string) =>
+        seccionValidandoRef.current !== seccion ||
+        value.trim().length > 0 ||
+        "El nombre es obligatorio.";
+    }
+
+    return (value: string) =>
+      seccionValidandoRef.current !== seccion ||
+      (Boolean(value) && Number(value) >= 1) ||
+      "La cantidad debe ser mayor o igual a 1.";
+  };
+
+  const validarRecursosObligatorios = () => {
+    let recursosSonValidos = true;
+
+    SECCIONES_RECURSOS.forEach((seccion) => {
+      const campoArray = CAMPO_ARRAY_POR_SECCION[seccion.id];
+      const recursos = getValues(campoArray);
+
+      if (seccion.obligatorio && recursos.length === 0) {
+        setError(campoArray, {
+          type: "manual",
+          message: `Debe agregar al menos un ítem en ${seccion.titulo.toLowerCase()}.`,
+        });
+        recursosSonValidos = false;
+      } else {
+        clearErrors(campoArray);
+      }
+    });
+
+    return recursosSonValidos;
+  };
+
+  return {
+    recursosPorSeccion,
+    getErrorRecurso,
+    getMensajeErrorLista,
+    getValidacionRecurso,
+    validarRecursosObligatorios,
+  };
+}
