@@ -9,7 +9,7 @@ const pedidosDetalleBase: PedidoDetalle[] = [
     jornada: "Mañana",
     cantidadAlumnos: 28,
     nombreProfesor: "Juan Pérez",
-    estado: "pendiente",
+    estado: "Pendiente",
     equipos: [
       { id: "EQ-001", nombre: "Agitador magnético con calefacción", cantidad: 6 },
       { id: "EQ-002", nombre: "Balanza analítica", cantidad: 2 },
@@ -31,7 +31,7 @@ const pedidosDetalleBase: PedidoDetalle[] = [
     jornada: "Tarde",
     cantidadAlumnos: 25,
     nombreProfesor: "María González",
-    estado: "aceptado",
+    estado: "Aceptado",
     equipos: [
       { id: "EQ-010", nombre: "Plancha de calentamiento", cantidad: 4 },
       { id: "EQ-011", nombre: "Balanza de precisión", cantidad: 2 },
@@ -53,7 +53,7 @@ const pedidosDetalleBase: PedidoDetalle[] = [
     jornada: "Noche",
     cantidadAlumnos: 20,
     nombreProfesor: "Carlos López",
-    estado: "rechazado",
+    estado: "Rechazado",
     equipos: [
       { id: "EQ-020", nombre: "Centrífuga", cantidad: 2 },
       { id: "EQ-021", nombre: "Baño María", cantidad: 1 },
@@ -75,7 +75,7 @@ const pedidosDetalleBase: PedidoDetalle[] = [
     jornada: "Mañana",
     cantidadAlumnos: 30,
     nombreProfesor: "Ana Martínez",
-    estado: "aceptado",
+    estado: "Aceptado",
     equipos: [
       { id: "EQ-030", nombre: "Espectrofotómetro", cantidad: 2 },
     ],
@@ -96,7 +96,7 @@ const pedidosDetalleBase: PedidoDetalle[] = [
     jornada: "Tarde",
     cantidadAlumnos: 22,
     nombreProfesor: "Luis Rodríguez",
-    estado: "pendiente",
+    estado: "Pendiente",
     equipos: [
       { id: "EQ-040", nombre: "pH-metro", cantidad: 5 },
       { id: "EQ-041", nombre: "Conductímetro", cantidad: 3 },
@@ -118,7 +118,7 @@ const pedidosDetalleBase: PedidoDetalle[] = [
     jornada: "Mañana",
     cantidadAlumnos: 18,
     nombreProfesor: "Elena Fernández",
-    estado: "pendiente",
+    estado: "Pendiente",
     equipos: [
       { id: "EQ-050", nombre: "Cromatógrafo", cantidad: 1 },
     ],
@@ -139,7 +139,7 @@ const pedidosDetalleBase: PedidoDetalle[] = [
     jornada: "Noche",
     cantidadAlumnos: 25,
     nombreProfesor: "Miguel Sánchez",
-    estado: "aceptado",
+    estado: "Aceptado",
     equipos: [
       { id: "EQ-060", nombre: "Autoclave", cantidad: 1 },
       { id: "EQ-061", nombre: "Incubadora", cantidad: 2 },
@@ -161,7 +161,7 @@ const pedidosDetalleBase: PedidoDetalle[] = [
     jornada: "Tarde",
     cantidadAlumnos: 24,
     nombreProfesor: "Laura Gómez",
-    estado: "rechazado",
+    estado: "Rechazado",
     equipos: [
       { id: "EQ-070", nombre: "Calorímetro", cantidad: 2 },
     ],
@@ -179,7 +179,7 @@ const pedidosDetalleBase: PedidoDetalle[] = [
     jornada: "Mañana",
     cantidadAlumnos: 20,
     nombreProfesor: "Jorge Díaz",
-    estado: "pendiente",
+    estado: "Pendiente",
     equipos: [
       { id: "EQ-080", nombre: "Microscopio óptico", cantidad: 15 },
     ],
@@ -200,7 +200,7 @@ const pedidosDetalleBase: PedidoDetalle[] = [
     jornada: "Tarde",
     cantidadAlumnos: 15,
     nombreProfesor: "Sofía Torres",
-    estado: "aceptado",
+    estado: "Aceptado",
     equipos: [
       { id: "EQ-090", nombre: "Destilador", cantidad: 1 },
       { id: "EQ-091", nombre: "Refrigerante de serpentín", cantidad: 2 },
@@ -223,11 +223,8 @@ export const getPedidoDetalle = (id: number): PedidoDetalle | undefined => {
 };
 
 export const addPedidoDetalle = (pedido: PedidoDetalle): number => {
-  const newId = pedidosDetalle.length > 0 
-    ? Math.max(...pedidosDetalle.map(p => p.id)) + 1 
-    : 1;
-  pedidosDetalle.push({ ...pedido, id: newId });
-  return newId;
+  pedidosDetalle.push(pedido);
+  return pedido.id;
 };
 
 export const pedidoDetalleMock = pedidosDetalleBase[0];

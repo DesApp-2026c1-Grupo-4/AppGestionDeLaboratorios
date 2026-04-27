@@ -96,7 +96,7 @@ export function FormPedido() {
       fecha: data.fecha,
       jornada: jornada,
       laboratorio: data.laboratorio,
-      estado: "pendiente" as const,
+      estado: "Pendiente" as const,
       nombreProfesor: data.nombreProfesor,
     };
 
@@ -110,11 +110,11 @@ export function FormPedido() {
       jornada: jornada,
       cantidadAlumnos: cantidadAlumnos,
       nombreProfesor: data.nombreProfesor,
-      estado: "pendiente",
+      estado: "Pendiente",
       equipos: data.equipos as RecursoItem[],
       materiales: data.materiales as RecursoItem[],
       reactivos: data.reactivos as RecursoItem[],
-      comentarios: "",
+      comentarios: data.comentarios ?? "",
     });
 
     alert("Pedido creado exitosamente");

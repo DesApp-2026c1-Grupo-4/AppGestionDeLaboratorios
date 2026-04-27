@@ -1,4 +1,4 @@
-export type Estado = "pendiente" | "aceptado" | "rechazado" | "En curso";
+export type Estado = "Pendiente" | "Aceptado" | "Rechazado" | "En curso";
 export type Jornada = "Mañana" | "Tarde" | "Noche";
 
 export interface Pedido {

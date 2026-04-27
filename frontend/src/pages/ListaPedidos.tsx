@@ -119,7 +119,7 @@ export function ListaPedidos() {
                 label={
                   filtroActivo.tipo === "fecha"
                     ? `Fecha: ${filtroActivo.valor}`
-                    : `Estado: ${estadoConfig[filtroActivo.valor as Estado].label}`
+                    : `Estado: ${estadoConfig[filtroActivo.valor as Estado]?.label ?? filtroActivo.valor}`
                 }
                 color="primary"
                 variant="outlined"
@@ -172,8 +172,8 @@ export function ListaPedidos() {
                         </TableCell>
                         <TableCell align="center">
                           <Chip
-                            label={estadoConfig[pedido.estado].label}
-                            color={estadoConfig[pedido.estado].color}
+                            label={estadoConfig[pedido.estado]?.label ?? pedido.estado}
+                            color={estadoConfig[pedido.estado]?.color ?? "warning"}
                             size="small"
                           />
                         </TableCell>
@@ -255,8 +255,8 @@ export function ListaPedidos() {
                             Estado
                           </Typography>
                           <Chip
-                            label={estadoConfig[pedido.estado].label}
-                            color={estadoConfig[pedido.estado].color}
+                            label={estadoConfig[pedido.estado]?.label ?? pedido.estado}
+                            color={estadoConfig[pedido.estado]?.color ?? "warning"}
                             size="small"
                           />
                         </Box>
@@ -287,7 +287,7 @@ export function ListaPedidos() {
           onClose={handleCerrarModal}
           fullWidth
           maxWidth="xs"
-          disableRestoreFocus
+          disableAutoFocus
           disableEnforceFocus
           slotProps={{
             transition: {
@@ -324,8 +324,15 @@ export function ListaPedidos() {
                 value={fechaInput}
                 onChange={(newValue) => setFechaInput(newValue)}
                 format="dd/MM/yyyy"
+                closeOnSelect={false}
+                containerprops={{
+                  sx: { width: "100%" },
+                }}
                 slotProps={{
-                  textField: { size: "small", fullWidth: true, autoFocus: true },
+                  textField: { size: "small", fullWidth: true },
+                  popper: {
+                    disablePortal: true,
+                  },
                 }}
               />
             ) : (
@@ -334,9 +341,10 @@ export function ListaPedidos() {
                   value={estadoInput}
                   onChange={(e) => setEstadoInput(e.target.value as Estado)}
                 >
-                  <FormControlLabel value="pendiente" control={<Radio />} label="Pendiente" />
-                  <FormControlLabel value="aceptado" control={<Radio />} label="Aceptado" />
-                  <FormControlLabel value="rechazado" control={<Radio />} label="Rechazado" />
+                  <FormControlLabel value="Pendiente" control={<Radio />} label="Pendiente" />
+                  <FormControlLabel value="Aceptado" control={<Radio />} label="Aceptado" />
+                  <FormControlLabel value="Rechazado" control={<Radio />} label="Rechazado" />
+                  <FormControlLabel value="En curso" control={<Radio />} label="En curso" />
                 </RadioGroup>
               </FormControl>
             )}

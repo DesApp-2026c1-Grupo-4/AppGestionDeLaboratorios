@@ -32,15 +32,16 @@ const estadoConfig: Record<
   Estado,
   { color: "warning" | "success" | "error" | "info"; label: string }
 > = {
-  pendiente: { color: "warning", label: "Pendiente" },
-  aceptado: { color: "success", label: "Aprobado" },
-  rechazado: { color: "error", label: "Rechazado" },
+  Pendiente: { color: "warning", label: "Pendiente" },
+  Aceptado: { color: "success", label: "Aprobado" },
+  Rechazado: { color: "error", label: "Rechazado" },
   "En curso": { color: "info", label: "En curso" },
 };
 
 export function DetallePedido() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const theme = useTheme();
   const pedido = id ? getPedidoDetalle(Number(id)) : undefined;
 
   useEffect(() => {
@@ -62,9 +63,8 @@ export function DetallePedido() {
     );
   }
 
-  const theme = useTheme();
   const estado = pedido.estado;
-  const estadoInfo = estadoConfig[estado];
+  const estadoInfo = estadoConfig[estado] ?? { color: "warning" as const, label: estado };
 
   const handleVolver = () => navigate("/pedidos");
 
