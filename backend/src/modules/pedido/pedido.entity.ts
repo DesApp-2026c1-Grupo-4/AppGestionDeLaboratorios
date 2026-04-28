@@ -1,0 +1,72 @@
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, OneToMany, JoinColumn, CreateDateColumn } from 'typeorm';
+import { ApiProperty } from '@nestjs/swagger';
+import { Docente } from '../docente/docente.entity';
+import { Laboratorio } from '../laboratorio/laboratorio.entity';
+import { PedidoRecurso } from '../pedido-recurso/pedido-recurso.entity';
+
+export enum EstadoPedido {
+  PENDIENTE = 'Pendiente',
+  ACEPTADO = 'Aceptado',
+  RECHAZADO = 'Rechazado',
+  EN_CURSO = 'En curso',
+}
+
+export enum JornadaPedido {
+  MAÑANA = 'Mañana',
+  TARDE = 'Tarde',
+  NOCHE = 'Noche',
+}
+
+@Entity('pedido')
+export class Pedido {
+  @ApiProperty({ description: 'ID del pedido' })
+  @PrimaryGeneratedColumn()
+  id!: number;
+
+  @ApiProperty({ description: 'Fecha del pedido', example: '2026-05-10' })
+  @Column({ type: 'date' })
+  fecha!: string;
+
+  @ApiProperty({ description: 'Jornada del pedido', enum: JornadaPedido, example: 'Mañana' })
+  @Column({ length: 20 })
+  jornada!: string;
+
+  @ApiProperty({ description: 'Estado del pedido', enum: EstadoPedido, example: 'Pendiente' })
+  @Column({ length: 20, default: EstadoPedido.PENDIENTE })
+  estado!: string;
+
+  @ApiProperty({ description: 'Descripción de la actividad', example: 'Práctica de Química' })
+  @Column({ type: 'text' })
+  actividad!: string;
+
+  @ApiProperty({ description: 'Cantidad de alumnos', example: 30 })
+  @Column()
+  cantidadAlumnos!: number;
+
+  @ApiProperty({ description: 'Comentarios adicionales', required: false })
+  @Column({ type: 'text', nullable: true })
+  comentarios?: string;
+
+  @ApiProperty({ description: 'ID del docente que hace el pedido' })
+  @Column()
+  docenteId!: number;
+
+  @ApiProperty({ description: 'ID del laboratorio solicitado' })
+  @Column({ nullable: true })
+  laboratorioId?: number;
+
+  @ApiProperty({ description: 'Fecha de creación' })
+  @CreateDateColumn()
+  creadoEn!: Date;
+
+  @ManyToOne(() => Docente, (docente) => docente.pedidos)
+  @JoinColumn({ name: 'docenteId' })
+  docente!: Docente;
+
+  @ManyToOne(() => Laboratorio, (laboratorio) => laboratorio.pedidos)
+  @JoinColumn({ name: 'laboratorioId' })
+  laboratorio!: Laboratorio;
+
+  @OneToMany(() => PedidoRecurso, (pedidoRecurso) => pedidoRecurso.pedido)
+  pedidoRecursos!: PedidoRecurso[];
+}
