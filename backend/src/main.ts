@@ -1,0 +1,84 @@
+import { NestFactory } from '@nestjs/core';
+import { AppModule } from './app.module';
+import { ValidationPipe } from '@nestjs/common';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { swaggerConfig, responseExamples } from './swagger-config';
+
+async function bootstrap() {
+  const app = await NestFactory.create(AppModule);
+
+  app.useGlobalPipes(new ValidationPipe({
+    whitelist: true,
+    transform: true,
+  }));
+
+  const document = SwaggerModule.createDocument(app, swaggerConfig) as any;
+
+  // Docentes
+  document.paths['/docentes']['get']['responses']['200'] = {
+    description: 'Lista de docentes',
+    content: { 'application/json': { example: responseExamples.docentes.list } }
+  };
+  document.paths['/docentes/{id}']['get']['responses']['200'] = {
+    description: 'Docente encontrado',
+    content: { 'application/json': { example: responseExamples.docentes.one } }
+  };
+
+  // Edificios
+  document.paths['/edificios']['get']['responses']['200'] = {
+    description: 'Lista de edificios',
+    content: { 'application/json': { example: responseExamples.edificios.list } }
+  };
+  document.paths['/edificios/{id}']['get']['responses']['200'] = {
+    description: 'Edificio encontrado',
+    content: { 'application/json': { example: responseExamples.edificios.one } }
+  };
+
+  // Laboratorios
+  document.paths['/laboratorios']['get']['responses']['200'] = {
+    description: 'Lista de laboratorios',
+    content: { 'application/json': { example: responseExamples.laboratorios.list } }
+  };
+  document.paths['/laboratorios/{id}']['get']['responses']['200'] = {
+    description: 'Laboratorio encontrado',
+    content: { 'application/json': { example: responseExamples.laboratorios.one } }
+  };
+
+  // Tipos de Recurso
+  document.paths['/tipos-recurso']['get']['responses']['200'] = {
+    description: 'Lista de tipos de recurso',
+    content: { 'application/json': { example: responseExamples.tiposRecurso.list } }
+  };
+  document.paths['/tipos-recurso/{id}']['get']['responses']['200'] = {
+    description: 'Tipo de recurso encontrado',
+    content: { 'application/json': { example: responseExamples.tiposRecurso.one } }
+  };
+
+  // Recursos
+  document.paths['/recursos']['get']['responses']['200'] = {
+    description: 'Lista de recursos',
+    content: { 'application/json': { example: responseExamples.recursos.list } }
+  };
+  document.paths['/recursos/{id}']['get']['responses']['200'] = {
+    description: 'Recurso encontrado',
+    content: { 'application/json': { example: responseExamples.recursos.one } }
+  };
+
+  // Pedidos
+  document.paths['/pedidos']['get']['responses']['200'] = {
+    description: 'Lista de pedidos',
+    content: { 'application/json': { example: responseExamples.pedidos.list } }
+  };
+  document.paths['/pedidos/{id}']['get']['responses']['200'] = {
+    description: 'Pedido encontrado',
+    content: { 'application/json': { example: responseExamples.pedidos.one } }
+  };
+
+  SwaggerModule.setup('api', app, document);
+
+  app.enableCors();
+  await app.listen(process.env.PORT ?? 3000);
+  console.log(`Servidor en puerto ${process.env.PORT ?? 3000}`);
+  console.log(`Swagger en http://localhost:${process.env.PORT ?? 3000}/api`);
+}
+bootstrap();
