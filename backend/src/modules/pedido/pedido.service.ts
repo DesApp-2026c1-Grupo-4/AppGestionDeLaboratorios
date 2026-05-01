@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Pedido } from './pedido.entity';
@@ -126,7 +126,30 @@ export class PedidoService {
   }
 
   async update(id: number, updatePedidoDto: UpdatePedidoDto): Promise<Pedido> {
-    const { equipos, materiales, reactivos, ...pedidoData } = updatePedidoDto;
+    const pedido = await this.findOne(id);
+
+    if (pedido.estado === EstadoPedido.ACEPTADO || pedido.estado === EstadoPedido.RECHAZADO) {
+      throw new BadRequestException({
+        statusCode: 400,
+        message: 'No se puede editar un pedido que ya fue aceptado o rechazado',
+        error: 'Bad Request',
+      });
+    }
+
+    const { recursos, ...pedidoData } = updatePedidoDto;
+
+    if (recursos) {
+      for (const r of recursos) {
+        const exists = await this.recursoRepository.findOneBy({ id: r.recursoId });
+        if (!exists) {
+          throw new NotFoundException({
+            statusCode: 404,
+            message: `Recurso con ID ${r.recursoId} no encontrado`,
+            error: 'Not Found',
+          });
+        }
+      }
+    }
 
     await this.pedidoRepository.update(id, pedidoData);
 
@@ -145,7 +168,40 @@ export class PedidoService {
   }
 
   async updateEstado(id: number, estado: string): Promise<Pedido> {
-    await this.pedidoRepository.update(id, { estado });
-    return (await this.findOne(id))!;
+    const pedido = await this.findOne(id);
+    const estadoActual = pedido.estado;
+    const nuevoEstado = estado;
+
+    switch (estadoActual) {
+      case EstadoPedido.PENDIENTE:
+        if (nuevoEstado !== EstadoPedido.EN_CURSO) {
+          throw new BadRequestException({
+            statusCode: 400,
+            message: 'Desde Pendiente solo se puede pasar a En Curso',
+            error: 'Bad Request',
+          });
+        }
+        break;
+
+      case EstadoPedido.EN_CURSO:
+        if (nuevoEstado !== EstadoPedido.ACEPTADO && nuevoEstado !== EstadoPedido.RECHAZADO) {
+          throw new BadRequestException({
+            statusCode: 400,
+            message: 'Desde En Curso solo se puede aceptar o rechazar',
+            error: 'Bad Request',
+          });
+        }
+        break;
+
+      default:
+        throw new BadRequestException({
+          statusCode: 400,
+          message: `No se puede cambiar el estado desde ${estadoActual}`,
+          error: 'Bad Request',
+        });
+    }
+
+    await this.pedidoRepository.update(id, { estado: nuevoEstado });
+    return this.findOne(id);
   }
 }

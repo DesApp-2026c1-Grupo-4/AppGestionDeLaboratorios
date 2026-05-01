@@ -28,6 +28,8 @@ async function seed() {
   const laboratorioRepo = dataSource.getRepository(Laboratorio);
   const tipoRecursoRepo = dataSource.getRepository(TipoRecurso);
   const recursoRepo = dataSource.getRepository(Recurso);
+  const pedidoRepo = dataSource.getRepository(Pedido);
+  const pedidoRecursoRepo = dataSource.getRepository(PedidoRecurso);
   const equipoRepo = dataSource.getRepository(Equipo);
 
   // Docentes
@@ -68,23 +70,67 @@ async function seed() {
     { nombre: 'Espectrofotómetro', tipoId: tipos[0].id, edificioId: edificios[1].id },
     { nombre: 'Pipetas', tipoId: tipos[1].id, edificioId: edificios[0].id },
     { nombre: 'Tubos de ensayo', tipoId: tipos[1].id, edificioId: edificios[0].id },
-    { nombre: 'Placas de Petri', tipoId: tipos[1].id, edificioId: edificios[1].id },
-    { nombre: 'Cloruro de sodio', tipoId: tipos[2].id, edificioId: edificios[0].id },
-    { nombre: 'Ácido sulfúrico', tipoId: tipos[2].id, edificioId: edificios[0].id },
-    { nombre: 'Hidróxido de sodio', tipoId: tipos[2].id, edificioId: edificios[1].id },
+    { nombre: 'Placas de Petri', tipoId: tipos[1].id, editable: edificios[1].id },
+    { nombre: 'Cloruro de sodio', tipoId: tipos[2].id, editable: edificios[0].id },
+    { nombre: 'Ácido sulfúrico', tipoId: tipos[2].id, editable: edificios[0].id },
+    { nombre: 'Hidróxido de sodio', tipoId: tipos[2].id, editable: edificios[1].id },
   ]);
   console.log('Recursos created');
 
-  // Equipos
-  const recursosEquipos = await recursoRepo.find({ where: { tipoId: tipos[0].id } });
-  await equipoRepo.save([
-    { recursoId: recursosEquipos[0].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[0].id },
-    { recursoId: recursosEquipos[0].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[1].id },
-    { recursoId: recursosEquipos[1].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[0].id },
-    { recursoId: recursosEquipos[1].id, estado: EstadoEquipo.MANTENIMIENTO, laboratorioId: laboratorios[0].id },
-    { recursoId: recursosEquipos[2].id, estado: EstadoEquipo.FUERA_SERVICIO, laboratorioId: laboratorios[0].id },
+  // Pedidos en diferentes estados para probar la máquina de estados
+  const pedidos = await pedidoRepo.save([
+    {
+      fecha: '2026-05-10',
+      jornada: 'Mañana',
+      estado: 'Pendiente',
+      actividad: 'Práctica de Química Orgánica',
+      cantidadAlumnos: 30,
+      comentarios: 'Solicito materiales para experimentos de síntesis',
+      docenteId: docentes[0].id,
+      laboratorioId: laboratorios[0].id,
+    },
+    {
+      fecha: '2026-05-11',
+      jornada: 'Tarde',
+      estado: 'En Curso',
+      actividad: 'Práctica de Física Cuántica',
+      cantidadAlumnos: 25,
+      comentarios: 'Necesito revisar equipos antes',
+      docenteId: docentes[1].id,
+      laboratorioId: laboratorios[1].id,
+    },
+    {
+      fecha: '2026-05-12',
+      jornada: 'Noche',
+      estado: 'Aceptado',
+      actividad: 'Práctica de Biología Molecular',
+      cantidadAlumnos: 20,
+      comentarios: 'Confirmado',
+      docenteId: docentes[2].id,
+      laboratorioId: laboratorios[2].id,
+    },
+    {
+      fecha: '2026-05-13',
+      jornada: 'Mañana',
+      estado: 'Rechazado',
+      actividad: 'Práctica de Electromagnetismo',
+      cantidadAlumnos: 35,
+      comentarios: 'Excede capacidad del laboratorio',
+      docenteId: docentes[0].id,
+      laboratorioId: laboratorios[1].id,
+    },
   ]);
-  console.log('Equipos created');
+  console.log('Pedidos created');
+
+  // Agregar recursos a algunos pedidos
+  await pedidoRecursoRepo.save([
+    { pedidoId: pedidos[0].id, recursoId: recursos[0].id, cantidad: 2 },
+    { pedidoId: pedidos[0].id, recursoId: recursos[3].id, cantidad: 10 },
+    { pedidoId: pedidos[0].id, recursoId: recursos[6].id, cantidad: 5 },
+    { pedidoId: pedidos[1].id, recursoId: recursos[1].id, cantidad: 1 },
+    { pedidoId: pedidos[1].id, recursoId: recursos[4].id, cantidad: 20 },
+  ]);
+  console.log('PedidoRecursos created');
 
   await dataSource.destroy();
   console.log('Seed completed!');

@@ -1,7 +1,7 @@
 import { Controller, Get, Post, Put, Delete, Body, Param, Query, HttpCode, HttpStatus, Patch } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBody } from '@nestjs/swagger';
 import { PedidoService } from './pedido.service';
-import { CreatePedidoDto, UpdatePedidoDto, QueryPedidoDto } from './dto/pedido.dto';
+import { CreatePedidoDto, UpdatePedidoDto, QueryPedidoDto, UpdateEstadoPedidoDto } from './dto/pedido.dto';
 
 @ApiTags('Pedidos')
 @Controller('pedidos')
@@ -175,18 +175,19 @@ export class PedidoController {
   }
 
   @Patch(':id/estado')
-  @ApiOperation({ summary: 'Cambiar el estado de un pedido' })
+  @ApiOperation({ summary: 'Cambiar el estado de un pedido con validación de transiciones' })
   @ApiResponse({ status: 200, description: 'Estado actualizado' })
+  @ApiResponse({ status: 400, description: 'Transición no válida' })
   @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
   @ApiBody({
     schema: {
       type: 'object',
       example: {
-        estado: 'Aceptado'
+        estado: 'En Curso'
       }
     }
   })
-  updateEstado(@Param('id') id: string, @Body() body: { estado: string }) {
-    return this.pedidoService.updateEstado(+id, body.estado);
+  updateEstado(@Param('id') id: string, @Body() updateDto: UpdateEstadoPedidoDto) {
+    return this.pedidoService.updateEstado(+id, updateDto.estado);
   }
 }
