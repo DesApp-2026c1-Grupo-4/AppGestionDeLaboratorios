@@ -17,6 +17,10 @@ export class PedidoRecurso {
   @Column()
   recursoId!: number;
 
+  @ApiProperty({ description: 'ID del tipo de recurso (para filtrar: 1=equipo, 2=material, 3=reactivo)' })
+  @Column()
+  tipoId!: number;
+
   @ApiProperty({ description: 'Cantidad solicitada del recurso', example: 5 })
   @Column()
   cantidad!: number;

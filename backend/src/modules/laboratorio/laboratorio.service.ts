@@ -1,8 +1,7 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Laboratorio } from './laboratorio.entity';
-import { Edificio } from '../edificio/edificio.entity';
 
 @Injectable()
 export class LaboratorioService {
@@ -15,19 +14,11 @@ export class LaboratorioService {
     return this.laboratorioRepository.find({ relations: ['edificio'] });
   }
 
-  async findOne(id: number): Promise<Laboratorio> {
-    const laboratorio = await this.laboratorioRepository.findOne({
+  async findOne(id: number): Promise<Laboratorio | null> {
+    return this.laboratorioRepository.findOne({
       where: { id },
       relations: ['edificio'],
     });
-    if (!laboratorio) {
-      throw new NotFoundException({
-        statusCode: 404,
-        message: `Laboratorio con ID ${id} no encontrado`,
-        error: 'Not Found',
-      });
-    }
-    return laboratorio;
   }
 
   async create(data: Partial<Laboratorio>): Promise<Laboratorio> {
@@ -36,27 +27,11 @@ export class LaboratorioService {
   }
 
   async update(id: number, data: Partial<Laboratorio>): Promise<Laboratorio> {
-    const exists = await this.laboratorioRepository.findOneBy({ id });
-    if (!exists) {
-      throw new NotFoundException({
-        statusCode: 404,
-        message: `Laboratorio con ID ${id} no encontrado`,
-        error: 'Not Found',
-      });
-    }
     await this.laboratorioRepository.update(id, data);
-    return this.findOne(id);
+    return (await this.findOne(id))!;
   }
 
   async delete(id: number): Promise<void> {
-    const exists = await this.laboratorioRepository.findOneBy({ id });
-    if (!exists) {
-      throw new NotFoundException({
-        statusCode: 404,
-        message: `Laboratorio con ID ${id} no encontrado`,
-        error: 'Not Found',
-      });
-    }
     await this.laboratorioRepository.delete(id);
   }
 }

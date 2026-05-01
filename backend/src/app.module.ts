@@ -1,7 +1,5 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { AppController } from './app.controller';
-import { AppService } from './app.service';
 import { DocenteModule } from './modules/docente/docente.module';
 import { EdificioModule } from './modules/edificio/edificio.module';
 import { LaboratorioModule } from './modules/laboratorio/laboratorio.module';
@@ -28,7 +26,5 @@ import { PedidoModule } from './modules/pedido/pedido.module';
     RecursoModule,
     PedidoModule,
   ],
-  controllers: [AppController],
-  providers: [AppService],
 })
 export class AppModule {}

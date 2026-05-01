@@ -12,6 +12,7 @@ export class PedidoController {
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Crear un nuevo pedido con recursos' })
   @ApiResponse({ status: 201, description: 'Pedido creado exitosamente' })
+  @ApiResponse({ status: 400, description: 'Error de validación' })
   @ApiBody({
     schema: {
       type: 'object',
@@ -23,9 +24,16 @@ export class PedidoController {
         comentarios: 'Necesito materiales para experimentos',
         docenteId: 1,
         laboratorioId: 1,
-        recursos: [
+        equipos: [
           { recursoId: 1, cantidad: 5 },
           { recursoId: 2, cantidad: 10 }
+        ],
+        materiales: [
+          { recursoId: 3, cantidad: 20 }
+        ],
+        reactivos: [
+          { recursoId: 4, cantidad: 15 },
+          { recursoId: 5, cantidad: 8 }
         ]
       }
     }
@@ -52,6 +60,7 @@ export class PedidoController {
   @Put(':id')
   @ApiOperation({ summary: 'Actualizar un pedido' })
   @ApiResponse({ status: 200, description: 'Pedido actualizado' })
+  @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
   @ApiBody({
     schema: {
       type: 'object',
@@ -62,9 +71,11 @@ export class PedidoController {
         cantidadAlumnos: 25,
         comentarios: 'Actualizado',
         laboratorioId: 2,
-        recursos: [
+        equipos: [
           { recursoId: 3, cantidad: 2 }
-        ]
+        ],
+        materiales: [],
+        reactivos: []
       }
     }
   })
@@ -76,6 +87,7 @@ export class PedidoController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Eliminar un pedido' })
   @ApiResponse({ status: 204, description: 'Pedido eliminado' })
+  @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
   delete(@Param('id') id: string) {
     return this.pedidoService.delete(+id);
   }
@@ -83,6 +95,7 @@ export class PedidoController {
   @Patch(':id/estado')
   @ApiOperation({ summary: 'Cambiar el estado de un pedido' })
   @ApiResponse({ status: 200, description: 'Estado actualizado' })
+  @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
   @ApiBody({
     schema: {
       type: 'object',
