@@ -1,8 +1,7 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Laboratorio } from './laboratorio.entity';
-import { Edificio } from '../edificio/edificio.entity';
 
 @Injectable()
 export class LaboratorioService {
@@ -11,52 +10,38 @@ export class LaboratorioService {
     private laboratorioRepository: Repository<Laboratorio>,
   ) {}
 
-  async findAll(): Promise<Laboratorio[]> {
-    return this.laboratorioRepository.find({ relations: ['edificio'] });
+  private excludeKeys(obj: any, keys: string[]): any {
+    const result = { ...obj };
+    keys.forEach(key => delete result[key]);
+    return result;
   }
 
-  async findOne(id: number): Promise<Laboratorio> {
-    const laboratorio = await this.laboratorioRepository.findOne({
+  async findAll(): Promise<Laboratorio[]> {
+    const labs = await this.laboratorioRepository.find({ relations: ['edificio'] });
+    return labs.map(l => this.excludeKeys(l, ['edificioId']));
+  }
+
+  async findOne(id: number): Promise<Laboratorio | null> {
+    const lab = await this.laboratorioRepository.findOne({
       where: { id },
       relations: ['edificio'],
     });
-    if (!laboratorio) {
-      throw new NotFoundException({
-        statusCode: 404,
-        message: `Laboratorio con ID ${id} no encontrado`,
-        error: 'Not Found',
-      });
-    }
-    return laboratorio;
+    if (!lab) return null;
+    return this.excludeKeys(lab, ['edificioId']);
   }
 
   async create(data: Partial<Laboratorio>): Promise<Laboratorio> {
     const laboratorio = this.laboratorioRepository.create(data);
-    return this.laboratorioRepository.save(laboratorio);
+    const saved = await this.laboratorioRepository.save(laboratorio);
+    return this.excludeKeys(saved, ['edificioId']);
   }
 
   async update(id: number, data: Partial<Laboratorio>): Promise<Laboratorio> {
-    const exists = await this.laboratorioRepository.findOneBy({ id });
-    if (!exists) {
-      throw new NotFoundException({
-        statusCode: 404,
-        message: `Laboratorio con ID ${id} no encontrado`,
-        error: 'Not Found',
-      });
-    }
     await this.laboratorioRepository.update(id, data);
-    return this.findOne(id);
+    return (await this.findOne(id))!;
   }
 
   async delete(id: number): Promise<void> {
-    const exists = await this.laboratorioRepository.findOneBy({ id });
-    if (!exists) {
-      throw new NotFoundException({
-        statusCode: 404,
-        message: `Laboratorio con ID ${id} no encontrado`,
-        error: 'Not Found',
-      });
-    }
     await this.laboratorioRepository.delete(id);
   }
 }

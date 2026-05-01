@@ -12,10 +12,6 @@ export class TipoRecurso {
   @Column({ length: 50 })
   nombre!: string;
 
-  @ApiProperty({ description: 'Descripción del tipo' })
-  @Column({ nullable: true })
-  descripcion?: string;
-
   @OneToMany(() => Recurso, (recurso) => recurso.tipo)
   recursos!: Recurso[];
 }
