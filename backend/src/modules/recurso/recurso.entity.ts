@@ -1,6 +1,7 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, OneToMany, JoinColumn } from 'typeorm';
 import { ApiProperty } from '@nestjs/swagger';
 import { TipoRecurso } from '../tipo-recurso/tipo-recurso.entity';
+import { Equipo } from '../equipo/equipo.entity';
 
 @Entity('recurso')
 export class Recurso {
@@ -23,4 +24,7 @@ export class Recurso {
   @ManyToOne(() => TipoRecurso, (tipoRecurso) => tipoRecurso.recursos)
   @JoinColumn({ name: 'tipoId' })
   tipo!: TipoRecurso;
+
+  @OneToMany(() => Equipo, (equipo) => equipo.recurso)
+  equipos!: Equipo[];
 }

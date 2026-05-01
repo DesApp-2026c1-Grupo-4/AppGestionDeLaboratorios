@@ -6,11 +6,6 @@ export class CreateTipoRecursoDto {
   @IsString()
   @IsNotEmpty()
   nombre!: string;
-
-  @ApiProperty({ description: 'Descripción del tipo', required: false })
-  @IsOptional()
-  @IsString()
-  descripcion?: string;
 }
 
 export class UpdateTipoRecursoDto {
@@ -18,9 +13,4 @@ export class UpdateTipoRecursoDto {
   @IsOptional()
   @IsString()
   nombre?: string;
-
-  @ApiProperty({ description: 'Descripción del tipo', required: false })
-  @IsOptional()
-  @IsString()
-  descripcion?: string;
 }

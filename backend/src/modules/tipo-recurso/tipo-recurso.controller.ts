@@ -31,8 +31,7 @@ export class TipoRecursoController {
     schema: {
       type: 'object',
       example: {
-        nombre: 'equipo',
-        descripcion: 'Equipos de laboratorio como balanzas, microscopios, etc.'
+        nombre: 'equipo'
       }
     }
   })
@@ -48,8 +47,7 @@ export class TipoRecursoController {
     schema: {
       type: 'object',
       example: {
-        nombre: 'material',
-        descripcion: 'Materiales de vidrio y plásticos'
+        nombre: 'material'
       }
     }
   })

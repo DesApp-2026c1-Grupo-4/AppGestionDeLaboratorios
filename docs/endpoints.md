@@ -182,7 +182,6 @@ Obtener todos los laboratorios.
     "nombre": "Laboratorio de Química 1",
     "capacidad": 30,
     "descripcion": "Laboratorio con columnas de ventilación",
-    "edificioId": 1,
     "edificio": {
       "id": 1,
       "nombre": "Edificio de Ciencias",
@@ -264,7 +263,6 @@ Obtener un laboratorio por ID.
   "nombre": "Laboratorio de Química 1",
   "capacidad": 30,
   "descripcion": "Laboratorio con columnas de ventilación",
-  "edificioId": 1,
   "edificio": {
     "id": 1,
     "nombre": "Edificio de Ciencias",
@@ -370,8 +368,7 @@ Obtener todos los tipos de recurso.
 [
   {
     "id": 1,
-    "nombre": "equipo",
-    "descripcion": "Equipos de laboratorio como balanzas, microscopios, etc."
+    "nombre": "equipo"
   }
 ]
 ```
@@ -384,8 +381,7 @@ Crear un nuevo tipo de recurso.
 **RequestBody:**
 ```json
 {
-  "nombre": "equipo",
-  "descripcion": "Equipos de laboratorio como balanzas, microscopios, etc."
+  "nombre": "equipo"
 }
 ```
 
@@ -398,8 +394,7 @@ Crear un nuevo tipo de recurso.
 ```json
 {
   "id": 1,
-  "nombre": "equipo",
-  "descripcion": "Equipos de laboratorio como balanzas, microscopios, etc."
+  "nombre": "equipo"
 }
 ```
 
@@ -429,8 +424,7 @@ Obtener un tipo de recurso por ID.
 ```json
 {
   "id": 1,
-  "nombre": "equipo",
-  "descripcion": "Equipos de laboratorio como balanzas, microscopios, etc."
+  "nombre": "equipo"
 }
 ```
 
@@ -454,8 +448,7 @@ Actualizar un tipo de recurso.
 **RequestBody:**
 ```json
 {
-  "nombre": "material",
-  "descripcion": "Materiales de vidrio y plásticos"
+  "nombre": "material"
 }
 ```
 
@@ -468,8 +461,7 @@ Actualizar un tipo de recurso.
 ```json
 {
   "id": 1,
-  "nombre": "material",
-  "descripcion": "Materiales de vidrio y plásticos"
+  "nombre": "material"
 }
 ```
 

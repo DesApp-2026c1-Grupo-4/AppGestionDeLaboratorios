@@ -6,6 +6,7 @@ import { LaboratorioModule } from './modules/laboratorio/laboratorio.module';
 import { TipoRecursoModule } from './modules/tipo-recurso/tipo-recurso.module';
 import { RecursoModule } from './modules/recurso/recurso.module';
 import { PedidoModule } from './modules/pedido/pedido.module';
+import { EquipoModule } from './modules/equipo/equipo.module';
 
 @Module({
   imports: [
@@ -17,7 +18,7 @@ import { PedidoModule } from './modules/pedido/pedido.module';
       password: 'root',
       database: 'gestionlabs',
       autoLoadEntities: true,
-      synchronize: true,
+      synchronize: true
     }),
     DocenteModule,
     EdificioModule,
@@ -25,6 +26,7 @@ import { PedidoModule } from './modules/pedido/pedido.module';
     TipoRecursoModule,
     RecursoModule,
     PedidoModule,
+    EquipoModule,
   ],
 })
 export class AppModule {}

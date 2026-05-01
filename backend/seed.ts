@@ -4,6 +4,7 @@ import { Edificio } from './src/modules/edificio/edificio.entity';
 import { Laboratorio } from './src/modules/laboratorio/laboratorio.entity';
 import { TipoRecurso } from './src/modules/tipo-recurso/tipo-recurso.entity';
 import { Recurso } from './src/modules/recurso/recurso.entity';
+import { Equipo, EstadoEquipo } from './src/modules/equipo/equipo.entity';
 import { Pedido } from './src/modules/pedido/pedido.entity';
 import { PedidoRecurso } from './src/modules/pedido-recurso/pedido-recurso.entity';
 
@@ -15,7 +16,7 @@ async function seed() {
     username: 'postgres',
     password: 'root',
     database: 'gestionlabs',
-    entities: [Docente, Edificio, Laboratorio, TipoRecurso, Recurso, Pedido, PedidoRecurso],
+    entities: [Docente, Edificio, Laboratorio, TipoRecurso, Recurso, Equipo, Pedido, PedidoRecurso],
     synchronize: true,
   });
 
@@ -27,6 +28,7 @@ async function seed() {
   const laboratorioRepo = dataSource.getRepository(Laboratorio);
   const tipoRecursoRepo = dataSource.getRepository(TipoRecurso);
   const recursoRepo = dataSource.getRepository(Recurso);
+  const equipoRepo = dataSource.getRepository(Equipo);
 
   // Docentes
   const docentes = await docenteRepo.save([
@@ -53,9 +55,9 @@ async function seed() {
 
   // Tipos de recurso
   const tipos = await tipoRecursoRepo.save([
-    { nombre: 'equipo', descripcion: 'Equipos de laboratorio' },
-    { nombre: 'material', descripcion: 'Materiales fungibles' },
-    { nombre: 'reactivo', descripcion: 'Reactivos químicos' },
+    { nombre: 'equipo' },
+    { nombre: 'material' },
+    { nombre: 'reactivo' },
   ]);
   console.log('Tipos de recurso created');
 
@@ -72,6 +74,17 @@ async function seed() {
     { nombre: 'Hidróxido de sodio', tipoId: tipos[2].id, edificioId: edificios[1].id },
   ]);
   console.log('Recursos created');
+
+  // Equipos
+  const recursosEquipos = await recursoRepo.find({ where: { tipoId: tipos[0].id } });
+  await equipoRepo.save([
+    { recursoId: recursosEquipos[0].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[0].id },
+    { recursoId: recursosEquipos[0].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[1].id },
+    { recursoId: recursosEquipos[1].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[0].id },
+    { recursoId: recursosEquipos[1].id, estado: EstadoEquipo.MANTENIMIENTO, laboratorioId: laboratorios[0].id },
+    { recursoId: recursosEquipos[2].id, estado: EstadoEquipo.FUERA_SERVICIO, laboratorioId: laboratorios[0].id },
+  ]);
+  console.log('Equipos created');
 
   await dataSource.destroy();
   console.log('Seed completed!');
