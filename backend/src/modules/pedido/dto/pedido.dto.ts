@@ -1,6 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsString, IsNumber, IsOptional, IsDateString, IsArray, ValidateNested } from 'class-validator';
+import { IsString, IsNumber, IsOptional, IsDateString, IsArray, ValidateNested, IsEnum } from 'class-validator';
 import { Type } from 'class-transformer';
+import { EstadoPedido } from '../pedido.entity';
 
 export class RecursoPedidoDto {
   @ApiProperty({ description: 'ID del recurso', example: 1 })
@@ -109,4 +110,14 @@ export class QueryPedidoDto {
   @IsOptional()
   @IsDateString()
   fecha?: string;
+}
+
+export class UpdateEstadoPedidoDto {
+  @ApiProperty({
+    description: 'Nuevo estado del pedido',
+    enum: EstadoPedido,
+    example: 'En Curso'
+  })
+  @IsEnum(EstadoPedido)
+  estado!: EstadoPedido;
 }

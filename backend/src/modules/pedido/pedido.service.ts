@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Pedido } from './pedido.entity';
@@ -112,7 +112,16 @@ export class PedidoService {
   }
 
   async update(id: number, updatePedidoDto: UpdatePedidoDto): Promise<Pedido> {
-    await this.findOne(id);
+    const pedido = await this.findOne(id);
+
+    if (pedido.estado !== EstadoPedido.PENDIENTE) {
+      throw new BadRequestException({
+        statusCode: 400,
+        message: 'No se puede editar un pedido que no está Pendiente',
+        error: 'Bad Request',
+      });
+    }
+
     const { recursos, ...pedidoData } = updatePedidoDto;
 
     if (recursos) {
@@ -152,8 +161,35 @@ export class PedidoService {
   }
 
   async updateEstado(id: number, estado: string): Promise<Pedido> {
-    await this.findOne(id);
-    await this.pedidoRepository.update(id, { estado });
+    const pedido = await this.findOne(id);
+    const estadoActual = pedido.estado;
+    const nuevoEstado = estado;
+
+    if (estadoActual === EstadoPedido.PENDIENTE) {
+      if (nuevoEstado !== EstadoPedido.EN_CURSO) {
+        throw new BadRequestException({
+          statusCode: 400,
+          message: 'Desde Pendiente solo se puede pasar a En Curso',
+          error: 'Bad Request',
+        });
+      }
+    } else if (estadoActual === EstadoPedido.EN_CURSO) {
+      if (nuevoEstado !== EstadoPedido.ACEPTADO && nuevoEstado !== EstadoPedido.RECHAZADO) {
+        throw new BadRequestException({
+          statusCode: 400,
+          message: 'Desde En Curso solo se puede aceptar o rechazar',
+          error: 'Bad Request',
+        });
+      }
+    } else {
+      throw new BadRequestException({
+        statusCode: 400,
+        message: `No se puede cambiar el estado desde ${estadoActual}`,
+        error: 'Bad Request',
+      });
+    }
+
+    await this.pedidoRepository.update(id, { estado: nuevoEstado });
     return this.findOne(id);
   }
 }
