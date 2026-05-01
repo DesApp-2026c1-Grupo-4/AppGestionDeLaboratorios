@@ -4,6 +4,7 @@ import { Edificio } from './src/modules/edificio/edificio.entity';
 import { Laboratorio } from './src/modules/laboratorio/laboratorio.entity';
 import { TipoRecurso } from './src/modules/tipo-recurso/tipo-recurso.entity';
 import { Recurso } from './src/modules/recurso/recurso.entity';
+import { Equipo, EstadoEquipo } from './src/modules/equipo/equipo.entity';
 import { Pedido } from './src/modules/pedido/pedido.entity';
 import { PedidoRecurso } from './src/modules/pedido-recurso/pedido-recurso.entity';
 
@@ -15,7 +16,7 @@ async function seed() {
     username: 'postgres',
     password: 'root',
     database: 'gestionlabs',
-    entities: [Docente, Edificio, Laboratorio, TipoRecurso, Recurso, Pedido, PedidoRecurso],
+    entities: [Docente, Edificio, Laboratorio, TipoRecurso, Recurso, Equipo, Pedido, PedidoRecurso],
     synchronize: true,
   });
 
@@ -29,6 +30,7 @@ async function seed() {
   const recursoRepo = dataSource.getRepository(Recurso);
   const pedidoRepo = dataSource.getRepository(Pedido);
   const pedidoRecursoRepo = dataSource.getRepository(PedidoRecurso);
+  const equipoRepo = dataSource.getRepository(Equipo);
 
   // Docentes
   const docentes = await docenteRepo.save([
@@ -55,14 +57,14 @@ async function seed() {
 
   // Tipos de recurso
   const tipos = await tipoRecursoRepo.save([
-    { nombre: 'equipo', descripcion: 'Equipos de laboratorio' },
-    { nombre: 'material', descripcion: 'Materiales fungibles' },
-    { nombre: 'reactivo', descripcion: 'Reactivos químicos' },
+    { nombre: 'equipo' },
+    { nombre: 'material' },
+    { nombre: 'reactivo' },
   ]);
   console.log('Tipos de recurso created');
 
   // Recursos
-  const recursos = await recursoRepo.save([
+  await recursoRepo.save([
     { nombre: 'Microscopio', tipoId: tipos[0].id, edificioId: edificios[0].id },
     { nombre: 'Balanza analítica', tipoId: tipos[0].id, edificioId: edificios[0].id },
     { nombre: 'Espectrofotómetro', tipoId: tipos[0].id, edificioId: edificios[1].id },

@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { TipoRecurso } from './tipo-recurso.entity';
@@ -14,16 +14,8 @@ export class TipoRecursoService {
     return this.tipoRecursoRepository.find();
   }
 
-  async findOne(id: number): Promise<TipoRecurso> {
-    const tipoRecurso = await this.tipoRecursoRepository.findOneBy({ id });
-    if (!tipoRecurso) {
-      throw new NotFoundException({
-        statusCode: 404,
-        message: `TipoRecurso con ID ${id} no encontrado`,
-        error: 'Not Found',
-      });
-    }
-    return tipoRecurso;
+  async findOne(id: number): Promise<TipoRecurso | null> {
+    return this.tipoRecursoRepository.findOneBy({ id });
   }
 
   async create(data: Partial<TipoRecurso>): Promise<TipoRecurso> {
@@ -32,27 +24,11 @@ export class TipoRecursoService {
   }
 
   async update(id: number, data: Partial<TipoRecurso>): Promise<TipoRecurso> {
-    const exists = await this.tipoRecursoRepository.findOneBy({ id });
-    if (!exists) {
-      throw new NotFoundException({
-        statusCode: 404,
-        message: `TipoRecurso con ID ${id} no encontrado`,
-        error: 'Not Found',
-      });
-    }
     await this.tipoRecursoRepository.update(id, data);
-    return this.findOne(id);
+    return (await this.findOne(id))!;
   }
 
   async delete(id: number): Promise<void> {
-    const exists = await this.tipoRecursoRepository.findOneBy({ id });
-    if (!exists) {
-      throw new NotFoundException({
-        statusCode: 404,
-        message: `TipoRecurso con ID ${id} no encontrado`,
-        error: 'Not Found',
-      });
-    }
     await this.tipoRecursoRepository.delete(id);
   }
 }

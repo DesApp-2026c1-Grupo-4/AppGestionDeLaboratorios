@@ -78,9 +78,16 @@ Crear nuevo pedido con recursos.
   "comentarios": "Necesito materiales para experimentos",
   "docenteId": 1,
   "laboratorioId": 1,
-  "recursos": [
+  "equipos": [
     { "recursoId": 1, "cantidad": 5 },
     { "recursoId": 2, "cantidad": 10 }
+  ],
+  "materiales": [
+    { "recursoId": 3, "cantidad": 20 }
+  ],
+  "reactivos": [
+    { "recursoId": 4, "cantidad": 15 },
+    { "recursoId": 5, "cantidad": 8 }
   ]
 }
 ```
@@ -152,10 +159,10 @@ Verificar que las entidades relacionadas existan antes de crear/actualizar.
 |----------|--------|-------|--------------|
 | DocenteService | update, delete | docenteId | 404 NotFound |
 | EdificioService | update, delete | edificioId | 404 NotFound |
-| LaboratorioService | create, update | edificioId | 400 BadRequest |
+| LaboratorioService | create, update | edificioId | 404 NotFound |
 | TipoRecursoService | update, delete | tipoRecursoId | 404 NotFound |
-| RecursoService | create, update | tipoId | 400 BadRequest |
-| PedidoService | create, update | docenteId, laboratorioId, recursoId | 404 NotFound |
+| RecursoService | create, update | tipoId | 404 NotFound |
+| PedidoService | create, update | docenteId, laboratorioId, equipos[], materiales[], reactivos[] | 404 NotFound |
 | PedidoService | findOne, update, delete | pedidoId | 404 NotFound |
 
 ### 7b. Estructura de errores
@@ -256,7 +263,7 @@ export class LaboratorioModule implements NestModule {
 | laboratorio | `ValidateLaboratorioMiddleware` | `edificioId` + GET `:id` existe | POST, PUT, GET, DELETE `/laboratorios` |
 | tipo-recurso | (sin FK externa) | GET `:id` existe | GET, PUT, DELETE `/tipos-recurso/:id` |
 | recurso | `ValidateRecursoMiddleware` | `tipoId` + GET `:id` existe | POST, PUT, GET, DELETE `/recursos` |
-| pedido | `ValidatePedidoRelationsMiddleware` | `docenteId`, `laboratorioId`, `recursoId[]` + GET `:id` existe | POST, PUT, GET, DELETE `/pedidos` |
+| pedido | `ValidatePedidoRelationsMiddleware` | `docenteId`, `laboratorioId`, `equipos[]`, `materiales[]`, `reactivos[]` + GET `:id` existe | POST, PUT, GET, DELETE `/pedidos` |
 
 ### Validaciones por tipo de endpoint
 

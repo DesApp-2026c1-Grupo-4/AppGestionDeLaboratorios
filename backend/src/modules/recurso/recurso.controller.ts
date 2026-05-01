@@ -1,7 +1,7 @@
-import { Controller, Get, Post, Put, Delete, Body, Param } from '@nestjs/common';
+import { Controller, Get, Post, Put, Delete, Body, Param, HttpCode, HttpStatus } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBody } from '@nestjs/swagger';
 import { RecursoService } from './recurso.service';
-import { Recurso } from './recurso.entity';
+import { CreateRecursoDto, UpdateRecursoDto } from './dto/recurso.dto';
 
 @ApiTags('Recursos')
 @Controller('recursos')
@@ -10,21 +10,60 @@ export class RecursoController {
 
   @Get()
   @ApiOperation({ summary: 'Obtener todos los recursos' })
-  @ApiResponse({ status: 200, description: 'Lista de recursos' })
+  @ApiResponse({ 
+    status: 200, 
+    description: 'Lista de recursos',
+    schema: {
+      type: 'array',
+      example: [{
+        id: 1,
+        nombre: 'Balanza Analítica',
+        tipo: { id: 1, nombre: 'equipo' },
+        edificio: { id: 1, nombre: 'Edificio de Ciencias', ubicacion: 'Campus Principal' }
+      }]
+    }
+  })
   findAll() {
     return this.recursoService.findAll();
   }
 
   @Get(':id')
   @ApiOperation({ summary: 'Obtener un recurso por ID' })
-  @ApiResponse({ status: 200, description: 'Recurso encontrado' })
+  @ApiResponse({ 
+    status: 200, 
+    description: 'Recurso encontrado',
+    schema: {
+      type: 'object',
+      example: {
+        id: 1,
+        nombre: 'Balanza Analítica',
+        tipo: { id: 1, nombre: 'equipo' },
+        edificio: { id: 1, nombre: 'Edificio de Ciencias', ubicacion: 'Campus Principal' }
+      }
+    }
+  })
+  @ApiResponse({ status: 404, description: 'Recurso no encontrado' })
   findOne(@Param('id') id: string) {
     return this.recursoService.findOne(+id);
   }
 
   @Post()
+  @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Crear un nuevo recurso' })
-  @ApiResponse({ status: 201, description: 'Recurso creado' })
+  @ApiResponse({ 
+    status: 201, 
+    description: 'Recurso creado',
+    schema: {
+      type: 'object',
+      example: {
+        id: 1,
+        nombre: 'Balanza Analítica',
+        tipo: { id: 1, nombre: 'equipo' },
+        edificio: { id: 1, nombre: 'Edificio de Ciencias', ubicacion: 'Campus Principal' }
+      }
+    }
+  })
+  @ApiResponse({ status: 404, description: 'TipoRecurso no encontrado' })
   @ApiBody({
     schema: {
       type: 'object',
@@ -35,13 +74,26 @@ export class RecursoController {
       }
     }
   })
-  create(@Body() body: Partial<Recurso>) {
-    return this.recursoService.create(body);
+  create(@Body() createDto: CreateRecursoDto) {
+    return this.recursoService.create(createDto);
   }
 
   @Put(':id')
   @ApiOperation({ summary: 'Actualizar un recurso' })
-  @ApiResponse({ status: 200, description: 'Recurso actualizado' })
+  @ApiResponse({ 
+    status: 200, 
+    description: 'Recurso actualizado',
+    schema: {
+      type: 'object',
+      example: {
+        id: 1,
+        nombre: 'Balanza Actualizada',
+        tipo: { id: 1, nombre: 'equipo' },
+        edificio: { id: 2, nombre: 'Edificio B', ubicacion: 'Campus Norte' }
+      }
+    }
+  })
+  @ApiResponse({ status: 404, description: 'Recurso no encontrado' })
   @ApiBody({
     schema: {
       type: 'object',
@@ -52,13 +104,15 @@ export class RecursoController {
       }
     }
   })
-  update(@Param('id') id: string, @Body() body: Partial<Recurso>) {
-    return this.recursoService.update(+id, body);
+  update(@Param('id') id: string, @Body() updateDto: UpdateRecursoDto) {
+    return this.recursoService.update(+id, updateDto);
   }
 
   @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Eliminar un recurso' })
-  @ApiResponse({ status: 200, description: 'Recurso eliminado' })
+  @ApiResponse({ status: 204, description: 'Recurso eliminado' })
+  @ApiResponse({ status: 404, description: 'Recurso no encontrado' })
   delete(@Param('id') id: string) {
     return this.recursoService.delete(+id);
   }

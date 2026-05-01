@@ -2,6 +2,7 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { swaggerConfig, responseExamples } from './swagger-config';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -11,41 +12,73 @@ async function bootstrap() {
     transform: true,
   }));
 
-  const config = new DocumentBuilder()
-    .setTitle('API Gestión de Laboratorios')
-    .setDescription(`
-# Sistema de Gestión de Laboratorios
+  const document = SwaggerModule.createDocument(app, swaggerConfig) as any;
 
-## Descripción
-API REST para gestionar pedidos de uso de laboratorios educativos.
+  // Docentes
+  document.paths['/docentes']['get']['responses']['200'] = {
+    description: 'Lista de docentes',
+    content: { 'application/json': { example: responseExamples.docentes.list } }
+  };
+  document.paths['/docentes/{id}']['get']['responses']['200'] = {
+    description: 'Docente encontrado',
+    content: { 'application/json': { example: responseExamples.docentes.one } }
+  };
 
-## Entidades
-- **Docente**: Profesores que realizan pedidos
-- **Edificio**: Edificios del campus
-- **Laboratorio**: Laboratorios físicos
-- **TipoRecurso**: Tipos de recursos (equipo, material, reactivo)
-- **Recurso**: Catálogo de recursos
-- **Pedido**: Solicitudes de uso de laboratorio
-- **PedidoRecurso**: Recursos solicitados en un pedido
+  // Edificios
+  document.paths['/edificios']['get']['responses']['200'] = {
+    description: 'Lista de edificios',
+    content: { 'application/json': { example: responseExamples.edificios.list } }
+  };
+  document.paths['/edificios/{id}']['get']['responses']['200'] = {
+    description: 'Edificio encontrado',
+    content: { 'application/json': { example: responseExamples.edificios.one } }
+  };
 
-## Autenticación
-Pendiente (frontend no implementado)
-    `)
-    .setVersion('1.0')
-    .addTag('Docentes', 'Gestión de docentes')
-    .addTag('Edificios', 'Gestión de edificios')
-    .addTag('Laboratorios', 'Gestión de laboratorios')
-    .addTag('Tipos de Recurso', 'Catálogo de tipos de recurso')
-    .addTag('Recursos', 'Catálogo de recursos')
-    .addTag('Pedidos', 'Gestión de pedidos de laboratorio')
-    .build();
-  
-  const document = SwaggerModule.createDocument(app, config);
+  // Laboratorios
+  document.paths['/laboratorios']['get']['responses']['200'] = {
+    description: 'Lista de laboratorios',
+    content: { 'application/json': { example: responseExamples.laboratorios.list } }
+  };
+  document.paths['/laboratorios/{id}']['get']['responses']['200'] = {
+    description: 'Laboratorio encontrado',
+    content: { 'application/json': { example: responseExamples.laboratorios.one } }
+  };
+
+  // Tipos de Recurso
+  document.paths['/tipos-recurso']['get']['responses']['200'] = {
+    description: 'Lista de tipos de recurso',
+    content: { 'application/json': { example: responseExamples.tiposRecurso.list } }
+  };
+  document.paths['/tipos-recurso/{id}']['get']['responses']['200'] = {
+    description: 'Tipo de recurso encontrado',
+    content: { 'application/json': { example: responseExamples.tiposRecurso.one } }
+  };
+
+  // Recursos
+  document.paths['/recursos']['get']['responses']['200'] = {
+    description: 'Lista de recursos',
+    content: { 'application/json': { example: responseExamples.recursos.list } }
+  };
+  document.paths['/recursos/{id}']['get']['responses']['200'] = {
+    description: 'Recurso encontrado',
+    content: { 'application/json': { example: responseExamples.recursos.one } }
+  };
+
+  // Pedidos
+  document.paths['/pedidos']['get']['responses']['200'] = {
+    description: 'Lista de pedidos',
+    content: { 'application/json': { example: responseExamples.pedidos.list } }
+  };
+  document.paths['/pedidos/{id}']['get']['responses']['200'] = {
+    description: 'Pedido encontrado',
+    content: { 'application/json': { example: responseExamples.pedidos.one } }
+  };
+
   SwaggerModule.setup('api', app, document);
 
   app.enableCors();
   await app.listen(process.env.PORT ?? 3000);
-  console.log(`Servidor corriendo en el puerto ${process.env.PORT ?? 3000}`);
-  console.log(`Documentación disponible en http://localhost:${process.env.PORT ?? 3000}/api`);
+  console.log(`Servidor en puerto ${process.env.PORT ?? 3000}`);
+  console.log(`Swagger en http://localhost:${process.env.PORT ?? 3000}/api`);
 }
 bootstrap();

@@ -44,11 +44,23 @@ export class CreatePedidoDto {
   @IsNumber()
   laboratorioId?: number;
 
-  @ApiProperty({ description: 'Lista de recursos solicitados', type: [RecursoPedidoDto], example: [{ recursoId: 1, cantidad: 5 }, { recursoId: 2, cantidad: 10 }] })
+  @ApiProperty({ description: 'Lista de equipos solicitados', type: [RecursoPedidoDto], example: [{ recursoId: 1, cantidad: 5 }, { recursoId: 2, cantidad: 10 }] })
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => RecursoPedidoDto)
-  recursos!: RecursoPedidoDto[];
+  equipos!: RecursoPedidoDto[];
+
+  @ApiProperty({ description: 'Lista de materiales solicitados', type: [RecursoPedidoDto], example: [{ recursoId: 3, cantidad: 20 }] })
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => RecursoPedidoDto)
+  materiales!: RecursoPedidoDto[];
+
+  @ApiProperty({ description: 'Lista de reactivos solicitados', type: [RecursoPedidoDto], example: [{ recursoId: 4, cantidad: 15 }, { recursoId: 5, cantidad: 8 }] })
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => RecursoPedidoDto)
+  reactivos!: RecursoPedidoDto[];
 }
 
 export class UpdatePedidoDto {
@@ -82,12 +94,26 @@ export class UpdatePedidoDto {
   @IsNumber()
   laboratorioId?: number;
 
-  @ApiProperty({ description: 'Lista de recursos', required: false })
+  @ApiProperty({ description: 'Lista de equipos', required: false })
   @IsOptional()
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => RecursoPedidoDto)
-  recursos?: RecursoPedidoDto[];
+  equipos?: RecursoPedidoDto[];
+
+  @ApiProperty({ description: 'Lista de materiales', required: false })
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => RecursoPedidoDto)
+  materiales?: RecursoPedidoDto[];
+
+  @ApiProperty({ description: 'Lista de reactivos', required: false })
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => RecursoPedidoDto)
+  reactivos?: RecursoPedidoDto[];
 }
 
 export class QueryPedidoDto {

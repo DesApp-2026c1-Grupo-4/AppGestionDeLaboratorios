@@ -1,0 +1,37 @@
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn } from 'typeorm';
+import { ApiProperty } from '@nestjs/swagger';
+import { Recurso } from '../recurso/recurso.entity';
+import { Laboratorio } from '../laboratorio/laboratorio.entity';
+
+export enum EstadoEquipo {
+  DISPONIBLE = 'disponible',
+  MANTENIMIENTO = 'mantenimiento',
+  FUERA_SERVICIO = 'fuera_servicio',
+}
+
+@Entity('equipo')
+export class Equipo {
+  @ApiProperty({ description: 'ID del equipo' })
+  @PrimaryGeneratedColumn()
+  id!: number;
+
+  @ApiProperty({ description: 'ID del recurso asociado' })
+  @Column()
+  recursoId!: number;
+
+  @ApiProperty({ description: 'Estado del equipo', enum: EstadoEquipo })
+  @Column({ length: 20, default: EstadoEquipo.DISPONIBLE })
+  estado!: EstadoEquipo;
+
+  @ApiProperty({ description: 'ID del laboratorio donde está asignado', required: false })
+  @Column({ nullable: true })
+  laboratorioId?: number;
+
+  @ManyToOne(() => Recurso, (recurso) => recurso.equipos)
+  @JoinColumn({ name: 'recursoId' })
+  recurso!: Recurso;
+
+  @ManyToOne(() => Laboratorio, (laboratorio) => laboratorio.equipos)
+  @JoinColumn({ name: 'laboratorioId' })
+  laboratorio?: Laboratorio;
+}

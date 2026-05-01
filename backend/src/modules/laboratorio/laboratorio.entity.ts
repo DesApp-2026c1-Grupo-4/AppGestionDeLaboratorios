@@ -2,6 +2,7 @@ import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, OneToMany, JoinColum
 import { ApiProperty } from '@nestjs/swagger';
 import { Edificio } from '../edificio/edificio.entity';
 import { Pedido } from '../pedido/pedido.entity';
+import { Equipo } from '../equipo/equipo.entity';
 
 @Entity('laboratorio')
 export class Laboratorio {
@@ -17,10 +18,6 @@ export class Laboratorio {
   @Column({ default: 30 })
   capacidad!: number;
 
-  @ApiProperty({ description: 'Descripción del laboratorio' })
-  @Column({ nullable: true })
-  descripcion?: string;
-
   @ApiProperty({ description: 'ID del edificio' })
   @Column({ nullable: true })
   edificioId?: number;
@@ -31,4 +28,7 @@ export class Laboratorio {
 
   @OneToMany(() => Pedido, (pedido) => pedido.laboratorio)
   pedidos!: Pedido[];
+
+  @OneToMany(() => Equipo, (equipo) => equipo.laboratorio)
+  equipos!: Equipo[];
 }
