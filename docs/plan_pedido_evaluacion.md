@@ -28,6 +28,15 @@ Pendiente → En Curso → Aceptado
 | Cualquiera | Rechazado directo | ✗ No |
 | Cualquiera | Pendiente | ✗ No |
 
+### Edición válida
+
+| Estado | ¿Editable? |
+|--------|------------|
+| Pendiente | ✓ Sí |
+| En Curso | ✓ Sí |
+| Aceptado | ✗ No |
+| Rechazado | ✗ No |
+
 ## Pasos de implementación
 
 ### Paso 1: DTO para cambio de estado
@@ -74,10 +83,10 @@ Validaciones:
 
 **Archivo:** `pedido.service.ts` - Método `update()`
 
-Solo permitir edición si el pedido está en estado **Pendiente**.
+Solo permitir edición si el pedido está en estado **Pendiente** o **En Curso**.
 
 **Mensaje de error:**
-- `"No se puede editar un pedido que no está Pendiente"`
+- `"No se puede editar un pedido que ya fue aceptado o rechazado"`
 
 ## Resumen de archivos a modificar
 

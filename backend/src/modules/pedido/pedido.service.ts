@@ -114,10 +114,10 @@ export class PedidoService {
   async update(id: number, updatePedidoDto: UpdatePedidoDto): Promise<Pedido> {
     const pedido = await this.findOne(id);
 
-    if (pedido.estado !== EstadoPedido.PENDIENTE) {
+    if (pedido.estado === EstadoPedido.ACEPTADO || pedido.estado === EstadoPedido.RECHAZADO) {
       throw new BadRequestException({
         statusCode: 400,
-        message: 'No se puede editar un pedido que no está Pendiente',
+        message: 'No se puede editar un pedido que ya fue aceptado o rechazado',
         error: 'Bad Request',
       });
     }
