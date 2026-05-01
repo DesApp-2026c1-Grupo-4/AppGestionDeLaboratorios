@@ -11,7 +11,29 @@ export class PedidoController {
   @Post()
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Crear un nuevo pedido con recursos' })
-  @ApiResponse({ status: 201, description: 'Pedido creado exitosamente' })
+  @ApiResponse({ 
+    status: 201, 
+    description: 'Pedido creado exitosamente',
+    schema: {
+      type: 'object',
+      example: {
+        id: 1,
+        fecha: '2026-05-10',
+        jornada: 'Mañana',
+        actividad: 'Práctica de Química',
+        cantidadAlumnos: 30,
+        comentarios: 'Necesito materiales para experimentos',
+        estado: 'Pendiente',
+        docente: { id: 1, nombre: 'Dr. Juan Pérez' },
+        laboratorio: { id: 1, nombre: 'Laboratorio de Química 1' },
+        pedidoRecursos: [
+          { id: 1, cantidad: 5, recurso: { id: 1, nombre: 'Microscopio', tipo: { id: 1, nombre: 'equipo' } } },
+          { id: 2, cantidad: 10, recurso: { id: 2, nombre: 'Balanza', tipo: { id: 1, nombre: 'equipo' } } },
+          { id: 3, cantidad: 20, recurso: { id: 3, nombre: 'Tubos de ensayo', tipo: { id: 2, nombre: 'material' } } }
+        ]
+      }
+    }
+  })
   @ApiResponse({ status: 400, description: 'Error de validación' })
   @ApiBody({
     schema: {
@@ -44,14 +66,54 @@ export class PedidoController {
 
   @Get()
   @ApiOperation({ summary: 'Obtener todos los pedidos con paginación y filtros' })
-  @ApiResponse({ status: 200, description: 'Lista de pedidos' })
+  @ApiResponse({ 
+    status: 200, 
+    description: 'Lista de pedidos',
+    schema: {
+      type: 'object',
+      example: {
+        data: [{
+          id: 1,
+          fecha: '2026-05-10',
+          jornada: 'Mañana',
+          actividad: 'Práctica de Química',
+          cantidadAlumnos: 30,
+          comentarios: 'Necesito materiales para experimentos',
+          estado: 'Pendiente',
+          docente: { id: 1, nombre: 'Dr. Juan Pérez' },
+          laboratorio: { id: 1, nombre: 'Laboratorio de Química 1' }
+        }],
+        meta: { total: 50, page: 1, limit: 10, totalPages: 5 }
+      }
+    }
+  })
   findAll(@Query() query: QueryPedidoDto) {
     return this.pedidoService.findAll(query);
   }
 
   @Get(':id')
   @ApiOperation({ summary: 'Obtener un pedido por ID con todos sus recursos' })
-  @ApiResponse({ status: 200, description: 'Pedido encontrado' })
+  @ApiResponse({ 
+    status: 200, 
+    description: 'Pedido encontrado',
+    schema: {
+      type: 'object',
+      example: {
+        id: 1,
+        fecha: '2026-05-10',
+        jornada: 'Mañana',
+        actividad: 'Práctica de Química',
+        cantidadAlumnos: 30,
+        comentarios: 'Necesito materiales para experimentos',
+        estado: 'Pendiente',
+        docente: { id: 1, nombre: 'Dr. Juan Pérez' },
+        laboratorio: { id: 1, nombre: 'Laboratorio de Química 1' },
+        pedidoRecursos: [
+          { id: 1, cantidad: 5, recurso: { id: 1, nombre: 'Microscopio', tipo: { id: 1, nombre: 'equipo' } } }
+        ]
+      }
+    }
+  })
   @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
   findOne(@Param('id') id: string) {
     return this.pedidoService.findOne(+id);
@@ -59,7 +121,27 @@ export class PedidoController {
 
   @Put(':id')
   @ApiOperation({ summary: 'Actualizar un pedido' })
-  @ApiResponse({ status: 200, description: 'Pedido actualizado' })
+  @ApiResponse({ 
+    status: 200, 
+    description: 'Pedido actualizado',
+    schema: {
+      type: 'object',
+      example: {
+        id: 1,
+        fecha: '2026-05-12',
+        jornada: 'Tarde',
+        actividad: 'Práctica de Física',
+        cantidadAlumnos: 25,
+        comentarios: 'Actualizado',
+        estado: 'Pendiente',
+        docente: { id: 1, nombre: 'Dr. Juan Pérez' },
+        laboratorio: { id: 2, nombre: 'Laboratorio de Física 1' },
+        pedidoRecursos: [
+          { id: 1, cantidad: 2, recurso: { id: 3, nombre: 'Proyector', tipo: { id: 1, nombre: 'equipo' } } }
+        ]
+      }
+    }
+  })
   @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
   @ApiBody({
     schema: {

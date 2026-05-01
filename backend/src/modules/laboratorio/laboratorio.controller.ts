@@ -10,14 +10,38 @@ export class LaboratorioController {
 
   @Get()
   @ApiOperation({ summary: 'Obtener todos los laboratorios' })
-  @ApiResponse({ status: 200, description: 'Lista de laboratorios' })
+  @ApiResponse({ 
+    status: 200, 
+    description: 'Lista de laboratorios',
+    schema: {
+      type: 'array',
+      example: [{
+        id: 1,
+        nombre: 'Laboratorio de Química 1',
+        capacidad: 30,
+        edificio: { id: 1, nombre: 'Edificio de Ciencias', ubicacion: 'Campus Principal' }
+      }]
+    }
+  })
   findAll() {
     return this.laboratorioService.findAll();
   }
 
   @Get(':id')
   @ApiOperation({ summary: 'Obtener un laboratorio por ID' })
-  @ApiResponse({ status: 200, description: 'Laboratorio encontrado' })
+  @ApiResponse({ 
+    status: 200, 
+    description: 'Laboratorio encontrado',
+    schema: {
+      type: 'object',
+      example: {
+        id: 1,
+        nombre: 'Laboratorio de Química 1',
+        capacidad: 30,
+        edificio: { id: 1, nombre: 'Edificio de Ciencias', ubicacion: 'Campus Principal' }
+      }
+    }
+  })
   @ApiResponse({ status: 404, description: 'Laboratorio no encontrado' })
   findOne(@Param('id') id: string) {
     return this.laboratorioService.findOne(+id);
@@ -26,7 +50,19 @@ export class LaboratorioController {
   @Post()
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Crear un nuevo laboratorio' })
-  @ApiResponse({ status: 201, description: 'Laboratorio creado' })
+  @ApiResponse({ 
+    status: 201, 
+    description: 'Laboratorio creado',
+    schema: {
+      type: 'object',
+      example: {
+        id: 1,
+        nombre: 'Laboratorio de Química 1',
+        capacidad: 30,
+        edificio: { id: 1, nombre: 'Edificio de Ciencias', ubicacion: 'Campus Principal' }
+      }
+    }
+  })
   @ApiResponse({ status: 404, description: 'Edificio no encontrado' })
   @ApiBody({
     schema: {
@@ -34,7 +70,6 @@ export class LaboratorioController {
       example: {
         nombre: 'Laboratorio de Química 1',
         capacidad: 30,
-        descripcion: 'Laboratorio con columnas de ventilación',
         edificioId: 1
       }
     }
@@ -45,7 +80,19 @@ export class LaboratorioController {
 
   @Put(':id')
   @ApiOperation({ summary: 'Actualizar un laboratorio' })
-  @ApiResponse({ status: 200, description: 'Laboratorio actualizado' })
+  @ApiResponse({ 
+    status: 200, 
+    description: 'Laboratorio actualizado',
+    schema: {
+      type: 'object',
+      example: {
+        id: 1,
+        nombre: 'Laboratorio de Química Actualizado',
+        capacidad: 35,
+        edificio: { id: 2, nombre: 'Edificio B', ubicacion: 'Campus Norte' }
+      }
+    }
+  })
   @ApiResponse({ status: 404, description: 'Laboratorio no encontrado' })
   @ApiBody({
     schema: {
@@ -53,7 +100,6 @@ export class LaboratorioController {
       example: {
         nombre: 'Laboratorio de Química Actualizado',
         capacidad: 35,
-        descripcion: 'Capacidad ampliada',
         edificioId: 2
       }
     }

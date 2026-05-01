@@ -181,7 +181,6 @@ Obtener todos los laboratorios.
     "id": 1,
     "nombre": "Laboratorio de Química 1",
     "capacidad": 30,
-    "descripcion": "Laboratorio con columnas de ventilación",
     "edificio": {
       "id": 1,
       "nombre": "Edificio de Ciencias",
@@ -201,7 +200,6 @@ Crear un nuevo laboratorio.
 {
   "nombre": "Laboratorio de Química 1",
   "capacidad": 30,
-  "descripcion": "Laboratorio con columnas de ventilación",
   "edificioId": 1
 }
 ```
@@ -217,8 +215,11 @@ Crear un nuevo laboratorio.
   "id": 1,
   "nombre": "Laboratorio de Química 1",
   "capacidad": 30,
-  "descripcion": "Laboratorio con columnas de ventilación",
-  "edificioId": 1
+  "edificio": {
+    "id": 1,
+    "nombre": "Edificio de Ciencias",
+    "ubicacion": "Campus Principal"
+  }
 }
 ```
 
@@ -229,7 +230,10 @@ Crear un nuevo laboratorio.
 ```json
 {
   "statusCode": 400,
-  "message": [...],
+  "message": [
+    "nombre debe ser un string",
+    "capacidad debe ser un número"
+  ],
   "error": "Bad Request"
 }
 ```
@@ -262,7 +266,6 @@ Obtener un laboratorio por ID.
   "id": 1,
   "nombre": "Laboratorio de Química 1",
   "capacidad": 30,
-  "descripcion": "Laboratorio con columnas de ventilación",
   "edificio": {
     "id": 1,
     "nombre": "Edificio de Ciencias",
@@ -293,7 +296,6 @@ Actualizar un laboratorio.
 {
   "nombre": "Laboratorio de Química Actualizado",
   "capacidad": 35,
-  "descripcion": "Capacidad ampliada",
   "edificioId": 2
 }
 ```
@@ -309,8 +311,11 @@ Actualizar un laboratorio.
   "id": 1,
   "nombre": "Laboratorio de Química Actualizado",
   "capacidad": 35,
-  "descripcion": "Capacidad ampliada",
-  "edificioId": 2
+  "edificio": {
+    "id": 2,
+    "nombre": "Edificio B",
+    "ubicacion": "Campus Norte"
+  }
 }
 ```
 
@@ -405,7 +410,10 @@ Crear un nuevo tipo de recurso.
 ```json
 {
   "statusCode": 400,
-  "message": [...],
+  "message": [
+    "nombre debe ser un string",
+    "nombre no debe estar vacío"
+  ],
   "error": "Bad Request"
 }
 ```
@@ -520,12 +528,14 @@ Obtener todos los recursos.
   {
     "id": 1,
     "nombre": "Balanza Analítica",
-    "tipoId": 1,
-    "edificioId": 1,
     "tipo": {
       "id": 1,
-      "nombre": "equipo",
-      "descripcion": "Equipos de laboratorio"
+      "nombre": "equipo"
+    },
+    "edificio": {
+      "id": 1,
+      "nombre": "Edificio de Ciencias",
+      "ubicacion": "Campus Principal"
     }
   }
 ]
@@ -555,8 +565,15 @@ Crear un nuevo recurso.
 {
   "id": 1,
   "nombre": "Balanza Analítica",
-  "tipoId": 1,
-  "edificioId": 1
+  "tipo": {
+    "id": 1,
+    "nombre": "equipo"
+  },
+  "edificio": {
+    "id": 1,
+    "nombre": "Edificio de Ciencias",
+    "ubicacion": "Campus Principal"
+  }
 }
 ```
 
@@ -567,7 +584,10 @@ Crear un nuevo recurso.
 ```json
 {
   "statusCode": 400,
-  "message": [...],
+  "message": [
+    "nombre debe ser un string",
+    "tipoId debe ser un número"
+  ],
   "error": "Bad Request"
 }
 ```
@@ -599,12 +619,14 @@ Obtener un recurso por ID.
 {
   "id": 1,
   "nombre": "Balanza Analítica",
-  "tipoId": 1,
-  "edificioId": 1,
   "tipo": {
     "id": 1,
-    "nombre": "equipo",
-    "descripcion": "Equipos de laboratorio"
+    "nombre": "equipo"
+  },
+  "edificio": {
+    "id": 1,
+    "nombre": "Edificio de Ciencias",
+    "ubicacion": "Campus Principal"
   }
 }
 ```
@@ -645,8 +667,15 @@ Actualizar un recurso.
 {
   "id": 1,
   "nombre": "Balanza Actualizada",
-  "tipoId": 1,
-  "edificioId": 2
+  "tipo": {
+    "id": 1,
+    "nombre": "equipo"
+  },
+  "edificio": {
+    "id": 2,
+    "nombre": "Edificio B",
+    "ubicacion": "Campus Norte"
+  }
 }
 ```
 
@@ -683,6 +712,223 @@ Eliminar un recurso.
 {
   "statusCode": 404,
   "message": "Recurso con id 1 no encontrado",
+  "error": "Not Found"
+}
+```
+
+---
+
+## Equipos
+
+### GET /api/equipos
+Obtener todos los equipos.
+
+**Responses:**
+
+| Código | Descripción |
+|--------|-------------|
+| 200 | Lista de equipos |
+
+```json
+[
+  {
+    "id": 1,
+    "estado": "disponible",
+    "recurso": {
+      "id": 1,
+      "nombre": "Microscopio",
+      "tipo": {
+        "id": 1,
+        "nombre": "equipo"
+      }
+    },
+    "laboratorio": {
+      "id": 1,
+      "nombre": "Laboratorio de Química 1"
+    }
+  }
+]
+```
+
+---
+
+### POST /api/equipos
+Crear un nuevo equipo.
+
+**RequestBody:**
+```json
+{
+  "recursoId": 1,
+  "estado": "disponible",
+  "laboratorioId": 1
+}
+```
+
+**Responses:**
+
+| Código | Descripción |
+|--------|-------------|
+| 201 | Equipo creado |
+
+```json
+{
+  "id": 1,
+  "estado": "disponible",
+  "recurso": {
+    "id": 1,
+    "nombre": "Microscopio",
+    "tipo": {
+      "id": 1,
+      "nombre": "equipo"
+    }
+  },
+  "laboratorio": {
+    "id": 1,
+    "nombre": "Laboratorio de Química 1"
+  }
+}
+```
+
+| Código | Descripción |
+|--------|-------------|
+| 400 | Error de validación |
+
+```json
+{
+  "statusCode": 400,
+  "message": [
+    "recursoId debe ser un número",
+    "estado debe ser un valor válido"
+  ],
+  "error": "Bad Request"
+}
+```
+
+| Código | Descripción |
+|--------|-------------|
+| 404 | Recurso no encontrado |
+
+```json
+{
+  "statusCode": 404,
+  "message": "Recurso con id 1 no encontrado",
+  "error": "Not Found"
+}
+```
+
+---
+
+### GET /api/equipos/:id
+Obtener un equipo por ID.
+
+**Responses:**
+
+| Código | Descripción |
+|--------|-------------|
+| 200 | Equipo encontrado |
+
+```json
+{
+  "id": 1,
+  "estado": "disponible",
+  "recurso": {
+    "id": 1,
+    "nombre": "Microscopio",
+    "tipo": {
+      "id": 1,
+      "nombre": "equipo"
+    }
+  },
+  "laboratorio": {
+    "id": 1,
+    "nombre": "Laboratorio de Química 1"
+  }
+}
+```
+
+| Código | Descripción |
+|--------|-------------|
+| 404 | Equipo no encontrado |
+
+```json
+{
+  "statusCode": 404,
+  "message": "Equipo con id 1 no encontrado",
+  "error": "Not Found"
+}
+```
+
+---
+
+### PUT /api/equipos/:id
+Actualizar un equipo.
+
+**RequestBody:**
+```json
+{
+  "estado": "mantenimiento",
+  "laboratorioId": 2
+}
+```
+
+**Responses:**
+
+| Código | Descripción |
+|--------|-------------|
+| 200 | Equipo actualizado |
+
+```json
+{
+  "id": 1,
+  "estado": "mantenimiento",
+  "recurso": {
+    "id": 1,
+    "nombre": "Microscopio",
+    "tipo": {
+      "id": 1,
+      "nombre": "equipo"
+    }
+  },
+  "laboratorio": {
+    "id": 2,
+    "nombre": "Laboratorio de Física 1"
+  }
+}
+```
+
+| Código | Descripción |
+|--------|-------------|
+| 404 | Equipo no encontrado |
+
+```json
+{
+  "statusCode": 404,
+  "message": "Equipo con id 1 no encontrado",
+  "error": "Not Found"
+}
+```
+
+---
+
+### DELETE /api/equipos/:id
+Eliminar un equipo.
+
+**Responses:**
+
+| Código | Descripción |
+|--------|-------------|
+| 204 | Equipo eliminado |
+
+(sin contenido)
+
+| Código | Descripción |
+|--------|-------------|
+| 404 | Equipo no encontrado |
+
+```json
+{
+  "statusCode": 404,
+  "message": "Equipo con id 1 no encontrado",
   "error": "Not Found"
 }
 ```
@@ -741,7 +987,10 @@ Crear un nuevo docente.
 ```json
 {
   "statusCode": 400,
-  "message": [...],
+  "message": [
+    "nombre debe ser un string",
+    "nombre no debe estar vacío"
+  ],
   "error": "Bad Request"
 }
 ```
@@ -946,29 +1195,38 @@ Crear un nuevo pedido con recursos.
   "pedidoRecursos": [
     {
       "id": 1,
-      "recursoId": 1,
       "cantidad": 5,
       "recurso": {
         "id": 1,
-        "nombre": "Microscopio"
+        "nombre": "Microscopio",
+        "tipo": {
+          "id": 1,
+          "nombre": "equipo"
+        }
       }
     },
     {
       "id": 2,
-      "recursoId": 2,
       "cantidad": 10,
       "recurso": {
         "id": 2,
-        "nombre": "Balanza"
+        "nombre": "Balanza",
+        "tipo": {
+          "id": 1,
+          "nombre": "equipo"
+        }
       }
     },
     {
       "id": 3,
-      "recursoId": 3,
       "cantidad": 20,
       "recurso": {
         "id": 3,
-        "nombre": "Tubos de ensayo"
+        "nombre": "Tubos de ensayo",
+        "tipo": {
+          "id": 2,
+          "nombre": "material"
+        }
       }
     }
   ]
@@ -982,7 +1240,10 @@ Crear un nuevo pedido con recursos.
 ```json
 {
   "statusCode": 400,
-  "message": [...],
+  "message": [
+    "fecha debe ser una fecha válida",
+    "docenteId debe ser un número"
+  ],
   "error": "Bad Request"
 }
 ```
@@ -1018,7 +1279,6 @@ Obtener un pedido por ID con todos sus recursos.
   "pedidoRecursos": [
     {
       "id": 1,
-      "recursoId": 1,
       "cantidad": 5,
       "recurso": {
         "id": 1,
@@ -1093,11 +1353,14 @@ Actualizar un pedido.
   "pedidoRecursos": [
     {
       "id": 1,
-      "recursoId": 3,
       "cantidad": 2,
       "recurso": {
         "id": 3,
-        "nombre": "Proyector"
+        "nombre": "Proyector",
+        "tipo": {
+          "id": 1,
+          "nombre": "equipo"
+        }
       }
     }
   ]
@@ -1185,7 +1448,7 @@ Cambiar el estado de un pedido.
 ## Notas
 
 - Todos los endpoints retornan errores de validación con formato `class-validator` cuando los datos no son válidos.
-- Los `findAll` de Edificio, Laboratorio, TipoRecurso, Recurso y Docente devuelven directamente un array (sin objeto `data`).
+- Los `findAll` de Edificio, Laboratorio, TipoRecurso, Recurso, Equipo y Docente devuelven directamente un array (sin objeto `data`).
 - Solo Pedido `findAll` devuelve `{ data, meta }`.
 - Las respuestas de `create` y `update` incluyen las relaciones definidas en los services.
 - Los IDs en las URLs son números enteros (`:id` se reemplaza por el valor numérico).

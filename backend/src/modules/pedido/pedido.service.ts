@@ -18,19 +18,19 @@ export class PedidoService {
     private recursoRepository: Repository<Recurso>,
   ) {}
 
-  private async savePedidoRecursos(pedidoId: number, recursos: RecursoPedidoDto[]) {
-    if (recursos && recursos.length > 0) {
-      for (const r of recursos) {
-        const recurso = await this.recursoRepository.findOneBy({ id: r.recursoId });
-        const pedidoRecurso = this.pedidoRecursoRepository.create({
-          pedidoId,
-          recursoId: r.recursoId,
-          cantidad: r.cantidad,
-          tipoId: recurso?.tipoId,
-        });
-        await this.pedidoRecursoRepository.save(pedidoRecurso);
-      }
-    }
+  private excludeKeys(obj: any, keys: string[]): any {
+    if (!obj) return obj;
+    const result = { ...obj };
+    keys.forEach(key => delete result[key]);
+    return result;
+  }
+
+  private excludePedidoKeys(pedido: any): any {
+    return this.excludeKeys(pedido, ['docenteId', 'laboratorioId']);
+  }
+
+  private excludePedidoRecursoKeys(pedidoRecurso: any): any {
+    return this.excludeKeys(pedidoRecurso, ['recursoId', 'tipoId', 'pedidoId']);
   }
 
   async create(createPedidoDto: CreatePedidoDto): Promise<Pedido> {
@@ -47,6 +47,21 @@ export class PedidoService {
     await this.savePedidoRecursos(savedPedido.id, reactivos || []);
 
     return (await this.findOne(savedPedido.id))!;
+  }
+
+  private async savePedidoRecursos(pedidoId: number, recursos: RecursoPedidoDto[]) {
+    if (recursos && recursos.length > 0) {
+      for (const r of recursos) {
+        const recurso = await this.recursoRepository.findOneBy({ id: r.recursoId });
+        const pedidoRecurso = this.pedidoRecursoRepository.create({
+          pedidoId,
+          recursoId: r.recursoId,
+          cantidad: r.cantidad,
+          tipoId: recurso?.tipoId,
+        });
+        await this.pedidoRecursoRepository.save(pedidoRecurso);
+      }
+    }
   }
 
   async findAll(query: QueryPedidoDto) {
@@ -71,8 +86,16 @@ export class PedidoService {
 
     const [pedidos, total] = await qb.skip(skip).take(limit).orderBy('pedido.creadoEn', 'DESC').getManyAndCount();
 
+    const data = pedidos.map(p => {
+      const cleaned = this.excludePedidoKeys(p);
+      if (cleaned.pedidoRecursos) {
+        cleaned.pedidoRecursos = cleaned.pedidoRecursos.map((pr: any) => this.excludePedidoRecursoKeys(pr));
+      }
+      return cleaned;
+    });
+
     return {
-      data: pedidos,
+      data,
       meta: {
         total,
         page,
@@ -83,7 +106,7 @@ export class PedidoService {
   }
 
   async findOne(id: number): Promise<Pedido | null> {
-    return this.pedidoRepository.findOne({
+    const pedido = await this.pedidoRepository.findOne({
       where: { id },
       relations: [
         'docente',
@@ -93,6 +116,13 @@ export class PedidoService {
         'pedidoRecursos.recurso.tipo',
       ],
     });
+    if (!pedido) return null;
+    
+    const cleaned = this.excludePedidoKeys(pedido);
+    if (cleaned.pedidoRecursos) {
+      cleaned.pedidoRecursos = cleaned.pedidoRecursos.map((pr: any) => this.excludePedidoRecursoKeys(pr));
+    }
+    return cleaned;
   }
 
   async update(id: number, updatePedidoDto: UpdatePedidoDto): Promise<Pedido> {

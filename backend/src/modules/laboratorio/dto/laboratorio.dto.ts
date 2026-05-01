@@ -11,11 +11,6 @@ export class CreateLaboratorioDto {
   @IsNumber()
   capacidad?: number;
 
-  @ApiProperty({ description: 'Descripción del laboratorio', required: false })
-  @IsOptional()
-  @IsString()
-  descripcion?: string;
-
   @ApiProperty({ description: 'ID del edificio', required: false, example: 1 })
   @IsOptional()
   @IsNumber()
@@ -32,11 +27,6 @@ export class UpdateLaboratorioDto {
   @IsOptional()
   @IsNumber()
   capacidad?: number;
-
-  @ApiProperty({ description: 'Descripción del laboratorio', required: false })
-  @IsOptional()
-  @IsString()
-  descripcion?: string;
 
   @ApiProperty({ description: 'ID del edificio', required: false, example: 1 })
   @IsOptional()

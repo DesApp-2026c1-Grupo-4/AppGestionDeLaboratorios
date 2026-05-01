@@ -10,20 +10,30 @@ export class LaboratorioService {
     private laboratorioRepository: Repository<Laboratorio>,
   ) {}
 
+  private excludeKeys(obj: any, keys: string[]): any {
+    const result = { ...obj };
+    keys.forEach(key => delete result[key]);
+    return result;
+  }
+
   async findAll(): Promise<Laboratorio[]> {
-    return this.laboratorioRepository.find({ relations: ['edificio'] });
+    const labs = await this.laboratorioRepository.find({ relations: ['edificio'] });
+    return labs.map(l => this.excludeKeys(l, ['edificioId']));
   }
 
   async findOne(id: number): Promise<Laboratorio | null> {
-    return this.laboratorioRepository.findOne({
+    const lab = await this.laboratorioRepository.findOne({
       where: { id },
       relations: ['edificio'],
     });
+    if (!lab) return null;
+    return this.excludeKeys(lab, ['edificioId']);
   }
 
   async create(data: Partial<Laboratorio>): Promise<Laboratorio> {
     const laboratorio = this.laboratorioRepository.create(data);
-    return this.laboratorioRepository.save(laboratorio);
+    const saved = await this.laboratorioRepository.save(laboratorio);
+    return this.excludeKeys(saved, ['edificioId']);
   }
 
   async update(id: number, data: Partial<Laboratorio>): Promise<Laboratorio> {

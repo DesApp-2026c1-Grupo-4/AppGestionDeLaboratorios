@@ -11,14 +11,38 @@ export class EquipoController {
 
   @Get()
   @ApiOperation({ summary: 'Obtener todos los equipos' })
-  @ApiResponse({ status: 200, description: 'Lista de equipos' })
+  @ApiResponse({ 
+    status: 200, 
+    description: 'Lista de equipos',
+    schema: {
+      type: 'array',
+      example: [{
+        id: 1,
+        estado: 'disponible',
+        recurso: { id: 1, nombre: 'Microscopio', tipo: { id: 1, nombre: 'equipo' } },
+        laboratorio: { id: 1, nombre: 'Laboratorio de Química 1' }
+      }]
+    }
+  })
   findAll() {
     return this.equipoService.findAll();
   }
 
   @Get(':id')
   @ApiOperation({ summary: 'Obtener un equipo por ID' })
-  @ApiResponse({ status: 200, description: 'Equipo encontrado' })
+  @ApiResponse({ 
+    status: 200, 
+    description: 'Equipo encontrado',
+    schema: {
+      type: 'object',
+      example: {
+        id: 1,
+        estado: 'disponible',
+        recurso: { id: 1, nombre: 'Microscopio', tipo: { id: 1, nombre: 'equipo' } },
+        laboratorio: { id: 1, nombre: 'Laboratorio de Química 1' }
+      }
+    }
+  })
   @ApiResponse({ status: 404, description: 'Equipo no encontrado' })
   findOne(@Param('id') id: string) {
     return this.equipoService.findOne(+id);
@@ -27,7 +51,19 @@ export class EquipoController {
   @Post()
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Crear un nuevo equipo' })
-  @ApiResponse({ status: 201, description: 'Equipo creado' })
+  @ApiResponse({ 
+    status: 201, 
+    description: 'Equipo creado',
+    schema: {
+      type: 'object',
+      example: {
+        id: 1,
+        estado: 'disponible',
+        recurso: { id: 1, nombre: 'Microscopio', tipo: { id: 1, nombre: 'equipo' } },
+        laboratorio: { id: 1, nombre: 'Laboratorio de Química 1' }
+      }
+    }
+  })
   @ApiResponse({ status: 404, description: 'Recurso no encontrado' })
   @ApiBody({
     schema: {
@@ -45,7 +81,19 @@ export class EquipoController {
 
   @Put(':id')
   @ApiOperation({ summary: 'Actualizar un equipo' })
-  @ApiResponse({ status: 200, description: 'Equipo actualizado' })
+  @ApiResponse({ 
+    status: 200, 
+    description: 'Equipo actualizado',
+    schema: {
+      type: 'object',
+      example: {
+        id: 1,
+        estado: 'mantenimiento',
+        recurso: { id: 1, nombre: 'Microscopio', tipo: { id: 1, nombre: 'equipo' } },
+        laboratorio: { id: 2, nombre: 'Laboratorio de Física 1' }
+      }
+    }
+  })
   @ApiResponse({ status: 404, description: 'Equipo no encontrado' })
   @ApiBody({
     schema: {

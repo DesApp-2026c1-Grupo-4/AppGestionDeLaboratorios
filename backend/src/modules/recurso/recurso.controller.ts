@@ -10,14 +10,38 @@ export class RecursoController {
 
   @Get()
   @ApiOperation({ summary: 'Obtener todos los recursos' })
-  @ApiResponse({ status: 200, description: 'Lista de recursos' })
+  @ApiResponse({ 
+    status: 200, 
+    description: 'Lista de recursos',
+    schema: {
+      type: 'array',
+      example: [{
+        id: 1,
+        nombre: 'Balanza Analítica',
+        tipo: { id: 1, nombre: 'equipo' },
+        edificio: { id: 1, nombre: 'Edificio de Ciencias', ubicacion: 'Campus Principal' }
+      }]
+    }
+  })
   findAll() {
     return this.recursoService.findAll();
   }
 
   @Get(':id')
   @ApiOperation({ summary: 'Obtener un recurso por ID' })
-  @ApiResponse({ status: 200, description: 'Recurso encontrado' })
+  @ApiResponse({ 
+    status: 200, 
+    description: 'Recurso encontrado',
+    schema: {
+      type: 'object',
+      example: {
+        id: 1,
+        nombre: 'Balanza Analítica',
+        tipo: { id: 1, nombre: 'equipo' },
+        edificio: { id: 1, nombre: 'Edificio de Ciencias', ubicacion: 'Campus Principal' }
+      }
+    }
+  })
   @ApiResponse({ status: 404, description: 'Recurso no encontrado' })
   findOne(@Param('id') id: string) {
     return this.recursoService.findOne(+id);
@@ -26,7 +50,19 @@ export class RecursoController {
   @Post()
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Crear un nuevo recurso' })
-  @ApiResponse({ status: 201, description: 'Recurso creado' })
+  @ApiResponse({ 
+    status: 201, 
+    description: 'Recurso creado',
+    schema: {
+      type: 'object',
+      example: {
+        id: 1,
+        nombre: 'Balanza Analítica',
+        tipo: { id: 1, nombre: 'equipo' },
+        edificio: { id: 1, nombre: 'Edificio de Ciencias', ubicacion: 'Campus Principal' }
+      }
+    }
+  })
   @ApiResponse({ status: 404, description: 'TipoRecurso no encontrado' })
   @ApiBody({
     schema: {
@@ -44,7 +80,19 @@ export class RecursoController {
 
   @Put(':id')
   @ApiOperation({ summary: 'Actualizar un recurso' })
-  @ApiResponse({ status: 200, description: 'Recurso actualizado' })
+  @ApiResponse({ 
+    status: 200, 
+    description: 'Recurso actualizado',
+    schema: {
+      type: 'object',
+      example: {
+        id: 1,
+        nombre: 'Balanza Actualizada',
+        tipo: { id: 1, nombre: 'equipo' },
+        edificio: { id: 2, nombre: 'Edificio B', ubicacion: 'Campus Norte' }
+      }
+    }
+  })
   @ApiResponse({ status: 404, description: 'Recurso no encontrado' })
   @ApiBody({
     schema: {

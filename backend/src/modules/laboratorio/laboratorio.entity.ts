@@ -18,10 +18,6 @@ export class Laboratorio {
   @Column({ default: 30 })
   capacidad!: number;
 
-  @ApiProperty({ description: 'Descripción del laboratorio' })
-  @Column({ nullable: true })
-  descripcion?: string;
-
   @ApiProperty({ description: 'ID del edificio' })
   @Column({ nullable: true })
   edificioId?: number;

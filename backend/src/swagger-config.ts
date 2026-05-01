@@ -43,16 +43,16 @@ export const responseExamples = {
     one: { id: 1, nombre: 'Laboratorio de Química', capacidad: 30, edificio: { id: 1, nombre: 'Edificio A' } },
   },
   tiposRecurso: {
-    list: [{ id: 1, nombre: 'equipo', descripcion: 'Equipos de laboratorio' }, { id: 2, nombre: 'material' }],
-    one: { id: 1, nombre: 'equipo', descripcion: 'Equipos de laboratorio' },
+    list: [{ id: 1, nombre: 'equipo' }, { id: 2, nombre: 'material' }],
+    one: { id: 1, nombre: 'equipo' },
   },
   recursos: {
-    list: [{ id: 1, nombre: 'Microscopio', tipoId: 1, tipo: { id: 1, nombre: 'equipo' } }],
-    one: { id: 1, nombre: 'Microscopio', tipoId: 1, tipo: { id: 1, nombre: 'equipo' } },
+    list: [{ id: 1, nombre: 'Microscopio', tipo: { id: 1, nombre: 'equipo' }, edificio: { id: 1, nombre: 'Edificio A' } }],
+    one: { id: 1, nombre: 'Microscopio', tipo: { id: 1, nombre: 'equipo' }, edificio: { id: 1, nombre: 'Edificio A' } },
   },
   pedidos: {
     list: {
-      data: [{ id: 1, fecha: '2026-05-10', jornada: 'Mañana', actividad: 'Práctica de Química', cantidadAlumnos: 30, estado: 'Pendiente', docenteId: 1, laboratorioId: 1 }],
+      data: [{ id: 1, fecha: '2026-05-10', jornada: 'Mañana', actividad: 'Práctica de Química', cantidadAlumnos: 30, estado: 'Pendiente', docente: { id: 1, nombre: 'Dr. Juan Pérez' }, laboratorio: { id: 1, nombre: 'Laboratorio de Química' } }],
       meta: { total: 1, page: 1, limit: 10, totalPages: 1 },
     },
     one: {
@@ -68,9 +68,7 @@ export const responseExamples = {
       pedidoRecursos: [
         {
           id: 1,
-          recursoId: 1,
           cantidad: 5,
-          tipoId: 1,
           recurso: { id: 1, nombre: 'Microscopio', tipo: { id: 1, nombre: 'equipo' } },
         },
       ],
