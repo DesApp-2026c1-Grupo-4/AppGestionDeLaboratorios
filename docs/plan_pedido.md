@@ -75,7 +75,7 @@ Crear nuevo pedido con recursos.
   "jornada": "Mañana",
   "actividad": "Práctica de Química",
   "cantidadAlumnos": 30,
-  "comentarios": "Necesito materiales para 实验",
+  "comentarios": "Necesito materiales para experimentos",
   "docenteId": 1,
   "laboratorioId": 1,
   "recursos": [
@@ -154,7 +154,7 @@ Verificar que las entidades relacionadas existan antes de crear/actualizar.
 | EdificioService | update, delete | edificioId | 404 NotFound |
 | LaboratorioService | create, update | edificioId | 400 BadRequest |
 | TipoRecursoService | update, delete | tipoRecursoId | 404 NotFound |
-| RecursoService | create, update | tipoId, laboratorioId | 400 BadRequest |
+| RecursoService | create, update | tipoId | 400 BadRequest |
 | PedidoService | create, update | docenteId, laboratorioId, recursoId | 404 NotFound |
 | PedidoService | findOne, update, delete | pedidoId | 404 NotFound |
 
@@ -169,8 +169,8 @@ Verificar que las entidades relacionadas existan antes de crear/actualizar.
 
 ### 8. Middlewares e Interceptores
 - **LoggingInterceptor**: Registrar requests/responses (sí implementar)
-- **AuthGuard**: ⏳ Pendiente (frontend no implementado)
-- **RolesGuard**: ⏳ Pendiente (frontend no implementado)
+- **AuthGuard**: Pendiente (frontend no implementado)
+- **RolesGuard**: Pendiente (frontend no implementado)
 
 ### 8a. Estructura de archivos para interceptors
 ```
@@ -194,7 +194,172 @@ backend/src/common/
 | POST tipos-recurso | LoggingInterceptor |
 | POST recursos | LoggingInterceptor |
 
-> **Nota**: Solo LoggingInterceptor. Auth y Roles pending hasta frontend.
+## NestJS Middlewares de Validación
+
+Los middlewares validan que las entidades relacionadas existan antes de procesar el request. Se ejecutan antes del controller.
+
+### Estructura
+
+```typescript
+@Injectable()
+export class ValidateLaboratorioMiddleware implements NestMiddleware {
+  constructor(
+    @InjectRepository(Edificio)
+    private edificioRepository: Repository<Edificio>,
+  ) {}
+
+  async use(req: Request, res: Response, next: NextFunction) {
+    const { body } = req;
+
+    if (body.edificioId) {
+      const edificio = await this.edificioRepository.findOneBy({ id: body.edificioId });
+      if (!edificio) {
+        throw new NotFoundException({
+          statusCode: 404,
+          message: `Edificio con ID ${body.edificioId} no encontrado`,
+          error: 'Not Found',
+        });
+      }
+    }
+
+    next();
+  }
+}
+```
+
+### Registro en el Módulo
+
+```typescript
+@Module({
+  imports: [TypeOrmModule.forFeature([Laboratorio, Edificio])],
+  providers: [LaboratorioService, ValidateLaboratorioMiddleware],
+  controllers: [LaboratorioController],
+})
+export class LaboratorioModule implements NestModule {
+  configure(consumer: MiddlewareConsumer) {
+    consumer
+      .apply(ValidateLaboratorioMiddleware)
+      .forRoutes(
+        { path: 'laboratorios', method: RequestMethod.POST },
+        { path: 'laboratorios/:id', method: RequestMethod.PUT },
+      );
+  }
+}
+```
+
+### Middlewares Implementados
+
+| Módulo | Middleware | Valida | Rutas |
+|--------|-----------|-------|-------|
+| docente | (sin FK externa) | GET `:id` existe | GET, PUT, DELETE `/docentes/:id` |
+| edificio | (sin FK externa) | GET `:id` existe | GET, PUT, DELETE `/edificios/:id` |
+| laboratorio | `ValidateLaboratorioMiddleware` | `edificioId` + GET `:id` existe | POST, PUT, GET, DELETE `/laboratorios` |
+| tipo-recurso | (sin FK externa) | GET `:id` existe | GET, PUT, DELETE `/tipos-recurso/:id` |
+| recurso | `ValidateRecursoMiddleware` | `tipoId` + GET `:id` existe | POST, PUT, GET, DELETE `/recursos` |
+| pedido | `ValidatePedidoRelationsMiddleware` | `docenteId`, `laboratorioId`, `recursoId[]` + GET `:id` existe | POST, PUT, GET, DELETE `/pedidos` |
+
+### Validaciones por tipo de endpoint
+
+**POST /resource:** Valida que las FK en el body existan
+
+**PUT /resource/:id:** Valida que:
+1. El registro anterior exista (para GET/DELETE/PUT sin body)
+2. Las nuevas FK en el body existan (si se envían)
+
+**GET /resource/:id:** Valida que el registro existe
+
+**DELETE /resource/:id:** Valida que el registro existe
+
+### Ejemplo: Middleware con validación de existencia
+
+```typescript
+@Injectable()
+export class ValidateLaboratorioMiddleware implements NestMiddleware {
+  constructor(
+    @InjectRepository(Laboratorio)
+    private laboratorioRepository: Repository<Laboratorio>,
+    @InjectRepository(Edificio)
+    private edificioRepository: Repository<Edificio>,
+  ) {}
+
+  async use(req: Request, res: Response, next: NextFunction) {
+    const { method, body, params } = req;
+    const id = params.id;
+
+    // Validar existencia para GET /:id, PUT /:id, DELETE /:id
+    if (id && (method === 'GET' || method === 'PUT' || method === 'DELETE')) {
+      const exists = await this.laboratorioRepository.findOneBy({ id: +id });
+      if (!exists) {
+        throw new NotFoundException({
+          statusCode: 404,
+          message: `Laboratorio con ID ${id} no encontrado`,
+          error: 'Not Found',
+        });
+      }
+    }
+
+    // Validar FK para POST y PUT con edificioId
+    if (body.edificioId && (method === 'POST' || method === 'PUT')) {
+      const edificio = await this.edificioRepository.findOneBy({ id: body.edificioId });
+      if (!edificio) {
+        throw new NotFoundException({
+          statusCode: 404,
+          message: `Edificio con ID ${body.edificioId} no encontrado`,
+          error: 'Not Found',
+        });
+      }
+    }
+
+    next();
+  }
+}
+```
+
+### Flujo de validación
+
+```
+Request → Middleware (valida FK en body) → Controller → Service
+```
+
+## DTOs por Módulo
+
+### Archivos a crear/actualizar
+
+| Módulo | Archivo | DTOs |
+|--------|---------|------|
+| docente | `modules/docente/dto/docente.dto.ts` | `CreateDocenteDto`, `UpdateDocenteDto` |
+| edificio | `modules/edificio/dto/edificio.dto.ts` | `CreateEdificioDto`, `UpdateEdificioDto` |
+| laboratorio | `modules/laboratorio/dto/laboratorio.dto.ts` | `CreateLaboratorioDto`, `UpdateLaboratorioDto` |
+| tipo-recurso | `modules/tipo-recurso/dto/tipo-recurso.dto.ts` | `CreateTipoRecursoDto`, `UpdateTipoRecursoDto` |
+| recurso | `modules/recurso/dto/recurso.dto.ts` | `CreateRecursoDto`, `UpdateRecursoDto` |
+| pedido | `modules/pedido/dto/pedido.dto.ts` | `CreatePedidoDto`, `UpdatePedidoDto`, `UpdateEstadoPedidoDto` |
+
+### DTOs detallados
+
+**docente.dto.ts:**
+- `CreateDocenteDto`: `nombre` @IsString @IsNotEmpty
+- `UpdateDocenteDto`: `nombre` @IsOptional @IsString
+
+**edificio.dto.ts:**
+- `CreateEdificioDto`: `nombre` @IsString @IsNotEmpty, `ubicacion` @IsOptional @IsString
+- `UpdateEdificioDto`: `nombre` @IsOptional @IsString, `ubicacion` @IsOptional @IsString
+
+**laboratorio.dto.ts:**
+- `CreateLaboratorioDto`: `nombre` @IsString, `capacidad` @IsOptional @IsNumber, `edificioId` @IsOptional @IsNumber
+- `UpdateLaboratorioDto`: `nombre` @IsOptional @IsString, `capacidad` @IsOptional @IsNumber, `edificioId` @IsOptional @IsNumber
+
+**tipo-recurso.dto.ts:**
+- `CreateTipoRecursoDto`: `nombre` @IsString, `descripcion` @IsOptional @IsString
+- `UpdateTipoRecursoDto`: `nombre` @IsOptional @IsString, `descripcion` @IsOptional @IsString
+
+**recurso.dto.ts:**
+- `CreateRecursoDto`: `nombre` @IsString, `tipoId` @IsNumber, `edificioId` @IsOptional @IsNumber
+- `UpdateRecursoDto`: `nombre` @IsOptional @IsString, `tipoId` @IsOptional @IsNumber, `edificioId` @IsOptional @IsNumber
+
+**pedido.dto.ts:**
+- `CreatePedidoDto`: `fecha`, `jornada`, `actividad`, `cantidadAlumnos`, `docenteId`, `laboratorioId`, `recursos[]`
+- `UpdatePedidoDto`: todos opcionales
+- `UpdateEstadoPedidoDto`: `estado` @IsEnum(EstadoPedido)
 
 ## Pendiente (siguientes sprints)
 - Punto 2: Estados y transición
