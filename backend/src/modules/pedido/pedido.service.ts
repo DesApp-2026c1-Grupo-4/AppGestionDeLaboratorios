@@ -165,28 +165,33 @@ export class PedidoService {
     const estadoActual = pedido.estado;
     const nuevoEstado = estado;
 
-    if (estadoActual === EstadoPedido.PENDIENTE) {
-      if (nuevoEstado !== EstadoPedido.EN_CURSO) {
+    switch (estadoActual) {
+      case EstadoPedido.PENDIENTE:
+        if (nuevoEstado !== EstadoPedido.EN_CURSO) {
+          throw new BadRequestException({
+            statusCode: 400,
+            message: 'Desde Pendiente solo se puede pasar a En Curso',
+            error: 'Bad Request',
+          });
+        }
+        break;
+
+      case EstadoPedido.EN_CURSO:
+        if (nuevoEstado !== EstadoPedido.ACEPTADO && nuevoEstado !== EstadoPedido.RECHAZADO) {
+          throw new BadRequestException({
+            statusCode: 400,
+            message: 'Desde En Curso solo se puede aceptar o rechazar',
+            error: 'Bad Request',
+          });
+        }
+        break;
+
+      default:
         throw new BadRequestException({
           statusCode: 400,
-          message: 'Desde Pendiente solo se puede pasar a En Curso',
+          message: `No se puede cambiar el estado desde ${estadoActual}`,
           error: 'Bad Request',
         });
-      }
-    } else if (estadoActual === EstadoPedido.EN_CURSO) {
-      if (nuevoEstado !== EstadoPedido.ACEPTADO && nuevoEstado !== EstadoPedido.RECHAZADO) {
-        throw new BadRequestException({
-          statusCode: 400,
-          message: 'Desde En Curso solo se puede aceptar o rechazar',
-          error: 'Bad Request',
-        });
-      }
-    } else {
-      throw new BadRequestException({
-        statusCode: 400,
-        message: `No se puede cambiar el estado desde ${estadoActual}`,
-        error: 'Bad Request',
-      });
     }
 
     await this.pedidoRepository.update(id, { estado: nuevoEstado });
