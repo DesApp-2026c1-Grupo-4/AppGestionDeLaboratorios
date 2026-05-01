@@ -1,5 +1,6 @@
-import { Module, MiddlewareConsumer, RequestMethod } from '@nestjs/common';
-import { TypeOrmModule } from '@nestjs/typeorm';
+import { Module, MiddlewareConsumer, RequestMethod, Injectable } from '@nestjs/common';
+import { TypeOrmModule, InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
 import { Pedido } from './pedido.entity';
 import { PedidoRecurso } from '../pedido-recurso/pedido-recurso.entity';
 import { Recurso } from '../recurso/recurso.entity';
@@ -8,8 +9,25 @@ import { Laboratorio } from '../laboratorio/laboratorio.entity';
 import { PedidoService } from './pedido.service';
 import { PedidoController } from './pedido.controller';
 import { ValidatePedidoRelationsMiddleware } from './validate-pedido-relations.middleware';
-import { ValidatePedidoDocenteMiddleware } from './validate-pedido-docente.middleware';
-import { ValidatePedidoLaboratorioMiddleware } from './validate-pedido-laboratorio.middleware';
+import { ValidateForeignKeyMiddleware } from '../../common/middlewares/validate-foreign-key.middleware';
+
+@Injectable()
+export class PedidoDocenteIdMiddleware extends ValidateForeignKeyMiddleware {
+  constructor(
+    @InjectRepository(Docente) docenteRepository: Repository<Docente>,
+  ) {
+    super(docenteRepository, 'docenteId', 'Docente');
+  }
+}
+
+@Injectable()
+export class PedidoLaboratorioIdMiddleware extends ValidateForeignKeyMiddleware {
+  constructor(
+    @InjectRepository(Laboratorio) laboratorioRepository: Repository<Laboratorio>,
+  ) {
+    super(laboratorioRepository, 'laboratorioId', 'Laboratorio');
+  }
+}
 
 @Module({
   imports: [
@@ -22,8 +40,8 @@ import { ValidatePedidoLaboratorioMiddleware } from './validate-pedido-laborator
   providers: [
     PedidoService,
     ValidatePedidoRelationsMiddleware,
-    ValidatePedidoDocenteMiddleware,
-    ValidatePedidoLaboratorioMiddleware,
+    PedidoDocenteIdMiddleware,
+    PedidoLaboratorioIdMiddleware,
   ],
   controllers: [PedidoController],
   exports: [PedidoService],
@@ -31,12 +49,12 @@ import { ValidatePedidoLaboratorioMiddleware } from './validate-pedido-laborator
 export class PedidoModule {
   configure(consumer: MiddlewareConsumer) {
     consumer
-      .apply(ValidatePedidoDocenteMiddleware)
+      .apply(PedidoDocenteIdMiddleware)
       .forRoutes(
         { path: 'pedidos', method: RequestMethod.POST },
         { path: 'pedidos/:id', method: RequestMethod.PUT },
       )
-      .apply(ValidatePedidoLaboratorioMiddleware)
+      .apply(PedidoLaboratorioIdMiddleware)
       .forRoutes(
         { path: 'pedidos', method: RequestMethod.POST },
         { path: 'pedidos/:id', method: RequestMethod.PUT },

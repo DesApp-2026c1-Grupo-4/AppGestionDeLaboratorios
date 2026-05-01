@@ -5,8 +5,8 @@ import { Laboratorio } from './laboratorio.entity';
 import { Edificio } from '../edificio/edificio.entity';
 import { LaboratorioService } from './laboratorio.service';
 import { LaboratorioController } from './laboratorio.controller';
-import { ValidateLaboratorioForeignKeyMiddleware } from './validate-laboratorio-fk.middleware';
 import { ValidateEntityExistsMiddleware } from '../../common/middlewares/validate-entity-exists.middleware';
+import { ValidateForeignKeyMiddleware } from '../../common/middlewares/validate-foreign-key.middleware';
 
 @Injectable()
 export class LaboratoriosExistsMiddleware extends ValidateEntityExistsMiddleware {
@@ -17,12 +17,21 @@ export class LaboratoriosExistsMiddleware extends ValidateEntityExistsMiddleware
   }
 }
 
+@Injectable()
+export class LaboratorioEdificioIdMiddleware extends ValidateForeignKeyMiddleware {
+  constructor(
+    @InjectRepository(Edificio) edificioRepository: Repository<Edificio>,
+  ) {
+    super(edificioRepository, 'edificioId', 'Edificio');
+  }
+}
+
 @Module({
   imports: [TypeOrmModule.forFeature([Laboratorio, Edificio])],
   providers: [
     LaboratorioService,
     LaboratoriosExistsMiddleware,
-    ValidateLaboratorioForeignKeyMiddleware,
+    LaboratorioEdificioIdMiddleware,
   ],
   controllers: [LaboratorioController],
   exports: [LaboratorioService],
@@ -30,7 +39,7 @@ export class LaboratoriosExistsMiddleware extends ValidateEntityExistsMiddleware
 export class LaboratorioModule {
   configure(consumer: MiddlewareConsumer) {
     consumer
-      .apply(ValidateLaboratorioForeignKeyMiddleware)
+      .apply(LaboratorioEdificioIdMiddleware)
       .forRoutes(
         { path: 'laboratorios', method: RequestMethod.POST },
         { path: 'laboratorios/:id', method: RequestMethod.PUT },
