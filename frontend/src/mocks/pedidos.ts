@@ -21,4 +21,11 @@ export const addPedido = (pedido: Omit<Pedido, "id">): number => {
   return newId;
 };
 
+export const updatePedido = (id: number, updated: Partial<Omit<Pedido, "id">>): boolean => {
+  const index = pedidos.findIndex((pedido) => pedido.id === id);
+  if (index < 0) return false;
+  pedidos[index] = { ...pedidos[index], ...updated };
+  return true;
+};
+
 export const getPedidos = (): Pedido[] => pedidos;

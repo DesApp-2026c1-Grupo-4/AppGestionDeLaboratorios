@@ -10,6 +10,14 @@ export interface Pedido {
   nombreProfesor: string;
 }
 
+export interface RegistroEvaluacion {
+  evaluador: string;
+  fecha: string;
+  accion: "aprobado" | "rechazado" | "modificado";
+  cambios: string;
+  justificacion: string;
+}
+
 export interface PedidoDetalle extends Pedido {
   actividad: string;
   cantidadAlumnos: number;
@@ -17,6 +25,7 @@ export interface PedidoDetalle extends Pedido {
   equipos: RecursoItem[];
   materiales: RecursoItem[];
   reactivos?: RecursoItem[];
+  evaluaciones?: RegistroEvaluacion[];
 }
 
 export interface FormularioPedido {

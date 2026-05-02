@@ -6,6 +6,8 @@ import { Inicio } from "./pages/Inicio/Inicio";
 import { FormPedido } from "./pages/FormPedido/FormPedido";
 import { ListaPedidos } from "./pages/ListaPedidos";
 import { DetallePedido } from "./pages/DetallePedido";
+import { EvaluacionPedido } from "./pages/EvaluacionPedido";
+import { CalendarioReservas } from "./pages/CalendarioReservas";
 
 function App() {
   return (
@@ -17,7 +19,9 @@ function App() {
           <Route path="/" element={<Inicio />} />
           <Route path="/nuevo-pedido" element={<FormPedido />} />
           <Route path="/pedidos" element={<ListaPedidos />} />
+          <Route path="/pedidos/:id/evaluacion" element={<EvaluacionPedido />} />
           <Route path="/pedidos/:id" element={<DetallePedido />} />
+          <Route path="/reservas" element={<CalendarioReservas />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>

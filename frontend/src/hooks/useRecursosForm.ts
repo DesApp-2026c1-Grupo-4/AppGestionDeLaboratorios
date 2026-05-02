@@ -1,4 +1,5 @@
-import { useRef } from "react";
+
+import { useState } from "react";
 import {
   useFieldArray,
   type Control,
@@ -63,7 +64,7 @@ export function useRecursosForm({
   touchedFields,
   isSubmitted,
 }: UseRecursosFormParams) {
-  const seccionValidandoRef = useRef<SeccionRecurso | null>(null);
+  const [seccionValidando, setSeccionValidando] = useState<SeccionRecurso | null>(null);
 
   const {
     fields: equipos,
@@ -99,13 +100,13 @@ export function useRecursosForm({
       const nombreCampo = `${campoBorrador}.nombre` as const;
       const cantidadCampo = `${campoBorrador}.cantidad` as const;
 
-      seccionValidandoRef.current = seccion;
+      setSeccionValidando(seccion);
       const esValido = await trigger([nombreCampo, cantidadCampo]);
       if (!esValido) {
-        seccionValidandoRef.current = null;
+        setSeccionValidando(null);
         return;
       }
-      seccionValidandoRef.current = null;
+      setSeccionValidando(null);
 
       const nuevo = getValues(campoBorrador);
 
@@ -172,13 +173,13 @@ export function useRecursosForm({
   const getValidacionRecurso: ValidacionRecursoGetter = (seccion, campo) => {
     if (campo === "nombre") {
       return (value: string) =>
-        seccionValidandoRef.current !== seccion ||
+        seccionValidando !== seccion ||
         value.trim().length > 0 ||
         "El nombre es obligatorio.";
     }
 
     return (value: string) =>
-      seccionValidandoRef.current !== seccion ||
+      seccionValidando !== seccion ||
       (Boolean(value) && Number(value) >= 1) ||
       "La cantidad debe ser mayor o igual a 1.";
   };
@@ -212,3 +213,4 @@ export function useRecursosForm({
     validarRecursosObligatorios,
   };
 }
+

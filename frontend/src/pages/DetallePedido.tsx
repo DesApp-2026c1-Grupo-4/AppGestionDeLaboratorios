@@ -1,6 +1,7 @@
 import {
   Box,
   Breadcrumbs,
+  Button,
   Chip,
   Divider,
   IconButton,
@@ -41,6 +42,7 @@ const estadoConfig: Record<
 export function DetallePedido() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const theme = useTheme();  // Mover aquí
   const pedido = id ? getPedidoDetalle(Number(id)) : undefined;
 
   useEffect(() => {
@@ -62,7 +64,6 @@ export function DetallePedido() {
     );
   }
 
-  const theme = useTheme();
   const estado = pedido.estado;
   const estadoInfo = estadoConfig[estado];
 
@@ -133,6 +134,11 @@ export function DetallePedido() {
               size="small"
               sx={{ fontWeight: 600 }}
             />
+          </Box>
+          <Box sx={{ mt: 1, display: "flex", gap: 1, flexWrap: "wrap" }}>
+            <Button variant="outlined" size="small" onClick={() => navigate(`/pedidos/${id}/evaluacion`)}>
+              Evaluar pedido
+            </Button>
           </Box>
 
           <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, mt: 0.5 }}>

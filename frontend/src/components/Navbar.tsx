@@ -26,7 +26,8 @@ export function Navbar() {
   const menuItems = [
     { text: 'Inicio', href: '/' },
     { text: 'Pedidos', href: '/pedidos' },
-    { text: 'Nuevo Pedido', href: '/nuevo-pedido' }
+    { text: 'Nuevo Pedido', href: '/nuevo-pedido' },
+    { text: 'Reservas', href: '/reservas' }
   ];
 
   const toggleDrawer = (open: boolean) => () => {

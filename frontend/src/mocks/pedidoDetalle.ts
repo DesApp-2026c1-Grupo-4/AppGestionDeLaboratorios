@@ -219,12 +219,19 @@ const pedidosDetalleBase: PedidoDetalle[] = [
 export const pedidosDetalle = pedidosDetalleBase;
 
 export const getPedidoDetalle = (id: number): PedidoDetalle | undefined => {
-  return pedidosDetalle.find(pedido => pedido.id === id);
+  return pedidosDetalle.find((pedido) => pedido.id === id);
+};
+
+export const updatePedidoDetalle = (id: number, updated: Partial<PedidoDetalle>): boolean => {
+  const index = pedidosDetalle.findIndex((pedido) => pedido.id === id);
+  if (index < 0) return false;
+  pedidosDetalle[index] = { ...pedidosDetalle[index], ...updated };
+  return true;
 };
 
 export const addPedidoDetalle = (pedido: PedidoDetalle): number => {
   const newId = pedidosDetalle.length > 0 
-    ? Math.max(...pedidosDetalle.map(p => p.id)) + 1 
+    ? Math.max(...pedidosDetalle.map((p) => p.id)) + 1 
     : 1;
   pedidosDetalle.push({ ...pedido, id: newId });
   return newId;
