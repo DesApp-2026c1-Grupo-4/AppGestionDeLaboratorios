@@ -9,28 +9,76 @@ import { Pedido } from './src/modules/pedido/pedido.entity';
 import { PedidoRecurso } from './src/modules/pedido-recurso/pedido-recurso.entity';
 
 async function seed() {
-  const dataSource = new DataSource({
-    type: 'postgres',
-    host: 'localhost',
-    port: 5432,
-    username: 'postgres',
-    password: 'root',
-    database: 'gestionlabs',
-    entities: [Docente, Edificio, Laboratorio, TipoRecurso, Recurso, Equipo, Pedido, PedidoRecurso],
-    synchronize: true,
-  });
-
-  await dataSource.initialize();
+  let dataSource: DataSource;
+  
+  //Intentar inicializar con synchronize true
+  try {
+    dataSource = new DataSource({
+      type: 'postgres',
+      host: 'localhost',
+      port: 5432,
+      username: 'postgres',
+      password: 'root',
+      database: 'gestionlabs',
+      entities: [Docente, Edificio, Laboratorio, TipoRecurso, Recurso, Equipo, Pedido, PedidoRecurso],
+      synchronize: true,
+    });
+    await dataSource.initialize();
+  } catch (e: any) {
+    // Si falla por synchronize, crear sin synchronize
+    dataSource = new DataSource({
+      type: 'postgres',
+      host: 'localhost',
+      port: 5432,
+      username: 'postgres',
+      password: 'root',
+      database: 'gestionlabs',
+      entities: [Docente, Edificio, Laboratorio, TipoRecurso, Recurso, Equipo, Pedido, PedidoRecurso],
+      synchronize: false,
+    });
+    await dataSource.initialize();
+    console.log('Connected (sin synchronize)');
+  }
+  
   console.log('Connected to database');
+
+  // Limpiar tablas existentes
+  try {
+    await dataSource.query('DELETE FROM pedido_recurso');
+    await dataSource.query('DELETE FROM pedido');
+    await dataSource.query('DELETE FROM recurso');
+    await dataSource.query('DELETE FROM laboratorio');
+    await dataSource.query('DELETE FROM edificio');
+    await dataSource.query('DELETE FROM tipo_recurso');
+    await dataSource.query('DELETE FROM docente');
+    console.log('Tablas limpiadas');
+  } catch (e) {
+    console.log('Tablas limpiadas o no existían');
+  }
+
+  // Verificar y corregir columna tipoId en pedido_recurso
+  try {
+    const columns = await dataSource.query(`
+      SELECT column_name FROM information_schema.columns 
+      WHERE table_name = 'pedido_recurso'
+    `);
+    const hasTipoid = columns.some((c: any) => c.column_name === 'tipoid');
+    if (hasTipoid) {
+      await dataSource.query('ALTER TABLE "pedido_recurso" RENAME COLUMN "tipoid" TO "tipoId"');
+      console.log('Columna renombrada a tipoId');
+    }
+  } catch (e) {
+    console.log('Verificación de columna: continuando...');
+  }
 
   const docenteRepo = dataSource.getRepository(Docente);
   const edificioRepo = dataSource.getRepository(Edificio);
   const laboratorioRepo = dataSource.getRepository(Laboratorio);
   const tipoRecursoRepo = dataSource.getRepository(TipoRecurso);
   const recursoRepo = dataSource.getRepository(Recurso);
+  const equipoRepo = dataSource.getRepository(Equipo);
   const pedidoRepo = dataSource.getRepository(Pedido);
   const pedidoRecursoRepo = dataSource.getRepository(PedidoRecurso);
-  const equipoRepo = dataSource.getRepository(Equipo);
 
   // Docentes
   const docentes = await docenteRepo.save([
@@ -64,18 +112,29 @@ async function seed() {
   console.log('Tipos de recurso created');
 
   // Recursos
-  await recursoRepo.save([
+  const recursos = await recursoRepo.save([
     { nombre: 'Microscopio', tipoId: tipos[0].id, edificioId: edificios[0].id },
     { nombre: 'Balanza analítica', tipoId: tipos[0].id, edificioId: edificios[0].id },
     { nombre: 'Espectrofotómetro', tipoId: tipos[0].id, edificioId: edificios[1].id },
     { nombre: 'Pipetas', tipoId: tipos[1].id, edificioId: edificios[0].id },
     { nombre: 'Tubos de ensayo', tipoId: tipos[1].id, edificioId: edificios[0].id },
-    { nombre: 'Placas de Petri', tipoId: tipos[1].id, editable: edificios[1].id },
-    { nombre: 'Cloruro de sodio', tipoId: tipos[2].id, editable: edificios[0].id },
-    { nombre: 'Ácido sulfúrico', tipoId: tipos[2].id, editable: edificios[0].id },
-    { nombre: 'Hidróxido de sodio', tipoId: tipos[2].id, editable: edificios[1].id },
+    { nombre: 'Placas de Petri', tipoId: tipos[1].id, edificioId: edificios[1].id },
+    { nombre: 'Cloruro de sodio', tipoId: tipos[2].id, edificioId: edificios[0].id },
+    { nombre: 'Ácido sulfúrico', tipoId: tipos[2].id, edificioId: edificios[0].id },
+    { nombre: 'Hidróxido de sodio', tipoId: tipos[2].id, edificioId: edificios[1].id },
   ]);
   console.log('Recursos created');
+
+  // Equipos
+  const recursosEquipos = await recursoRepo.find({ where: { tipoId: tipos[0].id } });
+  await equipoRepo.save([
+    { recursoId: recursosEquipos[0].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[0].id },
+    { recursoId: recursosEquipos[0].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[1].id },
+    { recursoId: recursosEquipos[1].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[0].id },
+    { recursoId: recursosEquipos[1].id, estado: EstadoEquipo.MANTENIMIENTO, laboratorioId: laboratorios[0].id },
+    { recursoId: recursosEquipos[2].id, estado: EstadoEquipo.FUERA_SERVICIO, laboratorioId: laboratorios[0].id },
+  ]);
+  console.log('Equipos created');
 
   // Pedidos en diferentes estados para probar la máquina de estados
   const pedidos = await pedidoRepo.save([
@@ -124,11 +183,11 @@ async function seed() {
 
   // Agregar recursos a algunos pedidos
   await pedidoRecursoRepo.save([
-    { pedidoId: pedidos[0].id, recursoId: recursos[0].id, cantidad: 2 },
-    { pedidoId: pedidos[0].id, recursoId: recursos[3].id, cantidad: 10 },
-    { pedidoId: pedidos[0].id, recursoId: recursos[6].id, cantidad: 5 },
-    { pedidoId: pedidos[1].id, recursoId: recursos[1].id, cantidad: 1 },
-    { pedidoId: pedidos[1].id, recursoId: recursos[4].id, cantidad: 20 },
+    { pedidoId: pedidos[0].id, recursoId: recursos[0].id, tipoId: tipos[0].id, cantidad: 2 },
+    { pedidoId: pedidos[0].id, recursoId: recursos[3].id, tipoId: tipos[1].id, cantidad: 10 },
+    { pedidoId: pedidos[0].id, recursoId: recursos[6].id, tipoId: tipos[2].id, cantidad: 5 },
+    { pedidoId: pedidos[1].id, recursoId: recursos[1].id, tipoId: tipos[0].id, cantidad: 1 },
+    { pedidoId: pedidos[1].id, recursoId: recursos[4].id, tipoId: tipos[1].id, cantidad: 20 },
   ]);
   console.log('PedidoRecursos created');
 

@@ -88,6 +88,10 @@ Solo permitir edición si el pedido está en estado **Pendiente** o **En Curso**
 **Mensaje de error:**
 - `"No se puede editar un pedido que ya fue aceptado o rechazado"`
 
+**Validaciones adicionales:**
+- Verificar que `pedido` no sea `null` antes de acceder a sus propiedades
+- Verificar `recursos` existen antes de iterar (el DTO usa `equipos`, `materiales`, `reactivos`)
+
 ## Resumen de archivos a modificar
 
 | Archivo | Cambio |

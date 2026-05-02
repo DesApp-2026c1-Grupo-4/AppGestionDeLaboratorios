@@ -128,6 +128,14 @@ export class PedidoService {
   async update(id: number, updatePedidoDto: UpdatePedidoDto): Promise<Pedido> {
     const pedido = await this.findOne(id);
 
+    if (!pedido) {
+      throw new NotFoundException({
+        statusCode: 404,
+        message: `Pedido con ID ${id} no encontrado`,
+        error: 'Not Found',
+      });
+    }
+
     if (pedido.estado === EstadoPedido.ACEPTADO || pedido.estado === EstadoPedido.RECHAZADO) {
       throw new BadRequestException({
         statusCode: 400,
@@ -136,10 +144,10 @@ export class PedidoService {
       });
     }
 
-    const { recursos, ...pedidoData } = updatePedidoDto;
+    const { equipos, materiales, reactivos, ...pedidoData } = updatePedidoDto;
 
-    if (recursos) {
-      for (const r of recursos) {
+    if (equipos) {
+      for (const r of equipos) {
         const exists = await this.recursoRepository.findOneBy({ id: r.recursoId });
         if (!exists) {
           throw new NotFoundException({
@@ -160,7 +168,15 @@ export class PedidoService {
       await this.savePedidoRecursos(id, reactivos || []);
     }
 
-    return (await this.findOne(id))!;
+    const updated = await this.findOne(id);
+    if (!updated) {
+      throw new NotFoundException({
+        statusCode: 404,
+        message: `Pedido con ID ${id} no encontrado`,
+        error: 'Not Found',
+      });
+    }
+    return updated;
   }
 
   async delete(id: number): Promise<void> {
@@ -169,6 +185,15 @@ export class PedidoService {
 
   async updateEstado(id: number, estado: string): Promise<Pedido> {
     const pedido = await this.findOne(id);
+
+    if (!pedido) {
+      throw new NotFoundException({
+        statusCode: 404,
+        message: `Pedido con ID ${id} no encontrado`,
+        error: 'Not Found',
+      });
+    }
+
     const estadoActual = pedido.estado;
     const nuevoEstado = estado;
 
@@ -202,6 +227,14 @@ export class PedidoService {
     }
 
     await this.pedidoRepository.update(id, { estado: nuevoEstado });
-    return this.findOne(id);
+    const updated = await this.findOne(id);
+    if (!updated) {
+      throw new NotFoundException({
+        statusCode: 404,
+        message: `Pedido con ID ${id} no encontrado`,
+        error: 'Not Found',
+      });
+    }
+    return updated;
   }
 }
