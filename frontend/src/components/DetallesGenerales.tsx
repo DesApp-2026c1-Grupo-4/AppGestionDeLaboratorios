@@ -9,7 +9,7 @@ import {
   Schedule,
   School,
 } from "@mui/icons-material";
-import type { PedidoDetalle } from "../types";
+import type { PedidoResponse } from "../services/api";
 
 // ──────────────────────────────────────────────
 // Helper: formatear fecha "YYYY-MM-DD" → "DD/MM/YYYY"
@@ -49,9 +49,9 @@ function InfoField({ icon, label, value }: InfoFieldProps) {
 // Componente principal
 // ──────────────────────────────────────────────
 
-/** Recibe directamente un PedidoDetalle y muestra los datos generales */
+/** Recibe directamente un PedidoResponse y muestra los datos generales */
 interface DetallesGeneralesProps {
-  pedido: PedidoDetalle;
+  pedido: PedidoResponse;
 }
 
 export function DetallesGenerales({ pedido }: DetallesGeneralesProps) {
@@ -61,7 +61,7 @@ export function DetallesGenerales({ pedido }: DetallesGeneralesProps) {
     laboratorio,
     jornada,
     cantidadAlumnos,
-    nombreProfesor,
+    docente,
     comentarios,
   } = pedido;
 
@@ -107,7 +107,7 @@ export function DetallesGenerales({ pedido }: DetallesGeneralesProps) {
           <InfoField
             icon={<BiotechOutlined fontSize="small" />}
             label="Laboratorio"
-            value={laboratorio}
+            value={laboratorio.nombre}
           />
           <InfoField
             icon={<Schedule fontSize="small" />}
@@ -122,7 +122,7 @@ export function DetallesGenerales({ pedido }: DetallesGeneralesProps) {
           <InfoField
             icon={<Person fontSize="small" />}
             label="Profesor a cargo"
-            value={nombreProfesor}
+            value={docente.nombre}
           />
         </Box>
 

@@ -60,3 +60,5 @@ export const getLaboratoriosDisponibles = (
   void jornada;
   return laboratoriosInfo.filter((lab) => lab.capacidadMaxima >= cantidadAlumnos);
 };
+// Mock file - no longer used
+export const laboratorios = [];

@@ -12,7 +12,7 @@ import {
   type UseFormSetValue,
   type UseFormTrigger,
 } from "react-hook-form";
-import { type RecursoItem } from "../types";
+import { type RecursoItemForm } from "../types";
 import {
   CAMPO_ARRAY_POR_SECCION,
   CAMPO_BORRADOR_POR_SECCION,
@@ -91,14 +91,29 @@ export function useRecursosForm({
     name: "reactivos",
   });
 
-  const buildAppendRecurso = (
-    seccion: SeccionRecurso,
-    appendFn: (value: RecursoItem) => void
-  ): AppendRecursoFn => {
-    return async () => {
+  const getValidacionRecurso = useCallback<ValidacionRecursoGetter>(
+    (seccion, campo) => {
+      if (campo === "nombre") {
+        return (value: string) =>
+          seccionValidandoRef.current !== seccion ||
+          value.trim().length > 0 ||
+          "Debe seleccionar un recurso.";
+      }
+
+      return (value: string) =>
+        seccionValidandoRef.current !== seccion ||
+        (Boolean(value) && Number(value) >= 1) ||
+        "La cantidad debe ser mayor o igual a 1.";
+    },
+    []
+  );
+
+  const appendRecurso = useCallback(
+    async (seccion: SeccionRecurso, appendFn: (value: RecursoItemForm) => void) => {
       const campoBorrador = CAMPO_BORRADOR_POR_SECCION[seccion];
       const nombreCampo = `${campoBorrador}.nombre` as const;
       const cantidadCampo = `${campoBorrador}.cantidad` as const;
+      const recursoIdCampo = `${campoBorrador}.recursoId` as const;
 
       setSeccionValidando(seccion);
       const esValido = await trigger([nombreCampo, cantidadCampo]);
@@ -110,51 +125,57 @@ export function useRecursosForm({
 
       const nuevo = getValues(campoBorrador);
 
-      const recurso: RecursoItem = {
-        id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+      if (!nuevo.recursoId) {
+        setError(campoBorrador, { type: "manual", message: "Debe seleccionar un recurso" });
+        return;
+      }
+
+      const recurso: RecursoItemForm = {
+        recursoId: nuevo.recursoId,
         nombre: nuevo.nombre.trim(),
         cantidad: Number(nuevo.cantidad),
       };
 
       appendFn(recurso);
       clearErrors(CAMPO_ARRAY_POR_SECCION[seccion]);
-      setValue(campoBorrador, { nombre: "", cantidad: "" }, { shouldDirty: true, shouldValidate: false });
-      clearErrors([nombreCampo, cantidadCampo]);
-    };
-  };
+      setValue(campoBorrador, { recursoId: 0, nombre: "", cantidad: "" }, { shouldDirty: true, shouldValidate: false });
+      clearErrors([nombreCampo, cantidadCampo, recursoIdCampo]);
+    },
+    [clearErrors, getValues, setValue, setError, trigger]
+  );
 
-  const buildRemoveRecurso = (
-    seccion: SeccionRecurso,
-    removeFn: (index: number) => void
-  ): RemoveRecursoFn => {
-    return (index: number) => {
-      removeFn(index);
-      clearErrors(CAMPO_ARRAY_POR_SECCION[seccion]);
-    };
-  };
+  const removeRecurso = useCallback(
+    (seccion: SeccionRecurso, removeFn: (index: number) => void) => {
+      return (index: number) => {
+        removeFn(index);
+        clearErrors(CAMPO_ARRAY_POR_SECCION[seccion]);
+      };
+    },
+    [clearErrors]
+  );
 
   const recursosPorSeccion: RecursosPorSeccion = {
     equipo: {
       items: equipos,
-      append: buildAppendRecurso("equipo", appendEquipoBase),
-      remove: buildRemoveRecurso("equipo", removeEquipoBase),
+      append: () => appendRecurso("equipo", appendEquipoBase),
+      remove: removeRecurso("equipo", removeEquipoBase),
     },
     material: {
       items: materiales,
-      append: buildAppendRecurso("material", appendMaterialBase),
-      remove: buildRemoveRecurso("material", removeMaterialBase),
+      append: () => appendRecurso("material", appendMaterialBase),
+      remove: removeRecurso("material", removeMaterialBase),
     },
     reactivo: {
       items: reactivos,
-      append: buildAppendRecurso("reactivo", appendReactivoBase),
-      remove: buildRemoveRecurso("reactivo", removeReactivoBase),
+      append: () => appendRecurso("reactivo", appendReactivoBase),
+      remove: removeRecurso("reactivo", removeReactivoBase),
     },
   };
 
   const getErrorRecurso = (seccion: SeccionRecurso, campo: keyof NuevoRecurso) => {
     const campoBorrador = CAMPO_BORRADOR_POR_SECCION[seccion];
     const touchedDraft = (touchedFields[campoBorrador] as Record<keyof NuevoRecurso, boolean> | undefined)?.[campo];
-    const erroresBorrador = errors[campoBorrador] as
+    const erroresBorrador = errorsRef.current[campoBorrador] as
       | Record<keyof NuevoRecurso, { message?: string } | undefined>
       | undefined;
     const mensaje = erroresBorrador?.[campo]?.message ?? "";

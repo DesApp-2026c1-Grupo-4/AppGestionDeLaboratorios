@@ -1,13 +1,53 @@
-export type Estado = "pendiente" | "aceptado" | "rechazado" | "En curso";
+export type Estado = "Pendiente" | "Aceptado" | "Rechazado" | "En curso";
 export type Jornada = "Mañana" | "Tarde" | "Noche";
+
+// --- Entidades de la API ---
+
+export interface Docente {
+  id: number;
+  nombre: string;
+}
+
+export interface Edificio {
+  id: number;
+  nombre: string;
+  ubicacion: string;
+}
+
+export interface TipoRecurso {
+  id: number;
+  nombre: string;
+}
+
+export interface Recurso {
+  id: number;
+  nombre: string;
+  tipo: TipoRecurso;
+  edificio: Edificio;
+}
+
+export interface Laboratorio {
+  id: number;
+  nombre: string;
+  capacidad: number;
+  edificio: Edificio;
+}
+
+// --- Interfaces para el frontend ---
 
 export interface Pedido {
   id: number;
   fecha: string;
-  jornada: Jornada;
-  laboratorio: string;
-  estado: Estado;
-  nombreProfesor: string;
+  jornada: string;
+  laboratorio: Laboratorio;
+  estado: string;
+  docente: Docente;
+}
+
+export interface RecursoResponse {
+  id: number;
+  cantidad: number;
+  recurso: Recurso;
 }
 
 export interface RegistroEvaluacion {
@@ -26,29 +66,61 @@ export interface PedidoDetalle extends Pedido {
   materiales: RecursoItem[];
   reactivos?: RecursoItem[];
   evaluaciones?: RegistroEvaluacion[];
+export interface PedidoDetalle {
+  id: number;
+  fecha: string;
+  jornada: string;
+  actividad: string;
+  cantidadAlumnos: number;
+  comentarios?: string;
+  estado: string;
+  docente: Docente;
+  laboratorio: Laboratorio;
+  pedidoRecursos: RecursoResponse[];
 }
 
 export interface FormularioPedido {
   fecha: string;
   actividad: string;
-  laboratorio: string;
-  jornada: Jornada | "";
+  laboratorioId: number | null;
+  jornada: string;
   cantidadAlumnos: number | "";
-  nombreProfesor: string;
+  docenteId: number | null;
   comentarios?: string;
 }
 
+// Para el formulario - recursos seleccionados con ID
+export interface RecursoItemForm {
+  recursoId: number;
+  nombre: string;
+  cantidad: number;
+}
+
+// Para mostrar en las listas (mantener compatibilidad)
 export interface RecursoItem {
   id: string;
   nombre: string;
   cantidad: number;
 }
 
-export interface PedidoCreacionPayload extends FormularioPedido {
-  equipos: RecursoItem[];
-  materiales: RecursoItem[];
-  reactivos: RecursoItem[];
-  creadoEn: string;
+export interface RecursoItemPayload {
+  recursoId: number;
+  cantidad: number;
+}
+
+export interface PedidoCreacionPayload {
+  fecha: string;
+  jornada: string;
+  actividad: string;
+  cantidadAlumnos: number;
+  comentarios?: string;
+  docenteId: number;
+  laboratorioId: number;
+  equipos: RecursoItemPayload[];
+  materiales: RecursoItemPayload[];
+  reactivos: RecursoItemPayload[];
 }
 
 export const jornadas: Jornada[] = ["Mañana", "Tarde", "Noche"];
+
+export const estados: Estado[] = ["Pendiente", "En curso", "Aceptado", "Rechazado"];
