@@ -50,6 +50,22 @@ export interface RecursoResponse {
   recurso: Recurso;
 }
 
+export interface RegistroEvaluacion {
+  evaluador: string;
+  fecha: string;
+  accion: "aprobado" | "rechazado" | "modificado";
+  cambios: string;
+  justificacion: string;
+}
+
+export interface PedidoDetalle extends Pedido {
+  actividad: string;
+  cantidadAlumnos: number;
+  comentarios?: string;
+  equipos: RecursoItem[];
+  materiales: RecursoItem[];
+  reactivos?: RecursoItem[];
+  evaluaciones?: RegistroEvaluacion[];
 export interface PedidoDetalle {
   id: number;
   fecha: string;

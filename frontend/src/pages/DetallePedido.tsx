@@ -1,6 +1,7 @@
 import {
   Box,
   Breadcrumbs,
+  Button,
   Chip,
   CircularProgress,
   Divider,
@@ -185,6 +186,11 @@ export function DetallePedido() {
               size="small"
               sx={{ fontWeight: 600 }}
             />
+          </Box>
+          <Box sx={{ mt: 1, display: "flex", gap: 1, flexWrap: "wrap" }}>
+            <Button variant="outlined" size="small" onClick={() => navigate(`/pedidos/${id}/evaluacion`)}>
+              Evaluar pedido
+            </Button>
           </Box>
 
           <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, mt: 0.5 }}>

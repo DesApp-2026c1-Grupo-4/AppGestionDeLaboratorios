@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef } from "react";
+
+import { useState } from "react";
 import {
   useFieldArray,
   type Control,
@@ -63,11 +64,7 @@ export function useRecursosForm({
   touchedFields,
   isSubmitted,
 }: UseRecursosFormParams) {
-  const seccionValidandoRef = useRef<SeccionRecurso | null>(null);
-  const errorsRef = useRef(errors);
-  useEffect(() => {
-    errorsRef.current = errors;
-  }, [errors]);
+  const [seccionValidando, setSeccionValidando] = useState<SeccionRecurso | null>(null);
 
   const {
     fields: equipos,
@@ -118,13 +115,13 @@ export function useRecursosForm({
       const cantidadCampo = `${campoBorrador}.cantidad` as const;
       const recursoIdCampo = `${campoBorrador}.recursoId` as const;
 
-      seccionValidandoRef.current = seccion;
-      const esValido = await trigger([nombreCampo, cantidadCampo, recursoIdCampo]);
+      setSeccionValidando(seccion);
+      const esValido = await trigger([nombreCampo, cantidadCampo]);
       if (!esValido) {
-        seccionValidandoRef.current = null;
+        setSeccionValidando(null);
         return;
       }
-      seccionValidandoRef.current = null;
+      setSeccionValidando(null);
 
       const nuevo = getValues(campoBorrador);
 
@@ -191,7 +188,21 @@ export function useRecursosForm({
 
   const getMensajeErrorLista = (seccion: SeccionRecurso) => {
     const campoArray = CAMPO_ARRAY_POR_SECCION[seccion];
-    return (errorsRef.current[campoArray] as { message?: string } | undefined)?.message ?? "";
+    return (errors[campoArray] as { message?: string } | undefined)?.message ?? "";
+  };
+
+  const getValidacionRecurso: ValidacionRecursoGetter = (seccion, campo) => {
+    if (campo === "nombre") {
+      return (value: string) =>
+        seccionValidando !== seccion ||
+        value.trim().length > 0 ||
+        "El nombre es obligatorio.";
+    }
+
+    return (value: string) =>
+      seccionValidando !== seccion ||
+      (Boolean(value) && Number(value) >= 1) ||
+      "La cantidad debe ser mayor o igual a 1.";
   };
 
   const validarRecursosObligatorios = () => {
@@ -223,3 +234,4 @@ export function useRecursosForm({
     validarRecursosObligatorios,
   };
 }
+
