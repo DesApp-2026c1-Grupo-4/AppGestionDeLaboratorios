@@ -37,13 +37,40 @@ Pendiente → En Curso → Aceptado
 | Aceptado | ✗ No |
 | Rechazado | ✗ No |
 
+## Middlewares Implementados
+
+### Archivo único en `backend/src/modules/pedido/`
+
+| Middleware | Función |
+|------------|---------|
+| `pedido.middlewares.ts` | Un solo archivo con 4 middlewares específicos de Pedido |
+
+```typescript
+// contenido del archivo
+export class ValidatePedidoExistsMiddleware { ... }   // Verifica existencia del pedido
+export class ValidatePedidoEditableMiddleware { ... }  // Valida edición según estado
+export class ValidateTransicionEstadoMiddleware { ... }  // Valida transiciones de estado
+export class ValidateRecursosMiddleware { ... }         // Valida recursos existen
+```
+
+### Rutas de aplicación en PedidoModule
+
+```typescript
+// pedido.module.ts
+.apply(PedidoDocenteIdMiddleware)         // POST, PUT /pedidos
+.apply(PedidoLaboratorioIdMiddleware)    // POST, PUT /pedidos
+.apply(ValidateRecursosMiddleware)        // POST, PUT /pedidos
+.apply(ValidatePedidoExistsMiddleware)   // GET, PUT, PATCH, DELETE /pedidos/:id
+.apply(ValidatePedidoEditableMiddleware)   // PUT /pedidos/:id
+.apply(ValidateTransicionEstadoMiddleware)   // PATCH /pedidos/:id/estado
+```
+
 ## Pasos de implementación
 
 ### Paso 1: DTO para cambio de estado
 
 **Archivo:** `backend/src/modules/pedido/dto/pedido.dto.ts`
 
-Agregar:
 ```typescript
 export class UpdateEstadoPedidoDto {
   @ApiProperty({ description: 'Nuevo estado', enum: EstadoPedido })
@@ -52,53 +79,39 @@ export class UpdateEstadoPedidoDto {
 }
 ```
 
-### Paso 2: Actualizar controller
+### Paso 2: Crear Middlewares
 
-**Archivo:** `pedido.controller.ts` (línea 94)
+**Archivo único:** `backend/src/modules/pedido/pedido.middlewares.ts`
 
-Cambiar:
-```typescript
-// Antes:
-@Body() body: { estado: string }
+| Middleware | Propósito |
+|----------|----------|
+| `ValidatePedidoExistsMiddleware` | Verifica existencia del pedido |
+| `ValidatePedidoEditableMiddleware` | Valida edición según estado |
+| `ValidateTransicionEstadoMiddleware` | Valida transiciones de estado |
+| `ValidateRecursosMiddleware` | Valida recursos existen |
 
-// Después:
-@Body() updateDto: UpdateEstadoPedidoDto
-```
+### Paso 3: Registrar en PedidoModule
 
-### Paso 3: Validar transiciones en service
+**Archivo:** `backend/src/modules/pedido/pedido.module.ts`
 
-**Archivo:** `pedido.service.ts` - Método `updateEstado()`
+Configurar las rutas de aplicación de los middlewares.
 
-Validaciones:
-1. Obtener pedido actual
-2. Si es **Pendiente**: solo permitir → **En Curso**
-3. Si es **En Curso**: permitir → **Aceptado** o **Rechazado**
-4. Otras combinaciones: error 400
+### Paso 4: Simplificar Service
 
-**Mensajes de error:**
-- `"El pedido debe estar en En Curso para ser aceptado o rechazado"`
-- `"Solo se puede transicionar desde En Curso"`
+El service queda simplificado:
+- `update()`: Solo lógica de recursos
+- `updateEstado()`: Solo actualización de estado
 
-### Paso 4: Validar edición
+---
 
-**Archivo:** `pedido.service.ts` - Método `update()`
-
-Solo permitir edición si el pedido está en estado **Pendiente** o **En Curso**.
-
-**Mensaje de error:**
-- `"No se puede editar un pedido que ya fue aceptado o rechazado"`
-
-**Validaciones adicionales:**
-- Verificar que `pedido` no sea `null` antes de acceder a sus propiedades
-- Verificar `recursos` existen antes de iterar (el DTO usa `equipos`, `materiales`, `reactivos`)
-
-## Resumen de archivos a modificar
+## Resumen de archivos modificados
 
 | Archivo | Cambio |
 |--------|--------|
 | `pedido/dto/pedido.dto.ts` | Agregar `UpdateEstadoPedidoDto` |
 | `pedido/pedido.controller.ts` | Usar DTO validado |
-| `pedido/pedido.service.ts` | Validar transiciones + edición |
+| `pedido/pedido.service.ts` | Simplificado |
+| `pedido/pedido.middlewares.ts` | Nuevo (un solo archivo con 4 middlewares) |
 
 ## Pendiente (siguientes sprints)
 - Punto 3: Asignación y reservas

@@ -126,24 +126,6 @@ export class PedidoService {
   }
 
   async update(id: number, updatePedidoDto: UpdatePedidoDto): Promise<Pedido> {
-    const pedido = await this.findOne(id);
-
-    if (!pedido) {
-      throw new NotFoundException({
-        statusCode: 404,
-        message: `Pedido con ID ${id} no encontrado`,
-        error: 'Not Found',
-      });
-    }
-
-    if (pedido.estado === EstadoPedido.ACEPTADO || pedido.estado === EstadoPedido.RECHAZADO) {
-      throw new BadRequestException({
-        statusCode: 400,
-        message: 'No se puede editar un pedido que ya fue aceptado o rechazado',
-        error: 'Bad Request',
-      });
-    }
-
     const { equipos, materiales, reactivos, ...pedidoData } = updatePedidoDto;
 
     if (equipos) {
@@ -168,15 +150,7 @@ export class PedidoService {
       await this.savePedidoRecursos(id, reactivos || []);
     }
 
-    const updated = await this.findOne(id);
-    if (!updated) {
-      throw new NotFoundException({
-        statusCode: 404,
-        message: `Pedido con ID ${id} no encontrado`,
-        error: 'Not Found',
-      });
-    }
-    return updated;
+    return (await this.findOne(id))!;
   }
 
   async delete(id: number): Promise<void> {
@@ -184,57 +158,7 @@ export class PedidoService {
   }
 
   async updateEstado(id: number, estado: string): Promise<Pedido> {
-    const pedido = await this.findOne(id);
-
-    if (!pedido) {
-      throw new NotFoundException({
-        statusCode: 404,
-        message: `Pedido con ID ${id} no encontrado`,
-        error: 'Not Found',
-      });
-    }
-
-    const estadoActual = pedido.estado;
-    const nuevoEstado = estado;
-
-    switch (estadoActual) {
-      case EstadoPedido.PENDIENTE:
-        if (nuevoEstado !== EstadoPedido.EN_CURSO) {
-          throw new BadRequestException({
-            statusCode: 400,
-            message: 'Desde Pendiente solo se puede pasar a En Curso',
-            error: 'Bad Request',
-          });
-        }
-        break;
-
-      case EstadoPedido.EN_CURSO:
-        if (nuevoEstado !== EstadoPedido.ACEPTADO && nuevoEstado !== EstadoPedido.RECHAZADO) {
-          throw new BadRequestException({
-            statusCode: 400,
-            message: 'Desde En Curso solo se puede aceptar o rechazar',
-            error: 'Bad Request',
-          });
-        }
-        break;
-
-      default:
-        throw new BadRequestException({
-          statusCode: 400,
-          message: `No se puede cambiar el estado desde ${estadoActual}`,
-          error: 'Bad Request',
-        });
-    }
-
-    await this.pedidoRepository.update(id, { estado: nuevoEstado });
-    const updated = await this.findOne(id);
-    if (!updated) {
-      throw new NotFoundException({
-        statusCode: 404,
-        message: `Pedido con ID ${id} no encontrado`,
-        error: 'Not Found',
-      });
-    }
-    return updated;
+    await this.pedidoRepository.update(id, { estado });
+    return (await this.findOne(id))!;
   }
 }
