@@ -8,8 +8,11 @@ import { Docente } from '../docente/docente.entity';
 import { Laboratorio } from '../laboratorio/laboratorio.entity';
 import { PedidoService } from './pedido.service';
 import { PedidoController } from './pedido.controller';
-import { ValidatePedidoRelationsMiddleware } from './validate-pedido-relations.middleware';
 import { ValidateForeignKeyMiddleware } from '../../common/middlewares/validate-foreign-key.middleware';
+import { ValidatePedidoExistsMiddleware } from './pedido.middlewares';
+import { ValidatePedidoEditableMiddleware } from './pedido.middlewares';
+import { ValidateTransicionEstadoMiddleware } from './pedido.middlewares';
+import { ValidateRecursosMiddleware } from './pedido.middlewares';
 
 @Injectable()
 export class PedidoDocenteIdMiddleware extends ValidateForeignKeyMiddleware {
@@ -39,7 +42,6 @@ export class PedidoLaboratorioIdMiddleware extends ValidateForeignKeyMiddleware 
   ],
   providers: [
     PedidoService,
-    ValidatePedidoRelationsMiddleware,
     PedidoDocenteIdMiddleware,
     PedidoLaboratorioIdMiddleware,
   ],
@@ -59,12 +61,25 @@ export class PedidoModule {
         { path: 'pedidos', method: RequestMethod.POST },
         { path: 'pedidos/:id', method: RequestMethod.PUT },
       )
-      .apply(ValidatePedidoRelationsMiddleware)
+      .apply(ValidateRecursosMiddleware)
       .forRoutes(
         { path: 'pedidos', method: RequestMethod.POST },
         { path: 'pedidos/:id', method: RequestMethod.PUT },
+      )
+      .apply(ValidatePedidoExistsMiddleware)
+      .forRoutes(
         { path: 'pedidos/:id', method: RequestMethod.GET },
+        { path: 'pedidos/:id', method: RequestMethod.PUT },
+        { path: 'pedidos/:id', method: RequestMethod.PATCH },
         { path: 'pedidos/:id', method: RequestMethod.DELETE },
+      )
+      .apply(ValidatePedidoEditableMiddleware)
+      .forRoutes(
+        { path: 'pedidos/:id', method: RequestMethod.PUT },
+      )
+      .apply(ValidateTransicionEstadoMiddleware)
+      .forRoutes(
+        { path: 'pedidos/:id/estado', method: RequestMethod.PATCH },
       );
   }
 }

@@ -8,7 +8,7 @@ export enum EstadoPedido {
   PENDIENTE = 'Pendiente',
   ACEPTADO = 'Aceptado',
   RECHAZADO = 'Rechazado',
-  EN_CURSO = 'En curso',
+  EN_CURSO = 'En Curso',
 }
 
 export enum JornadaPedido {

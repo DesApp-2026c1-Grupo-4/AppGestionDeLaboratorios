@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Pedido } from './pedido.entity';
@@ -127,6 +127,19 @@ export class PedidoService {
 
   async update(id: number, updatePedidoDto: UpdatePedidoDto): Promise<Pedido> {
     const { equipos, materiales, reactivos, ...pedidoData } = updatePedidoDto;
+
+    if (equipos) {
+      for (const r of equipos) {
+        const exists = await this.recursoRepository.findOneBy({ id: r.recursoId });
+        if (!exists) {
+          throw new NotFoundException({
+            statusCode: 404,
+            message: `Recurso con ID ${r.recursoId} no encontrado`,
+            error: 'Not Found',
+          });
+        }
+      }
+    }
 
     await this.pedidoRepository.update(id, pedidoData);
 
