@@ -21,7 +21,7 @@ import {
   Inventory2Outlined,
   Apartment,
 } from "@mui/icons-material";
-import type { VerificacionDisponibilidad } from "../mocks/disponibilidad";
+import type { VerificacionDisponibilidad } from "../types";
 
 interface PanelDisponibilidadProps {
   verificacion: VerificacionDisponibilidad;

@@ -1445,6 +1445,316 @@ Cambiar el estado de un pedido.
 
 ---
 
+## Disponibilidad (Próximamente)
+
+Endpoints para verificar disponibilidad de recursos, equipos y laboratorios.
+
+### POST /api/disponibilidad/verificar
+Verifica la disponibilidad completa para un pedido.
+
+**RequestBody:**
+```json
+{
+  "fecha": "2026-05-15",
+  "jornada": "Mañana",
+  "laboratorioId": 1,
+  "cantidadAlumnos": 30,
+  "recursos": [
+    { "recursoId": 1, "tipo": "equipo", "cantidad": 5 },
+    { "recursoId": 2, "tipo": "material", "cantidad": 10 }
+  ]
+}
+```
+
+**ResponseBody:**
+```json
+{
+  "laboratorio": {
+    "disponible": true,
+    "nombre": "Laboratorio de Química",
+    "capacidadMaxima": 30,
+    "capacidadSuficiente": true,
+    "motivo": null
+  },
+  "equipos": [
+    {
+      "id": "1",
+      "nombre": "Microscopio",
+      "solicitado": 5,
+      "disponible": 3,
+      "suficiente": false,
+      "estado": "disponible",
+      "edificio": "Edificio Central",
+      "esMovible": true
+    }
+  ],
+  "materiales": [
+    {
+      "id": "2",
+      "nombre": "Tubos de ensayo",
+      "solicitado": 10,
+      "stockActual": 50,
+      "suficiente": true
+    }
+  ],
+  "reactivos": [
+    {
+      "id": "3",
+      "nombre": "Etanol",
+      "solicitado": 5,
+      "stockActual": 20,
+      "suficiente": true,
+      "requierePreparacion": false,
+      "unidad": "litros"
+    }
+  ],
+  "esAprobable": false,
+  "erroresCriticos": ["No hay suficientes equipos"],
+  "advertencias": []
+}
+```
+
+| Código | Descripción |
+|--------|-------------|
+| 200 | Verificación completada |
+| 400 | Datos inválidos |
+
+---
+
+### GET /api/disponibilidad/laboratorio/:id
+Verifica disponibilidad de un laboratorio específico.
+
+**Query params:**
+- `fecha`: string (obligatorio)
+- `jornada`: string (obligatorio)
+
+**ResponseBody:**
+```json
+{
+  "disponible": true,
+  "nombre": "Laboratorio de Química",
+  "capacidadMaxima": 30,
+  "capacidadSuficiente": true,
+  "motivo": null
+}
+```
+
+| Código | Descripción |
+|--------|-------------|
+| 200 | Laboratorio disponible |
+| 404 | Laboratorio no encontrado |
+
+---
+
+### GET /api/disponibilidad/equipos
+Lista equipos disponibles para una fecha y jornada.
+
+**Query params:**
+- `fecha`: string (obligatorio)
+- `jornada`: string (obligatorio)
+
+**ResponseBody:**
+```json
+{
+  "equipos": [
+    {
+      "id": 1,
+      "nombre": "Microscopio",
+      "estado": "disponible",
+      "edificio": "Edificio Central",
+      "esMovible": true,
+      "disponible": true
+    }
+  ]
+}
+```
+
+| Código | Descripción |
+|--------|-------------|
+| 200 | Lista de equipos |
+
+---
+
+### GET /api/disponibilidad/stock
+Lista stock de recursos (materiales/reactivos) disponibles.
+
+**Query params:**
+- `tipo`: string ("material" | "reactivo") (obligatorio)
+- `fecha`: string (obligatorio)
+- `jornada`: string (obligatorio)
+
+**ResponseBody:**
+```json
+{
+  "recursos": [
+    {
+      "id": 1,
+      "nombre": "Tubos de ensayo",
+      "stockActual": 50,
+      "reservado": 10,
+      "disponible": 40,
+      "suficiente": true
+    }
+  ]
+}
+```
+
+| Código | Descripción |
+|--------|-------------|
+| 200 | Lista de recursos |
+| 400 | Tipo inválido |
+
+---
+
+### POST /api/disponibilidad/laboratorio/validar
+Valida que un laboratorio tenga capacidad suficiente.
+
+**RequestBody:**
+```json
+{
+  "laboratorioId": 1,
+  "cantidadAlumnos": 30,
+  "fecha": "2026-05-15",
+  "jornada": "Mañana"
+}
+```
+
+**ResponseBody:**
+```json
+{
+  "valido": true,
+  "capacidadMaxima": 30,
+  "capacidadSuficiente": true,
+  "motivo": null
+}
+```
+
+| Código | Descripción |
+|--------|-------------|
+| 200 | Validación completada |
+| 404 | Laboratorio no encontrado |
+
+---
+
+## Stock (Próximamente)
+
+Endpoints para gestión de stock de materiales y reactivos.
+
+### GET /api/stock
+Obtener todo el stock disponible.
+
+**Response:**
+```json
+[
+  {
+    "recursoId": 1,
+    "cantidadActual": 50,
+    "recurso": {
+      "id": 1,
+      "nombre": "Tubos de ensayo",
+      "tipo": { "id": 2, "nombre": "material" },
+      "edificio": { "id": 1, "nombre": "Edificio de Ciencias" }
+    }
+  }
+]
+```
+
+| Código | Descripción |
+|--------|-------------|
+| 200 | Lista de stock |
+
+---
+
+### GET /api/stock/:recursoId
+Obtener stock de un recurso específico.
+
+**Response:**
+```json
+{
+  "recursoId": 1,
+  "cantidadActual": 50,
+  "recurso": { "id": 1, "nombre": "Tubos de ensayo", "tipo": { "id": 2, "nombre": "material" } }
+}
+```
+
+| Código | Descripción |
+|--------|-------------|
+| 200 | Stock del recurso |
+| 404 | Recurso no encontrado |
+
+---
+
+### GET /api/stock/tipo/:tipo
+Obtener stock por tipo (material o reactivo).
+
+**Path params:**
+- `tipo`: "material" | "reactivo"
+
+**Response:**
+```json
+[
+  { "recursoId": 1, "cantidadActual": 50, "recurso": { "id": 1, "nombre": "Tubos de ensayo" } }
+]
+```
+
+| Código | Descripción |
+|--------|-------------|
+| 200 | Lista de stock por tipo |
+| 400 | Tipo inválido |
+
+---
+
+### POST /api/stock/movimiento
+Registrar un movimiento de stock.
+
+**RequestBody:**
+```json
+{
+  "recursoId": 1,
+  "cantidad": 20,
+  "tipo": "ingreso"
+}
+```
+
+**tipo válido:** `ingreso`, `uso`, `descarte`
+
+**Response:**
+```json
+{
+  "id": 1,
+  "recursoId": 1,
+  "cantidad": 20,
+  "tipo": "ingreso",
+  "fecha": "2026-05-15T10:30:00.000Z"
+}
+```
+
+| Código | Descripción |
+|--------|-------------|
+| 201 | Movimiento registrado |
+| 400 | Datos inválidos |
+| 404 | Recurso no encontrado |
+
+---
+
+### GET /api/stock/:recursoId/historial
+Obtener historial de movimientos de un recurso.
+
+**Response:**
+```json
+[
+  { "id": 1, "recursoId": 1, "cantidad": 20, "tipo": "ingreso", "fecha": "2026-05-15T10:30:00.000Z" },
+  { "id": 2, "recursoId": 1, "cantidad": 5, "tipo": "uso", "fecha": "2026-05-16T14:00:00.000Z" }
+]
+```
+
+| Código | Descripción |
+|--------|-------------|
+| 200 | Historial de movimientos |
+| 404 | Recurso no encontrado |
+
+---
+
 ## Notas
 
 - Todos los endpoints retornan errores de validación con formato `class-validator` cuando los datos no son válidos.

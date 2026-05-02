@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Box,
@@ -38,37 +38,58 @@ import {
   isSameDay,
 } from "date-fns";
 import { es } from "date-fns/locale";
-import { pedidosDetalle } from "../mocks/pedidoDetalle";
-import { estadoConfig } from "../css";
-import type { PedidoDetalle } from "../types";
+import { apiPedidos, type PedidoResponse } from "../services/api";
 
 export function CalendarioReservas() {
   const theme = useTheme();
   const navigate = useNavigate();
+  
+  const [loading, setLoading] = useState(true);
+  const [pedidos, setPedidos] = useState<PedidoResponse[]>([]);
   const [currentWeek, setCurrentWeek] = useState(new Date());
-  const [selectedDate, setSelectedDate] = useState(new Date());
-  const [selectedReserva, setSelectedReserva] = useState<PedidoDetalle | null>(null);
+  const [selectedDate, setSelectedDate] = useState<Date | null>(null);
+  const [selectedReserva, setSelectedReserva] = useState<PedidoResponse | null>(null);
   const [openDetail, setOpenDetail] = useState(false);
 
-  const startDate = useMemo(() => startOfWeek(currentWeek, { weekStartsOn: 1 }), [currentWeek]);
+  const currentMonthName = useMemo(() => format(currentWeek, "MMMM yyyy", { locale: es }), [currentWeek]);
+
+  useEffect(() => {
+    const fetchPedidos = async () => {
+      try {
+        setLoading(true);
+        const response = await apiPedidos.getAll({ limit: 100 });
+        setPedidos(response.data);
+      } catch (err) {
+        console.error("Error fetching pedidos:", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchPedidos();
+  }, []);
+
+  const startDate = useMemo(() => {
+    const start = startOfWeek(currentWeek, { weekStartsOn: 0 });
+    return start;
+  }, [currentWeek]);
 
   const weekDays = useMemo(() => {
-    return Array.from({ length: 6 }).map((_, i) => addDays(startDate, i));
+    return Array.from({ length: 7 }).map((_, i) => addDays(startDate, i));
   }, [startDate]);
 
   const reservasDelDia = useMemo(() => {
-    return pedidosDetalle.filter((res) => {
-      const [d, m, y] = res.fecha.split("-").map(Number);
-      const reservaDate = new Date(y, m - 1, d);
-      return isSameDay(reservaDate, selectedDate);
+    if (!selectedDate) return [];
+    const targetDateStr = format(selectedDate, "yyyy-MM-dd");
+    return pedidos.filter((res) => {
+      return res.fecha === targetDateStr;
     }).sort((a, b) => {
       const aHour = a.jornada === "Mañana" ? 9 : a.jornada === "Tarde" ? 14 : 18;
       const bHour = b.jornada === "Mañana" ? 9 : b.jornada === "Tarde" ? 14 : 18;
       return aHour - bHour;
     });
-  }, [selectedDate]);
+  }, [pedidos, selectedDate]);
 
-  const handleViewReserva = (res: PedidoDetalle) => {
+  const handleViewReserva = (res: PedidoResponse) => {
     setSelectedReserva(res);
     setOpenDetail(true);
   };
@@ -81,6 +102,23 @@ export function CalendarioReservas() {
     setOpenDetail(false);
     setSelectedReserva(null);
   };
+
+  const getRecursosPorTipo = (pedido: PedidoResponse, tipo: string) => {
+    return pedido.pedidoRecursos
+      .filter(pr => pr.recurso.tipo.nombre === tipo)
+      .map((pr, i) => ({
+        key: `${tipo}-${i}`,
+        label: `${pr.recurso.nombre} (${pr.cantidad})`
+      }));
+  };
+
+  if (loading) {
+    return (
+      <Box sx={{ minHeight: "100vh", display: "flex", justifyContent: "center", alignItems: "center" }}>
+        <LinearProgress />
+      </Box>
+    );
+  }
 
   return (
     <Box sx={{ minHeight: "100vh", bgcolor: "background.default" }}>
@@ -108,10 +146,10 @@ export function CalendarioReservas() {
             </Tooltip>
             <Box sx={{ px: 2, textAlign: "center", minWidth: 120 }}>
               <Typography variant="caption" sx={{ color: "text.secondary" }}>
-                Sprint 01
+                Semana
               </Typography>
               <Typography variant="subtitle2" sx={{ fontWeight: 700, color: "primary.main" }}>
-                Abril 2026
+                {currentMonthName}
               </Typography>
             </Box>
             <Tooltip title="Semana siguiente">
@@ -128,12 +166,11 @@ export function CalendarioReservas() {
         <Box sx={{ overflowX: "auto", pb: 2 }}>
           <Stack direction="row" spacing={3} sx={{ minWidth: "max-content" }}>
             {weekDays.map((day) => {
-              const [d, m, y] = [day.getDate(), day.getMonth() + 1, day.getFullYear()];
-              const fechaFormatted = `${String(d).padStart(2, "0")}-${String(m).padStart(2, "0")}-${y}`;
-              const reservas = pedidosDetalle.filter((r) => r.fecha === fechaFormatted);
-              const aceptadas = reservas.filter((r) => r.estado === "aceptado");
-              const pendientes = reservas.filter((r) => r.estado === "pendiente");
-              const isSelected = isSameDay(day, selectedDate);
+const fechaFormatted = format(day, "yyyy-MM-dd");
+              const reservas = pedidos.filter((r) => r.fecha === fechaFormatted);
+              const aceptadas = reservas.filter((r) => r.estado.toLowerCase() === "aceptado");
+              const pendientes = reservas.filter((r) => r.estado.toLowerCase() === "pendiente");
+              const isSelected = selectedDate ? isSameDay(day, selectedDate) : false;
 
               return (
                 <Card
@@ -186,7 +223,7 @@ export function CalendarioReservas() {
                                 {res.actividad}
                               </Typography>
                               <Typography variant="caption" sx={{ color: "text.secondary", display: "flex", alignItems: "center", gap: 0.5 }}>
-                                <ApartmentRounded fontSize="small" /> {res.laboratorio}
+                                <ApartmentRounded fontSize="small" /> {res.laboratorio.nombre}
                               </Typography>
                             </Paper>
                           ))
@@ -259,9 +296,15 @@ export function CalendarioReservas() {
                 <Typography variant="h6" sx={{ fontWeight: 700, mb: 1 }}>
                   Agenda de Uso
                 </Typography>
-                <Typography variant="subtitle2" sx={{ color: "primary.main", fontWeight: 700, mb: 2 }}>
-                  {format(selectedDate, "EEEE d 'de' MMMM", { locale: es })}
-                </Typography>
+                {selectedDate ? (
+                  <Typography variant="subtitle2" sx={{ color: "primary.main", fontWeight: 700, mb: 2 }}>
+                    {format(selectedDate, "EEEE d 'de' MMMM", { locale: es })}
+                  </Typography>
+                ) : (
+                  <Typography variant="subtitle2" sx={{ color: "text.secondary", mb: 2 }}>
+                    Seleccione un día para ver las reservas
+                  </Typography>
+                )}
 
                 <Stack spacing={2}>
                   {/* Ocupación */}
@@ -284,7 +327,7 @@ export function CalendarioReservas() {
                         CONFIRMADOS
                       </Typography>
                       <Typography variant="h6" sx={{ fontWeight: 700, color: "success.main" }}>
-                        {reservasDelDia.filter((r) => r.estado === "aceptado").length}
+                        {reservasDelDia.filter((r) => r.estado.toLowerCase() === "aceptado").length}
                       </Typography>
                     </Paper>
                     <Paper variant="outlined" sx={{ p: 1.5, textAlign: "center", bgcolor: "warning.lighter", borderColor: "warning.main" }}>
@@ -292,7 +335,7 @@ export function CalendarioReservas() {
                         PENDIENTES
                       </Typography>
                       <Typography variant="h6" sx={{ fontWeight: 700, color: "warning.main" }}>
-                        {reservasDelDia.filter((r) => r.estado === "pendiente").length}
+                        {reservasDelDia.filter((r) => r.estado.toLowerCase() === "pendiente").length}
                       </Typography>
                     </Paper>
                   </Box>
@@ -337,7 +380,7 @@ export function CalendarioReservas() {
                                   {res.actividad}
                                 </Typography>
                                 <Stack direction="row" spacing={2} sx={{ mt: 0.5 }}>
-                                  <Chip label={`${res.laboratorio}`} size="small" icon={<ApartmentRounded />} />
+                                  <Chip label={`${res.laboratorio.nombre}`} size="small" icon={<ApartmentRounded />} />
                                   <Chip label={`${res.jornada}`} size="small" icon={<AccessTime />} />
                                 </Stack>
                               </Box>
@@ -348,7 +391,7 @@ export function CalendarioReservas() {
                               Docente
                             </Typography>
                             <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
-                              {res.nombreProfesor}
+                              {res.docente.nombre}
                             </Typography>
                           </Box>
                           <Tooltip title="Ver detalles">
@@ -393,15 +436,15 @@ export function CalendarioReservas() {
               <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <Box>
                   <Chip
-                    label={selectedReserva.estado === "aceptado" ? "Aprobado" : "Pendiente"}
-                    color={estadoConfig[selectedReserva.estado].color}
+                    label={selectedReserva.estado.toLowerCase() === "aceptado" ? "Aprobado" : selectedReserva.estado}
+                    color={selectedReserva.estado.toLowerCase() === "aceptado" ? "success" : selectedReserva.estado.toLowerCase() === "pendiente" ? "warning" : "error"}
                     sx={{ mb: 1, display: "block" }}
                   />
                   <Typography variant="h6" sx={{ fontWeight: 700 }}>
                     {selectedReserva.actividad}
                   </Typography>
                   <Typography variant="body2" sx={{ color: "text.secondary" }}>
-                    {selectedReserva.laboratorio || "Sin laboratorio especificado"}
+                    {selectedReserva.laboratorio.nombre || "Sin laboratorio especificado"}
                   </Typography>
                 </Box>
                 <Box sx={{ textAlign: "right" }}>
@@ -424,7 +467,7 @@ export function CalendarioReservas() {
                       LABORATORIO
                     </Typography>
                     <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
-                      {selectedReserva.laboratorio}
+                      {selectedReserva.laboratorio.nombre}
                     </Typography>
                   </Paper>
                   <Paper variant="outlined" sx={{ p: 1.5 }}>
@@ -443,14 +486,14 @@ export function CalendarioReservas() {
                     Recursos Solicitados
                   </Typography>
                   <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
-                    {selectedReserva.equipos.map((r, i) => (
-                      <Chip key={i} label={r.nombre} size="small" color="primary" variant="outlined" />
+                    {getRecursosPorTipo(selectedReserva, "equipo").map(item => (
+                      <Chip key={item.key} label={item.label} size="small" color="primary" variant="outlined" />
                     ))}
-                    {selectedReserva.materiales.map((r, i) => (
-                      <Chip key={`m-${i}`} label={r.nombre} size="small" color="success" variant="outlined" />
+                    {getRecursosPorTipo(selectedReserva, "material").map(item => (
+                      <Chip key={item.key} label={item.label} size="small" color="success" variant="outlined" />
                     ))}
-                    {selectedReserva.reactivos?.map((r, i) => (
-                      <Chip key={`re-${i}`} label={r.nombre} size="small" color="secondary" variant="outlined" />
+                    {getRecursosPorTipo(selectedReserva, "reactivo").map(item => (
+                      <Chip key={item.key} label={item.label} size="small" color="secondary" variant="outlined" />
                     ))}
                   </Box>
                 </Box>
@@ -468,7 +511,7 @@ export function CalendarioReservas() {
               <Button onClick={handleCloseDetail} variant="outlined">
                 Cerrar
               </Button>
-              {selectedReserva?.estado === "pendiente" && (
+              {selectedReserva?.estado.toLowerCase() === "pendiente" && (
                 <Button
                   onClick={() => {
                     handleCloseDetail();
@@ -481,8 +524,8 @@ export function CalendarioReservas() {
                   Evaluar Pedido
                 </Button>
               )}
-              {selectedReserva?.estado !== "pendiente" && (
-                <Button onClick={() => handleCloseDetail()} variant="contained">
+              {selectedReserva?.estado.toLowerCase() !== "pendiente" && (
+                <Button onClick={handleCloseDetail} variant="contained">
                   Ver Detalle
                 </Button>
               )}

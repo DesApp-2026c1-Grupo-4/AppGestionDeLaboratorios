@@ -1,7 +1,7 @@
-import type { Estado, Jornada } from "./types";
+import type { Jornada } from "./types";
 
 export const estadoConfig: Record<
-  Estado,
+  string,
   { label: string; color: "warning" | "success" | "error" | "info" }
 > = {
   Pendiente: { label: "Pendiente", color: "warning" },

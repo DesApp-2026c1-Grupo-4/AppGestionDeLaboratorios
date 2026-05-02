@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
   Box,
@@ -22,6 +22,7 @@ import {
   Tooltip,
   useTheme,
   Alert,
+  CircularProgress,
 } from "@mui/material";
 import type { SelectChangeEvent } from "@mui/material";
 import {
@@ -35,10 +36,8 @@ import {
   Apartment,
   CalendarToday,
 } from "@mui/icons-material";
-import { getPedidoDetalle, updatePedidoDetalle } from "../mocks/pedidoDetalle";
-import { updatePedido } from "../mocks/pedidos";
-import type { PedidoDetalle, RecursoItem, Jornada, RegistroEvaluacion } from "../types";
-import { getLaboratoriosDisponibles, getLaboratorioInfo, laboratoriosInfo } from "../mocks/laboratorios";
+import { apiPedidos, apiLaboratorios, type PedidoResponse } from "../services/api";
+import type { RecursoItem, Jornada } from "../types";
 import { useDisponibilidad } from "../hooks/useDisponibilidad";
 import { PanelDisponibilidad } from "../components/PanelDisponibilidad";
 
@@ -46,16 +45,59 @@ export function EvaluacionPedido() {
   const theme = useTheme();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const pedido = id ? getPedidoDetalle(Number(id)) : undefined;
+  
+  const [loading, setLoading] = useState(true);
+  const [pedido, setPedido] = useState<PedidoResponse | null>(null);
+  const [laboratorios, setLaboratorios] = useState<{ id: number; nombre: string; capacidad: number }[]>([]);
+  const [error, setError] = useState<string | null>(null);
 
-  const [laboratorio, setLaboratorio] = useState(pedido?.laboratorio ?? "");
-  const [equipos, setEquipos] = useState<RecursoItem[]>(pedido?.equipos ?? []);
-  const [materiales, setMateriales] = useState<RecursoItem[]>(pedido?.materiales ?? []);
-  const [reactivos, setReactivos] = useState<RecursoItem[]>(pedido?.reactivos ?? []);
+  const [laboratorio, setLaboratorio] = useState<string>("");
+  const [equipos, setEquipos] = useState<RecursoItem[]>([]);
+  const [materiales, setMateriales] = useState<RecursoItem[]>([]);
+  const [reactivos, setReactivos] = useState<RecursoItem[]>([]);
   const [justificacion, setJustificacion] = useState("");
   const [dialogAbierto, setDialogAbierto] = useState(false);
   const [accionPendiente, setAccionPendiente] = useState<"aprobado" | "rechazado" | null>(null);
   const [mensajeGuardado, setMensajeGuardado] = useState("");
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setLoading(true);
+        const [pedidoData, laboratoriosData] = await Promise.all([
+          apiPedidos.getById(Number(id)),
+          apiLaboratorios.getAll(),
+        ]);
+        setPedido(pedidoData);
+        setLaboratorios(laboratoriosData);
+        
+        setLaboratorio(pedidoData.laboratorio.nombre);
+        
+        const equiposData = pedidoData.pedidoRecursos
+          .filter(pr => pr.recurso.tipo.nombre === "equipo")
+          .map(pr => ({ id: String(pr.recurso.id), nombre: pr.recurso.nombre, cantidad: pr.cantidad }));
+        const materialesData = pedidoData.pedidoRecursos
+          .filter(pr => pr.recurso.tipo.nombre === "material")
+          .map(pr => ({ id: String(pr.recurso.id), nombre: pr.recurso.nombre, cantidad: pr.cantidad }));
+        const reactivosData = pedidoData.pedidoRecursos
+          .filter(pr => pr.recurso.tipo.nombre === "reactivo")
+          .map(pr => ({ id: String(pr.recurso.id), nombre: pr.recurso.nombre, cantidad: pr.cantidad }));
+        
+        setEquipos(equiposData);
+        setMateriales(materialesData);
+        setReactivos(reactivosData);
+      } catch (err) {
+        setError("Error al cargar el pedido");
+        console.error(err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (id) {
+      fetchData();
+    }
+  }, [id]);
 
   const jornadaActual = (pedido?.jornada ?? "") as Jornada;
 
@@ -67,12 +109,13 @@ export function EvaluacionPedido() {
     equipos,
     materiales,
     reactivos,
+    laboratorios,
   });
 
   const laboratoriosFiltrados = useMemo(() => {
     if (!pedido) return [];
-    return getLaboratoriosDisponibles(pedido.cantidadAlumnos, pedido.fecha, pedido.jornada);
-  }, [pedido]);
+    return laboratorios.filter(lab => lab.capacidad >= pedido.cantidadAlumnos);
+  }, [laboratorios, pedido]);
 
   const recursos = useMemo(
     () => [
@@ -83,7 +126,15 @@ export function EvaluacionPedido() {
     [equipos, materiales, reactivos, theme]
   );
 
-  if (!pedido) {
+  if (loading) {
+    return (
+      <Container maxWidth="lg" sx={{ py: 6, display: "flex", justifyContent: "center" }}>
+        <CircularProgress />
+      </Container>
+    );
+  }
+
+  if (error || !pedido) {
     return (
       <Container maxWidth="md" sx={{ py: 6 }}>
         <Typography variant="h5">Pedido no encontrado</Typography>
@@ -120,7 +171,7 @@ export function EvaluacionPedido() {
     if (section === "reactivos") setReactivos((prev) => prev.filter((item) => item.id !== itemId));
   };
 
-  const handleAbrirDialog = (accion: "aprobado" | "rechazado") => {
+  const handleAbrirDialog = ( accion: "aprobado" | "rechazado") => {
     if (accion === "rechazado" && !justificacion.trim()) {
       return;
     }
@@ -128,77 +179,32 @@ export function EvaluacionPedido() {
     setDialogAbierto(true);
   };
 
-  const handleConfirmarAccion = () => {
-    if (!accionPendiente) return;
+  const handleConfirmarAccion = async () => {
+    if (!accionPendiente || !pedido) return;
 
-    const evaluacion: RegistroEvaluacion = {
-      evaluador: "Equipo de Gestión",
-      fecha: new Date().toISOString(),
-      accion: accionPendiente,
-      cambios: generarResumenCambios(),
-      justificacion: justificacion.trim() || "Sin justificación proporcionada.",
-    };
+    try {
+      const nuevoEstado = accionPendiente === "aprobado" ? "Aceptado" : "Rechazado";
+      await apiPedidos.updateEstado(pedido.id, nuevoEstado);
 
-    // TODO: Backend - POST /api/pedidos/:id/evaluar
-    const updatedPedido: PedidoDetalle = {
-      ...pedido,
-      laboratorio,
-      equipos,
-      materiales,
-      reactivos,
-      comentarios: justificacion.trim() || pedido.comentarios,
-      evaluaciones: [...(pedido.evaluaciones ?? []), evaluacion],
-      estado: accionPendiente === "aprobado" ? "aceptado" : "rechazado",
-    };
+      setDialogAbierto(false);
+      setMensajeGuardado(
+        accionPendiente === "aprobado"
+          ? "Pedido aprobado exitosamente."
+          : "Pedido rechazado."
+      );
 
-    updatePedidoDetalle(pedido.id, updatedPedido);
-    updatePedido(pedido.id, {
-      laboratorio,
-      estado: accionPendiente === "aprobado" ? "aceptado" : "rechazado",
-    });
-
-    setDialogAbierto(false);
-    setMensajeGuardado(
-      accionPendiente === "aprobado"
-        ? "Pedido aprobado exitosamente."
-        : "Pedido rechazado."
-    );
-
-    setTimeout(() => {
-      navigate(`/pedidos/${pedido.id}`);
-    }, 1500);
+      setTimeout(() => {
+        navigate(`/pedidos/${pedido.id}`);
+      }, 1500);
+    } catch (err) {
+      console.error("Error al actualizar estado:", err);
+      setMensajeGuardado("Error al guardar los cambios.");
+    }
   };
 
   const handleCancelarDialog = () => {
     setDialogAbierto(false);
     setAccionPendiente(null);
-  };
-
-  const generarResumenCambios = (): string => {
-    const cambios: string[] = [];
-    if (laboratorio !== pedido.laboratorio) {
-      cambios.push(`Laboratorio: "${pedido.laboratorio}" → "${laboratorio}"`);
-    }
-    const equiposCambiados = equipos.filter(
-      (eq) =>
-        !pedido.equipos.find((pe) => pe.id === eq.id) ||
-        pedido.equipos.find((pe) => pe.id === eq.id)?.cantidad !== eq.cantidad
-    );
-    if (equiposCambiados.length > 0) cambios.push("Equipos modificados");
-    const materialesCambiados = materiales.filter(
-      (mat) =>
-        !pedido.materiales.find((pm) => pm.id === mat.id) ||
-        pedido.materiales.find((pm) => pm.id === mat.id)?.cantidad !== mat.cantidad
-    );
-    if (materialesCambiados.length > 0) cambios.push("Materiales modificados");
-    const reactivosOriginales = pedido.reactivos ?? [];
-    const reactivosCambiados = reactivos.filter(
-      (rea) =>
-        !reactivosOriginales.find((pr) => pr.id === rea.id) ||
-        reactivosOriginales.find((pr) => pr.id === rea.id)?.cantidad !== rea.cantidad
-    );
-    if (reactivosCambiados.length > 0) cambios.push("Reactivos modificados");
-    return cambios.length > 0 ? cambios.join(". ") : "Sin cambios en recursos.";
   };
 
   const handleVolver = () => navigate(`/pedidos/${pedido.id}`);
@@ -220,7 +226,7 @@ export function EvaluacionPedido() {
         </Typography>
         <Chip
           label={pedido.estado}
-          color={pedido.estado === "pendiente" ? "warning" : pedido.estado === "aceptado" ? "success" : "error"}
+          color={pedido.estado === "Pendiente" ? "warning" : pedido.estado === "Aceptado" ? "success" : "error"}
           size="medium"
           sx={{ fontWeight: 600 }}
         />
@@ -278,7 +284,7 @@ export function EvaluacionPedido() {
               Profesor
             </Typography>
             <Typography variant="body2" sx={{ fontWeight: 600 }}>
-              {pedido.nombreProfesor}
+              {pedido.docente.nombre}
             </Typography>
           </Box>
         </Box>
@@ -320,22 +326,22 @@ export function EvaluacionPedido() {
           >
             {laboratoriosFiltrados.length > 0 ? (
               laboratoriosFiltrados.map((lab) => (
-                <MenuItem key={lab.nombre} value={lab.nombre}>
+                <MenuItem key={lab.id} value={lab.nombre}>
                   <Box>
                     <Typography variant="body2">{lab.nombre}</Typography>
                     <Typography variant="caption" color="text.secondary">
-                      {lab.edificio} - Capacidad: {lab.capacidadMaxima} alumnos
+                      Capacidad: {lab.capacidad} alumnos
                     </Typography>
                   </Box>
                 </MenuItem>
               ))
             ) : (
-              laboratoriosInfo.map((lab) => (
-                <MenuItem key={lab.nombre} value={lab.nombre}>
+              laboratorios.map((lab) => (
+                <MenuItem key={lab.id} value={lab.nombre}>
                   <Box>
                     <Typography variant="body2">{lab.nombre}</Typography>
                     <Typography variant="caption" color="text.secondary">
-                      {lab.edificio} - Capacidad: {lab.capacidadMaxima} alumnos
+                      Capacidad: {lab.capacidad} alumnos
                     </Typography>
                   </Box>
                 </MenuItem>
@@ -343,10 +349,9 @@ export function EvaluacionPedido() {
             )}
           </Select>
         </FormControl>
-        {laboratorio && getLaboratorioInfo(laboratorio) && (
+        {laboratorio && (
           <Typography variant="body2" sx={{ mt: 2, color: "text.secondary" }}>
-            Laboratorio seleccionado: <strong>{laboratorio}</strong> | Capacidad:{" "}
-            {getLaboratorioInfo(laboratorio)?.capacidadMaxima} alumnos
+            Laboratorio seleccionado: <strong>{laboratorio}</strong>
           </Typography>
         )}
       </Paper>
@@ -411,8 +416,7 @@ export function EvaluacionPedido() {
                             recurso.label.toLowerCase() as "equipos" | "materiales" | "reactivos",
                             item.id,
                             Number(event.target.value)
-                          )
-                        }
+                        )}
                         slotProps={{ htmlInput: { min: 0 } }}
                         sx={{ width: 80 }}
                       />
@@ -531,7 +535,7 @@ export function EvaluacionPedido() {
         <DialogContent>
           <DialogContentText>
             {accionPendiente === "aprobado"
-              ? `¿Está seguro que desea aprobar el pedido #${pedido.id}? Se reservarán los laboratorios y recursos solicitados.`
+              ? `¿Está seguro que desea aprobar el pedido #${pedido.id}?`
               : `¿Está seguro que desea rechazar el pedido #${pedido.id}? Esta acción no se puede deshacer.`}
           </DialogContentText>
           {justificacion && (

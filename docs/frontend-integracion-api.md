@@ -370,6 +370,7 @@ El hook `useRecursosForm` maneja la lógica de campo array para equipos, materia
 
 - Valida que se seleccione un recurso antes de agregarlo
 - Valida que la cantidad sea >= 1
+- **Valida que no haya recursos duplicados** (mismo recursoId)
 - Mantiene arrays de recursos por sección
 - Valida recursos obligatorios antes del envío
 
@@ -489,6 +490,13 @@ pedido.pedidoRecursos
 
 6. **IDs numéricos**: Los campos `docenteId` y `laboratorioId` son IDs numéricos (no strings).
 
-7. **Archivo de mocks eliminado**: Los archivos en `mocks/` ya no se usan, los datos vienen de la API.
+7. **Mocks eliminados**: Los archivos en `mocks/` ya no se usan:
+   - `mocks/laboratorios.ts` - Eliminado (datos vienen del backend)
+   - `mocks/disponibilidad.ts` - Funciones locales de verificación
+   - Los datos de laboratorio vienen de `GET /laboratorios`
 
 8. **Tipos compartidos**: Las interfaces están definidas en `types.ts` y re-exportadas en `services/api.ts`.
+
+9. **Validación de duplicados**: Al agregar un recurso en el formulario, se valida que no exista otro con el mismo `recursoId`. Muestra error "El recurso ya fue agregado" si intenta duplicar.
+
+10. **Verificación de disponibilidad**: La función `verificarDisponibilidad` en mocks/disponibilidad.ts ahora recibe los laboratorios del backend como parámetro.

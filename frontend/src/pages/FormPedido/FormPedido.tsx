@@ -67,7 +67,7 @@ export function FormPedido() {
     formState: { errors, touchedFields, isSubmitted },
   } = useForm<FormPedidoFormValues>({
     defaultValues: FORM_DEFAULT_VALUES,
-    mode: "onTouched",
+    mode: "onBlur",
   });
 
   const {

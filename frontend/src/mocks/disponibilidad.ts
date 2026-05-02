@@ -1,6 +1,12 @@
-import type { RecursoItem, Jornada, PedidoDetalle } from "../types";
-import { pedidosDetalle } from "./pedidoDetalle";
-import { getLaboratorioInfo } from "./laboratorios";
+import type { RecursoItem, VerificacionDisponibilidad } from "../types";
+
+export type { VerificacionDisponibilidad } from "../types";
+
+export interface getLaboratorioInfo {
+  id: number;
+  nombre: string;
+  capacidad: number;
+}
 
 export interface DisponibilidadEquipo {
   id: string;
@@ -13,6 +19,14 @@ export interface DisponibilidadEquipo {
   estado: "disponible" | "mantenimiento" | "fueraDeServicio";
   edificio: string;
   esMovible: boolean;
+}
+
+function getLaboratorioInfo(
+  nombre: string,
+  laboratorios?: { id: number; nombre: string; capacidad: number }[]
+): getLaboratorioInfo | undefined {
+  if (!laboratorios) return undefined;
+  return laboratorios.find((lab) => lab.nombre === nombre);
 }
 
 export interface StockMaterial {
@@ -30,52 +44,6 @@ export interface StockReactivo {
   stockMinimo: number;
   unidad: string;
   requierePreparacion: boolean;
-}
-
-export interface VerificacionEquipo {
-  id: string;
-  nombre: string;
-  solicitado: number;
-  disponible: number;
-  suficiente: boolean;
-  estado: string;
-  edificio: string;
-  esMovible: boolean;
-}
-
-export interface VerificacionMaterial {
-  id: string;
-  nombre: string;
-  solicitado: number;
-  stockActual: number;
-  suficiente: boolean;
-}
-
-export interface VerificacionReactivo {
-  id: string;
-  nombre: string;
-  solicitado: number;
-  stockActual: number;
-  suficiente: boolean;
-  requierePreparacion: boolean;
-}
-
-export interface VerificacionLaboratorio {
-  disponible: boolean;
-  nombre: string;
-  capacidadMaxima: number;
-  capacidadSuficiente: boolean;
-  motivo?: string;
-}
-
-export interface VerificacionDisponibilidad {
-  laboratorio: VerificacionLaboratorio;
-  equipos: VerificacionEquipo[];
-  materiales: VerificacionMaterial[];
-  reactivos: VerificacionReactivo[];
-  esAprobable: boolean;
-  erroresCriticos: string[];
-  advertencias: string[];
 }
 
 // TODO: Backend - GET /api/disponibilidad/equipos?fecha=...&jornada=...
@@ -276,34 +244,50 @@ export const stockReactivos: StockReactivo[] = [
 ];
 
 // TODO: Backend - GET /api/reservas?fecha=...&jornada=...
-export function getReservasDelDia(fecha: string, jornada: Jornada): PedidoDetalle[] {
-  return pedidosDetalle.filter(
-    (p) => p.fecha === fecha && p.jornada === jornada && p.estado === "aceptado"
-  );
+interface ReservaMock {
+  id: number;
+  fecha: string;
+  jornada: string;
+  laboratorio: string;
+  estado: string;
+}
+export function getReservasDelDia(_fecha: string, _jornada: string): ReservaMock[] {
+  return [];
 }
 
 // TODO: Backend - POST /api/pedidos/:id/verificar-disponibilidad
+export interface LaboratorioInfo {
+  id: number;
+  nombre: string;
+  capacidad: number;
+  edificioId?: number;
+  edificio?: { id: number; nombre: string; ubicacion?: string };
+}
+
+export type getLaboratorioFn = (nombre: string) => LaboratorioInfo | undefined;
+
 export function verificarDisponibilidad(
   fecha: string,
-  jornada: Jornada,
+  jornada: string,
   laboratorio: string,
   cantidadAlumnos: number,
   equipos: RecursoItem[],
   materiales: RecursoItem[],
-  reactivos: RecursoItem[]
+  reactivos: RecursoItem[],
+  laboratorios?: { id: number; nombre: string; capacidad: number }[]
 ): VerificacionDisponibilidad {
   const erroresCriticos: string[] = [];
   const advertencias: string[] = [];
 
-  const labInfo = getLaboratorioInfo(laboratorio);
+  const labInfo = getLaboratorioInfo(laboratorio, laboratorios);
   const labDisponible = Boolean(labInfo);
-  const capacidadSuficiente = labInfo ? labInfo.capacidadMaxima >= cantidadAlumnos : false;
+  const capacidadSuficiente = labInfo ? labInfo.capacidad >= cantidadAlumnos : false;
 
   if (!labDisponible) {
     erroresCriticos.push("El laboratorio seleccionado no existe.");
   } else if (!capacidadSuficiente && labInfo) {
     erroresCriticos.push(
-      `El laboratorio "${laboratorio}" tiene capacidad para ${labInfo.capacidadMaxima} alumnos, pero se requieren ${cantidadAlumnos}.`
+      `El laboratorio "${laboratorio}" tiene capacidad para ${labInfo.capacidad} alumnos, pero se requieren ${cantidadAlumnos}.`
     );
   }
 
@@ -317,7 +301,7 @@ export function verificarDisponibilidad(
     );
   }
 
-  const equiposVerificados: VerificacionEquipo[] = equipos.map((eq) => {
+  const equiposVerificados = equipos.map((eq) => {
     const disp = equiposDisponibles.find((e) => e.id === eq.id);
     const disponible = disp ? disp.disponible : 0;
     const suficiente = disponible >= eq.cantidad;
@@ -345,7 +329,7 @@ export function verificarDisponibilidad(
     };
   });
 
-  const materialesVerificados: VerificacionMaterial[] = materiales.map((mat) => {
+  const materialesVerificados = materiales.map((mat) => {
     const stock = stockMateriales.find((s) => s.id === mat.id || s.nombre === mat.nombre);
     const stockActual = stock ? stock.stockActual : 0;
     const suficiente = stockActual >= mat.cantidad;
@@ -369,7 +353,7 @@ export function verificarDisponibilidad(
     };
   });
 
-  const reactivosVerificados: VerificacionReactivo[] = reactivos.map((rea) => {
+  const reactivosVerificados = reactivos.map((rea) => {
     const stock = stockReactivos.find((s) => s.id === rea.id || s.nombre === rea.nombre);
     const stockActual = stock ? stock.stockActual : 0;
     const suficiente = stockActual >= rea.cantidad;
@@ -398,9 +382,8 @@ export function verificarDisponibilidad(
     laboratorio: {
       disponible: labDisponible,
       nombre: laboratorio,
-      capacidadMaxima: labInfo ? labInfo.capacidadMaxima : 0,
-      capacidadSuficiente,
-      motivo: erroresCriticos.length > 0 ? erroresCriticos.join(" ") : undefined,
+      capacidadMaxima: labInfo ? labInfo.capacidad : 0,
+      capacidadSuficiente: capacidadSuficiente,
     },
     equipos: equiposVerificados,
     materiales: materialesVerificados,

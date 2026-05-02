@@ -10,6 +10,7 @@ interface UseDisponibilidadParams {
   equipos: RecursoItem[];
   materiales: RecursoItem[];
   reactivos: RecursoItem[];
+  laboratorios?: { id: number; nombre: string; capacidad: number }[];
 }
 
 export function useDisponibilidad({
@@ -20,6 +21,7 @@ export function useDisponibilidad({
   equipos,
   materiales,
   reactivos,
+  laboratorios,
 }: UseDisponibilidadParams): VerificacionDisponibilidad {
   const verificacion = useMemo(() => {
     if (!fecha || !jornada || !laboratorio || !cantidadAlumnos) {
@@ -29,7 +31,6 @@ export function useDisponibilidad({
           nombre: laboratorio || "",
           capacidadMaxima: 0,
           capacidadSuficiente: false,
-          motivo: "Complete los datos del pedido para verificar disponibilidad.",
         },
         equipos: [],
         materiales: [],
@@ -47,9 +48,10 @@ export function useDisponibilidad({
       cantidadAlumnos,
       equipos,
       materiales,
-      reactivos
+      reactivos,
+      laboratorios
     );
-  }, [fecha, jornada, laboratorio, cantidadAlumnos, equipos, materiales, reactivos]);
+  }, [fecha, jornada, laboratorio, cantidadAlumnos, equipos, materiales, reactivos, laboratorios]);
 
   return verificacion;
 }

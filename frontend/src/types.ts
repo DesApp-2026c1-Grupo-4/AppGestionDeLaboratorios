@@ -58,14 +58,6 @@ export interface RegistroEvaluacion {
   justificacion: string;
 }
 
-export interface PedidoDetalle extends Pedido {
-  actividad: string;
-  cantidadAlumnos: number;
-  comentarios?: string;
-  equipos: RecursoItem[];
-  materiales: RecursoItem[];
-  reactivos?: RecursoItem[];
-  evaluaciones?: RegistroEvaluacion[];
 export interface PedidoDetalle {
   id: number;
   fecha: string;
@@ -77,6 +69,7 @@ export interface PedidoDetalle {
   docente: Docente;
   laboratorio: Laboratorio;
   pedidoRecursos: RecursoResponse[];
+  evaluaciones?: RegistroEvaluacion[];
 }
 
 export interface FormularioPedido {
@@ -124,3 +117,50 @@ export interface PedidoCreacionPayload {
 export const jornadas: Jornada[] = ["Mañana", "Tarde", "Noche"];
 
 export const estados: Estado[] = ["Pendiente", "En curso", "Aceptado", "Rechazado"];
+
+// --- Interfaces para Verificación de Disponibilidad ---
+
+export interface VerificacionEquipo {
+  id: string;
+  nombre: string;
+  solicitado: number;
+  disponible: number;
+  suficiente: boolean;
+  estado: string;
+  edificio: string;
+  esMovible: boolean;
+}
+
+export interface VerificacionMaterial {
+  id: string;
+  nombre: string;
+  solicitado: number;
+  stockActual: number;
+  suficiente: boolean;
+}
+
+export interface VerificacionReactivo {
+  id: string;
+  nombre: string;
+  solicitado: number;
+  stockActual: number;
+  suficiente: boolean;
+  requierePreparacion: boolean;
+}
+
+export interface VerificacionLaboratorio {
+  disponible: boolean;
+  nombre: string;
+  capacidadMaxima: number;
+  capacidadSuficiente: boolean;
+}
+
+export interface VerificacionDisponibilidad {
+  laboratorio: VerificacionLaboratorio;
+  equipos: VerificacionEquipo[];
+  materiales: VerificacionMaterial[];
+  reactivos: VerificacionReactivo[];
+  esAprobable: boolean;
+  erroresCriticos: string[];
+  advertencias: string[];
+}
