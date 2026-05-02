@@ -1,6 +1,7 @@
-import { type FormularioPedido, type RecursoItem } from "../../types";
+import { type FormularioPedido, type RecursoItemForm } from "../../types";
 
 type NuevoRecurso = {
+  recursoId: number | null;
   nombre: string;
   cantidad: string;
 };
@@ -12,9 +13,9 @@ type NombreArrayRecurso = "equipos" | "materiales" | "reactivos";
 type NombreBorradorRecurso = "equipoDraft" | "materialDraft" | "reactivoDraft";
 
 type FormPedidoFormValues = FormularioPedido & {
-  equipos: RecursoItem[];
-  materiales: RecursoItem[];
-  reactivos: RecursoItem[];
+  equipos: RecursoItemForm[];
+  materiales: RecursoItemForm[];
+  reactivos: RecursoItemForm[];
   equipoDraft: NuevoRecurso;
   materialDraft: NuevoRecurso;
   reactivoDraft: NuevoRecurso;
@@ -23,17 +24,17 @@ type FormPedidoFormValues = FormularioPedido & {
 const FORM_DEFAULT_VALUES: FormPedidoFormValues = {
   fecha: "",
   actividad: "",
-  laboratorio: "",
+  laboratorioId: 0,
   jornada: "",
   cantidadAlumnos: "",
-  nombreProfesor: "",
+  docenteId: 0,
   comentarios: "",
   equipos: [],
   materiales: [],
   reactivos: [],
-  equipoDraft: { nombre: "", cantidad: "" },
-  materialDraft: { nombre: "", cantidad: "" },
-  reactivoDraft: { nombre: "", cantidad: "" },
+  equipoDraft: { recursoId: 0, nombre: "", cantidad: "" },
+  materialDraft: { recursoId: 0, nombre: "", cantidad: "" },
+  reactivoDraft: { recursoId: 0, nombre: "", cantidad: "" },
 };
 
 const SECCIONES_RECURSOS: { id: SeccionRecurso; titulo: string; obligatorio: boolean }[] = [

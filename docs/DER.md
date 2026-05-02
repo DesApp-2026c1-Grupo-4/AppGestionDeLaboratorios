@@ -89,6 +89,8 @@ Define el tipo de recurso, no instancias.
 | nombre | varchar |
 | tipo_id | FK |
 | edificio_id | FK |
+| requiere_preparacion | boolean |
+| unidad | varchar |
 
 ---
 
@@ -102,6 +104,7 @@ Representa cada equipo real.
 | recurso_id | FK |
 | estado | varchar (disponible / mantenimiento / fuera_servicio) |
 | laboratorio_id | FK |
+| es_movible | boolean |
 
 ---
 
@@ -134,6 +137,19 @@ Reserva del laboratorio.
 | fecha | date |
 | hora_inicio | time |
 | hora_fin | time |
+
+---
+
+## 📦 ReservaRecurso
+
+Asignación de recursos (materiales/reactivos) reservados.
+
+| Campo | Tipo |
+|------|------|
+| id | PK |
+| pedido_id | FK |
+| recurso_id | FK |
+| cantidad | int |
 
 ---
 
@@ -212,9 +228,11 @@ Registro de cambios.
 - Docente 1 ─── N Pedido  
 - Pedido 1 ─── N PedidoRecurso  
 - Recurso 1 ─── N PedidoRecurso  
+- Recurso 1 ─── N ReservaRecurso  
 - TipoRecurso 1 ─── N Recurso  
 - Recurso 1 ─── N Equipo  
 - Pedido 1 ─── 1 ReservaLaboratorio  
+- Pedido 1 ─── N ReservaRecurso  
 - Pedido 1 ─── N ReservaEquipo  
 - Pedido 1 ─── N Tarea  
 - Pedido 1 ─── N HistorialPedido  
@@ -236,6 +254,8 @@ Table Recurso {
   nombre varchar
   tipo_id int
   edificio_id int
+  requiere_preparacion boolean
+  unidad varchar
 }
 
 Table Equipo {
@@ -243,6 +263,7 @@ Table Equipo {
   recurso_id int
   estado varchar
   laboratorio_id int
+  es_movible boolean
 }
 
 Table Docente {
@@ -292,6 +313,13 @@ Table ReservaLaboratorio {
   hora_fin time
 }
 
+Table ReservaRecurso {
+  id int [pk]
+  pedido_id int
+  recurso_id int
+  cantidad int
+}
+
 Table ReservaEquipo {
   id int [pk]
   pedido_id int
@@ -336,6 +364,8 @@ Ref: PedidoRecurso.pedido_id > Pedido.id
 Ref: PedidoRecurso.recurso_id > Recurso.id
 Ref: ReservaLaboratorio.pedido_id > Pedido.id
 Ref: ReservaLaboratorio.laboratorio_id > Laboratorio.id
+Ref: ReservaRecurso.pedido_id > Pedido.id
+Ref: ReservaRecurso.recurso_id > Recurso.id
 Ref: ReservaEquipo.pedido_id > Pedido.id
 Ref: ReservaEquipo.equipo_id > Equipo.id
 Ref: Stock.recurso_id > Recurso.id

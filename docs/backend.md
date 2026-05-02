@@ -83,7 +83,22 @@ export class Recurso {
   @Column({ length: 255 }) nombre!: string;
   @Column() tipoId!: number;
   @Column({ nullable: true }) edificioId?: number;
+  @Column({ default: false }) requierePreparacion!: boolean;
+  @Column({ default: 'unidades' }) unidad!: string;
   @ManyToOne(() => TipoRecurso) @JoinColumn({ name: 'tipoId' }) tipo!: TipoRecurso;
+}
+```
+
+### Equipo
+```typescript
+@Entity('equipo')
+export class Equipo {
+  @PrimaryGeneratedColumn() id!: number;
+  @Column() recursoId!: number;
+  @Column({ length: 20, default: 'disponible' }) estado!: string;
+  @Column({ nullable: true }) laboratorioId?: number;
+  @Column({ default: true }) esMovible!: boolean;
+  @ManyToOne(() => Recurso) @JoinColumn({ name: 'recursoId' }) recurso!: Recurso;
 }
 ```
 
@@ -272,6 +287,6 @@ export class QueryPedidoDto {
 
 ## Pendiente
 
+- Implementar módulo disponibilidad
+- Implementar módulo stock
 - LoggingInterceptor para registrar requests
-- AuthGuard y RolesGuard (pendiente frontend)
-- Validaciones de relaciones (edificioId en laboratorio, tipoId en recurso, docenteId/laboratorioId en pedido)

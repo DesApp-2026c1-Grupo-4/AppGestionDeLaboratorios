@@ -11,16 +11,15 @@ import {
   Typography,
 } from "@mui/material";
 import { Controller, type Control, type UseFormRegister } from "react-hook-form";
-import { jornadas } from "../types";
-import { laboratorios } from "../mocks/laboratorios";
+import { jornadas, type Docente, type Laboratorio } from "../types";
 import { type FormPedidoFormValues } from "../pages/FormPedido/formPedidoConfig";
 
 type ErrorMessages = {
   fecha: string;
   cantidadAlumnos: string;
-  nombreProfesor: string;
+  docenteId: string;
   actividad: string;
-  laboratorio: string;
+  laboratorioId: string;
   jornada: string;
 };
 
@@ -31,6 +30,8 @@ type FormInformacionGeneralProps = {
   fechaMinima: string;
   minTextoLargo: number;
   blockMinusKey: (e: KeyboardEvent<HTMLInputElement>) => void;
+  docentes: Docente[];
+  laboratorios: Laboratorio[];
 };
 
 export function FormInformacionGeneral({
@@ -40,6 +41,8 @@ export function FormInformacionGeneral({
   fechaMinima,
   minTextoLargo,
   blockMinusKey,
+  docentes,
+  laboratorios,
 }: FormInformacionGeneralProps) {
   return (
     <Box sx={{ mb: 4 }}>
@@ -92,19 +95,35 @@ export function FormInformacionGeneral({
           />
         </Box>
 
-        <TextField
-          fullWidth
-          label="Nombre del Profesor"
-          error={Boolean(errorMessages.nombreProfesor)}
-          helperText={errorMessages.nombreProfesor}
-          placeholder="Ej: Dr. Juan Pérez"
-          required
-          {...register("nombreProfesor", {
-            required: "El nombre del profesor debe tener al menos 3 caracteres.",
-            validate: (value) =>
-              value.replace(/\s/g, "").length >= minTextoLargo ||
-              "El nombre del profesor debe tener al menos 3 caracteres.",
-          })}
+        <Controller
+          name="docenteId"
+          control={control}
+          rules={{ 
+            validate: (value) => (value && value !== 0) || "Debe seleccionar un docente." 
+          }}
+          render={({ field }) => (
+            <FormControl
+              fullWidth
+              required
+              error={Boolean(errorMessages.docenteId)}
+            >
+              <InputLabel id="docente-label">Docente</InputLabel>
+              <Select
+                {...field}
+                value={field.value || ""}
+                labelId="docente-label"
+                id="docente-select"
+                label="Docente"
+              >
+                {docentes.map((docente) => (
+                  <MenuItem key={docente.id} value={docente.id}>
+                    {docente.nombre}
+                  </MenuItem>
+                ))}
+              </Select>
+              {errorMessages.docenteId && <FormHelperText>{errorMessages.docenteId}</FormHelperText>}
+            </FormControl>
+          )}
         />
 
         <TextField
@@ -130,38 +149,32 @@ export function FormInformacionGeneral({
           }}
         >
           <Controller
-            name="laboratorio"
+            name="laboratorioId"
             control={control}
-            rules={{ required: "Debe seleccionar un laboratorio." }}
+            rules={{ 
+              validate: (value) => (value && value !== 0) || "Debe seleccionar un laboratorio." 
+            }}
             render={({ field }) => (
               <FormControl
                 fullWidth
                 required
-                error={Boolean(errorMessages.laboratorio)}
+                error={Boolean(errorMessages.laboratorioId)}
               >
                 <InputLabel id="laboratorio-label">Laboratorio</InputLabel>
                 <Select
                   {...field}
+                  value={field.value || ""}
                   labelId="laboratorio-label"
                   id="laboratorio-select"
                   label="Laboratorio"
-                  MenuProps={{
-                    slotProps: {
-                      paper: {
-                        sx: {
-                          maxHeight: 200,
-                        },
-                      },
-                    },
-                  }}
                 >
                   {laboratorios.map((lab) => (
-                    <MenuItem key={lab} value={lab}>
-                      {lab}
+                    <MenuItem key={lab.id} value={lab.id}>
+                      {lab.nombre}
                     </MenuItem>
                   ))}
                 </Select>
-                {errorMessages.laboratorio && <FormHelperText>{errorMessages.laboratorio}</FormHelperText>}
+                {errorMessages.laboratorioId && <FormHelperText>{errorMessages.laboratorioId}</FormHelperText>}
               </FormControl>
             )}
           />

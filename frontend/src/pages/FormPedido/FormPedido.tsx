@@ -1,29 +1,57 @@
-import { type KeyboardEvent } from "react";
+import { type KeyboardEvent, useEffect, useState } from "react";
 import {
+  Box,
+  CircularProgress,
   Container,
   Paper,
   Typography,
   Button,
 } from "@mui/material";
 import { useForm } from "react-hook-form";
-import { type FormularioPedido, type Jornada, type RecursoItem } from "../../types";
 import { FormInformacionGeneral } from "../../components/FormInformacionGeneral";
-import { SeccionRecursos } from "../../components/SeccionRecursosForm";
+import { SeccionRecursosForm } from "../../components/SeccionRecursosForm";
 import { useRecursosForm } from "../../hooks/useRecursosForm";
 import {
   FORM_DEFAULT_VALUES,
   SECCIONES_RECURSOS,
   type FormPedidoFormValues,
 } from "./formPedidoConfig";
-import { addPedido } from "../../mocks/pedidos";
-import { addPedidoDetalle } from "../../mocks/pedidoDetalle";
 import { useNavigate } from "react-router-dom";
+import { apiDocentes, apiLaboratorios, apiRecursos, apiPedidos, type PedidoCreacionPayload } from "../../services/api";
 
 export function FormPedido() {
   const navigate = useNavigate();
   const hoy = new Date();
   const fechaMinima = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, "0")}-${String(hoy.getDate()).padStart(2, "0")}`;
   const minTextoLargo = 3;
+
+  const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [docentes, setDocentes] = useState<import('../../services/api').Docente[]>([]);
+  const [laboratorios, setLaboratorios] = useState<import('../../services/api').Laboratorio[]>([]);
+  const [recursosData, setRecursosData] = useState<import('../../services/api').Recurso[]>([]);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const [docentesData, laboratoriosData, recursosData] = await Promise.all([
+          apiDocentes.getAll(),
+          apiLaboratorios.getAll(),
+          apiRecursos.getAll(),
+        ]);
+        setDocentes(docentesData);
+        setLaboratorios(laboratoriosData);
+        setRecursosData(recursosData);
+      } catch (err) {
+        setErrorMsg("Error al cargar los datos. Por favor intente de nuevo.");
+        console.error(err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchData();
+  }, []);
 
   const {
     control,
@@ -35,10 +63,11 @@ export function FormPedido() {
     trigger,
     setError,
     clearErrors,
+    watch,
     formState: { errors, touchedFields, isSubmitted },
   } = useForm<FormPedidoFormValues>({
     defaultValues: FORM_DEFAULT_VALUES,
-    mode: "onTouched",
+    mode: "onBlur",
   });
 
   const {
@@ -63,7 +92,7 @@ export function FormPedido() {
     if (e.key === "-") e.preventDefault();
   };
 
-  const getErrorFormulario = (campo: keyof FormularioPedido) => {
+  const getErrorFormulario = (campo: keyof FormPedidoFormValues) => {
     if (!isSubmitted && !touchedFields[campo]) {
       return "";
     }
@@ -73,54 +102,62 @@ export function FormPedido() {
 
   const errorFecha = getErrorFormulario("fecha");
   const errorCantidadAlumnos = getErrorFormulario("cantidadAlumnos");
-  const errorNombreProfesor = getErrorFormulario("nombreProfesor");
+  const errorDocenteId = getErrorFormulario("docenteId");
   const errorActividad = getErrorFormulario("actividad");
-  const errorLaboratorio = getErrorFormulario("laboratorio");
+  const errorLaboratorioId = getErrorFormulario("laboratorioId");
   const errorJornada = getErrorFormulario("jornada");
 
-
-  const manejarEnvio = (data: FormPedidoFormValues) => {
+  const manejarEnvio = async (data: FormPedidoFormValues) => {
     if (!validarRecursosObligatorios()) {
       return;
     }
 
-    if (!data.jornada || !data.cantidadAlumnos) {
+    if (!data.jornada || !data.cantidadAlumnos || !data.docenteId || data.docenteId === 0 || !data.laboratorioId || data.laboratorioId === 0) {
       alert("Por favor complete todos los campos obligatorios");
       return;
     }
 
-    const jornada = data.jornada as Jornada;
-    const cantidadAlumnos = Number(data.cantidadAlumnos);
+    try {
+      const payload: PedidoCreacionPayload = {
+        fecha: data.fecha,
+        jornada: data.jornada,
+        actividad: data.actividad,
+        cantidadAlumnos: Number(data.cantidadAlumnos),
+        docenteId: data.docenteId,
+        laboratorioId: data.laboratorioId,
+        comentarios: data.comentarios,
+        equipos: data.equipos.map(r => ({ recursoId: r.recursoId, cantidad: r.cantidad })),
+        materiales: data.materiales.map(r => ({ recursoId: r.recursoId, cantidad: r.cantidad })),
+        reactivos: data.reactivos.map(r => ({ recursoId: r.recursoId, cantidad: r.cantidad })),
+      };
 
-    const pedidoBase = {
-      fecha: data.fecha,
-      jornada: jornada,
-      laboratorio: data.laboratorio,
-      estado: "Pendiente" as const,
-      nombreProfesor: data.nombreProfesor,
-    };
+      await apiPedidos.create(payload);
 
-    const newId = addPedido(pedidoBase);
-
-    addPedidoDetalle({
-      id: newId,
-      fecha: data.fecha,
-      actividad: data.actividad,
-      laboratorio: data.laboratorio,
-      jornada: jornada,
-      cantidadAlumnos: cantidadAlumnos,
-      nombreProfesor: data.nombreProfesor,
-      estado: "Pendiente",
-      equipos: data.equipos as RecursoItem[],
-      materiales: data.materiales as RecursoItem[],
-      reactivos: data.reactivos as RecursoItem[],
-      comentarios: data.comentarios ?? "",
-    });
-
-    alert("Pedido creado exitosamente");
-    reset(FORM_DEFAULT_VALUES);
-    navigate("/pedidos");
+      alert("Pedido creado exitosamente");
+      reset(FORM_DEFAULT_VALUES);
+      navigate("/pedidos");
+    } catch (err) {
+      alert("Error al crear el pedido. Por favor intente de nuevo.");
+      console.error(err);
+    }
   };
+
+  if (loading || !docentes.length || !laboratorios.length) {
+    return (
+      <Box sx={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: "50vh" }}>        <CircularProgress />
+      </Box>
+    );
+  }
+
+  if (errorMsg) {
+    return (
+      <Container maxWidth="md" sx={{ py: 4 }}>
+        <Typography color="error" align="center">
+          {errorMsg}
+        </Typography>
+      </Container>
+    );
+  }
 
   return (
     <Container maxWidth="md" sx={{ py: 4 }}>
@@ -142,36 +179,41 @@ export function FormPedido() {
             errorMessages={{
               fecha: errorFecha,
               cantidadAlumnos: errorCantidadAlumnos,
-              nombreProfesor: errorNombreProfesor,
+              docenteId: errorDocenteId,
               actividad: errorActividad,
-              laboratorio: errorLaboratorio,
+              laboratorioId: errorLaboratorioId,
               jornada: errorJornada,
             }}
             fechaMinima={fechaMinima}
             minTextoLargo={minTextoLargo}
             blockMinusKey={blockMinusKey}
+            docentes={docentes}
+            laboratorios={laboratorios}
           />
 
-          {SECCIONES_RECURSOS.map((seccion) => {
+          {recursosData.length > 0 && SECCIONES_RECURSOS.map((seccion) => {
             const listaError = getMensajeErrorLista(seccion.id);
             const nombreError = getErrorRecurso(seccion.id, "nombre");
             const cantidadError = getErrorRecurso(seccion.id, "cantidad");
-            const recursos = recursosPorSeccion[seccion.id];
+            const recursos = recursosPorSeccion[seccion.id] as any;
 
             return (
-              <SeccionRecursos
+              <SeccionRecursosForm
                 key={seccion.id}
                 seccion={seccion.id}
                 titulo={seccion.titulo}
                 items={recursos.items}
                 append={recursos.append}
                 remove={recursos.remove}
+                register={register}
+                setValue={setValue}
+                watch={watch}
                 errorLista={listaError}
                 errorNombre={nombreError}
                 errorCantidad={cantidadError}
-                register={register}
                 blockMinusKey={blockMinusKey}
                 getValidacionRecurso={getValidacionRecurso}
+                recursos={recursosData}
               />
             );
           })}

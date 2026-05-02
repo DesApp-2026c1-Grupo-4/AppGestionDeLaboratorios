@@ -5,6 +5,8 @@ Full-stack application with:
 - **Frontend**: React + Vite + TypeScript + MUI v9 for laboratory booking management
 - **Backend**: NestJS + Express + TypeScript + TypeORM + PostgreSQL
 
+---
+
 ## Commands
 
 ### Frontend
@@ -28,77 +30,146 @@ npm run test:cov   # coverage
 npm run test:e2e   # tests e2e
 ```
 
+---
+
 ## Structure
 
 ### Frontend
-- `frontend/src/components/` - reusable UI components (Navbar, FormInformacionGeneral, SeccionRecursos)
-- `frontend/src/pages/` - page components (FormPedido, ListaPedidos)
-- `frontend/src/hooks/` - custom hooks (useRecursosForm)
-- `frontend/src/types.ts` - shared interfaces/types
-- `frontend/src/theme.ts` - MUI theme configuration
+```
+frontend/src/
+├── components/           # Componentes reutilizables
+│   ├── Navbar.tsx
+│   ├── PanelDisponibilidad.tsx
+│   ├── SeccionRecursos.tsx
+│   ├── SeccionRecursosForm.tsx
+│   └── ...
+├── hooks/                # Custom hooks
+│   ├── useRecursosForm.ts     # Manejo de arrays de recursos
+│   └── useDisponibilidad.ts  # Verificación de disponibilidad
+├── pages/                # Páginas
+│   ├── FormPedido/
+│   │   ├── FormPedido.tsx
+│   │   └── formPedidoConfig.ts
+│   ├── EvaluacionPedido.tsx
+│   ├── CalendarioReservas.tsx
+│   └── ListaPedidos.tsx
+├── mocks/                 # Funciones locales de verificación
+│   └── disponibilidad.ts
+├── services/
+│   └── api.ts             # Endpoints del backend
+├── types.ts               # Interfaces compartidas
+└── theme.ts              # Configuración MUI
+```
 
 ### Backend
-- `backend/src/` - NestJS application source
-  - `modules/` - feature modules (auth, pedidos, recursos, usuarios, etc.)
-  - `common/` - shared utilities, guards, decorators, filters
-- `backend/src/modules/*/` - one module per feature containing:
-  - `*.controller.ts` - route handlers
-  - `*.service.ts` - business logic
-  - `*.entity.ts` - TypeORM entity
-  - `*.dto.ts` - validation DTOs
-- Entity class names in PascalCase, table names in snake_case
+```
+backend/src/
+├── modules/
+│   ├── docente/
+│   ├── edificio/
+│   ├── laboratorio/
+│   ├── tipo-recurso/
+│   ├── recurso/
+│   ├── equipo/
+│   ├── pedido/
+│   └── pedido-recurso/
+├── common/
+│   └── middlewares/
+│       ├── validate-entity-exists.middleware.ts
+│       └── validate-foreign-key.middleware.ts
+└── ...
+```
 
-## Architecture
+---
 
-### Frontend
-- **Forms**: react-hook-form with `useForm` and `Controller` for MUI components
-- **Form structure**: Main page (`FormPedido.tsx`) orchestrates sub-components
-- **Form config**: `formPedidoConfig.ts` exports types, default values, and section definitions
-- **Custom hooks**: Separate form logic into hooks (e.g., `useRecursosForm` for resource arrays)
-- **State**: Controlled components via react-hook-form's `control` prop
+## Arquitectura del Frontend
 
-### Backend
-- **Framework**: NestJS with Express adapter
-- **ORM**: TypeORM with PostgreSQL driver
-- **Validation**: class-validator and class-transformer for DTO validation
-- **Modules**: Each feature should be a separate NestJS module
-- **Entities**: Use TypeORM decorators for table/column definitions
-- **DTOs**: Use class-validator decorators for input validation
-- **API**: REST controllers with proper HTTP status codes
-- **Swagger**: Documentación en `/api` (configurado en main.ts)
+### Formularios
+- **react-hook-form** con `useForm` y `Controller` para componentes MUI
+- **Estructura**: `FormPedido.tsx` orquesta sub-componentes
+- **Config**: `formPedidoConfig.ts` exporta tipos, valores por defecto y definiciones
+- **Custom hooks**: Lógica separada en hooks (ej. `useRecursosForm`)
 
-## Key Conventions
+### Verificación de Disponibilidad
+- **Mock**: `mocks/disponibilidad.ts` - funções de verificación local
+- **Hook**: `useDisponibilidad.ts` - integración con backend (pendiente)
+- **Panel**: `PanelDisponibilidad.tsx` - muestra resultados
 
-### Frontend
-- MUI v9: use `slotProps={{ htmlInput: { ... } }}` for native input attributes (not `inputProps`)
-- Shared types in `types.ts`; import from there
-- App.tsx = routing orchestrator only
-- Components in PascalCase, props in camelCase
-- Prefer MUI components over custom UI
-- **Theme**: Colors should use theme tokens, not hardcoded hex values
-  - Use `useTheme()` hook in components to access theme.palette
-  - TableHead/TableRow defaults are defined in theme components config
+---
 
-### Backend
-- Use NestJS CLI to generate modules/services/controllers (`nest g resource`)
-- Entity class names in PascalCase, table names in snake_case
-- DTOs should extend `CreateDto` and `UpdateDto` patterns
-- Use `InjectRepository()` for TypeORM repository injection
-- Service methods should return proper HTTP status codes via controller
-- Validation errors should use NestJS built-in ValidationPipe
-- Use environment variables for database credentials
+## Endpoints del Backend
+
+### Endpoints Existentes
+| Entity | GET | GET :id | POST | PUT | DELETE | PATCH |
+|--------|:---|:--------|:----|:----|:-------|:------|
+| Docentes | /docentes | /docentes/:id | /docentes | /docentes/:id | /docentes/:id | - |
+| Edificios | /edificios | /edificios/:id | /edificios | /edificios/:id | /edificios/:id | - |
+| Laboratorios | /laboratorios | /laboratorios/:id | /laboratorios | /laboratorios/:id | /laboratorios/:id | - |
+| TiposRecurso | /tipos-recurso | /tipos-recurso/:id | /tipos-recurso | /tipos-recurso/:id | /tipos-recurso/:id | - |
+| Recursos | /recursos | /recursos/:id | /recursos | /recursos/:id | /recursos/:id | - |
+| Equipos | /equipos | /equipos/:id | /equipos | /equipos/:id | /equipos/:id | - |
+| Pedidos | /pedidos | /pedidos/:id | /pedidos | /pedidos/:id | /pedidos/:id | /pedidos/:id/estado |
+
+### Endpoints Próximos (Disponibilidad)
+- `POST /disponibilidad/verificar`
+- `GET /disponibilidad/laboratorio/:id`
+- `GET /disponibilidad/equipos`
+- `GET /disponibilidad/stock`
+
+### Endpoints Próximos (Stock)
+- `GET /stock`
+- `GET /stock/:recursoId`
+- `GET /stock/tipo/:tipo`
+- `POST /stock/movimiento`
+
+---
+
+## Documentación
+
+### Archivos Docs
+| Archivo | Contenido |
+|---------|-----------|
+| `DER.md` | Modelo Entidad-Relación |
+| `backend.md` | Documentación técnica NestJS |
+| `endpoints.md` | Endpoints de API |
+| `EvaluacionPedido.md` | Evaluación de pedidos y disponibilidad |
+| `stock.md` | Gestión de stock |
+| `frontend-integracion-api.md` | Integración Frontend-Backend |
+
+---
 
 ## Build Order
-- **Frontend**: `npm run build` runs typecheck first (`tsc -b`), so fix TS errors before building
-- **Backend**: `npm run build` runs tsc compilation, verify no TypeScript errors
+- **Frontend**: `npm run build` → typecheck primero (`tsc -b`)
+- **Backend**: `npm run build` → compilación TypeScript
+
+---
+
+## Validaciones del Frontend (useRecursosForm)
+
+El hook `useRecursosForm` valida:
+1. Recurso seleccionado antes de agregar
+2. Cantidad >= 1
+3. **No hay recursos duplicados** (mismo recursoId)
+4. Recursos obligatorios por sección
+
+---
 
 ## Theme Setup (Frontend)
-- Theme is defined in `src/theme.ts`
-- App.tsx must wrap with `ThemeProvider` + `CssBaseline`
-- Custom palette tokens available: `equipos`, `materiales`, `reactivos`
-- Custom components defaults: `MuiTableHead`, `MuiTableRow`, `MuiPaper`
+- **Theme**: `src/theme.ts`
+- **Componentes MUI**: `ThemeProvider` + `CssBaseline`
+- **Tokens**: `equipos`, `materiales`, `reactivos`
+- **Componentes custom**: `MuiTableHead`, `MuiTableRow`, `MuiPaper`
 
-## Database Configuration
-- Use `TypeOrmModule.forRoot()` in AppModule for database connection
-- Configure via `dataSource` options or environment variables
-- Use migrations for schema changes (`npm run migration:generate`, `npm run migration:run`)
+---
+
+## Pendientes
+
+### Backend
+- [ ] Módulo disponibilidad
+- [ ] Módulo stock
+- [ ] Tablas: reserva_laboratorio, reserva_equipo, reserva_recurso (crear entidades)
+- [ ] Columnas nuevas: equipo.es_movible, recurso.requiere_preparacion, recurso.unidad
+
+### Frontend
+- [ ] Integrar endpoints de disponibilidad cuando estén ready
+- [ ] Eliminar lógica de verificación local (mocks/disponibilidad.ts)
