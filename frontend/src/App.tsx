@@ -1,12 +1,13 @@
 import './App.css'
 
-function App() {
+import OrderDetail from './pages/OrderDetail';
 
+function App() {
   return (
-    <>
-    <h1>App gestion de laboratorios</h1>
-    </>
-  )
+    <div className="min-h-screen bg-gray-100">
+      <OrderDetail />
+    </div>
+  );
 }
 
-export default App
+export default App;
