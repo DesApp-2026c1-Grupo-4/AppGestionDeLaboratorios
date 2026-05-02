@@ -11,7 +11,7 @@ import {
   type UseFormSetValue,
   type UseFormTrigger,
 } from "react-hook-form";
-import { type RecursoItem } from "../types";
+import { type RecursoItemForm } from "../types";
 import {
   CAMPO_ARRAY_POR_SECCION,
   CAMPO_BORRADOR_POR_SECCION,
@@ -100,7 +100,7 @@ export function useRecursosForm({
         return (value: string) =>
           seccionValidandoRef.current !== seccion ||
           value.trim().length > 0 ||
-          "El nombre es obligatorio.";
+          "Debe seleccionar un recurso.";
       }
 
       return (value: string) =>
@@ -112,13 +112,14 @@ export function useRecursosForm({
   );
 
   const appendRecurso = useCallback(
-    async (seccion: SeccionRecurso, appendFn: (value: RecursoItem) => void) => {
+    async (seccion: SeccionRecurso, appendFn: (value: RecursoItemForm) => void) => {
       const campoBorrador = CAMPO_BORRADOR_POR_SECCION[seccion];
       const nombreCampo = `${campoBorrador}.nombre` as const;
       const cantidadCampo = `${campoBorrador}.cantidad` as const;
+      const recursoIdCampo = `${campoBorrador}.recursoId` as const;
 
       seccionValidandoRef.current = seccion;
-      const esValido = await trigger([nombreCampo, cantidadCampo]);
+      const esValido = await trigger([nombreCampo, cantidadCampo, recursoIdCampo]);
       if (!esValido) {
         seccionValidandoRef.current = null;
         return;
@@ -127,18 +128,23 @@ export function useRecursosForm({
 
       const nuevo = getValues(campoBorrador);
 
-      const recurso: RecursoItem = {
-        id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+      if (!nuevo.recursoId) {
+        setError(campoBorrador, { type: "manual", message: "Debe seleccionar un recurso" });
+        return;
+      }
+
+      const recurso: RecursoItemForm = {
+        recursoId: nuevo.recursoId,
         nombre: nuevo.nombre.trim(),
         cantidad: Number(nuevo.cantidad),
       };
 
       appendFn(recurso);
       clearErrors(CAMPO_ARRAY_POR_SECCION[seccion]);
-      setValue(campoBorrador, { nombre: "", cantidad: "" }, { shouldDirty: true, shouldValidate: false });
-      clearErrors([nombreCampo, cantidadCampo]);
+      setValue(campoBorrador, { recursoId: 0, nombre: "", cantidad: "" }, { shouldDirty: true, shouldValidate: false });
+      clearErrors([nombreCampo, cantidadCampo, recursoIdCampo]);
     },
-    [clearErrors, getValues, setValue, trigger]
+    [clearErrors, getValues, setValue, setError, trigger]
   );
 
   const removeRecurso = useCallback(

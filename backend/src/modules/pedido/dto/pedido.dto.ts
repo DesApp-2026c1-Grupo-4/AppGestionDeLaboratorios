@@ -119,11 +119,13 @@ export class QueryPedidoDto {
   @ApiProperty({ description: 'Página para paginación', required: false, example: 1 })
   @IsOptional()
   @IsNumber()
+  @Type(() => Number)
   page?: number;
 
   @ApiProperty({ description: 'Límite de resultados', required: false, example: 10 })
   @IsOptional()
   @IsNumber()
+  @Type(() => Number)
   limit?: number;
 
   @ApiProperty({ description: 'Filtrar por estado', required: false, example: 'Pendiente' })

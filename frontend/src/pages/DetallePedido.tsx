@@ -2,6 +2,7 @@ import {
   Box,
   Breadcrumbs,
   Chip,
+  CircularProgress,
   Divider,
   IconButton,
   Link,
@@ -21,34 +22,60 @@ import {
   PrecisionManufacturingOutlined,
   ScienceOutlined,
 } from "@mui/icons-material";
-import type { Estado } from "../types";
+import { useEffect, useState } from "react";
+import { useParams, useNavigate } from "react-router-dom";
 import { DetallesGenerales } from "../components/DetallesGenerales";
 import { SeccionRecursos, type SeccionRecursosProps } from "../components/SeccionRecursos";
-import { useParams, useNavigate } from "react-router-dom";
-import { getPedidoDetalle } from "../mocks/pedidoDetalle";
-import { useEffect } from "react";
+import { apiPedidos, type PedidoResponse } from "../services/api";
 
 const estadoConfig: Record<
-  Estado,
+  string,
   { color: "warning" | "success" | "error" | "info"; label: string }
 > = {
   Pendiente: { color: "warning", label: "Pendiente" },
   Aceptado: { color: "success", label: "Aprobado" },
   Rechazado: { color: "error", label: "Rechazado" },
-  "En curso": { color: "info", label: "En curso" },
 };
 
 export function DetallePedido() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const theme = useTheme();
-  const pedido = id ? getPedidoDetalle(Number(id)) : undefined;
+  
+  const [loading, setLoading] = useState(true);
+  const [pedido, setPedido] = useState<PedidoResponse | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    window.scrollTo(0, 0);
-  }, []);
+    const fetchPedido = async () => {
+      try {
+        setLoading(true);
+        const data = await apiPedidos.getById(Number(id));
+        setPedido(data);
+      } catch (err) {
+        setError("Error al cargar el pedido");
+        console.error(err);
+      } finally {
+        setLoading(false);
+      }
+    };
 
-  if (!pedido) {
+    if (id) {
+      fetchPedido();
+    }
+    
+    window.scrollTo(0, 0);
+  }, [id]);
+
+  if (loading) {
+    return (
+      <Box sx={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: "50vh" }}>
+        <CircularProgress />
+      </Box>
+    );
+  }
+
+  if (error || !pedido) {
     return (
       <Box sx={{ p: 4, textAlign: "center" }}>
         <Typography variant="h5">Pedido no encontrado</Typography>
@@ -68,6 +95,31 @@ export function DetallePedido() {
 
   const handleVolver = () => navigate("/pedidos");
 
+  // Filtrar recursos por tipo
+  const equipos = pedido.pedidoRecursos
+    .filter(pr => pr.recurso.tipo.nombre === "equipo")
+    .map(pr => ({
+      id: String(pr.recurso.id),
+      nombre: pr.recurso.nombre,
+      cantidad: pr.cantidad
+    }));
+
+  const materiales = pedido.pedidoRecursos
+    .filter(pr => pr.recurso.tipo.nombre === "material")
+    .map(pr => ({
+      id: String(pr.recurso.id),
+      nombre: pr.recurso.nombre,
+      cantidad: pr.cantidad
+    }));
+
+  const reactivos = pedido.pedidoRecursos
+    .filter(pr => pr.recurso.tipo.nombre === "reactivo")
+    .map(pr => ({
+      id: String(pr.recurso.id),
+      nombre: pr.recurso.nombre,
+      cantidad: pr.cantidad
+    }));
+
   const secciones: SeccionRecursosProps[] = [
     {
       titulo:    "Equipos",
@@ -75,7 +127,7 @@ export function DetallePedido() {
       color:     theme.palette.equipos.main,
       bgColor:   theme.palette.equipos.light,
       chipColor: "primary",
-      items:     pedido.equipos,
+      items:     equipos,
     },
     {
       titulo:    "Materiales",
@@ -83,7 +135,7 @@ export function DetallePedido() {
       color:     theme.palette.materiales.main,
       bgColor:   theme.palette.materiales.light,
       chipColor: "success",
-      items:     pedido.materiales,
+      items:     materiales,
     },
     {
       titulo:    "Reactivos",
@@ -91,7 +143,7 @@ export function DetallePedido() {
       color:     theme.palette.reactivos.main,
       bgColor:   theme.palette.reactivos.light,
       chipColor: "secondary",
-      items:     pedido.reactivos ?? [],
+      items:     reactivos,
     },
   ];
 
