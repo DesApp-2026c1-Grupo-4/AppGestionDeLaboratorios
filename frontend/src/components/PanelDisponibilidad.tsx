@@ -3,11 +3,6 @@ import {
   Chip,
   Paper,
   Stack,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableRow,
   Typography,
   Alert,
   useTheme,
@@ -39,9 +34,13 @@ export function PanelDisponibilidad({ verificacion }: PanelDisponibilidadProps) 
           <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
             El pedido no puede aprobarse en su estado actual
           </Typography>
-          <Typography variant="body2" sx={{ mt: 1 }}>
-            {erroresCriticos.join(" ")}
-          </Typography>
+          <Box sx={{ mt: 1, display: "flex", flexDirection: "column", gap: 0.5 }}>
+            {erroresCriticos.map((err, idx) => (
+              <Typography key={idx} variant="body2">
+                • {err}
+              </Typography>
+            ))}
+          </Box>
         </Alert>
       )}
 
@@ -50,9 +49,13 @@ export function PanelDisponibilidad({ verificacion }: PanelDisponibilidadProps) 
           <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
             Advertencias de disponibilidad
           </Typography>
-          <Typography variant="body2" sx={{ mt: 1 }}>
-            {advertencias.join(" ")}
-          </Typography>
+          <Box sx={{ mt: 1, display: "flex", flexDirection: "column", gap: 0.5 }}>
+            {advertencias.map((adv, idx) => (
+              <Typography key={idx} variant="body2">
+                • {adv}
+              </Typography>
+            ))}
+          </Box>
         </Alert>
       )}
 
@@ -101,49 +104,31 @@ export function PanelDisponibilidad({ verificacion }: PanelDisponibilidadProps) 
               Equipos
             </Typography>
           </Box>
-          <TableContainer>
-            <Table size="small">
-              <TableBody>
-                {equipos.map((eq) => (
-                  <TableRow key={eq.id} sx={{ "&:last-child td": { borderBottom: 0 } }}>
-                    <TableCell sx={{ width: 40 }}>
-                      {eq.suficiente ? (
-                        <CheckCircle fontSize="small" color="success" />
-                      ) : (
-                        <ErrorIcon fontSize="small" color="error" />
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <Typography variant="body2">{eq.nombre}</Typography>
-                      <Typography variant="caption" color="text.secondary">
-                        {eq.edificio} {eq.esMovible ? "" : "(no movible)"}
-                      </Typography>
-                    </TableCell>
-                    <TableCell align="center">
-                      <Typography variant="body2">
-                        Solicitado: <strong>{eq.solicitado}</strong>
-                      </Typography>
-                    </TableCell>
-                    <TableCell align="center">
-                      <Typography variant="body2">
-                        Disponible:{" "}
-                        <strong style={{ color: eq.suficiente ? theme.palette.success.main : theme.palette.error.main }}>
-                          {eq.disponible}
-                        </strong>
-                      </Typography>
-                    </TableCell>
-                    <TableCell align="center">
-                      <Chip
-                        label={eq.suficiente ? "OK" : "Insuficiente"}
-                        size="small"
-                        color={eq.suficiente ? "success" : "error"}
-                      />
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </TableContainer>
+          <Box sx={{ display: "flex", flexWrap: "wrap", gap: 2 }}>
+            {equipos.map((eq) => (
+              <Box key={eq.id} sx={{ flex: "1 1 calc(25% - 16px)", minWidth: 180, p: 1.5, borderRadius: 1, border: `1px solid ${eq.suficiente ? theme.palette.divider : theme.palette.error.light}`, bgcolor: eq.suficiente ? "transparent" : "error.lighter" }}>
+                <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1 }}>
+                  {eq.suficiente ? (
+                    <CheckCircle fontSize="small" color="success" />
+                  ) : (
+                    <ErrorIcon fontSize="small" color="error" />
+                  )}
+                  <Typography variant="body2" sx={{ fontWeight: 600 }}>{eq.nombre}</Typography>
+                </Box>
+                <Typography variant="caption" sx={{ color: "text.secondary", display: "block" }}>
+                  {eq.edificio} {eq.esMovible ? "" : "(no movible)"}
+                </Typography>
+                <Box sx={{ display: "flex", justifyContent: "space-between", mt: 1, alignItems: "center" }}>
+                  <Typography variant="caption">
+                    Solicitado: <strong>{eq.solicitado}</strong>
+                  </Typography>
+                  <Typography variant="caption" sx={{ color: eq.suficiente ? theme.palette.success.main : theme.palette.error.main }}>
+                    Disponible: <strong>{eq.disponible}</strong>
+                  </Typography>
+                </Box>
+              </Box>
+            ))}
+          </Box>
         </Paper>
       )}
 
@@ -156,46 +141,28 @@ export function PanelDisponibilidad({ verificacion }: PanelDisponibilidadProps) 
               Materiales
             </Typography>
           </Box>
-          <TableContainer>
-            <Table size="small">
-              <TableBody>
-                {materiales.map((mat) => (
-                  <TableRow key={mat.id} sx={{ "&:last-child td": { borderBottom: 0 } }}>
-                    <TableCell sx={{ width: 40 }}>
-                      {mat.suficiente ? (
-                        <CheckCircle fontSize="small" color="success" />
-                      ) : (
-                        <ErrorIcon fontSize="small" color="error" />
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <Typography variant="body2">{mat.nombre}</Typography>
-                    </TableCell>
-                    <TableCell align="center">
-                      <Typography variant="body2">
-                        Solicitado: <strong>{mat.solicitado}</strong>
-                      </Typography>
-                    </TableCell>
-                    <TableCell align="center">
-                      <Typography variant="body2">
-                        Stock:{" "}
-                        <strong style={{ color: mat.suficiente ? theme.palette.success.main : theme.palette.error.main }}>
-                          {mat.stockActual}
-                        </strong>
-                      </Typography>
-                    </TableCell>
-                    <TableCell align="center">
-                      <Chip
-                        label={mat.suficiente ? "OK" : "Stock insuficiente"}
-                        size="small"
-                        color={mat.suficiente ? "success" : "error"}
-                      />
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </TableContainer>
+          <Box sx={{ display: "flex", flexWrap: "wrap", gap: 2 }}>
+            {materiales.map((mat) => (
+              <Box key={mat.id} sx={{ flex: "1 1 calc(25% - 16px)", minWidth: 180, p: 1.5, borderRadius: 1, border: `1px solid ${mat.suficiente ? theme.palette.divider : theme.palette.error.light}`, bgcolor: mat.suficiente ? "transparent" : "error.lighter" }}>
+                <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1 }}>
+                  {mat.suficiente ? (
+                    <CheckCircle fontSize="small" color="success" />
+                  ) : (
+                    <ErrorIcon fontSize="small" color="error" />
+                  )}
+                  <Typography variant="body2" sx={{ fontWeight: 600 }}>{mat.nombre}</Typography>
+                </Box>
+                <Box sx={{ display: "flex", justifyContent: "space-between", mt: 1, alignItems: "center" }}>
+                  <Typography variant="caption">
+                    Solicitado: <strong>{mat.solicitado}</strong>
+                  </Typography>
+                  <Typography variant="caption" sx={{ color: mat.suficiente ? theme.palette.success.main : theme.palette.error.main }}>
+                    Stock: <strong>{mat.stockActual}</strong>
+                  </Typography>
+                </Box>
+              </Box>
+            ))}
+          </Box>
         </Paper>
       )}
 
@@ -208,51 +175,33 @@ export function PanelDisponibilidad({ verificacion }: PanelDisponibilidadProps) 
               Reactivos
             </Typography>
           </Box>
-          <TableContainer>
-            <Table size="small">
-              <TableBody>
-                {reactivos.map((rea) => (
-                  <TableRow key={rea.id} sx={{ "&:last-child td": { borderBottom: 0 } }}>
-                    <TableCell sx={{ width: 40 }}>
-                      {rea.suficiente ? (
-                        <CheckCircle fontSize="small" color="success" />
-                      ) : (
-                        <ErrorIcon fontSize="small" color="error" />
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <Typography variant="body2">{rea.nombre}</Typography>
-                      {rea.requierePreparacion && (
-                        <Typography variant="caption" color="warning.main">
-                          Requiere preparación
-                        </Typography>
-                      )}
-                    </TableCell>
-                    <TableCell align="center">
-                      <Typography variant="body2">
-                        Solicitado: <strong>{rea.solicitado}</strong>
-                      </Typography>
-                    </TableCell>
-                    <TableCell align="center">
-                      <Typography variant="body2">
-                        Stock:{" "}
-                        <strong style={{ color: rea.suficiente ? theme.palette.success.main : theme.palette.error.main }}>
-                          {rea.stockActual}
-                        </strong>
-                      </Typography>
-                    </TableCell>
-                    <TableCell align="center">
-                      <Chip
-                        label={rea.suficiente ? "OK" : "Stock insuficiente"}
-                        size="small"
-                        color={rea.suficiente ? "success" : "error"}
-                      />
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </TableContainer>
+          <Box sx={{ display: "flex", flexWrap: "wrap", gap: 2 }}>
+            {reactivos.map((rea) => (
+              <Box key={rea.id} sx={{ flex: "1 1 calc(25% - 16px)", minWidth: 180, p: 1.5, borderRadius: 1, border: `1px solid ${rea.suficiente ? theme.palette.divider : theme.palette.error.light}`, bgcolor: rea.suficiente ? "transparent" : "error.lighter" }}>
+                <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1 }}>
+                  {rea.suficiente ? (
+                    <CheckCircle fontSize="small" color="success" />
+                  ) : (
+                    <ErrorIcon fontSize="small" color="error" />
+                  )}
+                  <Typography variant="body2" sx={{ fontWeight: 600 }}>{rea.nombre}</Typography>
+                </Box>
+                {rea.requierePreparacion && (
+                  <Typography variant="caption" sx={{ color: "warning.main", display: "block" }}>
+                    Requiere preparación
+                  </Typography>
+                )}
+                <Box sx={{ display: "flex", justifyContent: "space-between", mt: 1, alignItems: "center" }}>
+                  <Typography variant="caption">
+                    Solicitado: <strong>{rea.solicitado}</strong>
+                  </Typography>
+                  <Typography variant="caption" sx={{ color: rea.suficiente ? theme.palette.success.main : theme.palette.error.main }}>
+                    Stock: <strong>{rea.stockActual}</strong>
+                  </Typography>
+                </Box>
+              </Box>
+            ))}
+          </Box>
         </Paper>
       )}
     </Stack>

@@ -164,7 +164,7 @@ export function CalendarioReservas() {
       {/* Grilla Horizontal de Días */}
       <Container maxWidth="xl" sx={{ py: 4 }}>
         <Box sx={{ overflowX: "auto", pb: 2 }}>
-          <Stack direction="row" spacing={3} sx={{ minWidth: "max-content" }}>
+          <Stack direction="row" spacing={2} sx={{ minWidth: { xs: 280, sm: "max-content" } }}>
             {weekDays.map((day) => {
 const fechaFormatted = format(day, "yyyy-MM-dd");
               const reservas = pedidos.filter((r) => r.fecha === fechaFormatted);
@@ -177,8 +177,8 @@ const fechaFormatted = format(day, "yyyy-MM-dd");
                   key={day.toString()}
                   onClick={() => setSelectedDate(day)}
                   sx={{
-                    width: 340,
-                    minWidth: 340,
+                    width: { xs: "100%", sm: 340 },
+                    minWidth: { xs: 260, sm: 340 },
                     p: 2,
                     cursor: "pointer",
                     border: `2px solid ${isSelected ? theme.palette.primary.main : "transparent"}`,
@@ -223,7 +223,7 @@ const fechaFormatted = format(day, "yyyy-MM-dd");
                                 {res.actividad}
                               </Typography>
                               <Typography variant="caption" sx={{ color: "text.secondary", display: "flex", alignItems: "center", gap: 0.5 }}>
-                                <ApartmentRounded fontSize="small" /> {res.laboratorio.nombre}
+                                <ApartmentRounded fontSize="small" /> {res.laboratorio?.nombre || "Sin laboratorio"}
                               </Typography>
                             </Paper>
                           ))
@@ -363,42 +363,45 @@ const fechaFormatted = format(day, "yyyy-MM-dd");
                           },
                         }}
                       >
-                        <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 2 }}>
-                          <Box sx={{ flex: 1 }}>
-                            <Stack direction="row" spacing={3} sx={{ alignItems: "center" }}>
-                              <Box sx={{ textAlign: "center", minWidth: 60 }}>
-                                <Typography variant="h6" sx={{ fontWeight: 700 }}>
-                                  {hora}:00
-                                </Typography>
-                                <Typography variant="caption" sx={{ color: "text.secondary" }}>
-                                  Inicia
-                                </Typography>
-                              </Box>
-                              <Box sx={{ height: 40, width: 1, bgcolor: "divider" }} />
-                              <Box sx={{ flex: 1 }}>
-                                <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
-                                  {res.actividad}
-                                </Typography>
-                                <Stack direction="row" spacing={2} sx={{ mt: 0.5 }}>
-                                  <Chip label={`${res.laboratorio.nombre}`} size="small" icon={<ApartmentRounded />} />
-                                  <Chip label={`${res.jornada}`} size="small" icon={<AccessTime />} />
+                        <Box sx={{ display: "flex", flexDirection: { xs: "column", sm: "row" }, justifyContent: "space-between", alignItems: { xs: "stretch", sm: "center" }, gap: 2 }}>
+                          <Box sx={{ flex: 1, display: "flex", flexDirection: { xs: "row", sm: "row" }, gap: { xs: 1, sm: 3 }, alignItems: "center" }}>
+                            <Box sx={{ textAlign: "center", minWidth: { xs: 50, sm: 60 } }}>
+                              <Typography variant="h6" sx={{ fontWeight: 700 }}>
+                                {hora}:00
+                              </Typography>
+                              <Typography variant="caption" sx={{ color: "text.secondary" }}>
+                                Inicia
+                              </Typography>
+                            </Box>
+                            <Box sx={{ flex: 1 }}>
+                              <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
+                                {res.actividad}
+                              </Typography>
+                              <Stack direction="row" spacing={1} sx={{ mt: 0.5, flexWrap: "wrap" }}>
+                                  {res.laboratorio?.nombre ? (
+                                  <Chip label={res.laboratorio.nombre} size="small" />
+                                ) : (
+                                  <Chip label="Sin laboratorio" size="small" color="default" />
+                                )}
+                                  <Chip label={res.jornada} size="small" icon={<AccessTime />} />
                                 </Stack>
                               </Box>
-                            </Stack>
                           </Box>
-                          <Box sx={{ textAlign: "right" }}>
-                            <Typography variant="caption" sx={{ color: "text.secondary" }}>
-                              Docente
-                            </Typography>
-                            <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
-                              {res.docente.nombre}
-                            </Typography>
+                          <Box sx={{ display: "flex", flexDirection: { xs: "row", sm: "row" }, justifyContent: "space-between", alignItems: "center", gap: 1, mt: { xs: 1, sm: 0 } }}>
+                            <Box sx={{ textAlign: { xs: "left", sm: "right" } }}>
+                              <Typography variant="caption" sx={{ color: "text.secondary" }}>
+                                Docente
+                              </Typography>
+                              <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                                {res.docente.nombre}
+                              </Typography>
+                            </Box>
+                            <Tooltip title="Ver detalles">
+                              <IconButton color="primary" size="small">
+                                <ChevronRight />
+                              </IconButton>
+                            </Tooltip>
                           </Box>
-                          <Tooltip title="Ver detalles">
-                            <IconButton color="primary" size="small">
-                              <ChevronRight />
-                            </IconButton>
-                          </Tooltip>
                         </Box>
                       </Card>
                     );
