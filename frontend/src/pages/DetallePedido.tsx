@@ -22,11 +22,13 @@ import {
   Inventory2Outlined,
   PrecisionManufacturingOutlined,
   ScienceOutlined,
+  AssignmentTurnedIn,
 } from "@mui/icons-material";
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { DetallesGenerales } from "../components/DetallesGenerales";
 import { SeccionRecursos, type SeccionRecursosProps } from "../components/SeccionRecursos";
+import { HistorialCambios } from "../components/HistorialCambios";
 import { apiPedidos, type PedidoResponse } from "../services/api";
 
 const estadoConfig: Record<
@@ -191,6 +193,14 @@ export function DetallePedido() {
             <Button variant="outlined" size="small" onClick={() => navigate(`/pedidos/${id}/evaluacion`)}>
               Evaluar pedido
             </Button>
+            <Button
+              variant="outlined"
+              size="small"
+              startIcon={<AssignmentTurnedIn />}
+              onClick={() => navigate(`/pedidos/${id}/tareas`)}
+            >
+              Tareas de preparación
+            </Button>
           </Box>
 
           <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, mt: 0.5 }}>
@@ -280,6 +290,8 @@ export function DetallePedido() {
           </Box>
 
         </Paper>
+
+        <HistorialCambios pedidoId={Number(id)} />
       </Box>
     </Box>
   );
