@@ -1,31 +1,117 @@
-import { useMemo } from "react";
-import { Box, IconButton, Paper, Stack, TextField, Tooltip, Typography, useTheme } from "@mui/material";
-import { Delete } from "@mui/icons-material";
+import { useMemo, useState, useEffect } from "react";
+import {
+  Box,
+  Button,
+  CircularProgress,
+  Paper,
+  Stack,
+  TextField,
+  Typography,
+  useTheme,
+} from "@mui/material";
+import { Delete as DeleteIcon, Save } from "@mui/icons-material";
 import { PrecisionManufacturingOutlined, Inventory2Outlined, ScienceOutlined } from "@mui/icons-material";
 import type { RecursoItem, VerificacionEquipo, VerificacionMaterial, VerificacionReactivo } from "../../types";
 
 interface RecursosEditablesProps {
-  equipos: RecursoItem[];
-  materiales: RecursoItem[];
-  reactivos: RecursoItem[];
+  equiposIniciales: RecursoItem[];
+  materialesIniciales: RecursoItem[];
+  reactivosIniciales: RecursoItem[];
   verificacion: {
     equipos: VerificacionEquipo[];
     materiales: VerificacionMaterial[];
     reactivos: VerificacionReactivo[];
   };
-  onCantidadChange: (section: "equipos" | "materiales" | "reactivos", itemId: string, cantidad: number) => void;
-  onRemoveItem: (section: "equipos" | "materiales" | "reactivos", itemId: string) => void;
+  onGuardarCantidad: (section: "equipos" | "materiales" | "reactivos", itemId: string, cantidad: number) => void;
+  onEliminarRecurso: (section: "equipos" | "materiales" | "reactivos", itemId: string) => void;
+  onRecursosChange: (equipos: RecursoItem[], materiales: RecursoItem[], reactivos: RecursoItem[]) => void;
+  onHayCambiosSinGuardar: (hayCambios: boolean) => void;
 }
 
 export function RecursosEditables({
-  equipos,
-  materiales,
-  reactivos,
+  equiposIniciales,
+  materialesIniciales,
+  reactivosIniciales,
   verificacion,
-  onCantidadChange,
-  onRemoveItem,
+  onGuardarCantidad,
+  onEliminarRecurso,
+  onRecursosChange,
+  onHayCambiosSinGuardar,
 }: RecursosEditablesProps) {
   const theme = useTheme();
+
+  const [equipos, setEquipos] = useState(equiposIniciales);
+  const [materiales, setMateriales] = useState(materialesIniciales);
+  const [reactivos, setReactivos] = useState(reactivosIniciales);
+  const [guardandoId, setGuardandoId] = useState<string | null>(null);
+  const [sinGuardar, setSinGuardar] = useState<Set<string>>(new Set());
+
+  useEffect(() => {
+    setEquipos(equiposIniciales);
+    setMateriales(materialesIniciales);
+    setReactivos(reactivosIniciales);
+  }, [equiposIniciales, materialesIniciales, reactivosIniciales]);
+
+  const notifyChange = (newEquipos: RecursoItem[], newMateriales: RecursoItem[], newReactivos: RecursoItem[], itemId?: string, esCambio?: boolean) => {
+    setEquipos(newEquipos);
+    setMateriales(newMateriales);
+    setReactivos(newReactivos);
+    onRecursosChange(newEquipos, newMateriales, newReactivos);
+
+    if (itemId && esCambio !== undefined) {
+      const newSinGuardar = new Set(sinGuardar);
+      if (esCambio) {
+        newSinGuardar.add(itemId);
+      } else {
+        newSinGuardar.delete(itemId);
+      }
+      setSinGuardar(newSinGuardar);
+      onHayCambiosSinGuardar(newSinGuardar.size > 0);
+    }
+  };
+
+  const handleCantidadChange = (
+    section: "equipos" | "materiales" | "reactivos",
+    itemId: string,
+    cantidad: number
+  ) => {
+    const mapFn = (item: RecursoItem) =>
+      item.id === itemId ? { ...item, cantidad: Math.max(0, cantidad) } : item;
+
+    if (section === "equipos") {
+      const newEquipos = equipos.map(mapFn);
+      notifyChange(newEquipos, materiales, reactivos, itemId, true);
+    }
+    if (section === "materiales") {
+      const newMateriales = materiales.map(mapFn);
+      notifyChange(equipos, newMateriales, reactivos, itemId, true);
+    }
+    if (section === "reactivos") {
+      const newReactivos = reactivos.map(mapFn);
+      notifyChange(equipos, materiales, newReactivos, itemId, true);
+    }
+  };
+
+  const handleRemoveItem = (section: "equipos" | "materiales" | "reactivos", itemId: string) => {
+    const newSinGuardar = new Set(sinGuardar);
+    newSinGuardar.delete(itemId);
+    setSinGuardar(newSinGuardar);
+    onHayCambiosSinGuardar(newSinGuardar.size > 0);
+
+    if (section === "equipos") {
+      const newEquipos = equipos.filter((item) => item.id !== itemId);
+      notifyChange(newEquipos, materiales, reactivos);
+    }
+    if (section === "materiales") {
+      const newMateriales = materiales.filter((item) => item.id !== itemId);
+      notifyChange(equipos, newMateriales, reactivos);
+    }
+    if (section === "reactivos") {
+      const newReactivos = reactivos.filter((item) => item.id !== itemId);
+      notifyChange(equipos, materiales, newReactivos);
+    }
+    onEliminarRecurso(section, itemId);
+  };
 
   const recursos = useMemo(
     () => [
@@ -60,70 +146,94 @@ export function RecursosEditables({
                     key={item.id}
                     sx={{
                       display: "flex",
-                      flexDirection: { xs: "column", sm: "row" },
-                      gap: { xs: 1, sm: 2 },
-                      alignItems: { xs: "stretch", sm: "center" },
+                      flexDirection: "column",
+                      gap: 1,
                       p: 1.5,
                       borderRadius: 1,
                       bgcolor: suficiente ? "transparent" : "error.lighter",
                       border: `1px solid ${suficiente ? theme.palette.divider : theme.palette.error.main}`,
                     }}
                   >
-                    <Box sx={{ flex: { xs: "1 1 auto", sm: 1 }, minWidth: { xs: "100%", sm: "auto" } }}>
-                      <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                        {item.nombre}
-                      </Typography>
-                      <Typography variant="caption" sx={{ color: "text.secondary" }}>
-                        ID: {item.id}
-                      </Typography>
-                    </Box>
+                    <Box sx={{ display: "flex", alignItems: "center", gap: 2, flexWrap: "wrap" }}>
+                      <Box sx={{ flex: "1 1 auto", minWidth: "150px" }}>
+                        <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                          {item.nombre}
+                        </Typography>
+                        <Typography variant="caption" sx={{ color: "text.secondary" }}>
+                          ID: {item.id}
+                        </Typography>
+                      </Box>
 
-                    <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, flexWrap: "wrap" }}>
-                      <Typography variant="caption" sx={{ color: "text.secondary" }}>
-                        Solicitado:
-                      </Typography>
-                      <TextField
-                        type="number"
-                        size="small"
-                        value={item.cantidad}
-                        onChange={(event) =>
-                          onCantidadChange(
-                            recurso.label.toLowerCase() as "equipos" | "materiales" | "reactivos",
-                            item.id,
-                            Number(event.target.value)
-                          )
-                        }
-                        slotProps={{ htmlInput: { min: 0 } }}
-                        sx={{ width: 60 }}
-                      />
-                    </Box>
+                      <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                        <Typography variant="caption" sx={{ color: "text.secondary" }}>
+                          Solicitado:
+                        </Typography>
+                        <TextField
+                          type="number"
+                          size="small"
+                          value={item.cantidad}
+                          onChange={(event) =>
+                            handleCantidadChange(
+                              recurso.label.toLowerCase() as "equipos" | "materiales" | "reactivos",
+                              item.id,
+                              Number(event.target.value)
+                            )
+                          }
+                          slotProps={{ htmlInput: { min: 0 } }}
+                          sx={{ width: 80 }}
+                        />
+                      </Box>
 
-                    {verifItem && (
-                      <Box sx={{ textAlign: { xs: "left", sm: "center" } }}>
+                      {verifItem && (
                         <Typography variant="caption" sx={{ color: "text.secondary" }}>
                           {recurso.label === "Equipos" ? "Disp." : "Stock"}:{" "}
                           <strong style={{ color: suficiente ? theme.palette.success.main : theme.palette.error.main }}>
                             {"disponible" in verifItem ? (verifItem as VerificacionEquipo).disponible : (verifItem as VerificacionMaterial).stockActual}
                           </strong>
                         </Typography>
-                      </Box>
-                    )}
+                      )}
+                    </Box>
 
-                    <Box sx={{ display: "flex", alignItems: "center", justifyContent: { xs: "flex-end", sm: "center" } }}>
-                      <Tooltip title="Quitar elemento">
-                        <IconButton
-                          color="error"
-                          size="small"
-                          onClick={() =>
-                            onRemoveItem(
-                              recurso.label.toLowerCase() as "equipos" | "materiales" | "reactivos",
-                              item.id
-                            )
-                          }
-                        >
-                          <Delete fontSize="small" />
-                        </IconButton>
-                      </Tooltip>
+                    <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mt: 0.5 }}>
+                      <Button
+                        size="small"
+                        variant="contained"
+                        color="primary"
+                        startIcon={guardandoId === item.id ? <CircularProgress size={16} color="inherit" /> : <Save fontSize="small" />}
+                        onClick={() => {
+                          setGuardandoId(item.id);
+                          onGuardarCantidad(
+                            recurso.label.toLowerCase() as "equipos" | "materiales" | "reactivos",
+                            item.id,
+                            item.cantidad
+                          );
+                          const newSinGuardar = new Set(sinGuardar);
+                          newSinGuardar.delete(item.id);
+                          setSinGuardar(newSinGuardar);
+                          onHayCambiosSinGuardar(newSinGuardar.size > 0);
+                          setTimeout(() => setGuardandoId(null), 500);
+                        }}
+                        disabled={guardandoId === item.id}
+                        sx={{ textTransform: "none" }}
+                      >
+                        Guardar cambio
+                      </Button>
+
+                      <Button
+                        size="small"
+                        variant="outlined"
+                        color="error"
+                        startIcon={<DeleteIcon />}
+                        onClick={() =>
+                          handleRemoveItem(
+                            recurso.label.toLowerCase() as "equipos" | "materiales" | "reactivos",
+                            item.id
+                          )
+                        }
+                        sx={{ textTransform: "none" }}
+                      >
+                        Eliminar
+                      </Button>
                     </Box>
                   </Box>
                 );

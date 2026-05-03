@@ -1,9 +1,11 @@
 import { useMemo, useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
+  Alert,
   Box,
   Button,
   Chip,
+  CircularProgress,
   Container,
   Dialog,
   DialogActions,
@@ -12,14 +14,12 @@ import {
   DialogTitle,
   IconButton,
   Paper,
-  Typography,
   Tooltip,
-  CircularProgress,
+  Typography,
 } from "@mui/material";
 import { ArrowBack } from "@mui/icons-material";
 import { apiPedidos, apiLaboratorios, type PedidoResponse } from "../services/api";
-import type { RecursoItem, Jornada } from "../types";
-import type { SelectChangeEvent } from "@mui/material";
+import type { Jornada, RecursoItem } from "../types";
 import { useDisponibilidad } from "../hooks/useDisponibilidad";
 import { PanelDisponibilidad } from "../components/PanelDisponibilidad";
 import { DetallesGenerales } from "../components/DetallesGenerales";
@@ -28,26 +28,35 @@ import { RecursosEditables } from "../components/EvaluacionPedido/RecursosEditab
 import { JustificacionEvaluacion } from "../components/EvaluacionPedido/JustificacionEvaluacion";
 import { AccionesEvaluacion } from "../components/EvaluacionPedido/AccionesEvaluacion";
 
+const simulateApiCall = (field: string, value: unknown) => {
+  console.log(`[API CALL] Guardando ${field}:`, value);
+};
+
 export function EvaluacionPedido() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  
+
   const [loading, setLoading] = useState(true);
   const [pedido, setPedido] = useState<PedidoResponse | null>(null);
   const [laboratorios, setLaboratorios] = useState<{ id: number; nombre: string; capacidad: number }[]>([]);
   const [error, setError] = useState<string | null>(null);
-
   const [laboratorio, setLaboratorio] = useState<string>("");
-  const [equipos, setEquipos] = useState<RecursoItem[]>([]);
-  const [materiales, setMateriales] = useState<RecursoItem[]>([]);
-  const [reactivos, setReactivos] = useState<RecursoItem[]>([]);
   const [justificacion, setJustificacion] = useState("");
   const [dialogAbierto, setDialogAbierto] = useState(false);
   const [accionPendiente, setAccionPendiente] = useState<"aprobado" | "rechazado" | null>(null);
   const [mensajeGuardado, setMensajeGuardado] = useState("");
+  const [equiposEditados, setEquiposEditados] = useState<RecursoItem[]>([]);
+  const [materialesEditados, setMaterialesEditados] = useState<RecursoItem[]>([]);
+  const [reactivosEditados, setReactivosEditados] = useState<RecursoItem[]>([]);
+  const [hayCambiosSinGuardar, setHayCambiosSinGuardar] = useState(false);
+
+  const handleHayCambiosSinGuardar = (hayCambios: boolean) => {
+    setHayCambiosSinGuardar(hayCambios);
+  };
 
   useEffect(() => {
     const fetchData = async () => {
+      if (!id) return;
       try {
         setLoading(true);
         const [pedidoData, laboratoriosData] = await Promise.all([
@@ -56,22 +65,11 @@ export function EvaluacionPedido() {
         ]);
         setPedido(pedidoData);
         setLaboratorios(laboratoriosData);
-        
         setLaboratorio(pedidoData.laboratorio.nombre);
-        
-        const equiposData = pedidoData.pedidoRecursos
-          .filter(pr => pr.recurso.tipo.nombre === "equipo")
-          .map(pr => ({ id: String(pr.recurso.id), nombre: pr.recurso.nombre, cantidad: pr.cantidad }));
-        const materialesData = pedidoData.pedidoRecursos
-          .filter(pr => pr.recurso.tipo.nombre === "material")
-          .map(pr => ({ id: String(pr.recurso.id), nombre: pr.recurso.nombre, cantidad: pr.cantidad }));
-        const reactivosData = pedidoData.pedidoRecursos
-          .filter(pr => pr.recurso.tipo.nombre === "reactivo")
-          .map(pr => ({ id: String(pr.recurso.id), nombre: pr.recurso.nombre, cantidad: pr.cantidad }));
-        
-        setEquipos(equiposData);
-        setMateriales(materialesData);
-        setReactivos(reactivosData);
+
+        setEquiposEditados(pedidoData.pedidoRecursos.filter(pr => pr.recurso.tipo.nombre === "equipo").map(pr => ({ id: String(pr.recurso.id), nombre: pr.recurso.nombre, cantidad: pr.cantidad })));
+        setMaterialesEditados(pedidoData.pedidoRecursos.filter(pr => pr.recurso.tipo.nombre === "material").map(pr => ({ id: String(pr.recurso.id), nombre: pr.recurso.nombre, cantidad: pr.cantidad })));
+        setReactivosEditados(pedidoData.pedidoRecursos.filter(pr => pr.recurso.tipo.nombre === "reactivo").map(pr => ({ id: String(pr.recurso.id), nombre: pr.recurso.nombre, cantidad: pr.cantidad })));
       } catch (err) {
         setError("Error al cargar el pedido");
         console.error(err);
@@ -79,10 +77,7 @@ export function EvaluacionPedido() {
         setLoading(false);
       }
     };
-
-    if (id) {
-      fetchData();
-    }
+    fetchData();
   }, [id]);
 
   const jornadaActual = (pedido?.jornada ?? "") as Jornada;
@@ -92,66 +87,36 @@ export function EvaluacionPedido() {
     jornada: jornadaActual,
     laboratorio,
     cantidadAlumnos: pedido?.cantidadAlumnos ?? 0,
-    equipos,
-    materiales,
-    reactivos,
+    equipos: equiposEditados,
+    materiales: materialesEditados,
+    reactivos: reactivosEditados,
     laboratorios,
   });
 
-  const laboratoriosFiltrados = useMemo(() => {
-    if (!pedido) return [];
-    return laboratorios.filter(lab => lab.capacidad >= pedido.cantidadAlumnos);
-  }, [laboratorios, pedido]);
-
-  if (loading) {
-    return (
-      <Container maxWidth="lg" sx={{ py: 6, display: "flex", justifyContent: "center" }}>
-        <CircularProgress />
-      </Container>
-    );
-  }
-
-  if (error || !pedido) {
-    return (
-      <Container maxWidth="md" sx={{ py: 6 }}>
-        <Typography variant="h5">Pedido no encontrado</Typography>
-        <Button sx={{ mt: 2 }} onClick={() => navigate("/pedidos")}>
-          Volver a Pedidos
-        </Button>
-      </Container>
-    );
-  }
-
-  const handleLaboratorioChange = (event: SelectChangeEvent<string>) => {
-    setLaboratorio(event.target.value);
+  const handleRecursosChange = (equipos: RecursoItem[], materiales: RecursoItem[], reactivos: RecursoItem[]) => {
+    setEquiposEditados(equipos);
+    setMaterialesEditados(materiales);
+    setReactivosEditados(reactivos);
   };
 
-  const handleCantidadChange = (
-    section: "equipos" | "materiales" | "reactivos",
-    itemId: string,
-    cantidad: number
-  ) => {
-    const mapFn = (item: RecursoItem) =>
-      item.id === itemId ? { ...item, cantidad: Math.max(0, cantidad) } : item;
-
-    if (section === "equipos") setEquipos((prev) => prev.map(mapFn));
-    if (section === "materiales") setMateriales((prev) => prev.map(mapFn));
-    if (section === "reactivos") setReactivos((prev) => prev.map(mapFn));
+  const handleLaboratorioChange = (laboratorio: string) => {
+    simulateApiCall("laboratorio", laboratorio);
   };
 
-  const handleRemoveItem = (
-    section: "equipos" | "materiales" | "reactivos",
-    itemId: string
-  ) => {
-    if (section === "equipos") setEquipos((prev) => prev.filter((item) => item.id !== itemId));
-    if (section === "materiales") setMateriales((prev) => prev.filter((item) => item.id !== itemId));
-    if (section === "reactivos") setReactivos((prev) => prev.filter((item) => item.id !== itemId));
+  const handleGuardarCantidad = (section: "equipos" | "materiales" | "reactivos", itemId: string, cantidad: number) => {
+    console.log(`[API CALL] Guardar cantidad - ${section} ${itemId}:`, cantidad);
+  };
+
+  const handleEliminarRecurso = (section: "equipos" | "materiales" | "reactivos", itemId: string) => {
+    simulateApiCall(`${section}_${itemId}_removed`, true);
+  };
+
+  const handleJustificacionChange = (value: string) => {
+    setJustificacion(value);
+    simulateApiCall("justificacion", value);
   };
 
   const handleAbrirDialog = ( accion: "aprobado" | "rechazado") => {
-    if (accion === "rechazado" && !justificacion.trim()) {
-      return;
-    }
     setAccionPendiente(accion);
     setDialogAbierto(true);
   };
@@ -171,7 +136,7 @@ export function EvaluacionPedido() {
       );
 
       setTimeout(() => {
-        navigate(`/pedidos/${pedido.id}`);
+        navigate(-1);
       }, 1500);
     } catch (err) {
       console.error("Error al actualizar estado:", err);
@@ -184,14 +149,37 @@ export function EvaluacionPedido() {
     setAccionPendiente(null);
   };
 
-  const handleVolver = () => navigate(`/pedidos/${pedido.id}`);
+  const handleVolver = () => navigate(-1);
 
   const hayConflictosCriticos = !verificacion.esAprobable;
   const puedeAprobar = !hayConflictosCriticos && laboratorio !== "";
 
+  const laboratoriosFiltrados = useMemo(() => {
+    if (!pedido) return [];
+    return laboratorios.filter(lab => lab.capacidad >= pedido.cantidadAlumnos);
+  }, [laboratorios, pedido]);
+
+  if (loading) {
+    return (
+      <Container maxWidth="lg" sx={{ py: 6, display: "flex", justifyContent: "center" }}>
+        <CircularProgress />
+      </Container>
+    );
+  }
+
+if (error || !pedido) {
+    return (
+      <Container maxWidth="md" sx={{ py: 6 }}>
+        <Typography variant="h5">Pedido no encontrado</Typography>
+        <Button sx={{ mt: 2 }} onClick={() => navigate(-1)}>
+          Volver
+        </Button>
+      </Container>
+    );
+  }
+
   return (
     <Container maxWidth="lg" sx={{ py: 4 }}>
-      {/* Header */}
       <Box sx={{ mb: 3, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1 }}>
         <Tooltip title="Volver al pedido">
           <IconButton onClick={handleVolver} size="small">
@@ -213,7 +201,6 @@ export function EvaluacionPedido() {
         <DetallesGenerales pedido={pedido} />
       </Box>
 
-      {/* Panel de Disponibilidad */}
       <Paper variant="outlined" sx={{ p: 3, mb: 4, borderRadius: 2 }}>
         <Typography variant="h6" sx={{ mb: 3, fontWeight: 700 }}>
           Verificación de Disponibilidad
@@ -221,25 +208,34 @@ export function EvaluacionPedido() {
         <PanelDisponibilidad verificacion={verificacion} />
       </Paper>
 
+      <Alert severity="warning" sx={{ mb: 3 }}>
+        Los campos a continuación se guardan automáticamente. Cualquier cambio realizado será registrado inmediatamente.
+      </Alert>
+
       <SelectorLaboratorio
-        laboratorio={laboratorio}
         laboratorios={laboratorios}
         laboratoriosFiltrados={laboratoriosFiltrados}
-        onChange={handleLaboratorioChange}
+        laboratorioInicial={laboratorio}
+        capacidadRequerida={pedido?.cantidadAlumnos ?? 0}
+        onLaboratorioChange={handleLaboratorioChange}
+        onGuardarLaboratorio={handleLaboratorioChange}
+        onHayCambiosSinGuardar={handleHayCambiosSinGuardar}
       />
 
       <RecursosEditables
-        equipos={equipos}
-        materiales={materiales}
-        reactivos={reactivos}
+        equiposIniciales={equiposEditados}
+        materialesIniciales={materialesEditados}
+        reactivosIniciales={reactivosEditados}
         verificacion={verificacion}
-        onCantidadChange={handleCantidadChange}
-        onRemoveItem={handleRemoveItem}
+        onGuardarCantidad={handleGuardarCantidad}
+        onEliminarRecurso={handleEliminarRecurso}
+        onRecursosChange={handleRecursosChange}
+        onHayCambiosSinGuardar={handleHayCambiosSinGuardar}
       />
 
       <JustificacionEvaluacion
-        justificacion={justificacion}
-        onChange={setJustificacion}
+        justificacionInicial={justificacion}
+        onJustificacionChange={handleJustificacionChange}
         accionPendiente={accionPendiente}
       />
 
@@ -247,6 +243,7 @@ export function EvaluacionPedido() {
         puedeAprobar={puedeAprobar}
         hayConflictosCriticos={hayConflictosCriticos}
         mensajeGuardado={mensajeGuardado}
+        hayCambiosSinGuardar={hayCambiosSinGuardar}
         onAprobar={() => handleAbrirDialog("aprobado")}
         onRechazar={() => handleAbrirDialog("rechazado")}
         onVolver={handleVolver}

@@ -95,7 +95,11 @@ export function CalendarioReservas() {
   };
 
   const handleEvaluarPedido = (id: number) => {
-    navigate(`/pedidos/${id}/evaluacion`);
+    const res = pedidos.find(p => p.id === id);
+    if (res) {
+      setSelectedReserva(res);
+      setOpenDetail(true);
+    }
   };
 
   const handleCloseDetail = () => {
@@ -170,6 +174,7 @@ const fechaFormatted = format(day, "yyyy-MM-dd");
               const reservas = pedidos.filter((r) => r.fecha === fechaFormatted);
               const aceptadas = reservas.filter((r) => r.estado.toLowerCase() === "aceptado");
               const pendientes = reservas.filter((r) => r.estado.toLowerCase() === "pendiente");
+              const rechazadas = reservas.filter((r) => r.estado.toLowerCase() === "rechazado");
               const isSelected = selectedDate ? isSameDay(day, selectedDate) : false;
 
               return (
@@ -217,7 +222,7 @@ const fechaFormatted = format(day, "yyyy-MM-dd");
                       <Stack spacing={1} sx={{ mt: 1 }}>
                         {aceptadas.length > 0 ? (
                           aceptadas.map((res) => (
-                            <Paper key={res.id} variant="outlined" sx={{ p: 1.5, bgcolor: "success.lighter", borderColor: "success.light" }}>
+                            <Paper key={res.id} variant="outlined" sx={{ p: 1.5, bgcolor: "success.lighter", borderColor: "success.light" }} onClick={() => handleViewReserva(res)}>
                               <Chip label={res.jornada} size="small" color="success" variant="outlined" sx={{ mb: 0.5, display: "block" }} />
                               <Typography variant="subtitle2" sx={{ fontWeight: 700, fontSize: "0.875rem" }}>
                                 {res.actividad}
@@ -274,6 +279,33 @@ const fechaFormatted = format(day, "yyyy-MM-dd");
                         ) : (
                           <Typography variant="caption" sx={{ color: "text.secondary" }}>
                             Sin pedidos pendientes
+                          </Typography>
+                        )}
+                      </Stack>
+                    </Box>
+
+                    {/* Reservas Rechazadas */}
+                    <Box>
+                      <Typography variant="caption" sx={{ fontWeight: 700, color: "text.secondary", display: "flex", alignItems: "center", gap: 0.5 }}>
+                        <Box sx={{ width: 6, height: 6, bgcolor: "error.main", borderRadius: "50%" }} />
+                        PEDIDOS RECHAZADOS
+                      </Typography>
+                      <Stack spacing={1} sx={{ mt: 1 }}>
+                        {rechazadas.length > 0 ? (
+                          rechazadas.map((res) => (
+                            <Paper key={res.id} variant="outlined" sx={{ p: 1.5, bgcolor: "error.lighter", borderColor: "error.light" }} onClick={() => handleViewReserva(res)}>
+                              <Chip label={res.jornada} size="small" color="error" variant="outlined" sx={{ mb: 0.5, display: "block" }} />
+                              <Typography variant="subtitle2" sx={{ fontWeight: 700, fontSize: "0.875rem" }}>
+                                {res.actividad}
+                              </Typography>
+                              <Typography variant="caption" sx={{ color: "text.secondary", display: "flex", alignItems: "center", gap: 0.5 }}>
+                                <ApartmentRounded fontSize="small" /> {res.laboratorio?.nombre || "Sin laboratorio"}
+                              </Typography>
+                            </Paper>
+                          ))
+                        ) : (
+                          <Typography variant="caption" sx={{ color: "text.secondary" }}>
+                            Sin rechazos
                           </Typography>
                         )}
                       </Stack>
@@ -384,6 +416,11 @@ const fechaFormatted = format(day, "yyyy-MM-dd");
                                   <Chip label="Sin laboratorio" size="small" color="default" />
                                 )}
                                   <Chip label={res.jornada} size="small" icon={<AccessTime />} />
+                                  <Chip 
+                                    label={res.estado} 
+                                    size="small" 
+                                    color={res.estado.toLowerCase() === "aceptado" ? "success" : res.estado.toLowerCase() === "pendiente" ? "warning" : "error"} 
+                                  />
                                 </Stack>
                               </Box>
                           </Box>
@@ -441,7 +478,7 @@ const fechaFormatted = format(day, "yyyy-MM-dd");
                   <Chip
                     label={selectedReserva.estado.toLowerCase() === "aceptado" ? "Aprobado" : selectedReserva.estado}
                     color={selectedReserva.estado.toLowerCase() === "aceptado" ? "success" : selectedReserva.estado.toLowerCase() === "pendiente" ? "warning" : "error"}
-                    sx={{ mb: 1, display: "block" }}
+                    sx={{ mb: 1 }}
                   />
                   <Typography variant="h6" sx={{ fontWeight: 700 }}>
                     {selectedReserva.actividad}
@@ -518,7 +555,7 @@ const fechaFormatted = format(day, "yyyy-MM-dd");
                 <Button
                   onClick={() => {
                     handleCloseDetail();
-                    handleEvaluarPedido(selectedReserva.id);
+                    navigate(`/pedidos/${selectedReserva.id}/evaluacion`);
                   }}
                   variant="contained"
                   color="warning"
@@ -528,7 +565,13 @@ const fechaFormatted = format(day, "yyyy-MM-dd");
                 </Button>
               )}
               {selectedReserva?.estado.toLowerCase() !== "pendiente" && (
-                <Button onClick={handleCloseDetail} variant="contained">
+                <Button 
+                  onClick={() => {
+                    handleCloseDetail();
+                    navigate(`/pedidos/${selectedReserva.id}`);
+                  }} 
+                  variant="contained"
+                >
                   Ver Detalle
                 </Button>
               )}

@@ -70,6 +70,8 @@ export function DetallePedido() {
     window.scrollTo(0, 0);
   }, [id]);
 
+  const handleVolver = () => navigate(-1);
+
   if (loading) {
     return (
       <Box sx={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: "50vh" }}>
@@ -84,10 +86,10 @@ export function DetallePedido() {
         <Typography variant="h5">Pedido no encontrado</Typography>
         <Link 
           component="button" 
-          onClick={() => navigate("/pedidos")}
+          onClick={handleVolver}
           sx={{ mt: 2 }}
         >
-          Volver a la lista
+          Volver
         </Link>
       </Box>
     );
@@ -95,8 +97,6 @@ export function DetallePedido() {
 
   const estado = pedido.estado;
   const estadoInfo = estadoConfig[estado] ?? { color: "warning" as const, label: estado };
-
-  const handleVolver = () => navigate("/pedidos");
 
   // Filtrar recursos por tipo
   const equipos = pedido.pedidoRecursos
@@ -163,9 +163,9 @@ export function DetallePedido() {
           underline="hover"
           color="inherit"
           component="button"
-          onClick={() => navigate("/pedidos")}
+          onClick={handleVolver}
         >
-          Pedidos
+          Volver
         </Link>
         <Typography color="text.primary">Detalle</Typography>
       </Breadcrumbs>

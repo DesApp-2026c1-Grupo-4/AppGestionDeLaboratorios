@@ -71,7 +71,15 @@ export function PanelDisponibilidad({ verificacion }: PanelDisponibilidadProps) 
       )}
 
       {/* Laboratorio */}
-      <Paper variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
+      <Paper 
+        variant="outlined" 
+        sx={{ 
+          p: 2, 
+          borderRadius: 2,
+          borderColor: laboratorio.capacidadSuficiente ? theme.palette.divider : theme.palette.error.main,
+          bgcolor: laboratorio.capacidadSuficiente ? "transparent" : "error.lighter"
+        }}
+      >
         <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 2 }}>
           <Apartment fontSize="small" sx={{ color: "primary.main" }} />
           <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
