@@ -17,10 +17,8 @@
 ## 2. Evaluación y estados
 
 ### Backend
-- **Máquina de Estados**: Endpoint `PATCH /pedidos/:id/estado` para transicionar:
-  - Pendiente → En Curso → Aceptado
-  - Pendiente → En Curso → Rechazado
-- **Validación**: Solo permitir edición (PUT) si el pedido está Pendiente
+- **Máquina de Estados**: Endpoint `PATCH /pedidos/:id/estado` para transicionar entre (Pendiente -> Aceptado/Rechazado)
+- **Edición**: Endpoint `PUT /pedidos/:id` para permitir la edición antes de la aprobación
 
 ### Frontend
 - **Bandeja de Pendientes**: Pestaña o filtro en el listado exclusivo para gestión

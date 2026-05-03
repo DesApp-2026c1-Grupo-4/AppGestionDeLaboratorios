@@ -74,6 +74,38 @@ async function bootstrap() {
     content: { 'application/json': { example: responseExamples.pedidos.one } }
   };
 
+  // Stock
+  if (document.paths['/stock']) {
+    document.paths['/stock']['get']['responses']['200'] = {
+      description: 'Lista de stock',
+      content: { 'application/json': { example: responseExamples.stock.list } }
+    };
+  }
+  if (document.paths['/stock/{recursoId}']) {
+    document.paths['/stock/{recursoId}']['get']['responses']['200'] = {
+      description: 'Stock del recurso',
+      content: { 'application/json': { example: responseExamples.stock.one } }
+    };
+  }
+  if (document.paths['/stock/tipo/{tipo}']) {
+    document.paths['/stock/tipo/{tipo}']['get']['responses']['200'] = {
+      description: 'Stock por tipo',
+      content: { 'application/json': { example: responseExamples.stock.list } }
+    };
+  }
+  if (document.paths['/stock/movimiento']) {
+    document.paths['/stock/movimiento']['post']['responses']['201'] = {
+      description: 'Movimiento registrado',
+      content: { 'application/json': { example: responseExamples.stock.movimiento } }
+    };
+  }
+  if (document.paths['/stock/{recursoId}/historial']) {
+    document.paths['/stock/{recursoId}/historial']['get']['responses']['200'] = {
+      description: 'Historial de movimientos',
+      content: { 'application/json': { example: responseExamples.stock.historial } }
+    };
+  }
+
   SwaggerModule.setup('api', app, document);
 
   app.enableCors();
