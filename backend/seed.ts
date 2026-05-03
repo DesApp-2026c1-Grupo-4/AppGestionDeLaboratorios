@@ -1,0 +1,201 @@
+import { DataSource } from 'typeorm';
+import { Docente } from './src/modules/docente/docente.entity';
+import { Edificio } from './src/modules/edificio/edificio.entity';
+import { Laboratorio } from './src/modules/laboratorio/laboratorio.entity';
+import { TipoRecurso } from './src/modules/tipo-recurso/tipo-recurso.entity';
+import { Recurso } from './src/modules/recurso/recurso.entity';
+import { Equipo, EstadoEquipo } from './src/modules/equipo/equipo.entity';
+import { Pedido } from './src/modules/pedido/pedido.entity';
+import { PedidoRecurso } from './src/modules/pedido-recurso/pedido-recurso.entity';
+
+async function seed() {
+  let dataSource: DataSource;
+  
+  //Intentar inicializar con synchronize true
+  try {
+    dataSource = new DataSource({
+      type: 'postgres',
+      host: 'localhost',
+      port: 5432,
+      username: 'postgres',
+      password: 'root',
+      database: 'gestionlabs',
+      entities: [Docente, Edificio, Laboratorio, TipoRecurso, Recurso, Equipo, Pedido, PedidoRecurso],
+      synchronize: true,
+    });
+    await dataSource.initialize();
+  } catch (e: any) {
+    // Si falla por synchronize, crear sin synchronize
+    dataSource = new DataSource({
+      type: 'postgres',
+      host: 'localhost',
+      port: 5432,
+      username: 'postgres',
+      password: 'root',
+      database: 'gestionlabs',
+      entities: [Docente, Edificio, Laboratorio, TipoRecurso, Recurso, Equipo, Pedido, PedidoRecurso],
+      synchronize: false,
+    });
+    await dataSource.initialize();
+    console.log('Connected (sin synchronize)');
+  }
+  
+  console.log('Connected to database');
+
+  // Limpiar tablas existentes
+  try {
+    await dataSource.query('DELETE FROM pedido_recurso');
+    await dataSource.query('DELETE FROM pedido');
+    await dataSource.query('DELETE FROM recurso');
+    await dataSource.query('DELETE FROM laboratorio');
+    await dataSource.query('DELETE FROM edificio');
+    await dataSource.query('DELETE FROM tipo_recurso');
+    await dataSource.query('DELETE FROM docente');
+    console.log('Tablas limpiadas');
+  } catch (e) {
+    console.log('Tablas limpiadas o no existían');
+  }
+
+  // Verificar y corregir columna tipoId en pedido_recurso
+  try {
+    const columns = await dataSource.query(`
+      SELECT column_name FROM information_schema.columns 
+      WHERE table_name = 'pedido_recurso'
+    `);
+    const hasTipoid = columns.some((c: any) => c.column_name === 'tipoid');
+    if (hasTipoid) {
+      await dataSource.query('ALTER TABLE "pedido_recurso" RENAME COLUMN "tipoid" TO "tipoId"');
+      console.log('Columna renombrada a tipoId');
+    }
+  } catch (e) {
+    console.log('Verificación de columna: continuando...');
+  }
+
+  const docenteRepo = dataSource.getRepository(Docente);
+  const edificioRepo = dataSource.getRepository(Edificio);
+  const laboratorioRepo = dataSource.getRepository(Laboratorio);
+  const tipoRecursoRepo = dataSource.getRepository(TipoRecurso);
+  const recursoRepo = dataSource.getRepository(Recurso);
+  const equipoRepo = dataSource.getRepository(Equipo);
+  const pedidoRepo = dataSource.getRepository(Pedido);
+  const pedidoRecursoRepo = dataSource.getRepository(PedidoRecurso);
+
+  // Docentes
+  const docentes = await docenteRepo.save([
+    { nombre: 'Dr. Juan Pérez' },
+    { nombre: 'Dra. María García' },
+    { nombre: 'Dr. Carlos López' },
+  ]);
+  console.log('Docentes created');
+
+  // Edificios
+  const edificios = await edificioRepo.save([
+    { nombre: 'Edificio A', ubicacion: 'Campus Central' },
+    { nombre: 'Edificio B', ubicacion: 'Campus Norte' },
+  ]);
+  console.log('Edificios created');
+
+  // Laboratorios
+  const laboratorios = await laboratorioRepo.save([
+    { nombre: 'Laboratorio de Química', capacidad: 30, edificioId: edificios[0].id },
+    { nombre: 'Laboratorio de Física', capacidad: 25, edificioId: edificios[0].id },
+    { nombre: 'Laboratorio de Biología', capacidad: 20, edificioId: edificios[1].id },
+  ]);
+  console.log('Laboratorios created');
+
+  // Tipos de recurso
+  const tipos = await tipoRecursoRepo.save([
+    { nombre: 'equipo' },
+    { nombre: 'material' },
+    { nombre: 'reactivo' },
+  ]);
+  console.log('Tipos de recurso created');
+
+  // Recursos
+  const recursos = await recursoRepo.save([
+    { nombre: 'Microscopio', tipoId: tipos[0].id, edificioId: edificios[0].id },
+    { nombre: 'Balanza analítica', tipoId: tipos[0].id, edificioId: edificios[0].id },
+    { nombre: 'Espectrofotómetro', tipoId: tipos[0].id, edificioId: edificios[1].id },
+    { nombre: 'Pipetas', tipoId: tipos[1].id, edificioId: edificios[0].id },
+    { nombre: 'Tubos de ensayo', tipoId: tipos[1].id, edificioId: edificios[0].id },
+    { nombre: 'Placas de Petri', tipoId: tipos[1].id, edificioId: edificios[1].id },
+    { nombre: 'Cloruro de sodio', tipoId: tipos[2].id, edificioId: edificios[0].id },
+    { nombre: 'Ácido sulfúrico', tipoId: tipos[2].id, edificioId: edificios[0].id },
+    { nombre: 'Hidróxido de sodio', tipoId: tipos[2].id, edificioId: edificios[1].id },
+  ]);
+  console.log('Recursos created');
+
+  // Equipos
+  const recursosEquipos = await recursoRepo.find({ where: { tipoId: tipos[0].id } });
+  await equipoRepo.save([
+    { recursoId: recursosEquipos[0].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[0].id },
+    { recursoId: recursosEquipos[0].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[1].id },
+    { recursoId: recursosEquipos[1].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[0].id },
+    { recursoId: recursosEquipos[1].id, estado: EstadoEquipo.MANTENIMIENTO, laboratorioId: laboratorios[0].id },
+    { recursoId: recursosEquipos[2].id, estado: EstadoEquipo.FUERA_SERVICIO, laboratorioId: laboratorios[0].id },
+  ]);
+  console.log('Equipos created');
+
+  // Pedidos en diferentes estados para probar la máquina de estados
+  const pedidos = await pedidoRepo.save([
+    {
+      fecha: '2026-05-10',
+      jornada: 'Mañana',
+      estado: 'Pendiente',
+      actividad: 'Práctica de Química Orgánica',
+      cantidadAlumnos: 30,
+      comentarios: 'Solicito materiales para experimentos de síntesis',
+      docenteId: docentes[0].id,
+      laboratorioId: laboratorios[0].id,
+    },
+    {
+      fecha: '2026-05-11',
+      jornada: 'Tarde',
+      estado: 'En Curso',
+      actividad: 'Práctica de Física Cuántica',
+      cantidadAlumnos: 25,
+      comentarios: 'Necesito revisar equipos antes',
+      docenteId: docentes[1].id,
+      laboratorioId: laboratorios[1].id,
+    },
+    {
+      fecha: '2026-05-12',
+      jornada: 'Noche',
+      estado: 'Aceptado',
+      actividad: 'Práctica de Biología Molecular',
+      cantidadAlumnos: 20,
+      comentarios: 'Confirmado',
+      docenteId: docentes[2].id,
+      laboratorioId: laboratorios[2].id,
+    },
+    {
+      fecha: '2026-05-13',
+      jornada: 'Mañana',
+      estado: 'Rechazado',
+      actividad: 'Práctica de Electromagnetismo',
+      cantidadAlumnos: 35,
+      comentarios: 'Excede capacidad del laboratorio',
+      docenteId: docentes[0].id,
+      laboratorioId: laboratorios[1].id,
+    },
+  ]);
+  console.log('Pedidos created');
+
+  // Agregar recursos a algunos pedidos
+  await pedidoRecursoRepo.save([
+    { pedidoId: pedidos[0].id, recursoId: recursos[0].id, tipoId: tipos[0].id, cantidad: 2 },
+    { pedidoId: pedidos[0].id, recursoId: recursos[3].id, tipoId: tipos[1].id, cantidad: 10 },
+    { pedidoId: pedidos[0].id, recursoId: recursos[6].id, tipoId: tipos[2].id, cantidad: 5 },
+    { pedidoId: pedidos[1].id, recursoId: recursos[1].id, tipoId: tipos[0].id, cantidad: 1 },
+    { pedidoId: pedidos[1].id, recursoId: recursos[4].id, tipoId: tipos[1].id, cantidad: 20 },
+  ]);
+  console.log('PedidoRecursos created');
+
+  await dataSource.destroy();
+  console.log('Seed completed!');
+}
+
+seed().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

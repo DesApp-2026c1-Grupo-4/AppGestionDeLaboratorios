@@ -1,0 +1,166 @@
+export type Estado = "Pendiente" | "Aceptado" | "Rechazado" | "En curso";
+export type Jornada = "Mañana" | "Tarde" | "Noche";
+
+// --- Entidades de la API ---
+
+export interface Docente {
+  id: number;
+  nombre: string;
+}
+
+export interface Edificio {
+  id: number;
+  nombre: string;
+  ubicacion: string;
+}
+
+export interface TipoRecurso {
+  id: number;
+  nombre: string;
+}
+
+export interface Recurso {
+  id: number;
+  nombre: string;
+  tipo: TipoRecurso;
+  edificio: Edificio;
+}
+
+export interface Laboratorio {
+  id: number;
+  nombre: string;
+  capacidad: number;
+  edificio: Edificio;
+}
+
+// --- Interfaces para el frontend ---
+
+export interface Pedido {
+  id: number;
+  fecha: string;
+  jornada: string;
+  laboratorio: Laboratorio;
+  estado: string;
+  docente: Docente;
+}
+
+export interface RecursoResponse {
+  id: number;
+  cantidad: number;
+  recurso: Recurso;
+}
+
+export interface RegistroEvaluacion {
+  evaluador: string;
+  fecha: string;
+  accion: "aprobado" | "rechazado" | "modificado";
+  cambios: string;
+  justificacion: string;
+}
+
+export interface PedidoDetalle {
+  id: number;
+  fecha: string;
+  jornada: string;
+  actividad: string;
+  cantidadAlumnos: number;
+  comentarios?: string;
+  estado: string;
+  docente: Docente;
+  laboratorio: Laboratorio;
+  pedidoRecursos: RecursoResponse[];
+  evaluaciones?: RegistroEvaluacion[];
+}
+
+export interface FormularioPedido {
+  fecha: string;
+  actividad: string;
+  laboratorioId: number | null;
+  jornada: string;
+  cantidadAlumnos: number | "";
+  docenteId: number | null;
+  comentarios?: string;
+}
+
+// Para el formulario - recursos seleccionados con ID
+export interface RecursoItemForm {
+  recursoId: number;
+  nombre: string;
+  cantidad: number;
+}
+
+// Para mostrar en las listas (mantener compatibilidad)
+export interface RecursoItem {
+  id: string;
+  nombre: string;
+  cantidad: number;
+}
+
+export interface RecursoItemPayload {
+  recursoId: number;
+  cantidad: number;
+}
+
+export interface PedidoCreacionPayload {
+  fecha: string;
+  jornada: string;
+  actividad: string;
+  cantidadAlumnos: number;
+  comentarios?: string;
+  docenteId: number;
+  laboratorioId: number;
+  equipos: RecursoItemPayload[];
+  materiales: RecursoItemPayload[];
+  reactivos: RecursoItemPayload[];
+}
+
+export const jornadas: Jornada[] = ["Mañana", "Tarde", "Noche"];
+
+export const estados: Estado[] = ["Pendiente", "En curso", "Aceptado", "Rechazado"];
+
+// --- Interfaces para Verificación de Disponibilidad ---
+
+export interface VerificacionEquipo {
+  id: string;
+  nombre: string;
+  solicitado: number;
+  disponible: number;
+  suficiente: boolean;
+  estado: string;
+  edificio: string;
+  esMovible: boolean;
+}
+
+export interface VerificacionMaterial {
+  id: string;
+  nombre: string;
+  solicitado: number;
+  stockActual: number;
+  suficiente: boolean;
+}
+
+export interface VerificacionReactivo {
+  id: string;
+  nombre: string;
+  solicitado: number;
+  stockActual: number;
+  suficiente: boolean;
+  requierePreparacion: boolean;
+}
+
+export interface VerificacionLaboratorio {
+  disponible: boolean;
+  nombre: string;
+  capacidadMaxima: number;
+  capacidadSuficiente: boolean;
+}
+
+export interface VerificacionDisponibilidad {
+  laboratorio: VerificacionLaboratorio;
+  equipos: VerificacionEquipo[];
+  materiales: VerificacionMaterial[];
+  reactivos: VerificacionReactivo[];
+  esAprobable: boolean;
+  erroresCriticos: string[];
+  advertencias: string[];
+}

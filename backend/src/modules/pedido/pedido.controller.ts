@@ -1,0 +1,193 @@
+import { Controller, Get, Post, Put, Delete, Body, Param, Query, HttpCode, HttpStatus, Patch } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiBody } from '@nestjs/swagger';
+import { PedidoService } from './pedido.service';
+import { CreatePedidoDto, UpdatePedidoDto, QueryPedidoDto, UpdateEstadoPedidoDto } from './dto/pedido.dto';
+
+@ApiTags('Pedidos')
+@Controller('pedidos')
+export class PedidoController {
+  constructor(private readonly pedidoService: PedidoService) {}
+
+  @Post()
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: 'Crear un nuevo pedido con recursos' })
+  @ApiResponse({ 
+    status: 201, 
+    description: 'Pedido creado exitosamente',
+    schema: {
+      type: 'object',
+      example: {
+        id: 1,
+        fecha: '2026-05-10',
+        jornada: 'Mañana',
+        actividad: 'Práctica de Química',
+        cantidadAlumnos: 30,
+        comentarios: 'Necesito materiales para experimentos',
+        estado: 'Pendiente',
+        docente: { id: 1, nombre: 'Dr. Juan Pérez' },
+        laboratorio: { id: 1, nombre: 'Laboratorio de Química 1' },
+        pedidoRecursos: [
+          { id: 1, cantidad: 5, recurso: { id: 1, nombre: 'Microscopio', tipo: { id: 1, nombre: 'equipo' } } },
+          { id: 2, cantidad: 10, recurso: { id: 2, nombre: 'Balanza', tipo: { id: 1, nombre: 'equipo' } } },
+          { id: 3, cantidad: 20, recurso: { id: 3, nombre: 'Tubos de ensayo', tipo: { id: 2, nombre: 'material' } } }
+        ]
+      }
+    }
+  })
+  @ApiResponse({ status: 400, description: 'Error de validación' })
+  @ApiBody({
+    schema: {
+      type: 'object',
+      example: {
+        fecha: '2026-05-10',
+        jornada: 'Mañana',
+        actividad: 'Práctica de Química',
+        cantidadAlumnos: 30,
+        comentarios: 'Necesito materiales para experimentos',
+        docenteId: 1,
+        laboratorioId: 1,
+        equipos: [
+          { recursoId: 1, cantidad: 5 },
+          { recursoId: 2, cantidad: 10 }
+        ],
+        materiales: [
+          { recursoId: 3, cantidad: 20 }
+        ],
+        reactivos: [
+          { recursoId: 4, cantidad: 15 },
+          { recursoId: 5, cantidad: 8 }
+        ]
+      }
+    }
+  })
+  create(@Body() createDto: CreatePedidoDto) {
+    return this.pedidoService.create(createDto);
+  }
+
+  @Get()
+  @ApiOperation({ summary: 'Obtener todos los pedidos con paginación y filtros' })
+  @ApiResponse({ 
+    status: 200, 
+    description: 'Lista de pedidos',
+    schema: {
+      type: 'object',
+      example: {
+        data: [{
+          id: 1,
+          fecha: '2026-05-10',
+          jornada: 'Mañana',
+          actividad: 'Práctica de Química',
+          cantidadAlumnos: 30,
+          comentarios: 'Necesito materiales para experimentos',
+          estado: 'Pendiente',
+          docente: { id: 1, nombre: 'Dr. Juan Pérez' },
+          laboratorio: { id: 1, nombre: 'Laboratorio de Química 1' }
+        }],
+        meta: { total: 50, page: 1, limit: 10, totalPages: 5 }
+      }
+    }
+  })
+  findAll(@Query() query: QueryPedidoDto) {
+    return this.pedidoService.findAll(query);
+  }
+
+  @Get(':id')
+  @ApiOperation({ summary: 'Obtener un pedido por ID con todos sus recursos' })
+  @ApiResponse({ 
+    status: 200, 
+    description: 'Pedido encontrado',
+    schema: {
+      type: 'object',
+      example: {
+        id: 1,
+        fecha: '2026-05-10',
+        jornada: 'Mañana',
+        actividad: 'Práctica de Química',
+        cantidadAlumnos: 30,
+        comentarios: 'Necesito materiales para experimentos',
+        estado: 'Pendiente',
+        docente: { id: 1, nombre: 'Dr. Juan Pérez' },
+        laboratorio: { id: 1, nombre: 'Laboratorio de Química 1' },
+        pedidoRecursos: [
+          { id: 1, cantidad: 5, recurso: { id: 1, nombre: 'Microscopio', tipo: { id: 1, nombre: 'equipo' } } }
+        ]
+      }
+    }
+  })
+  @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
+  findOne(@Param('id') id: string) {
+    return this.pedidoService.findOne(+id);
+  }
+
+  @Put(':id')
+  @ApiOperation({ summary: 'Actualizar un pedido' })
+  @ApiResponse({ 
+    status: 200, 
+    description: 'Pedido actualizado',
+    schema: {
+      type: 'object',
+      example: {
+        id: 1,
+        fecha: '2026-05-12',
+        jornada: 'Tarde',
+        actividad: 'Práctica de Física',
+        cantidadAlumnos: 25,
+        comentarios: 'Actualizado',
+        estado: 'Pendiente',
+        docente: { id: 1, nombre: 'Dr. Juan Pérez' },
+        laboratorio: { id: 2, nombre: 'Laboratorio de Física 1' },
+        pedidoRecursos: [
+          { id: 1, cantidad: 2, recurso: { id: 3, nombre: 'Proyector', tipo: { id: 1, nombre: 'equipo' } } }
+        ]
+      }
+    }
+  })
+  @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
+  @ApiBody({
+    schema: {
+      type: 'object',
+      example: {
+        fecha: '2026-05-12',
+        jornada: 'Tarde',
+        actividad: 'Práctica de Física',
+        cantidadAlumnos: 25,
+        comentarios: 'Actualizado',
+        laboratorioId: 2,
+        equipos: [
+          { recursoId: 3, cantidad: 2 }
+        ],
+        materiales: [],
+        reactivos: []
+      }
+    }
+  })
+  update(@Param('id') id: string, @Body() updateDto: UpdatePedidoDto) {
+    return this.pedidoService.update(+id, updateDto);
+  }
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Eliminar un pedido' })
+  @ApiResponse({ status: 204, description: 'Pedido eliminado' })
+  @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
+  delete(@Param('id') id: string) {
+    return this.pedidoService.delete(+id);
+  }
+
+  @Patch(':id/estado')
+  @ApiOperation({ summary: 'Cambiar el estado de un pedido con validación de transiciones' })
+  @ApiResponse({ status: 200, description: 'Estado actualizado' })
+  @ApiResponse({ status: 400, description: 'Transición no válida' })
+  @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
+  @ApiBody({
+    schema: {
+      type: 'object',
+      example: {
+        estado: 'En Curso'
+      }
+    }
+  })
+  updateEstado(@Param('id') id: string, @Body() updateDto: UpdateEstadoPedidoDto) {
+    return this.pedidoService.updateEstado(+id, updateDto.estado);
+  }
+}
