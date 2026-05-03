@@ -175,3 +175,23 @@ export interface Tarea {
 }
 
 export type FiltroTarea = "todas" | "pendientes" | "completadas";
+
+// --- Interfaces para Historial de Cambios ---
+
+export type TipoCambio =
+  | "creacion"
+  | "inicio_evaluacion"
+  | "cambio_estado"
+  | "cambio_laboratorio"
+  | "cambio_recursos"
+  | "evaluacion"
+  | "rechazo"
+  | "comentario";
+
+export interface HistorialPedido {
+  id: number;
+  pedidoId: number;
+  fecha: string;
+  tipoCambio: TipoCambio;
+  descripcion: string;
+}

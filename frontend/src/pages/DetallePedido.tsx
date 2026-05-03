@@ -28,6 +28,7 @@ import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { DetallesGenerales } from "../components/DetallesGenerales";
 import { SeccionRecursos, type SeccionRecursosProps } from "../components/SeccionRecursos";
+import { HistorialCambios } from "../components/HistorialCambios";
 import { apiPedidos, type PedidoResponse } from "../services/api";
 
 const estadoConfig: Record<
@@ -289,6 +290,8 @@ export function DetallePedido() {
           </Box>
 
         </Paper>
+
+        <HistorialCambios pedidoId={Number(id)} />
       </Box>
     </Box>
   );
