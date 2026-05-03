@@ -32,7 +32,7 @@ npm run test:e2e   # tests e2e
 
 ---
 
-## Structure
+## Architecture
 
 ### Frontend
 ```
@@ -42,7 +42,13 @@ frontend/src/
 │   ├── PanelDisponibilidad.tsx
 │   ├── SeccionRecursos.tsx
 │   ├── SeccionRecursosForm.tsx
-│   └── ...
+│   ├── FormInformacionGeneral.tsx
+│   ├── DetallesGenerales.tsx
+│   └── EvaluacionPedido/         # Sub-componentes de evaluación
+│       ├── SelectorLaboratorio.tsx
+│       ├── RecursosEditables.tsx
+│       ├── JustificacionEvaluacion.tsx
+│       └── AccionesEvaluacion.tsx
 ├── hooks/                # Custom hooks
 │   ├── useRecursosForm.ts     # Manejo de arrays de recursos
 │   └── useDisponibilidad.ts  # Verificación de disponibilidad
@@ -51,14 +57,18 @@ frontend/src/
 │   │   ├── FormPedido.tsx
 │   │   └── formPedidoConfig.ts
 │   ├── EvaluacionPedido.tsx
+│   ├── DetallePedido.tsx
+│   ├── ListaPedidos.tsx
 │   ├── CalendarioReservas.tsx
-│   └── ListaPedidos.tsx
+│   └── Inicio/
+│       └── Inicio.tsx
 ├── mocks/                 # Funciones locales de verificación
 │   └── disponibilidad.ts
 ├── services/
 │   └── api.ts             # Endpoints del backend
 ├── types.ts               # Interfaces compartidas
-└── theme.ts              # Configuración MUI
+├── theme.ts              # Configuración MUI
+└── css.ts               # Estilos globales
 ```
 
 ### Backend
@@ -77,12 +87,15 @@ backend/src/
 │   └── middlewares/
 │       ├── validate-entity-exists.middleware.ts
 │       └── validate-foreign-key.middleware.ts
-└── ...
+├── swagger-config.ts
+├── database-init.ts
+├── seed.ts
+└── main.ts
 ```
 
 ---
 
-## Arquitectura del Frontend
+## Frontend Patterns
 
 ### Formularios
 - **react-hook-form** con `useForm` y `Controller` para componentes MUI
@@ -91,7 +104,7 @@ backend/src/
 - **Custom hooks**: Lógica separada en hooks (ej. `useRecursosForm`)
 
 ### Verificación de Disponibilidad
-- **Mock**: `mocks/disponibilidad.ts` - funções de verificación local
+- **Mock**: `mocks/disponibilidad.ts` - funciones de verificación local
 - **Hook**: `useDisponibilidad.ts` - integración con backend (pendiente)
 - **Panel**: `PanelDisponibilidad.tsx` - muestra resultados
 
@@ -124,21 +137,8 @@ backend/src/
 
 ---
 
-## Documentación
-
-### Archivos Docs
-| Archivo | Contenido |
-|---------|-----------|
-| `DER.md` | Modelo Entidad-Relación |
-| `backend.md` | Documentación técnica NestJS |
-| `endpoints.md` | Endpoints de API |
-| `EvaluacionPedido.md` | Evaluación de pedidos y disponibilidad |
-| `stock.md` | Gestión de stock |
-| `frontend-integracion-api.md` | Integración Frontend-Backend |
-
----
-
 ## Build Order
+
 - **Frontend**: `npm run build` → typecheck primero (`tsc -b`)
 - **Backend**: `npm run build` → compilación TypeScript
 
@@ -155,6 +155,7 @@ El hook `useRecursosForm` valida:
 ---
 
 ## Theme Setup (Frontend)
+
 - **Theme**: `src/theme.ts`
 - **Componentes MUI**: `ThemeProvider` + `CssBaseline`
 - **Tokens**: `equipos`, `materiales`, `reactivos`
