@@ -199,29 +199,68 @@ Cuando se verifica disponibilidad de un pedido:
 
 ---
 
-## 6. Estados Pendientes
+## 6. Estados Completados
 
-- [ ] Crear entidad Stock en backend
-- [ ] Crear entidad MovimientoStock en backend
-- [ ] Implementar endpoints de stock
+- [x] Crear entidad Stock en backend
+- [x] Crear entidad MovimientoStock en backend
+- [x] Implementar endpoints de stock
 - [ ] Integrar con verificación de disponibilidad
 - [ ] Actualizar stock al aprobar pedido
 
+## 7. Archivos Implementados
+
+### Entidades
+- `backend/src/modules/stock/stock.entity.ts` - Entidad Stock
+- `backend/src/modules/stock/movimiento-stock.entity.ts` - Entidad MovimientoStock
+
+### DTOs
+- `backend/src/modules/stock/dto/stock.dto.ts` - DTOs para stock y movimientos
+
+### Servicio y Controlador
+- `backend/src/modules/stock/stock.service.ts` - Lógica de negocio
+- `backend/src/modules/stock/stock.controller.ts` - Endpoints REST
+
+### Módulo
+- `backend/src/modules/stock/stock.module.ts` - Módulo NestJS con configuración de middlewares
+
 ---
 
-## 7. Middlewares Existentes
-
-El backend ya cuenta con middlewares de validación:
+## 8. Middlewares de Stock Implementados
 
 | Middleware | Ubicación | Función |
-|------------|-----------|--------|
-| ValidateEntityExistsMiddleware | common/middlewares | Valida que una entidad exista por ID |
-| ValidateForeignKeyMiddleware | common/middlewares | Valida FK en POST/PUT |
+|-----------|----------|---------|
+| ValidateStockRecursoMiddleware | stock/middlewares | Valida que recurso exista. Permite ingreso sin stock (crea uno nuevo). Bloquea uso/descarte si no hay stock |
+| ValidateMovimientoStockMiddleware | stock/middlewares | Valida cantidad > 0 y tipo de movimiento válido |
+| ValidateStockSuficienteMiddleware | stock/middlewares | Valida stock suficiente para uso/descarte. Permite ingreso sin stock existente |
+| ValidateStockExistsMiddleware | stock/middlewares | Valida que exista stock para el recurso |
+| RecursoExistsMiddleware | stock/middlewares | Valida que el recurso exista (para historial, sin requerir stock) |
 
-### Middlewares a Desarrollar para Stock
+**Flujo de validación por endpoint:**
+- `/stock/:recursoId`: Requiere stock configurado
+- `/stock/:recursoId/historial`: Solo requiere que el recurso exista (no necesita stock)
+- `/stock/movimiento` (ingreso): Permite recurso sin stock (crea uno nuevo)
+- `/stock/movimiento` (uso/descarte): Requiere stock existente y cantidad suficiente
 
-| Middleware | Ruta | Función |
-|-----------|------|---------|
-| ValidateStockRecursoMiddleware | stock/* | Valida que recurso tenga stock configurado |
-| ValidateMovimientoStockMiddleware | stock/movimiento | Valida cantidad y tipo de movimiento |
-| ValidateStockSuficienteMiddleware | disponibilidad/* | Valida stock suficiente para solicitud |
+**Ubicación**: `backend/src/modules/stock/middlewares/stock.middleware.ts`
+
+## 9. Pruebas y Validación
+
+Para probar los endpoints de stock:
+
+1. Iniciar el servidor: `npm run dev` (en backend)
+2. Acceder a Swagger: `http://localhost:3000/api`
+3. Ejecutar los siguientes casos de prueba:
+
+### Casos de Prueba
+
+| Endpoint | Método | Descripción | Resultado Esperado |
+|----------|--------|-------------|-------------------|
+| /stock | GET | Obtener todo el stock | 200 - Lista de stocks |
+| /stock/4 | GET | Stock de recurso específico | 200 - Stock existente |
+| /stock/999 | GET | Stock de recurso sin stock | 404 - Stock no encontrado |
+| /stock/tipo/material | GET | Stock por tipo material | 200 - Lista de materiales |
+| /stock/tipo/reactivo | GET | Stock por tipo reactivo | 200 - Lista de reactivos |
+| /stock/tipo/invalido | GET | Tipo inválido | 400 - Tipo inválido |
+| /stock/movimiento | POST | Registro de ingreso | 201 - Movimiento creado |
+| /stock/4/historial | GET | Historial de movimientos | 200 - Lista de movimientos (no requiere stock configurado) |
+| /stock/1/historial | GET | Historial sin stock | 200 - Lista vacía (solo requiere que recurso exista) |

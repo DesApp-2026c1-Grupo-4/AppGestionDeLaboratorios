@@ -7,6 +7,8 @@ import { Recurso } from './src/modules/recurso/recurso.entity';
 import { Equipo, EstadoEquipo } from './src/modules/equipo/equipo.entity';
 import { Pedido } from './src/modules/pedido/pedido.entity';
 import { PedidoRecurso } from './src/modules/pedido-recurso/pedido-recurso.entity';
+import { Stock } from './src/modules/stock/stock.entity';
+import { MovimientoStock, TipoMovimiento } from './src/modules/stock/movimiento-stock.entity';
 
 async function seed() {
   let dataSource: DataSource;
@@ -20,7 +22,7 @@ async function seed() {
       username: 'postgres',
       password: 'root',
       database: 'gestionlabs',
-      entities: [Docente, Edificio, Laboratorio, TipoRecurso, Recurso, Equipo, Pedido, PedidoRecurso],
+      entities: [Docente, Edificio, Laboratorio, TipoRecurso, Recurso, Equipo, Pedido, PedidoRecurso, Stock, MovimientoStock],
       synchronize: true,
     });
     await dataSource.initialize();
@@ -33,7 +35,7 @@ async function seed() {
       username: 'postgres',
       password: 'root',
       database: 'gestionlabs',
-      entities: [Docente, Edificio, Laboratorio, TipoRecurso, Recurso, Equipo, Pedido, PedidoRecurso],
+      entities: [Docente, Edificio, Laboratorio, TipoRecurso, Recurso, Equipo, Pedido, PedidoRecurso, Stock, MovimientoStock],
       synchronize: false,
     });
     await dataSource.initialize();
@@ -44,6 +46,8 @@ async function seed() {
 
   // Limpiar tablas existentes
   try {
+    await dataSource.query('DELETE FROM movimiento_stock');
+    await dataSource.query('DELETE FROM stock');
     await dataSource.query('DELETE FROM pedido_recurso');
     await dataSource.query('DELETE FROM pedido');
     await dataSource.query('DELETE FROM recurso');
@@ -79,6 +83,8 @@ async function seed() {
   const equipoRepo = dataSource.getRepository(Equipo);
   const pedidoRepo = dataSource.getRepository(Pedido);
   const pedidoRecursoRepo = dataSource.getRepository(PedidoRecurso);
+  const stockRepo = dataSource.getRepository(Stock);
+  const movimientoStockRepo = dataSource.getRepository(MovimientoStock);
 
   // Docentes
   const docentes = await docenteRepo.save([
@@ -190,6 +196,28 @@ async function seed() {
     { pedidoId: pedidos[1].id, recursoId: recursos[4].id, tipoId: tipos[1].id, cantidad: 20 },
   ]);
   console.log('PedidoRecursos created');
+
+  // Stock inicial para materiales y reactivos
+  const stockInicial = await stockRepo.save([
+    { recursoId: recursos[3].id, cantidadActual: 100 }, // Pipetas
+    { recursoId: recursos[4].id, cantidadActual: 200 }, // Tubos de ensayo
+    { recursoId: recursos[5].id, cantidadActual: 50 }, // Placas de Petri
+    { recursoId: recursos[6].id, cantidadActual: 10 }, // Cloruro de sodio
+    { recursoId: recursos[7].id, cantidadActual: 5 }, // Ácido sulfúrico
+    { recursoId: recursos[8].id, cantidadActual: 8 }, // Hidróxido de sodio
+  ]);
+  console.log('Stock created');
+
+  // Movimientos de stock (ingreso inicial)
+  const movimientosIngreso = await movimientoStockRepo.save([
+    { recursoId: recursos[3].id, cantidad: 100, tipo: TipoMovimiento.INGRESO },
+    { recursoId: recursos[4].id, cantidad: 200, tipo: TipoMovimiento.INGRESO },
+    { recursoId: recursos[5].id, cantidad: 50, tipo: TipoMovimiento.INGRESO },
+    { recursoId: recursos[6].id, cantidad: 10, tipo: TipoMovimiento.INGRESO },
+    { recursoId: recursos[7].id, cantidad: 5, tipo: TipoMovimiento.INGRESO },
+    { recursoId: recursos[8].id, cantidad: 8, tipo: TipoMovimiento.INGRESO },
+  ]);
+  console.log('Movimientos de stock created');
 
   await dataSource.destroy();
   console.log('Seed completed!');

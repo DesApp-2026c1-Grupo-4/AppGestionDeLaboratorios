@@ -7,6 +7,7 @@ import { TipoRecursoModule } from './modules/tipo-recurso/tipo-recurso.module';
 import { RecursoModule } from './modules/recurso/recurso.module';
 import { PedidoModule } from './modules/pedido/pedido.module';
 import { EquipoModule } from './modules/equipo/equipo.module';
+import { StockModule } from './modules/stock/stock.module';
 
 @Module({
   imports: [
@@ -27,6 +28,7 @@ import { EquipoModule } from './modules/equipo/equipo.module';
     RecursoModule,
     PedidoModule,
     EquipoModule,
+    StockModule,
   ],
 })
 export class AppModule {}
