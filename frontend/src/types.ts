@@ -164,3 +164,14 @@ export interface VerificacionDisponibilidad {
   erroresCriticos: string[];
   advertencias: string[];
 }
+
+// --- Interfaces para Tareas de Pedido ---
+
+export interface Tarea {
+  id: number;
+  pedidoId: number;
+  descripcion: string;
+  estado: "pendiente" | "completada";
+}
+
+export type FiltroTarea = "todas" | "pendientes" | "completadas";

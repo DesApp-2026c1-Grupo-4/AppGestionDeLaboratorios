@@ -22,6 +22,7 @@ import {
   Inventory2Outlined,
   PrecisionManufacturingOutlined,
   ScienceOutlined,
+  AssignmentTurnedIn,
 } from "@mui/icons-material";
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
@@ -190,6 +191,14 @@ export function DetallePedido() {
           <Box sx={{ mt: 1, display: "flex", gap: 1, flexWrap: "wrap" }}>
             <Button variant="outlined" size="small" onClick={() => navigate(`/pedidos/${id}/evaluacion`)}>
               Evaluar pedido
+            </Button>
+            <Button
+              variant="outlined"
+              size="small"
+              startIcon={<AssignmentTurnedIn />}
+              onClick={() => navigate(`/pedidos/${id}/tareas`)}
+            >
+              Tareas de preparación
             </Button>
           </Box>
 
