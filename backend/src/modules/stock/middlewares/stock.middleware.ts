@@ -16,6 +16,25 @@ const ERROR_MESSAGES = {
 const TIPOS_VALIDOS = ['ingreso', 'uso', 'descarte'];
 
 @Injectable()
+export class RecursoExistsMiddleware implements NestMiddleware {
+  constructor(
+    @InjectRepository(Recurso) private recursoRepository: Repository<Recurso>,
+  ) {}
+
+  async use(req: Request, res: Response, next: NextFunction) {
+    const recursoId = req.params.recursoId;
+    if (!recursoId) return next();
+
+    const recurso = await this.recursoRepository.findOneBy({ id: Number(recursoId) });
+    if (!recurso) {
+      throw new NotFoundException(ERROR_MESSAGES.RECURSO_NO_EXISTE);
+    }
+
+    next();
+  }
+}
+
+@Injectable()
 export class ValidateStockRecursoMiddleware implements NestMiddleware {
   constructor(
     @InjectRepository(Recurso) private recursoRepository: Repository<Recurso>,

@@ -233,10 +233,13 @@ Cuando se verifica disponibilidad de un pedido:
 | ValidateMovimientoStockMiddleware | stock/middlewares | Valida cantidad > 0 y tipo de movimiento válido |
 | ValidateStockSuficienteMiddleware | stock/middlewares | Valida stock suficiente para uso/descarte. Permite ingreso sin stock existente |
 | ValidateStockExistsMiddleware | stock/middlewares | Valida que exista stock para el recurso |
+| RecursoExistsMiddleware | stock/middlewares | Valida que el recurso exista (para historial, sin requerir stock) |
 
-**Flujo de validación:**
-1. `ingreso`: Permite crear stock para recursos sin stock configurado
-2. `uso`/`descarte`: Requiere stock existente y cantidad suficiente
+**Flujo de validación por endpoint:**
+- `/stock/:recursoId`: Requiere stock configurado
+- `/stock/:recursoId/historial`: Solo requiere que el recurso exista (no necesita stock)
+- `/stock/movimiento` (ingreso): Permite recurso sin stock (crea uno nuevo)
+- `/stock/movimiento` (uso/descarte): Requiere stock existente y cantidad suficiente
 
 **Ubicación**: `backend/src/modules/stock/middlewares/stock.middleware.ts`
 
@@ -252,10 +255,12 @@ Para probar los endpoints de stock:
 
 | Endpoint | Método | Descripción | Resultado Esperado |
 |----------|--------|-------------|-------------------|
-| /stock | GET | Obtener todo el stock | 200 - Lista vacía si no hay stock |
-| /stock/1 | GET | Stock de recurso específico | 404 si no existe, 200 con datos |
+| /stock | GET | Obtener todo el stock | 200 - Lista de stocks |
+| /stock/4 | GET | Stock de recurso específico | 200 - Stock existente |
+| /stock/999 | GET | Stock de recurso sin stock | 404 - Stock no encontrado |
 | /stock/tipo/material | GET | Stock por tipo material | 200 - Lista de materiales |
 | /stock/tipo/reactivo | GET | Stock por tipo reactivo | 200 - Lista de reactivos |
 | /stock/tipo/invalido | GET | Tipo inválido | 400 - Tipo inválido |
 | /stock/movimiento | POST | Registro de ingreso | 201 - Movimiento creado |
-| /stock/1/historial | GET | Historial de movimientos | 200 - Lista de movimientos |
+| /stock/4/historial | GET | Historial de movimientos | 200 - Lista de movimientos (no requiere stock configurado) |
+| /stock/1/historial | GET | Historial sin stock | 200 - Lista vacía (solo requiere que recurso exista) |

@@ -5,6 +5,7 @@ import { ValidateStockRecursoMiddleware } from './stock.middleware';
 import { ValidateMovimientoStockMiddleware } from './stock.middleware';
 import { ValidateStockSuficienteMiddleware } from './stock.middleware';
 import { ValidateStockExistsMiddleware } from './stock.middleware';
+import { RecursoExistsMiddleware } from './stock.middleware';
 import { Stock } from '../stock.entity';
 import { Recurso } from '../../recurso/recurso.entity';
 
@@ -288,6 +289,51 @@ describe('Stock Middlewares', () => {
 
     it('should call next() when stock exists', async () => {
       mockStockRepository.findOneBy.mockResolvedValue({ id: 1, recursoId: 1, cantidadActual: 50 });
+
+      const req = { params: { recursoId: '1' } } as any;
+      const res = {} as any;
+      const next = jest.fn();
+
+      await middleware.use(req, res, next);
+
+      expect(next).toHaveBeenCalled();
+    });
+  });
+
+  describe('RecursoExistsMiddleware', () => {
+    let middleware: RecursoExistsMiddleware;
+    let mockRecursoRepository: any;
+
+    beforeEach(() => {
+      mockRecursoRepository = {
+        findOneBy: jest.fn(),
+      };
+
+      middleware = new RecursoExistsMiddleware(mockRecursoRepository);
+    });
+
+    it('should call next() when recursoId is not present in params', async () => {
+      const req = { params: {} } as any;
+      const res = {} as any;
+      const next = jest.fn();
+
+      await middleware.use(req, res, next);
+
+      expect(next).toHaveBeenCalled();
+    });
+
+    it('should throw NotFoundException when recurso does not exist', async () => {
+      mockRecursoRepository.findOneBy.mockResolvedValue(null);
+
+      const req = { params: { recursoId: '999' } } as any;
+      const res = {} as any;
+      const next = jest.fn();
+
+      await expect(middleware.use(req, res, next)).rejects.toThrow(NotFoundException);
+    });
+
+    it('should call next() when recurso exists', async () => {
+      mockRecursoRepository.findOneBy.mockResolvedValue({ id: 1, nombre: 'Microscopio' });
 
       const req = { params: { recursoId: '1' } } as any;
       const res = {} as any;

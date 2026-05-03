@@ -13,6 +13,7 @@ import {
   ValidateMovimientoStockMiddleware,
   ValidateStockSuficienteMiddleware,
   ValidateStockExistsMiddleware,
+  RecursoExistsMiddleware,
 } from './middlewares/stock.middleware';
 
 @Module({
@@ -23,6 +24,7 @@ import {
     ValidateMovimientoStockMiddleware,
     ValidateStockSuficienteMiddleware,
     ValidateStockExistsMiddleware,
+    RecursoExistsMiddleware,
   ],
   controllers: [StockController],
   exports: [StockService],
@@ -31,18 +33,14 @@ export class StockModule {
   configure(consumer: MiddlewareConsumer) {
     consumer
       .apply(ValidateStockRecursoMiddleware)
-      .forRoutes(
-        { path: 'stock/movimiento', method: RequestMethod.POST },
-        { path: 'stock/:recursoId/historial', method: RequestMethod.GET },
-      )
+      .forRoutes({ path: 'stock/movimiento', method: RequestMethod.POST })
+      .apply(RecursoExistsMiddleware)
+      .forRoutes({ path: 'stock/:recursoId/historial', method: RequestMethod.GET })
       .apply(ValidateMovimientoStockMiddleware)
       .forRoutes({ path: 'stock/movimiento', method: RequestMethod.POST })
       .apply(ValidateStockSuficienteMiddleware)
       .forRoutes({ path: 'stock/movimiento', method: RequestMethod.POST })
       .apply(ValidateStockExistsMiddleware)
-      .forRoutes(
-        { path: 'stock/:recursoId', method: RequestMethod.GET },
-        { path: 'stock/:recursoId/historial', method: RequestMethod.GET },
-      );
+      .forRoutes({ path: 'stock/:recursoId', method: RequestMethod.GET });
   }
 }
