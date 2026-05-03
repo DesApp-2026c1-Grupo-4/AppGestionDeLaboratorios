@@ -229,10 +229,14 @@ Cuando se verifica disponibilidad de un pedido:
 
 | Middleware | Ubicación | Función |
 |-----------|----------|---------|
-| ValidateStockRecursoMiddleware | stock/middlewares | Valida que recurso exista y tenga stock configurado |
+| ValidateStockRecursoMiddleware | stock/middlewares | Valida que recurso exista. Permite ingreso sin stock (crea uno nuevo). Bloquea uso/descarte si no hay stock |
 | ValidateMovimientoStockMiddleware | stock/middlewares | Valida cantidad > 0 y tipo de movimiento válido |
-| ValidateStockSuficienteMiddleware | stock/middlewares | Valida stock suficiente para uso/descarte |
+| ValidateStockSuficienteMiddleware | stock/middlewares | Valida stock suficiente para uso/descarte. Permite ingreso sin stock existente |
 | ValidateStockExistsMiddleware | stock/middlewares | Valida que exista stock para el recurso |
+
+**Flujo de validación:**
+1. `ingreso`: Permite crear stock para recursos sin stock configurado
+2. `uso`/`descarte`: Requiere stock existente y cantidad suficiente
 
 **Ubicación**: `backend/src/modules/stock/middlewares/stock.middleware.ts`
 

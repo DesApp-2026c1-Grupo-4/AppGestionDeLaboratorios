@@ -128,15 +128,28 @@ describe('Stock Middlewares', () => {
       await expect(middleware.use(req, res, next)).rejects.toThrow(NotFoundException);
     });
 
-    it('should throw BadRequestException when stock is not configured', async () => {
+    it('should throw BadRequestException when stock is not configured for uso', async () => {
       mockRecursoRepository.findOneBy.mockResolvedValue({ id: 1, nombre: 'Test' });
       mockStockRepository.findOneBy.mockResolvedValue(null);
 
-      const req = { body: { recursoId: 1 }, params: {} } as any;
+      const req = { body: { recursoId: 1, tipo: 'uso' }, params: {} } as any;
       const res = {} as any;
       const next = jest.fn();
 
       await expect(middleware.use(req, res, next)).rejects.toThrow(BadRequestException);
+    });
+
+    it('should call next() for ingreso when stock does not exist (creates new stock)', async () => {
+      mockRecursoRepository.findOneBy.mockResolvedValue({ id: 1, nombre: 'Test' });
+      mockStockRepository.findOneBy.mockResolvedValue(null);
+
+      const req = { body: { recursoId: 1, tipo: 'ingreso' }, params: {} } as any;
+      const res = {} as any;
+      const next = jest.fn();
+
+      await middleware.use(req, res, next);
+
+      expect(next).toHaveBeenCalled();
     });
 
     it('should call next() when recurso exists and has stock', async () => {
@@ -184,6 +197,18 @@ describe('Stock Middlewares', () => {
 
       expect(next).toHaveBeenCalled();
       expect(mockStockRepository.findOneBy).not.toHaveBeenCalled();
+    });
+
+    it('should call next() for ingreso even when stock does not exist', async () => {
+      mockStockRepository.findOneBy.mockResolvedValue(null);
+
+      const req = { body: { recursoId: 1, cantidad: 10, tipo: 'ingreso' } } as any;
+      const res = {} as any;
+      const next = jest.fn();
+
+      await middleware.use(req, res, next);
+
+      expect(next).toHaveBeenCalled();
     });
 
     it('should throw BadRequestException when stock is insufficient for uso', async () => {

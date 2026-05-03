@@ -24,6 +24,8 @@ export class ValidateStockRecursoMiddleware implements NestMiddleware {
 
   async use(req: Request, res: Response, next: NextFunction) {
     const recursoId = req.body.recursoId || req.params.recursoId;
+    const tipo = req.body.tipo;
+
     if (!recursoId) return next();
 
     const recurso = await this.recursoRepository.findOneBy({ id: Number(recursoId) });
@@ -32,7 +34,10 @@ export class ValidateStockRecursoMiddleware implements NestMiddleware {
     }
 
     const stock = await this.stockRepository.findOneBy({ recursoId: Number(recursoId) });
-    if (!stock) {
+    const esIngreso = tipo === 'ingreso';
+    const tieneStock = stock !== null;
+
+    if (!tieneStock && !esIngreso) {
       throw new BadRequestException(ERROR_MESSAGES.STOCK_NO_CONFIGURADO);
     }
 
@@ -69,7 +74,12 @@ export class ValidateStockSuficienteMiddleware implements NestMiddleware {
     const tipo = req.body.tipo;
 
     if (!recursoId || !cantidad || !tipo) return next();
-    if (tipo !== 'uso' && tipo !== 'descarte') return next();
+
+    const esIngreso = tipo === 'ingreso';
+    if (esIngreso) return next();
+
+    const esUsoODescarte = tipo === 'uso' || tipo === 'descarte';
+    if (!esUsoODescarte) return next();
 
     const stock = await this.stockRepository.findOneBy({ recursoId: Number(recursoId) });
     if (!stock || stock.cantidadActual < cantidad) {
