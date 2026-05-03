@@ -1,0 +1,276 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { getRepositoryToken } from '@nestjs/typeorm';
+import { ValidateStockRecursoMiddleware } from './stock.middleware';
+import { ValidateMovimientoStockMiddleware } from './stock.middleware';
+import { ValidateStockSuficienteMiddleware } from './stock.middleware';
+import { ValidateStockExistsMiddleware } from './stock.middleware';
+import { Stock } from '../stock.entity';
+import { Recurso } from '../../recurso/recurso.entity';
+
+describe('Stock Middlewares', () => {
+  describe('ValidateMovimientoStockMiddleware', () => {
+    it('should throw BadRequestException when cantidad is missing', () => {
+      const middleware = new ValidateMovimientoStockMiddleware();
+      const req = { body: { tipo: 'ingreso' } } as any;
+      const res = {} as any;
+      const next = jest.fn();
+
+      expect(() => middleware.use(req, res, next)).toThrow(BadRequestException);
+    });
+
+    it('should throw BadRequestException when cantidad is 0', () => {
+      const middleware = new ValidateMovimientoStockMiddleware();
+      const req = { body: { cantidad: 0, tipo: 'ingreso' } } as any;
+      const res = {} as any;
+      const next = jest.fn();
+
+      expect(() => middleware.use(req, res, next)).toThrow(BadRequestException);
+    });
+
+    it('should throw BadRequestException when cantidad is negative', () => {
+      const middleware = new ValidateMovimientoStockMiddleware();
+      const req = { body: { cantidad: -5, tipo: 'ingreso' } } as any;
+      const res = {} as any;
+      const next = jest.fn();
+
+      expect(() => middleware.use(req, res, next)).toThrow(BadRequestException);
+    });
+
+    it('should throw BadRequestException when tipo is invalid', () => {
+      const middleware = new ValidateMovimientoStockMiddleware();
+      const req = { body: { cantidad: 10, tipo: 'invalid' } } as any;
+      const res = {} as any;
+      const next = jest.fn();
+
+      expect(() => middleware.use(req, res, next)).toThrow(BadRequestException);
+    });
+
+    it('should throw BadRequestException when tipo is missing', () => {
+      const middleware = new ValidateMovimientoStockMiddleware();
+      const req = { body: { cantidad: 10 } } as any;
+      const res = {} as any;
+      const next = jest.fn();
+
+      expect(() => middleware.use(req, res, next)).toThrow(BadRequestException);
+    });
+
+    it('should call next() when valid', () => {
+      const middleware = new ValidateMovimientoStockMiddleware();
+      const req = { body: { cantidad: 10, tipo: 'ingreso' } } as any;
+      const res = {} as any;
+      const next = jest.fn();
+
+      middleware.use(req, res, next);
+
+      expect(next).toHaveBeenCalled();
+    });
+
+    it('should call next() for valid uso type', () => {
+      const middleware = new ValidateMovimientoStockMiddleware();
+      const req = { body: { cantidad: 5, tipo: 'uso' } } as any;
+      const res = {} as any;
+      const next = jest.fn();
+
+      middleware.use(req, res, next);
+
+      expect(next).toHaveBeenCalled();
+    });
+
+    it('should call next() for valid descarte type', () => {
+      const middleware = new ValidateMovimientoStockMiddleware();
+      const req = { body: { cantidad: 3, tipo: 'descarte' } } as any;
+      const res = {} as any;
+      const next = jest.fn();
+
+      middleware.use(req, res, next);
+
+      expect(next).toHaveBeenCalled();
+    });
+  });
+
+  describe('ValidateStockRecursoMiddleware', () => {
+    let middleware: ValidateStockRecursoMiddleware;
+    let mockRecursoRepository: any;
+    let mockStockRepository: any;
+
+    beforeEach(() => {
+      mockRecursoRepository = {
+        findOneBy: jest.fn(),
+      };
+      mockStockRepository = {
+        findOneBy: jest.fn(),
+      };
+
+      middleware = new ValidateStockRecursoMiddleware(
+        mockRecursoRepository,
+        mockStockRepository,
+      );
+    });
+
+    it('should call next() when recursoId is not present', async () => {
+      const req = { body: {}, params: {} } as any;
+      const res = {} as any;
+      const next = jest.fn();
+
+      await middleware.use(req, res, next);
+
+      expect(next).toHaveBeenCalled();
+    });
+
+    it('should throw NotFoundException when recurso does not exist', async () => {
+      mockRecursoRepository.findOneBy.mockResolvedValue(null);
+
+      const req = { body: { recursoId: 999 }, params: {} } as any;
+      const res = {} as any;
+      const next = jest.fn();
+
+      await expect(middleware.use(req, res, next)).rejects.toThrow(NotFoundException);
+    });
+
+    it('should throw BadRequestException when stock is not configured', async () => {
+      mockRecursoRepository.findOneBy.mockResolvedValue({ id: 1, nombre: 'Test' });
+      mockStockRepository.findOneBy.mockResolvedValue(null);
+
+      const req = { body: { recursoId: 1 }, params: {} } as any;
+      const res = {} as any;
+      const next = jest.fn();
+
+      await expect(middleware.use(req, res, next)).rejects.toThrow(BadRequestException);
+    });
+
+    it('should call next() when recurso exists and has stock', async () => {
+      mockRecursoRepository.findOneBy.mockResolvedValue({ id: 1, nombre: 'Test' });
+      mockStockRepository.findOneBy.mockResolvedValue({ id: 1, recursoId: 1, cantidadActual: 50 });
+
+      const req = { body: { recursoId: 1 }, params: {} } as any;
+      const res = {} as any;
+      const next = jest.fn();
+
+      await middleware.use(req, res, next);
+
+      expect(next).toHaveBeenCalled();
+    });
+  });
+
+  describe('ValidateStockSuficienteMiddleware', () => {
+    let middleware: ValidateStockSuficienteMiddleware;
+    let mockStockRepository: any;
+
+    beforeEach(() => {
+      mockStockRepository = {
+        findOneBy: jest.fn(),
+      };
+
+      middleware = new ValidateStockSuficienteMiddleware(mockStockRepository);
+    });
+
+    it('should call next() when recursoId is not present', async () => {
+      const req = { body: {} } as any;
+      const res = {} as any;
+      const next = jest.fn();
+
+      await middleware.use(req, res, next);
+
+      expect(next).toHaveBeenCalled();
+    });
+
+    it('should call next() for tipo ingreso (no validation needed)', async () => {
+      const req = { body: { recursoId: 1, cantidad: 10, tipo: 'ingreso' } } as any;
+      const res = {} as any;
+      const next = jest.fn();
+
+      await middleware.use(req, res, next);
+
+      expect(next).toHaveBeenCalled();
+      expect(mockStockRepository.findOneBy).not.toHaveBeenCalled();
+    });
+
+    it('should throw BadRequestException when stock is insufficient for uso', async () => {
+      mockStockRepository.findOneBy.mockResolvedValue({ recursoId: 1, cantidadActual: 5 });
+
+      const req = { body: { recursoId: 1, cantidad: 10, tipo: 'uso' } } as any;
+      const res = {} as any;
+      const next = jest.fn();
+
+      await expect(middleware.use(req, res, next)).rejects.toThrow(BadRequestException);
+    });
+
+    it('should throw BadRequestException when stock is insufficient for descarte', async () => {
+      mockStockRepository.findOneBy.mockResolvedValue({ recursoId: 1, cantidadActual: 3 });
+
+      const req = { body: { recursoId: 1, cantidad: 10, tipo: 'descarte' } } as any;
+      const res = {} as any;
+      const next = jest.fn();
+
+      await expect(middleware.use(req, res, next)).rejects.toThrow(BadRequestException);
+    });
+
+    it('should call next() when stock is sufficient for uso', async () => {
+      mockStockRepository.findOneBy.mockResolvedValue({ recursoId: 1, cantidadActual: 50 });
+
+      const req = { body: { recursoId: 1, cantidad: 10, tipo: 'uso' } } as any;
+      const res = {} as any;
+      const next = jest.fn();
+
+      await middleware.use(req, res, next);
+
+      expect(next).toHaveBeenCalled();
+    });
+
+    it('should throw BadRequestException when stock record not found for uso', async () => {
+      mockStockRepository.findOneBy.mockResolvedValue(null);
+
+      const req = { body: { recursoId: 1, cantidad: 10, tipo: 'uso' } } as any;
+      const res = {} as any;
+      const next = jest.fn();
+
+      await expect(middleware.use(req, res, next)).rejects.toThrow(BadRequestException);
+    });
+  });
+
+  describe('ValidateStockExistsMiddleware', () => {
+    let middleware: ValidateStockExistsMiddleware;
+    let mockStockRepository: any;
+
+    beforeEach(() => {
+      mockStockRepository = {
+        findOneBy: jest.fn(),
+      };
+
+      middleware = new ValidateStockExistsMiddleware(mockStockRepository);
+    });
+
+    it('should call next() when recursoId is not present in params', async () => {
+      const req = { params: {} } as any;
+      const res = {} as any;
+      const next = jest.fn();
+
+      await middleware.use(req, res, next);
+
+      expect(next).toHaveBeenCalled();
+    });
+
+    it('should throw NotFoundException when stock does not exist', async () => {
+      mockStockRepository.findOneBy.mockResolvedValue(null);
+
+      const req = { params: { recursoId: '999' } } as any;
+      const res = {} as any;
+      const next = jest.fn();
+
+      await expect(middleware.use(req, res, next)).rejects.toThrow(NotFoundException);
+    });
+
+    it('should call next() when stock exists', async () => {
+      mockStockRepository.findOneBy.mockResolvedValue({ id: 1, recursoId: 1, cantidadActual: 50 });
+
+      const req = { params: { recursoId: '1' } } as any;
+      const res = {} as any;
+      const next = jest.fn();
+
+      await middleware.use(req, res, next);
+
+      expect(next).toHaveBeenCalled();
+    });
+  });
+});
