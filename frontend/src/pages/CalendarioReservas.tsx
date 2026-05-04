@@ -95,7 +95,11 @@ export function CalendarioReservas() {
   };
 
   const handleEvaluarPedido = (id: number) => {
-    navigate(`/pedidos/${id}/evaluacion`);
+    const res = pedidos.find(p => p.id === id);
+    if (res) {
+      setSelectedReserva(res);
+      setOpenDetail(true);
+    }
   };
 
   const handleCloseDetail = () => {
@@ -164,12 +168,13 @@ export function CalendarioReservas() {
       {/* Grilla Horizontal de Días */}
       <Container maxWidth="xl" sx={{ py: 4 }}>
         <Box sx={{ overflowX: "auto", pb: 2 }}>
-          <Stack direction="row" spacing={3} sx={{ minWidth: "max-content" }}>
+          <Stack direction="row" spacing={2} sx={{ minWidth: { xs: 280, sm: "max-content" } }}>
             {weekDays.map((day) => {
 const fechaFormatted = format(day, "yyyy-MM-dd");
               const reservas = pedidos.filter((r) => r.fecha === fechaFormatted);
               const aceptadas = reservas.filter((r) => r.estado.toLowerCase() === "aceptado");
               const pendientes = reservas.filter((r) => r.estado.toLowerCase() === "pendiente");
+              const rechazadas = reservas.filter((r) => r.estado.toLowerCase() === "rechazado");
               const isSelected = selectedDate ? isSameDay(day, selectedDate) : false;
 
               return (
@@ -177,8 +182,8 @@ const fechaFormatted = format(day, "yyyy-MM-dd");
                   key={day.toString()}
                   onClick={() => setSelectedDate(day)}
                   sx={{
-                    width: 340,
-                    minWidth: 340,
+                    width: { xs: "100%", sm: 340 },
+                    minWidth: { xs: 260, sm: 340 },
                     p: 2,
                     cursor: "pointer",
                     border: `2px solid ${isSelected ? theme.palette.primary.main : "transparent"}`,
@@ -217,13 +222,13 @@ const fechaFormatted = format(day, "yyyy-MM-dd");
                       <Stack spacing={1} sx={{ mt: 1 }}>
                         {aceptadas.length > 0 ? (
                           aceptadas.map((res) => (
-                            <Paper key={res.id} variant="outlined" sx={{ p: 1.5, bgcolor: "success.lighter", borderColor: "success.light" }}>
+                            <Paper key={res.id} variant="outlined" sx={{ p: 1.5, bgcolor: "success.lighter", borderColor: "success.light" }} onClick={() => handleViewReserva(res)}>
                               <Chip label={res.jornada} size="small" color="success" variant="outlined" sx={{ mb: 0.5, display: "block" }} />
                               <Typography variant="subtitle2" sx={{ fontWeight: 700, fontSize: "0.875rem" }}>
                                 {res.actividad}
                               </Typography>
                               <Typography variant="caption" sx={{ color: "text.secondary", display: "flex", alignItems: "center", gap: 0.5 }}>
-                                <ApartmentRounded fontSize="small" /> {res.laboratorio.nombre}
+                                <ApartmentRounded fontSize="small" /> {res.laboratorio?.nombre || "Sin laboratorio"}
                               </Typography>
                             </Paper>
                           ))
@@ -274,6 +279,33 @@ const fechaFormatted = format(day, "yyyy-MM-dd");
                         ) : (
                           <Typography variant="caption" sx={{ color: "text.secondary" }}>
                             Sin pedidos pendientes
+                          </Typography>
+                        )}
+                      </Stack>
+                    </Box>
+
+                    {/* Reservas Rechazadas */}
+                    <Box>
+                      <Typography variant="caption" sx={{ fontWeight: 700, color: "text.secondary", display: "flex", alignItems: "center", gap: 0.5 }}>
+                        <Box sx={{ width: 6, height: 6, bgcolor: "error.main", borderRadius: "50%" }} />
+                        PEDIDOS RECHAZADOS
+                      </Typography>
+                      <Stack spacing={1} sx={{ mt: 1 }}>
+                        {rechazadas.length > 0 ? (
+                          rechazadas.map((res) => (
+                            <Paper key={res.id} variant="outlined" sx={{ p: 1.5, bgcolor: "error.lighter", borderColor: "error.light" }} onClick={() => handleViewReserva(res)}>
+                              <Chip label={res.jornada} size="small" color="error" variant="outlined" sx={{ mb: 0.5, display: "block" }} />
+                              <Typography variant="subtitle2" sx={{ fontWeight: 700, fontSize: "0.875rem" }}>
+                                {res.actividad}
+                              </Typography>
+                              <Typography variant="caption" sx={{ color: "text.secondary", display: "flex", alignItems: "center", gap: 0.5 }}>
+                                <ApartmentRounded fontSize="small" /> {res.laboratorio?.nombre || "Sin laboratorio"}
+                              </Typography>
+                            </Paper>
+                          ))
+                        ) : (
+                          <Typography variant="caption" sx={{ color: "text.secondary" }}>
+                            Sin rechazos
                           </Typography>
                         )}
                       </Stack>
@@ -363,42 +395,50 @@ const fechaFormatted = format(day, "yyyy-MM-dd");
                           },
                         }}
                       >
-                        <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 2 }}>
-                          <Box sx={{ flex: 1 }}>
-                            <Stack direction="row" spacing={3} sx={{ alignItems: "center" }}>
-                              <Box sx={{ textAlign: "center", minWidth: 60 }}>
-                                <Typography variant="h6" sx={{ fontWeight: 700 }}>
-                                  {hora}:00
-                                </Typography>
-                                <Typography variant="caption" sx={{ color: "text.secondary" }}>
-                                  Inicia
-                                </Typography>
-                              </Box>
-                              <Box sx={{ height: 40, width: 1, bgcolor: "divider" }} />
-                              <Box sx={{ flex: 1 }}>
-                                <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
-                                  {res.actividad}
-                                </Typography>
-                                <Stack direction="row" spacing={2} sx={{ mt: 0.5 }}>
-                                  <Chip label={`${res.laboratorio.nombre}`} size="small" icon={<ApartmentRounded />} />
-                                  <Chip label={`${res.jornada}`} size="small" icon={<AccessTime />} />
+                        <Box sx={{ display: "flex", flexDirection: { xs: "column", sm: "row" }, justifyContent: "space-between", alignItems: { xs: "stretch", sm: "center" }, gap: 2 }}>
+                          <Box sx={{ flex: 1, display: "flex", flexDirection: { xs: "row", sm: "row" }, gap: { xs: 1, sm: 3 }, alignItems: "center" }}>
+                            <Box sx={{ textAlign: "center", minWidth: { xs: 50, sm: 60 } }}>
+                              <Typography variant="h6" sx={{ fontWeight: 700 }}>
+                                {hora}:00
+                              </Typography>
+                              <Typography variant="caption" sx={{ color: "text.secondary" }}>
+                                Inicia
+                              </Typography>
+                            </Box>
+                            <Box sx={{ flex: 1 }}>
+                              <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
+                                {res.actividad}
+                              </Typography>
+                              <Stack direction="row" spacing={1} sx={{ mt: 0.5, flexWrap: "wrap" }}>
+                                  {res.laboratorio?.nombre ? (
+                                  <Chip label={res.laboratorio.nombre} size="small" />
+                                ) : (
+                                  <Chip label="Sin laboratorio" size="small" color="default" />
+                                )}
+                                  <Chip label={res.jornada} size="small" icon={<AccessTime />} />
+                                  <Chip 
+                                    label={res.estado} 
+                                    size="small" 
+                                    color={res.estado.toLowerCase() === "aceptado" ? "success" : res.estado.toLowerCase() === "pendiente" ? "warning" : "error"} 
+                                  />
                                 </Stack>
                               </Box>
-                            </Stack>
                           </Box>
-                          <Box sx={{ textAlign: "right" }}>
-                            <Typography variant="caption" sx={{ color: "text.secondary" }}>
-                              Docente
-                            </Typography>
-                            <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
-                              {res.docente.nombre}
-                            </Typography>
+                          <Box sx={{ display: "flex", flexDirection: { xs: "row", sm: "row" }, justifyContent: "space-between", alignItems: "center", gap: 1, mt: { xs: 1, sm: 0 } }}>
+                            <Box sx={{ textAlign: { xs: "left", sm: "right" } }}>
+                              <Typography variant="caption" sx={{ color: "text.secondary" }}>
+                                Docente
+                              </Typography>
+                              <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                                {res.docente.nombre}
+                              </Typography>
+                            </Box>
+                            <Tooltip title="Ver detalles">
+                              <IconButton color="primary" size="small">
+                                <ChevronRight />
+                              </IconButton>
+                            </Tooltip>
                           </Box>
-                          <Tooltip title="Ver detalles">
-                            <IconButton color="primary" size="small">
-                              <ChevronRight />
-                            </IconButton>
-                          </Tooltip>
                         </Box>
                       </Card>
                     );
@@ -438,7 +478,7 @@ const fechaFormatted = format(day, "yyyy-MM-dd");
                   <Chip
                     label={selectedReserva.estado.toLowerCase() === "aceptado" ? "Aprobado" : selectedReserva.estado}
                     color={selectedReserva.estado.toLowerCase() === "aceptado" ? "success" : selectedReserva.estado.toLowerCase() === "pendiente" ? "warning" : "error"}
-                    sx={{ mb: 1, display: "block" }}
+                    sx={{ mb: 1 }}
                   />
                   <Typography variant="h6" sx={{ fontWeight: 700 }}>
                     {selectedReserva.actividad}
@@ -515,7 +555,7 @@ const fechaFormatted = format(day, "yyyy-MM-dd");
                 <Button
                   onClick={() => {
                     handleCloseDetail();
-                    handleEvaluarPedido(selectedReserva.id);
+                    navigate(`/pedidos/${selectedReserva.id}/evaluacion`);
                   }}
                   variant="contained"
                   color="warning"
@@ -525,7 +565,13 @@ const fechaFormatted = format(day, "yyyy-MM-dd");
                 </Button>
               )}
               {selectedReserva?.estado.toLowerCase() !== "pendiente" && (
-                <Button onClick={handleCloseDetail} variant="contained">
+                <Button 
+                  onClick={() => {
+                    handleCloseDetail();
+                    navigate(`/pedidos/${selectedReserva.id}`);
+                  }} 
+                  variant="contained"
+                >
                   Ver Detalle
                 </Button>
               )}

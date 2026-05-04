@@ -2,21 +2,24 @@
 
 ## 1. Objetivo
 
-Documentar los endpoints necesarios para evaluar y gestionar el estado de los pedidos desde la página de evaluación, incluyendo verificación de disponibilidad.
+Documentar los endpoints necesarios para evaluar y gestionar el estado de los pedidos desde la página de evaluación, incluyendo verificación de disponibilidad y guardado de cambios por campo.
 
 ---
 
 ## 2. Resumen de Tareas
 
-| # | Tarea | Descripción |
-|---|-------|-------------|
-| 1 | Agregar columna `esMovible` a tabla `equipo` | Define si el equipo puede moverse entre laboratorios |
-| 2 | Agregar columna `requierePreparacion` a tabla `recurso` | Define si el reactivo necesita preparación |
-| 3 | Agregar columna `unidad` a tabla `recurso` | Unidad de medida del recurso |
-| 4 | Crear tabla `reserva_laboratorio` | Seguimiento de laboratorios reservados |
-| 5 | Crear tabla `reserva_equipo` | Seguimiento de equipos reservados |
-| 6 | Crear tabla `reserva_recurso` | Seguimiento de materiales y reactivos reservados |
-| 7 | Implementar endpoints de disponibilidad | Endpoints para consultar disponibilidad |
+| # | Tarea | Descripción | Estado |
+|---|-------|-------------|--------|
+| 1 | Agregar columna `esMovible` a tabla `equipo` | Define si el equipo puede moverse entre laboratories | ✅ Completado |
+| 2 | Agregar columna `requierePreparacion` a tabla `recurso` | Define si el reactivo necesita preparación | ✅ Completado |
+| 3 | Agregar columna `unidad` a tabla `recurso` | Unidad de medida del recurso | ✅ Completado |
+| 4 | Crear tabla `reserva_laboratorio` | Seguimiento de laboratorios reservados | ⏳ Pendiente |
+| 5 | Crear tabla `reserva_equipo` | Seguimiento de equipos reservados | ⏳ Pendiente |
+| 6 | Crear tabla `reserva_recurso` | Seguimiento de materiales y reactivos reservados | ⏳ Pendiente |
+| 7 | Implementar módulo disponibilidad | Módulo que consume Stock para verificación | ⏳ Pendiente |
+| 8 | Implementar endpoints de guardado por campo | Guardar cambios individuales en evaluación | ✅ Completado |
+| 9 | Integrar Disponibilidad con Stock | POST /disponibilidad/verificar consume StockService | ⏳ Pendiente |
+| 10 | Validar cantidad contra stock | Validar cantidad solicitada contra stock disponible en evaluación | ⏳ Pendiente |
 
 ---
 
@@ -160,7 +163,7 @@ Obtener detalle de un pedido para evaluar.
 ---
 
 ### PATCH /api/pedidos/:id/estado
-Cambiar el estado de un pedido (aprobar, rechazar, modificar).
+Cambiar el estado de un pedido (aprobar, rechazar).
 
 **RequestBody:**
 ```json
@@ -169,7 +172,27 @@ Cambiar el estado de un pedido (aprobar, rechazar, modificar).
 }
 ```
 
-** Estados válidos:** `Pendiente`, `En curso`, `Aceptado`, `Rechazado`
+**Estados válidos:** `Pendiente`, `En curso`, `Aceptado`, `Rechazado`
+
+### Transiciones válidas
+
+| Estado Actual | Nuevo Estado | ¿Permitida? |
+|--------------|--------------|-------------|
+| Pendiente | En Curso | ✓ Sí |
+| En Curso | Aceptado | ✓ Sí |
+| En Curso | Rechazado | ✓ Sí |
+| Cualquiera | Aceptado directo | ✗ No |
+| Cualquiera | Rechazado directo | ✗ No |
+| Cualquiera | Pendiente | ✗ No |
+
+### Edición válida por estado
+
+| Estado | ¿Editable? |
+|--------|------------|
+| Pendiente | ✓ Sí |
+| En Curso | ✓ Sí |
+| Aceptado | ✗ No |
+| Rechazado | ✗ No |
 
 **Response:**
 ```json
@@ -188,7 +211,180 @@ Cambiar el estado de un pedido (aprobar, rechazar, modificar).
 
 ---
 
-## 7. Endpoints de Disponibilidad (Próximamente)
+## 7. Endpoints de Guardado por Campo
+
+Estos endpoints permiten guardar cambios individualmente en la página de evaluación.
+
+### 7.1 Guardar Laboratorio
+
+**PUT /api/pedidos/:id/evaluacion/laboratorio**
+
+RequestBody:
+```json
+{
+  "laboratorioId": 1
+}
+```
+
+Response:
+```json
+{
+  "success": true,
+  "laboratorio": {
+    "id": 1,
+    "nombre": "Laboratorio de Química 1",
+    "capacidad": 30
+  }
+}
+```
+
+---
+
+### 7.2 Guardar Cantidad de Equipo
+
+**PUT /api/pedidos/:id/evaluacion/equipos/:equipoId**
+> **Validación:** Verifica stock disponible y que el recurso sea de tipo "equipo". Lanza 400 si no coincide o excede stock.
+
+RequestBody:
+```json
+{
+  "cantidad": 5
+}
+```
+
+Response:
+```json
+{
+  "success": true,
+  "equipo": {
+    "id": "1",
+    "nombre": "Microscopio",
+    "cantidad": 5
+  }
+}
+```
+
+---
+
+### 7.3 Guardar Cantidad de Material
+
+**PUT /api/pedidos/:id/evaluacion/materiales/:materialId**
+> **Validación:** Verifica stock disponible en StockService. Lanza 400 si cantidad > stock disponible.
+
+RequestBody:
+```json
+{
+  "cantidad": 10
+}
+```
+
+Response:
+```json
+{
+  "success": true,
+  "material": {
+    "id": "2",
+    "nombre": "Tubos de ensayo",
+    "cantidad": 10
+  }
+}
+```
+
+---
+
+### 7.4 Guardar Cantidad de Reactivo
+
+**PUT /api/pedidos/:id/evaluacion/reactivos/:reactivoId**
+> **Validación:** Verifica stock disponible en StockService. Lanza 400 si cantidad > stock disponible.
+
+RequestBody:
+```json
+{
+  "cantidad": 3
+}
+```
+
+Response:
+```json
+{
+  "success": true,
+  "reactivo": {
+    "id": "3",
+    "nombre": "Ácido clorhídrico",
+    "cantidad": 3
+  }
+}
+```
+
+---
+
+### 7.5 Eliminar Equipo del Pedido
+
+**DELETE /api/pedidos/:id/evaluacion/equipos/:equipoId**
+> **Validación:** Verifica que el recurso sea de tipo "equipo". Lanza 400 si no coincide.
+
+Response:
+```json
+{
+  "success": true,
+  "message": "Equipo eliminado del pedido"
+}
+```
+
+---
+
+### 7.6 Eliminar Material del Pedido
+
+**DELETE /api/pedidos/:id/evaluacion/materiales/:materialId**
+> **Validación:** Verifica que el recurso sea de tipo "material". Lanza 400 si no coincide.
+
+Response:
+```json
+{
+  "success": true,
+  "message": "Material eliminado del pedido"
+}
+```
+
+---
+
+### 7.7 Eliminar Reactivo del Pedido
+
+**DELETE /api/pedidos/:id/evaluacion/reactivos/:reactivoId**
+> **Validación:** Verifica que el recurso sea de tipo "reactivo". Lanza 400 si no coincide.
+
+Response:
+```json
+{
+  "success": true,
+  "message": "Reactivo eliminado del pedido"
+}
+```
+
+---
+
+### 7.8 Guardar Justificación
+
+**PUT /api/pedidos/:id/evaluacion/justificacion**
+
+RequestBody:
+```json
+{
+  "justificacion": "El laboratorio no tiene capacidad suficiente para 30 alumnos"
+}
+```
+
+Response:
+```json
+{
+  "success": true,
+  "justificacion": "El laboratorio no tiene capacidad suficiente para 30 alumnos"
+}
+```
+
+---
+
+## 8. Endpoints de Disponibilidad (Próximamente)
 
 ### POST /api/disponibilidad/verificar
 Verifica la disponibilidad completa para aprobar un pedido.
@@ -248,19 +444,7 @@ Lista equipos disponibles.
 
 ---
 
-### GET /api/disponibilidad/stock
-Lista stock de recursos.
-
-**Query params:** tipo, fecha, jornada
-
-**Response:**
-```json
-{ "recursos": [ { "id": 1, "nombre": "Tubos de ensayo", "stockActual": 50, "reservado": 10, "disponible": 40, "suficiente": true } ] }
-```
-
----
-
-## 8. Cálculos de Disponibilidad
+## 9. Cálculos de Disponibilidad
 
 ### Laboratorio disponible
 ```
@@ -273,51 +457,128 @@ equipos_disponibles = equipo WHERE estado='disponible' MINUS reserva_equipo para
 ```
 
 ### Stock disponible
+**Este cálculo consume el módulo Stock internamente.** Ver stock.md línea 180 para la fórmula completa.
+
 ```
-stock_disponible = cantidad_actual - SUM(cantidad_reservada)
-donde cantidad_reservada viene de reserva_recurso
+stock_disponible = Stock.cantidadActual - SUM(cantidad_reservada)
 ```
+
+> **Nota:** La verificación de disponibilidad consulta `StockService.getStock()` del módulo stock para obtener el stock actual, y resta las cantidades reservadas en `reserva_recurso` para la fecha y jornada especificadas.
 
 ---
 
-## 9. Flujo de Evaluación
+## 10. Flujo de Frontend
 
-### 9.1 Cargar Pedido
+### 10.1 Cargar Pedido
 1. Frontend llama a `GET /api/pedidos/:id`
-2. Muestra información del pedido
+2. Muestra información general del pedido (DetallesGenerales)
+3. Muestra verificación de disponibilidad (PanelDisponibilidad)
 
-### 9.2 Verificar Disponibilidad
-1. Frontend muestra recursos solicitados
-2. (Próximamente) Llama a `POST /api/disponibilidad/verificar`
+### 10.2 Modificar Laboratorio
+1. Usuario selecciona un laboratorio del dropdown
+2. Se marca como "sin guardar" (estado local)
+3. Usuario presiona "Guardar cambio"
+4. Frontend llama a `PUT /api/pedidos/:id/evaluacion/laboratorio`
+5. Se recalcula la verificación de disponibilidad
 
-### 9.3 Cambiar Estado
-1. Usuario selecciona acción (Aceptar/Rechazar/Modificar)
-2. Frontend llama a `PATCH /api/pedidos/:id/estado`
-3. Backend actualiza estado
-4. Frontend muestra feedback y redirige
+### 10.3 Modificar Recursos (Equipos/Materiales/Reactivos)
+1. Usuario modifica cantidad de un recurso
+2. Se marca como "sin guardar" (Set interno por recurso)
+3. Usuario presiona "Guardar cambio" en ese recurso específico
+4. Frontend llama a `PUT /api/pedidos/:id/evaluacion/equipos/:equipoId` (según corresponda)
+5. Se recalcula la verificación de disponibilidad
+
+### 10.4 Eliminar Recurso
+1. Usuario presiona "Eliminar" en un recurso
+2. Se elimina del estado local y se marca como "sin guardar"
+3. Frontend llama a `DELETE /api/pedidos/:id/evaluacion/equipos/:equipoId`
+4. Se recalcula la verificación de disponibilidad
+
+### 10.5 Aprobar Pedido
+1. Solo se habilita si:
+   - No hay errores de disponibilidad (`esAprobable = true`)
+   - No hay cambios sin guardar
+2. Usuario presiona "Aprobar Pedido"
+3. Frontend muestra diálogo de confirmación
+4. Usuario confirma
+5. Frontend llama a `PATCH /api/pedidos/:id/estado` con `estado: "Aceptado"`
+6. Se redirige al detalle del pedido
+
+### 10.6 Rechazar Pedido
+1. Se habilita si no hay cambios sin guardar (puede rechazar aunque haya errores)
+2. Usuario presiona "Rechazar Pedido"
+3. Frontend muestra diálogo de confirmación (puede pedir justificación al confirmar)
+4. Usuario confirma
+5. Frontend llama a `PATCH /api/pedidos/:id/estado` con `estado: "Rechazado"`
+6. Se redirige al detalle del pedido
+
+### 10.7 Control de Cambios Sin Guardar
+- Cada campo (laboratorio, cada recurso) tiene su propio estado de "sin guardar"
+- Mientras haya algún campo sin guardar, los botones de aprobar/rechazar están deshabilitados
+- El botón de rechazar siempre está habilitado para aprobar aunque haya errores de disponibilidad
 
 ---
 
-## 10. Orden de Implementación
+## 11. Orden de Implementación
 
 ### Fase 1: Alteración de tablas
-1. Agregar `es_movible` a tabla `equipo`
-2. Agregar `requiere_preparacion` y `unidad` a tabla `recurso`
+1. Agregar `es_movible` a tabla `equipo` ✅
+2. Agregar `requiere_preparacion` y `unidad` a tabla `recurso` ✅
 
-### Fase 2: Creación de tablas
-3. Crear `reserva_laboratorio`
-4. Crear `reserva_equipo`
-5. Crear `reserva_recurso`
+### Fase 2: Middlewares de Evaluación
 
-### Fase 3: Endpoints
-6. Implementar `POST /disponibilidad/verificar`
-7. Implementar `GET /disponibilidad/laboratorio/:id`
-8. Implementar `GET /disponibilidad/equipos`
-9. Implementar `GET /disponibilidad/stock`
+**Archivo:** `backend/src/modules/pedido/pedido.middlewares.ts`
+
+| Middleware | Propósito |
+|----------|----------|
+| `ValidatePedidoExistsMiddleware` | Verifica existencia del pedido |
+| `ValidatePedidoEditableMiddleware` | Valida edición según estado |
+| `ValidateTransicionEstadoMiddleware` | Valida transiciones de estado |
+| `ValidateRecursosMiddleware` | Valida recursos existen |
+
+**Registro en PedidoModule:**
+```typescript
+// pedido.module.ts
+.apply(ValidatePedidoExistsMiddleware)   // GET, PUT, PATCH, DELETE /pedidos/:id
+.apply(ValidatePedidoEditableMiddleware)   // PUT /pedidos/:id
+.apply(ValidateTransicionEstadoMiddleware)   // PATCH /pedidos/:id/estado
+```
+
+### Fase 3: Endpoints de guardado
+3. Implementar `PUT /pedidos/:id/evaluacion/laboratorio`
+4. Implementar `PUT /pedidos/:id/evaluacion/equipos/:equipoId`
+5. Implementar `PUT /pedidos/:id/evaluacion/materiales/:materialId`
+6. Implementar `PUT /pedidos/:id/evaluacion/reactivos/:reactivoId`
+7. Implementar `DELETE /pedidos/:id/evaluacion/equipos/:equipoId`
+8. Implementar `DELETE /pedidos/:id/evaluacion/materiales/:materialId`
+9. Implementar `DELETE /pedidos/:id/evaluacion/reactivos/:reactivoId`
+10. Implementar `PUT /pedidos/:id/evaluacion/justificacion`
+
+### Fase 4: Endpoints de disponibilidad
+11. Implementar `POST /disponibilidad/verificar` (consume StockService)
+12. Implementar `GET /disponibilidad/laboratorio/:id`
+13. Implementar `GET /disponibilidad/equipos`
+14. Crear tablas de reserva: `reserva_laboratorio`, `reserva_equipo`, `reserva_recurso`
+
+### Fase 3: Endpoints de guardado
+6. Implementar `PUT /pedidos/:id/evaluacion/laboratorio`
+7. Implementar `PUT /pedidos/:id/evaluacion/equipos/:equipoId`
+8. Implementar `PUT /pedidos/:id/evaluacion/materiales/:materialId`
+9. Implementar `PUT /pedidos/:id/evaluacion/reactivos/:reactivoId`
+10. Implementar `DELETE /pedidos/:id/evaluacion/equipos/:equipoId`
+11. Implementar `DELETE /pedidos/:id/evaluacion/materiales/:materialId`
+12. Implementar `DELETE /pedidos/:id/evaluacion/reactivos/:reactivoId`
+13. Implementar `PUT /pedidos/:id/evaluacion/justificacion`
+
+### Fase 4: Endpoints de disponibilidad
+14. Implementar `POST /disponibilidad/verificar` (consume StockService)
+15. Implementar `GET /disponibilidad/laboratorio/:id`
+16. Implementar `GET /disponibilidad/equipos`
+17. Crear tablas de reserva: `reserva_laboratorio`, `reserva_equipo`, `reserva_recurso`
 
 ---
 
-## 11. Middlewares Existentes
+## 12. Middlewares Existentes
 
 El backend ya cuenta con middlewares de validación:
 
@@ -329,10 +590,52 @@ El backend ya cuenta con middlewares de validación:
 
 ### Middlewares a Desarrollar
 
-Para los endpoints de disponibilidad:
+Para los endpoints de evaluación:
 
 | Middleware | Ruta | Función |
 |-----------|------|---------|
 | ValidateLaboratorioReservaMiddleware | disponibilidad/* | Valida laboratorio para reserva |
 | ValidateRecursoExistsMiddleware | recursos/* | Valida que recurso exista |
 | ValidateStockMiddleware | stock/* | Valida stock suficiente |
+| ValidateEvaluacionCambiosMiddleware | evaluacion/* | Valida cambios en evaluación |
+
+---
+
+## 13. Estados del Frontend
+
+### EvaluacionPedido.tsx (useState)
+| Estado | Tipo | Descripción |
+|--------|------|-------------|
+| loading | boolean | Indicador de carga |
+| pedido | PedidoResponse | Datos del pedido |
+| laboratorios | Laboratorio[] | Lista de laboratorios disponibles |
+| laboratorio | string | Laboratorio seleccionado |
+| justificacion | string | Texto de justificación |
+| equiposEditados | RecursoItem[] | Equipos con ediciones locales |
+| materialesEditados | RecursoItem[] | Materiales con ediciones locales |
+| reactivosEditados | RecursoItem[] | Reactivos con ediciones locales |
+| hayCambiosSinGuardar | boolean | Indica si hay cambios sin guardar |
+| dialogAbierto | boolean | Control del diálogo de confirmación |
+| accionPendiente | "aprobado" \| "rechazado" \| null | Acción seleccionada |
+| mensajeGuardado | string | Mensaje de éxito/error |
+
+### RecursosEditables.tsx (useState internos)
+| Estado | Tipo | Descripción |
+|--------|------|-------------|
+| equipos | RecursoItem[] | Equipos con cambios locales |
+| materiales | RecursoItem[] | Materiales con cambios locales |
+| reactivos | RecursoItem[] | Reactivos con cambios locales |
+| guardandoId | string \| null | ID del recurso que se está guardando |
+| sinGuardar | Set<string> | Set de recursos con cambios sin guardar |
+
+### SelectorLaboratorio.tsx (useState internos)
+| Estado | Tipo | Descripción |
+|--------|------|-------------|
+| laboratorio | string | Laboratorio seleccionado |
+| sinGuardar | boolean | Indica si hay cambios sin guardar |
+| guardando | boolean | Indicador de guardado |
+
+### JustificacionEvaluacion.tsx (useState internos)
+| Estado | Tipo | Descripción |
+|--------|------|-------------|
+| justificacion | string | Texto de justificación |

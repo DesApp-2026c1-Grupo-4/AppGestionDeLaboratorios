@@ -1,0 +1,124 @@
+import { useState } from "react";
+import { Button, CircularProgress, FormControl, InputLabel, MenuItem, Paper, Select, Box, Typography, useTheme } from "@mui/material";
+import { Apartment, Save } from "@mui/icons-material";
+import type { SelectChangeEvent } from "@mui/material";
+
+interface Laboratorio {
+  id: number;
+  nombre: string;
+  capacidad: number;
+}
+
+interface SelectorLaboratorioProps {
+  laboratorios: Laboratorio[];
+  laboratoriosFiltrados: Laboratorio[];
+  laboratorioInicial: string;
+  capacidadRequerida: number;
+  onLaboratorioChange: (laboratorio: string) => void;
+  onGuardarLaboratorio: (laboratorio: string) => void;
+  onHayCambiosSinGuardar: (hayCambios: boolean) => void;
+}
+
+export function SelectorLaboratorio({
+  laboratorios,
+  laboratoriosFiltrados,
+  laboratorioInicial,
+  capacidadRequerida,
+  onLaboratorioChange,
+  onGuardarLaboratorio,
+  onHayCambiosSinGuardar,
+}: SelectorLaboratorioProps) {
+  const theme = useTheme();
+  const [laboratorio, setLaboratorio] = useState(laboratorioInicial);
+  const [sinGuardar, setSinGuardar] = useState(false);
+  const [guardando, setGuardando] = useState(false);
+
+  const laboratorioSeleccionado = laboratorios.find(l => l.nombre === laboratorio);
+  const tieneCapacidadInsuficiente = laboratorioSeleccionado && laboratorioSeleccionado.capacidad < capacidadRequerida;
+
+  const handleChange = (event: SelectChangeEvent<string>) => {
+    const newValue = event.target.value;
+    setLaboratorio(newValue);
+    setSinGuardar(true);
+    onLaboratorioChange(newValue);
+    onHayCambiosSinGuardar(true);
+  };
+
+  const handleGuardar = () => {
+    setGuardando(true);
+    onGuardarLaboratorio(laboratorio);
+    setSinGuardar(false);
+    onHayCambiosSinGuardar(false);
+    setTimeout(() => setGuardando(false), 500);
+  };
+
+  return (
+    <Paper 
+      variant="outlined" 
+      sx={{ 
+        p: 3, 
+        mb: 4, 
+        borderRadius: 2,
+        borderColor: tieneCapacidadInsuficiente ? theme.palette.error.main : theme.palette.divider,
+        bgcolor: tieneCapacidadInsuficiente ? "error.lighter" : "transparent"
+      }}
+    >
+      <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 2 }}>
+        <Apartment fontSize="small" sx={{ color: "primary.main" }} />
+        <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
+          Selección de Laboratorio
+        </Typography>
+      </Box>
+      <FormControl fullWidth>
+        <InputLabel id="laboratorio-label">Laboratorio</InputLabel>
+        <Select
+          labelId="laboratorio-label"
+          value={laboratorio}
+          label="Laboratorio"
+          onChange={handleChange}
+        >
+          {laboratoriosFiltrados.length > 0 ? (
+            laboratoriosFiltrados.map((lab) => (
+              <MenuItem key={lab.id} value={lab.nombre}>
+                <Box>
+                  <Typography variant="body2">{lab.nombre}</Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    Capacidad: {lab.capacidad} alumnos
+                  </Typography>
+                </Box>
+              </MenuItem>
+            ))
+          ) : (
+            laboratorios.map((lab) => (
+              <MenuItem key={lab.id} value={lab.nombre}>
+                <Box>
+                  <Typography variant="body2">{lab.nombre}</Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    Capacidad: {lab.capacidad} alumnos
+                  </Typography>
+                </Box>
+              </MenuItem>
+            ))
+          )}
+        </Select>
+      </FormControl>
+      <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mt: 2 }}>
+        {laboratorio && (
+          <Typography variant="body2" sx={{ color: "text.secondary" }}>
+            Laboratorio seleccionado: <strong>{laboratorio}</strong>
+          </Typography>
+        )}
+        <Button
+          variant="contained"
+          color="primary"
+          startIcon={guardando ? <CircularProgress size={16} color="inherit" /> : <Save fontSize="small" />}
+          onClick={handleGuardar}
+          disabled={!sinGuardar || guardando}
+          sx={{ textTransform: "none" }}
+        >
+          Guardar cambio
+        </Button>
+      </Box>
+    </Paper>
+  );
+}

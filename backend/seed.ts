@@ -119,26 +119,26 @@ async function seed() {
 
   // Recursos
   const recursos = await recursoRepo.save([
-    { nombre: 'Microscopio', tipoId: tipos[0].id, edificioId: edificios[0].id },
-    { nombre: 'Balanza analítica', tipoId: tipos[0].id, edificioId: edificios[0].id },
-    { nombre: 'Espectrofotómetro', tipoId: tipos[0].id, edificioId: edificios[1].id },
-    { nombre: 'Pipetas', tipoId: tipos[1].id, edificioId: edificios[0].id },
-    { nombre: 'Tubos de ensayo', tipoId: tipos[1].id, edificioId: edificios[0].id },
-    { nombre: 'Placas de Petri', tipoId: tipos[1].id, edificioId: edificios[1].id },
-    { nombre: 'Cloruro de sodio', tipoId: tipos[2].id, edificioId: edificios[0].id },
-    { nombre: 'Ácido sulfúrico', tipoId: tipos[2].id, edificioId: edificios[0].id },
-    { nombre: 'Hidróxido de sodio', tipoId: tipos[2].id, edificioId: edificios[1].id },
+    { nombre: 'Microscopio', tipoId: tipos[0].id, edificioId: edificios[0].id, requierePreparacion: false, unidad: 'unidades' },
+    { nombre: 'Balanza analítica', tipoId: tipos[0].id, edificioId: edificios[0].id, requierePreparacion: false, unidad: 'unidades' },
+    { nombre: 'Espectrofotómetro', tipoId: tipos[0].id, edificioId: edificios[1].id, requierePreparacion: false, unidad: 'unidades' },
+    { nombre: 'Pipetas', tipoId: tipos[1].id, edificioId: edificios[0].id, requierePreparacion: false, unidad: 'unidades' },
+    { nombre: 'Tubos de ensayo', tipoId: tipos[1].id, edificioId: edificios[0].id, requierePreparacion: false, unidad: 'unidades' },
+    { nombre: 'Placas de Petri', tipoId: tipos[1].id, edificioId: edificios[1].id, requierePreparacion: false, unidad: 'unidades' },
+    { nombre: 'Cloruro de sodio', tipoId: tipos[2].id, edificioId: edificios[0].id, requierePreparacion: false, unidad: 'kg' },
+    { nombre: 'Ácido sulfúrico', tipoId: tipos[2].id, edificioId: edificios[0].id, requierePreparacion: true, unidad: 'litros' },
+    { nombre: 'Hidróxido de sodio', tipoId: tipos[2].id, edificioId: edificios[1].id, requierePreparacion: true, unidad: 'kg' },
   ]);
   console.log('Recursos created');
 
   // Equipos
-  const recursosEquipos = await recursoRepo.find({ where: { tipoId: tipos[0].id } });
+const recursosEquipos = await recursoRepo.find({ where: { tipoId: tipos[0].id } });
   await equipoRepo.save([
-    { recursoId: recursosEquipos[0].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[0].id },
-    { recursoId: recursosEquipos[0].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[1].id },
-    { recursoId: recursosEquipos[1].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[0].id },
-    { recursoId: recursosEquipos[1].id, estado: EstadoEquipo.MANTENIMIENTO, laboratorioId: laboratorios[0].id },
-    { recursoId: recursosEquipos[2].id, estado: EstadoEquipo.FUERA_SERVICIO, laboratorioId: laboratorios[0].id },
+    { recursoId: recursosEquipos[0].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[0].id, esMovible: true },
+    { recursoId: recursosEquipos[0].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[1].id, esMovible: true },
+    { recursoId: recursosEquipos[1].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[0].id, esMovible: false },
+    { recursoId: recursosEquipos[1].id, estado: EstadoEquipo.MANTENIMIENTO, laboratorioId: laboratorios[0].id, esMovible: false },
+    { recursoId: recursosEquipos[2].id, estado: EstadoEquipo.FUERA_SERVICIO, laboratorioId: laboratorios[0].id, esMovible: false },
   ]);
   console.log('Equipos created');
 
@@ -197,11 +197,17 @@ async function seed() {
   ]);
   console.log('PedidoRecursos created');
 
-  // Stock inicial para materiales y reactivos
+  // Stock inicial para equipos, materiales y reactivos
   const stockInicial = await stockRepo.save([
+    // Equipos (consultables por recursoId)
+    { recursoId: recursos[0].id, cantidadActual: 20 }, // Microscopio
+    { recursoId: recursos[1].id, cantidadActual: 5 }, // Balanza analítica
+    { recursoId: recursos[2].id, cantidadActual: 3 }, // Espectrofotómetro
+    // Materiales
     { recursoId: recursos[3].id, cantidadActual: 100 }, // Pipetas
     { recursoId: recursos[4].id, cantidadActual: 200 }, // Tubos de ensayo
     { recursoId: recursos[5].id, cantidadActual: 50 }, // Placas de Petri
+    // Reactivos
     { recursoId: recursos[6].id, cantidadActual: 10 }, // Cloruro de sodio
     { recursoId: recursos[7].id, cantidadActual: 5 }, // Ácido sulfúrico
     { recursoId: recursos[8].id, cantidadActual: 8 }, // Hidróxido de sodio
@@ -210,6 +216,9 @@ async function seed() {
 
   // Movimientos de stock (ingreso inicial)
   const movimientosIngreso = await movimientoStockRepo.save([
+    { recursoId: recursos[0].id, cantidad: 20, tipo: TipoMovimiento.INGRESO },
+    { recursoId: recursos[1].id, cantidad: 5, tipo: TipoMovimiento.INGRESO },
+    { recursoId: recursos[2].id, cantidad: 3, tipo: TipoMovimiento.INGRESO },
     { recursoId: recursos[3].id, cantidad: 100, tipo: TipoMovimiento.INGRESO },
     { recursoId: recursos[4].id, cantidad: 200, tipo: TipoMovimiento.INGRESO },
     { recursoId: recursos[5].id, cantidad: 50, tipo: TipoMovimiento.INGRESO },

@@ -1,7 +1,7 @@
 import { Controller, Get, Post, Put, Delete, Body, Param, Query, HttpCode, HttpStatus, Patch } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBody } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse, ApiBody, ApiParam } from '@nestjs/swagger';
 import { PedidoService } from './pedido.service';
-import { CreatePedidoDto, UpdatePedidoDto, QueryPedidoDto, UpdateEstadoPedidoDto } from './dto/pedido.dto';
+import { CreatePedidoDto, UpdatePedidoDto, QueryPedidoDto, UpdateEstadoPedidoDto, UpdateLaboratorioEvaluacionDto, UpdateCantidadRecursoDto, UpdateJustificacionDto, EvaluacionResponseDto } from './dto/pedido.dto';
 
 @ApiTags('Pedidos')
 @Controller('pedidos')
@@ -189,5 +189,118 @@ export class PedidoController {
   })
   updateEstado(@Param('id') id: string, @Body() updateDto: UpdateEstadoPedidoDto) {
     return this.pedidoService.updateEstado(+id, updateDto.estado);
+  }
+
+  @Put(':id/evaluacion/laboratorio')
+  @ApiOperation({ summary: 'Actualizar el laboratorio asignado en la evaluación' })
+  @ApiResponse({ status: 200, description: 'Laboratorio actualizado' })
+  @ApiResponse({ status: 404, description: 'Pedido o laboratorio no encontrado' })
+  @ApiBody({
+    schema: {
+      type: 'object',
+      example: {
+        laboratorioId: 2
+      }
+    }
+  })
+  updateLaboratorio(@Param('id') id: string, @Body() updateDto: UpdateLaboratorioEvaluacionDto) {
+    return this.pedidoService.updateLaboratorio(+id, updateDto.laboratorioId);
+  }
+
+  @Put(':id/evaluacion/equipos/:recursoId')
+  @ApiOperation({ summary: 'Actualizar cantidad de un equipo en la evaluación' })
+  @ApiResponse({ status: 200, description: 'Cantidad actualizada' })
+  @ApiResponse({ status: 404, description: 'Pedido o recurso no encontrado' })
+  @ApiParam({ name: 'recursoId', description: 'ID del recurso (equipo)' })
+  @ApiBody({
+    schema: {
+      type: 'object',
+      example: {
+        cantidad: 5
+      }
+    }
+  })
+  updateCantidadEquipo(@Param('id') id: string, @Param('recursoId') recursoId: string, @Body() updateDto: UpdateCantidadRecursoDto) {
+    return this.pedidoService.updateCantidadRecurso(+id, +recursoId, updateDto.cantidad, 'equipo');
+  }
+
+  @Put(':id/evaluacion/materiales/:recursoId')
+  @ApiOperation({ summary: 'Actualizar cantidad de un material en la evaluación' })
+  @ApiResponse({ status: 200, description: 'Cantidad actualizada' })
+  @ApiResponse({ status: 404, description: 'Pedido o recurso no encontrado' })
+  @ApiParam({ name: 'recursoId', description: 'ID del recurso (material)' })
+  @ApiBody({
+    schema: {
+      type: 'object',
+      example: {
+        cantidad: 10
+      }
+    }
+  })
+  updateCantidadMaterial(@Param('id') id: string, @Param('recursoId') recursoId: string, @Body() updateDto: UpdateCantidadRecursoDto) {
+    return this.pedidoService.updateCantidadRecurso(+id, +recursoId, updateDto.cantidad, 'material');
+  }
+
+  @Put(':id/evaluacion/reactivos/:recursoId')
+  @ApiOperation({ summary: 'Actualizar cantidad de un reactivo en la evaluación' })
+  @ApiResponse({ status: 200, description: 'Cantidad actualizada' })
+  @ApiResponse({ status: 404, description: 'Pedido o recurso no encontrado' })
+  @ApiParam({ name: 'recursoId', description: 'ID del recurso (reactivo)' })
+  @ApiBody({
+    schema: {
+      type: 'object',
+      example: {
+        cantidad: 3
+      }
+    }
+  })
+  updateCantidadReactivo(@Param('id') id: string, @Param('recursoId') recursoId: string, @Body() updateDto: UpdateCantidadRecursoDto) {
+    return this.pedidoService.updateCantidadRecurso(+id, +recursoId, updateDto.cantidad, 'reactivo');
+  }
+
+  @Delete(':id/evaluacion/equipos/:recursoId')
+  @ApiOperation({ summary: 'Eliminar un equipo del pedido en evaluación' })
+  @ApiResponse({ status: 200, description: 'Equipo eliminado' })
+  @ApiResponse({ status: 400, description: 'Tipo de recurso no válido' })
+  @ApiResponse({ status: 404, description: 'Pedido o recurso no encontrado' })
+  @ApiParam({ name: 'recursoId', description: 'ID del recurso (equipo)' })
+  eliminarEquipo(@Param('id') id: string, @Param('recursoId') recursoId: string) {
+    return this.pedidoService.eliminarRecurso(+id, +recursoId, 'equipo');
+  }
+
+  @Delete(':id/evaluacion/materiales/:recursoId')
+  @ApiOperation({ summary: 'Eliminar un material del pedido en evaluación' })
+  @ApiResponse({ status: 200, description: 'Material eliminado' })
+  @ApiResponse({ status: 400, description: 'Tipo de recurso no válido' })
+  @ApiResponse({ status: 404, description: 'Pedido o recurso no encontrado' })
+  @ApiParam({ name: 'recursoId', description: 'ID del recurso (material)' })
+  eliminarMaterial(@Param('id') id: string, @Param('recursoId') recursoId: string) {
+    return this.pedidoService.eliminarRecurso(+id, +recursoId, 'material');
+  }
+
+  @Delete(':id/evaluacion/reactivos/:recursoId')
+  @ApiOperation({ summary: 'Eliminar un reactivo del pedido en evaluación' })
+  @ApiResponse({ status: 200, description: 'Reactivo eliminado' })
+  @ApiResponse({ status: 400, description: 'Tipo de recurso no válido' })
+  @ApiResponse({ status: 404, description: 'Pedido o recurso no encontrado' })
+  @ApiParam({ name: 'recursoId', description: 'ID del recurso (reactivo)' })
+  eliminarReactivo(@Param('id') id: string, @Param('recursoId') recursoId: string) {
+    return this.pedidoService.eliminarRecurso(+id, +recursoId, 'reactivo');
+  }
+
+  @Put(':id/evaluacion/justificacion')
+  @ApiOperation({ summary: 'Guardar justificación de la evaluación' })
+  @ApiResponse({ status: 200, description: 'Justificación guardada' })
+  @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
+  @ApiBody({
+    schema: {
+      type: 'object',
+      example: {
+        justificacion: 'El laboratorio no tiene capacidad suficiente para 30 alumnos'
+      }
+    }
+  })
+  updateJustificacion(@Param('id') id: string, @Body() updateDto: UpdateJustificacionDto) {
+    return this.pedidoService.updateJustificacion(+id, updateDto.justificacion || '');
   }
 }

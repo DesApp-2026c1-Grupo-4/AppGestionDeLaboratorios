@@ -164,3 +164,34 @@ export interface VerificacionDisponibilidad {
   erroresCriticos: string[];
   advertencias: string[];
 }
+
+// --- Interfaces para Tareas de Pedido ---
+
+export interface Tarea {
+  id: number;
+  pedidoId: number;
+  descripcion: string;
+  estado: "pendiente" | "completada";
+}
+
+export type FiltroTarea = "todas" | "pendientes" | "completadas";
+
+// --- Interfaces para Historial de Cambios ---
+
+export type TipoCambio =
+  | "creacion"
+  | "inicio_evaluacion"
+  | "cambio_estado"
+  | "cambio_laboratorio"
+  | "cambio_recursos"
+  | "evaluacion"
+  | "rechazo"
+  | "comentario";
+
+export interface HistorialPedido {
+  id: number;
+  pedidoId: number;
+  fecha: string;
+  tipoCambio: TipoCambio;
+  descripcion: string;
+}

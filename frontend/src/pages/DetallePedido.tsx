@@ -22,11 +22,13 @@ import {
   Inventory2Outlined,
   PrecisionManufacturingOutlined,
   ScienceOutlined,
+  AssignmentTurnedIn,
 } from "@mui/icons-material";
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { DetallesGenerales } from "../components/DetallesGenerales";
 import { SeccionRecursos, type SeccionRecursosProps } from "../components/SeccionRecursos";
+import { HistorialCambios } from "../components/HistorialCambios";
 import { apiPedidos, type PedidoResponse } from "../services/api";
 
 const estadoConfig: Record<
@@ -68,6 +70,8 @@ export function DetallePedido() {
     window.scrollTo(0, 0);
   }, [id]);
 
+  const handleVolver = () => navigate(-1);
+
   if (loading) {
     return (
       <Box sx={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: "50vh" }}>
@@ -82,10 +86,10 @@ export function DetallePedido() {
         <Typography variant="h5">Pedido no encontrado</Typography>
         <Link 
           component="button" 
-          onClick={() => navigate("/pedidos")}
+          onClick={handleVolver}
           sx={{ mt: 2 }}
         >
-          Volver a la lista
+          Volver
         </Link>
       </Box>
     );
@@ -93,8 +97,6 @@ export function DetallePedido() {
 
   const estado = pedido.estado;
   const estadoInfo = estadoConfig[estado] ?? { color: "warning" as const, label: estado };
-
-  const handleVolver = () => navigate("/pedidos");
 
   // Filtrar recursos por tipo
   const equipos = pedido.pedidoRecursos
@@ -161,9 +163,9 @@ export function DetallePedido() {
           underline="hover"
           color="inherit"
           component="button"
-          onClick={() => navigate("/pedidos")}
+          onClick={handleVolver}
         >
-          Pedidos
+          Volver
         </Link>
         <Typography color="text.primary">Detalle</Typography>
       </Breadcrumbs>
@@ -190,6 +192,14 @@ export function DetallePedido() {
           <Box sx={{ mt: 1, display: "flex", gap: 1, flexWrap: "wrap" }}>
             <Button variant="outlined" size="small" onClick={() => navigate(`/pedidos/${id}/evaluacion`)}>
               Evaluar pedido
+            </Button>
+            <Button
+              variant="outlined"
+              size="small"
+              startIcon={<AssignmentTurnedIn />}
+              onClick={() => navigate(`/pedidos/${id}/tareas`)}
+            >
+              Tareas de preparación
             </Button>
           </Box>
 
@@ -280,6 +290,8 @@ export function DetallePedido() {
           </Box>
 
         </Paper>
+
+        <HistorialCambios pedidoId={Number(id)} />
       </Box>
     </Box>
   );

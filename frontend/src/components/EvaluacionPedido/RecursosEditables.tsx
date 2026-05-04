@@ -1,0 +1,247 @@
+import { useMemo, useState, useEffect } from "react";
+import {
+  Box,
+  Button,
+  CircularProgress,
+  Paper,
+  Stack,
+  TextField,
+  Typography,
+  useTheme,
+} from "@mui/material";
+import { Delete as DeleteIcon, Save } from "@mui/icons-material";
+import { PrecisionManufacturingOutlined, Inventory2Outlined, ScienceOutlined } from "@mui/icons-material";
+import type { RecursoItem, VerificacionEquipo, VerificacionMaterial, VerificacionReactivo } from "../../types";
+
+interface RecursosEditablesProps {
+  equiposIniciales: RecursoItem[];
+  materialesIniciales: RecursoItem[];
+  reactivosIniciales: RecursoItem[];
+  verificacion: {
+    equipos: VerificacionEquipo[];
+    materiales: VerificacionMaterial[];
+    reactivos: VerificacionReactivo[];
+  };
+  onGuardarCantidad: (section: "equipos" | "materiales" | "reactivos", itemId: string, cantidad: number) => void;
+  onEliminarRecurso: (section: "equipos" | "materiales" | "reactivos", itemId: string) => void;
+  onRecursosChange: (equipos: RecursoItem[], materiales: RecursoItem[], reactivos: RecursoItem[]) => void;
+  onHayCambiosSinGuardar: (hayCambios: boolean) => void;
+}
+
+export function RecursosEditables({
+  equiposIniciales,
+  materialesIniciales,
+  reactivosIniciales,
+  verificacion,
+  onGuardarCantidad,
+  onEliminarRecurso,
+  onRecursosChange,
+  onHayCambiosSinGuardar,
+}: RecursosEditablesProps) {
+  const theme = useTheme();
+
+  const [equipos, setEquipos] = useState(equiposIniciales);
+  const [materiales, setMateriales] = useState(materialesIniciales);
+  const [reactivos, setReactivos] = useState(reactivosIniciales);
+  const [guardandoId, setGuardandoId] = useState<string | null>(null);
+  const [sinGuardar, setSinGuardar] = useState<Set<string>>(new Set());
+
+  useEffect(() => {
+    setEquipos(equiposIniciales);
+    setMateriales(materialesIniciales);
+    setReactivos(reactivosIniciales);
+  }, [equiposIniciales, materialesIniciales, reactivosIniciales]);
+
+  const notifyChange = (newEquipos: RecursoItem[], newMateriales: RecursoItem[], newReactivos: RecursoItem[], itemId?: string, esCambio?: boolean) => {
+    setEquipos(newEquipos);
+    setMateriales(newMateriales);
+    setReactivos(newReactivos);
+    onRecursosChange(newEquipos, newMateriales, newReactivos);
+
+    if (itemId && esCambio !== undefined) {
+      const newSinGuardar = new Set(sinGuardar);
+      if (esCambio) {
+        newSinGuardar.add(itemId);
+      } else {
+        newSinGuardar.delete(itemId);
+      }
+      setSinGuardar(newSinGuardar);
+      onHayCambiosSinGuardar(newSinGuardar.size > 0);
+    }
+  };
+
+  const handleCantidadChange = (
+    section: "equipos" | "materiales" | "reactivos",
+    itemId: string,
+    cantidad: number
+  ) => {
+    const mapFn = (item: RecursoItem) =>
+      item.id === itemId ? { ...item, cantidad: Math.max(0, cantidad) } : item;
+
+    if (section === "equipos") {
+      const newEquipos = equipos.map(mapFn);
+      notifyChange(newEquipos, materiales, reactivos, itemId, true);
+    }
+    if (section === "materiales") {
+      const newMateriales = materiales.map(mapFn);
+      notifyChange(equipos, newMateriales, reactivos, itemId, true);
+    }
+    if (section === "reactivos") {
+      const newReactivos = reactivos.map(mapFn);
+      notifyChange(equipos, materiales, newReactivos, itemId, true);
+    }
+  };
+
+  const handleRemoveItem = (section: "equipos" | "materiales" | "reactivos", itemId: string) => {
+    const newSinGuardar = new Set(sinGuardar);
+    newSinGuardar.delete(itemId);
+    setSinGuardar(newSinGuardar);
+    onHayCambiosSinGuardar(newSinGuardar.size > 0);
+
+    if (section === "equipos") {
+      const newEquipos = equipos.filter((item) => item.id !== itemId);
+      notifyChange(newEquipos, materiales, reactivos);
+    }
+    if (section === "materiales") {
+      const newMateriales = materiales.filter((item) => item.id !== itemId);
+      notifyChange(equipos, newMateriales, reactivos);
+    }
+    if (section === "reactivos") {
+      const newReactivos = reactivos.filter((item) => item.id !== itemId);
+      notifyChange(equipos, materiales, newReactivos);
+    }
+    onEliminarRecurso(section, itemId);
+  };
+
+  const recursos = useMemo(
+    () => [
+      { label: "Equipos", items: equipos, icon: <PrecisionManufacturingOutlined />, color: theme.palette.equipos.main, verif: verificacion.equipos },
+      { label: "Materiales", items: materiales, icon: <Inventory2Outlined />, color: theme.palette.materiales.main, verif: verificacion.materiales },
+      { label: "Reactivos", items: reactivos, icon: <ScienceOutlined />, color: theme.palette.reactivos.main, verif: verificacion.reactivos },
+    ],
+    [equipos, materiales, reactivos, verificacion, theme]
+  );
+
+  return (
+    <>
+      {recursos.map((recurso) => (
+        <Paper key={recurso.label} variant="outlined" sx={{ p: 3, mb: 3, borderRadius: 2 }}>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 2 }}>
+            {recurso.icon}
+            <Typography variant="subtitle1" sx={{ fontWeight: 700, color: recurso.color }}>
+              {recurso.label}
+            </Typography>
+          </Box>
+
+          {recurso.items.length === 0 ? (
+            <Typography color="text.secondary">No hay ítems registrados.</Typography>
+          ) : (
+            <Stack spacing={2}>
+              {recurso.items.map((item) => {
+                const verifItem = recurso.verif.find((v) => v && String(v.id) === item.id);
+                const suficiente = verifItem?.suficiente ?? true;
+
+                return (
+                  <Box
+                    key={item.id}
+                    sx={{
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: 1,
+                      p: 1.5,
+                      borderRadius: 1,
+                      bgcolor: suficiente ? "transparent" : "error.lighter",
+                      border: `1px solid ${suficiente ? theme.palette.divider : theme.palette.error.main}`,
+                    }}
+                  >
+                    <Box sx={{ display: "flex", alignItems: "center", gap: 2, flexWrap: "wrap" }}>
+                      <Box sx={{ flex: "1 1 auto", minWidth: "150px" }}>
+                        <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                          {item.nombre}
+                        </Typography>
+                        <Typography variant="caption" sx={{ color: "text.secondary" }}>
+                          ID: {item.id}
+                        </Typography>
+                      </Box>
+
+                      <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                        <Typography variant="caption" sx={{ color: "text.secondary" }}>
+                          Solicitado:
+                        </Typography>
+                        <TextField
+                          type="number"
+                          size="small"
+                          value={item.cantidad}
+                          onChange={(event) =>
+                            handleCantidadChange(
+                              recurso.label.toLowerCase() as "equipos" | "materiales" | "reactivos",
+                              item.id,
+                              Number(event.target.value)
+                            )
+                          }
+                          slotProps={{ htmlInput: { min: 0 } }}
+                          sx={{ width: 80 }}
+                        />
+                      </Box>
+
+                      {verifItem && (
+                        <Typography variant="caption" sx={{ color: "text.secondary" }}>
+                          {recurso.label === "Equipos" ? "Disp." : "Stock"}:{" "}
+                          <strong style={{ color: suficiente ? theme.palette.success.main : theme.palette.error.main }}>
+                            {"disponible" in verifItem ? (verifItem as VerificacionEquipo).disponible : (verifItem as VerificacionMaterial).stockActual}
+                          </strong>
+                        </Typography>
+                      )}
+                    </Box>
+
+                    <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mt: 0.5 }}>
+                      <Button
+                        size="small"
+                        variant="contained"
+                        color="primary"
+                        startIcon={guardandoId === item.id ? <CircularProgress size={16} color="inherit" /> : <Save fontSize="small" />}
+                        onClick={() => {
+                          setGuardandoId(item.id);
+                          onGuardarCantidad(
+                            recurso.label.toLowerCase() as "equipos" | "materiales" | "reactivos",
+                            item.id,
+                            item.cantidad
+                          );
+                          const newSinGuardar = new Set(sinGuardar);
+                          newSinGuardar.delete(item.id);
+                          setSinGuardar(newSinGuardar);
+                          onHayCambiosSinGuardar(newSinGuardar.size > 0);
+                          setTimeout(() => setGuardandoId(null), 500);
+                        }}
+                        disabled={guardandoId === item.id}
+                        sx={{ textTransform: "none" }}
+                      >
+                        Guardar cambio
+                      </Button>
+
+                      <Button
+                        size="small"
+                        variant="outlined"
+                        color="error"
+                        startIcon={<DeleteIcon />}
+                        onClick={() =>
+                          handleRemoveItem(
+                            recurso.label.toLowerCase() as "equipos" | "materiales" | "reactivos",
+                            item.id
+                          )
+                        }
+                        sx={{ textTransform: "none" }}
+                      >
+                        Eliminar
+                      </Button>
+                    </Box>
+                  </Box>
+                );
+              })}
+            </Stack>
+          )}
+        </Paper>
+      ))}
+    </>
+  );
+}

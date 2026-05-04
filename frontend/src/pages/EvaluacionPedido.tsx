@@ -1,67 +1,62 @@
 import { useMemo, useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
+  Alert,
   Box,
   Button,
   Chip,
+  CircularProgress,
   Container,
   Dialog,
   DialogActions,
   DialogContent,
   DialogContentText,
   DialogTitle,
-  FormControl,
   IconButton,
-  InputLabel,
-  MenuItem,
   Paper,
-  Select,
-  Stack,
-  TextField,
-  Typography,
   Tooltip,
-  useTheme,
-  Alert,
-  CircularProgress,
+  Typography,
 } from "@mui/material";
-import type { SelectChangeEvent } from "@mui/material";
-import {
-  ArrowBack,
-  Delete,
-  CheckCircle,
-  Cancel,
-  ScienceOutlined,
-  PrecisionManufacturingOutlined,
-  Inventory2Outlined,
-  Apartment,
-  CalendarToday,
-} from "@mui/icons-material";
+import { ArrowBack } from "@mui/icons-material";
 import { apiPedidos, apiLaboratorios, type PedidoResponse } from "../services/api";
-import type { RecursoItem, Jornada } from "../types";
+import type { Jornada, RecursoItem } from "../types";
 import { useDisponibilidad } from "../hooks/useDisponibilidad";
 import { PanelDisponibilidad } from "../components/PanelDisponibilidad";
+import { DetallesGenerales } from "../components/DetallesGenerales";
+import { SelectorLaboratorio } from "../components/EvaluacionPedido/SelectorLaboratorio";
+import { RecursosEditables } from "../components/EvaluacionPedido/RecursosEditables";
+import { JustificacionEvaluacion } from "../components/EvaluacionPedido/JustificacionEvaluacion";
+import { AccionesEvaluacion } from "../components/EvaluacionPedido/AccionesEvaluacion";
+
+const simulateApiCall = (field: string, value: unknown) => {
+  console.log(`[API CALL] Guardando ${field}:`, value);
+};
 
 export function EvaluacionPedido() {
-  const theme = useTheme();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  
+
   const [loading, setLoading] = useState(true);
   const [pedido, setPedido] = useState<PedidoResponse | null>(null);
   const [laboratorios, setLaboratorios] = useState<{ id: number; nombre: string; capacidad: number }[]>([]);
   const [error, setError] = useState<string | null>(null);
-
   const [laboratorio, setLaboratorio] = useState<string>("");
-  const [equipos, setEquipos] = useState<RecursoItem[]>([]);
-  const [materiales, setMateriales] = useState<RecursoItem[]>([]);
-  const [reactivos, setReactivos] = useState<RecursoItem[]>([]);
   const [justificacion, setJustificacion] = useState("");
   const [dialogAbierto, setDialogAbierto] = useState(false);
   const [accionPendiente, setAccionPendiente] = useState<"aprobado" | "rechazado" | null>(null);
   const [mensajeGuardado, setMensajeGuardado] = useState("");
+  const [equiposEditados, setEquiposEditados] = useState<RecursoItem[]>([]);
+  const [materialesEditados, setMaterialesEditados] = useState<RecursoItem[]>([]);
+  const [reactivosEditados, setReactivosEditados] = useState<RecursoItem[]>([]);
+  const [hayCambiosSinGuardar, setHayCambiosSinGuardar] = useState(false);
+
+  const handleHayCambiosSinGuardar = (hayCambios: boolean) => {
+    setHayCambiosSinGuardar(hayCambios);
+  };
 
   useEffect(() => {
     const fetchData = async () => {
+      if (!id) return;
       try {
         setLoading(true);
         const [pedidoData, laboratoriosData] = await Promise.all([
@@ -70,22 +65,11 @@ export function EvaluacionPedido() {
         ]);
         setPedido(pedidoData);
         setLaboratorios(laboratoriosData);
-        
         setLaboratorio(pedidoData.laboratorio.nombre);
-        
-        const equiposData = pedidoData.pedidoRecursos
-          .filter(pr => pr.recurso.tipo.nombre === "equipo")
-          .map(pr => ({ id: String(pr.recurso.id), nombre: pr.recurso.nombre, cantidad: pr.cantidad }));
-        const materialesData = pedidoData.pedidoRecursos
-          .filter(pr => pr.recurso.tipo.nombre === "material")
-          .map(pr => ({ id: String(pr.recurso.id), nombre: pr.recurso.nombre, cantidad: pr.cantidad }));
-        const reactivosData = pedidoData.pedidoRecursos
-          .filter(pr => pr.recurso.tipo.nombre === "reactivo")
-          .map(pr => ({ id: String(pr.recurso.id), nombre: pr.recurso.nombre, cantidad: pr.cantidad }));
-        
-        setEquipos(equiposData);
-        setMateriales(materialesData);
-        setReactivos(reactivosData);
+
+        setEquiposEditados(pedidoData.pedidoRecursos.filter(pr => pr.recurso.tipo.nombre === "equipo").map(pr => ({ id: String(pr.recurso.id), nombre: pr.recurso.nombre, cantidad: pr.cantidad })));
+        setMaterialesEditados(pedidoData.pedidoRecursos.filter(pr => pr.recurso.tipo.nombre === "material").map(pr => ({ id: String(pr.recurso.id), nombre: pr.recurso.nombre, cantidad: pr.cantidad })));
+        setReactivosEditados(pedidoData.pedidoRecursos.filter(pr => pr.recurso.tipo.nombre === "reactivo").map(pr => ({ id: String(pr.recurso.id), nombre: pr.recurso.nombre, cantidad: pr.cantidad })));
       } catch (err) {
         setError("Error al cargar el pedido");
         console.error(err);
@@ -93,10 +77,7 @@ export function EvaluacionPedido() {
         setLoading(false);
       }
     };
-
-    if (id) {
-      fetchData();
-    }
+    fetchData();
   }, [id]);
 
   const jornadaActual = (pedido?.jornada ?? "") as Jornada;
@@ -106,75 +87,36 @@ export function EvaluacionPedido() {
     jornada: jornadaActual,
     laboratorio,
     cantidadAlumnos: pedido?.cantidadAlumnos ?? 0,
-    equipos,
-    materiales,
-    reactivos,
+    equipos: equiposEditados,
+    materiales: materialesEditados,
+    reactivos: reactivosEditados,
     laboratorios,
   });
 
-  const laboratoriosFiltrados = useMemo(() => {
-    if (!pedido) return [];
-    return laboratorios.filter(lab => lab.capacidad >= pedido.cantidadAlumnos);
-  }, [laboratorios, pedido]);
-
-  const recursos = useMemo(
-    () => [
-      { label: "Equipos", items: equipos, icon: <PrecisionManufacturingOutlined />, color: theme.palette.equipos.main },
-      { label: "Materiales", items: materiales, icon: <Inventory2Outlined />, color: theme.palette.materiales.main },
-      { label: "Reactivos", items: reactivos, icon: <ScienceOutlined />, color: theme.palette.reactivos.main },
-    ],
-    [equipos, materiales, reactivos, theme]
-  );
-
-  if (loading) {
-    return (
-      <Container maxWidth="lg" sx={{ py: 6, display: "flex", justifyContent: "center" }}>
-        <CircularProgress />
-      </Container>
-    );
-  }
-
-  if (error || !pedido) {
-    return (
-      <Container maxWidth="md" sx={{ py: 6 }}>
-        <Typography variant="h5">Pedido no encontrado</Typography>
-        <Button sx={{ mt: 2 }} onClick={() => navigate("/pedidos")}>
-          Volver a Pedidos
-        </Button>
-      </Container>
-    );
-  }
-
-  const handleLaboratorioChange = (event: SelectChangeEvent<string>) => {
-    setLaboratorio(event.target.value);
+  const handleRecursosChange = (equipos: RecursoItem[], materiales: RecursoItem[], reactivos: RecursoItem[]) => {
+    setEquiposEditados(equipos);
+    setMaterialesEditados(materiales);
+    setReactivosEditados(reactivos);
   };
 
-  const handleCantidadChange = (
-    section: "equipos" | "materiales" | "reactivos",
-    itemId: string,
-    cantidad: number
-  ) => {
-    const mapFn = (item: RecursoItem) =>
-      item.id === itemId ? { ...item, cantidad: Math.max(0, cantidad) } : item;
-
-    if (section === "equipos") setEquipos((prev) => prev.map(mapFn));
-    if (section === "materiales") setMateriales((prev) => prev.map(mapFn));
-    if (section === "reactivos") setReactivos((prev) => prev.map(mapFn));
+  const handleLaboratorioChange = (laboratorio: string) => {
+    simulateApiCall("laboratorio", laboratorio);
   };
 
-  const handleRemoveItem = (
-    section: "equipos" | "materiales" | "reactivos",
-    itemId: string
-  ) => {
-    if (section === "equipos") setEquipos((prev) => prev.filter((item) => item.id !== itemId));
-    if (section === "materiales") setMateriales((prev) => prev.filter((item) => item.id !== itemId));
-    if (section === "reactivos") setReactivos((prev) => prev.filter((item) => item.id !== itemId));
+  const handleGuardarCantidad = (section: "equipos" | "materiales" | "reactivos", itemId: string, cantidad: number) => {
+    console.log(`[API CALL] Guardar cantidad - ${section} ${itemId}:`, cantidad);
+  };
+
+  const handleEliminarRecurso = (section: "equipos" | "materiales" | "reactivos", itemId: string) => {
+    simulateApiCall(`${section}_${itemId}_removed`, true);
+  };
+
+  const handleJustificacionChange = (value: string) => {
+    setJustificacion(value);
+    simulateApiCall("justificacion", value);
   };
 
   const handleAbrirDialog = ( accion: "aprobado" | "rechazado") => {
-    if (accion === "rechazado" && !justificacion.trim()) {
-      return;
-    }
     setAccionPendiente(accion);
     setDialogAbierto(true);
   };
@@ -194,7 +136,7 @@ export function EvaluacionPedido() {
       );
 
       setTimeout(() => {
-        navigate(`/pedidos/${pedido.id}`);
+        navigate(-1);
       }, 1500);
     } catch (err) {
       console.error("Error al actualizar estado:", err);
@@ -207,100 +149,58 @@ export function EvaluacionPedido() {
     setAccionPendiente(null);
   };
 
-  const handleVolver = () => navigate(`/pedidos/${pedido.id}`);
+  const handleVolver = () => navigate(-1);
 
   const hayConflictosCriticos = !verificacion.esAprobable;
   const puedeAprobar = !hayConflictosCriticos && laboratorio !== "";
 
+  const laboratoriosFiltrados = useMemo(() => {
+    if (!pedido) return [];
+    return laboratorios.filter(lab => lab.capacidad >= pedido.cantidadAlumnos);
+  }, [laboratorios, pedido]);
+
+  if (loading) {
+    return (
+      <Container maxWidth="lg" sx={{ py: 6, display: "flex", justifyContent: "center" }}>
+        <CircularProgress />
+      </Container>
+    );
+  }
+
+if (error || !pedido) {
+    return (
+      <Container maxWidth="md" sx={{ py: 6 }}>
+        <Typography variant="h5">Pedido no encontrado</Typography>
+        <Button sx={{ mt: 2 }} onClick={() => navigate(-1)}>
+          Volver
+        </Button>
+      </Container>
+    );
+  }
+
   return (
     <Container maxWidth="lg" sx={{ py: 4 }}>
-      {/* Header */}
-      <Box sx={{ mb: 3, display: "flex", alignItems: "center", gap: 2 }}>
+      <Box sx={{ mb: 3, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1 }}>
         <Tooltip title="Volver al pedido">
           <IconButton onClick={handleVolver} size="small">
             <ArrowBack />
           </IconButton>
         </Tooltip>
-        <Typography variant="h4" component="h1" sx={{ fontWeight: 700 }}>
+        <Typography variant="h5" component="h1" sx={{ fontWeight: 700, flex: "1 1 auto", minWidth: "150px" }}>
           Evaluar Pedido #{pedido.id}
         </Typography>
         <Chip
           label={pedido.estado}
           color={pedido.estado === "Pendiente" ? "warning" : pedido.estado === "Aceptado" ? "success" : "error"}
-          size="medium"
+          size="small"
           sx={{ fontWeight: 600 }}
         />
       </Box>
 
-      {/* Info del pedido */}
-      <Paper variant="outlined" sx={{ p: 3, mb: 4, borderRadius: 2 }}>
-        <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 2 }}>
-          <CalendarToday fontSize="small" sx={{ color: "primary.main" }} />
-          <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
-            Información del Pedido
-          </Typography>
-        </Box>
-        <Box
-          sx={{
-            display: "grid",
-            gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr", md: "repeat(4, 1fr)" },
-            gap: 2,
-          }}
-        >
-          <Box>
-            <Typography variant="caption" color="text.secondary">
-              Actividad
-            </Typography>
-            <Typography variant="body2" sx={{ fontWeight: 600 }}>
-              {pedido.actividad}
-            </Typography>
-          </Box>
-          <Box>
-            <Typography variant="caption" color="text.secondary">
-              Fecha
-            </Typography>
-            <Typography variant="body2" sx={{ fontWeight: 600 }}>
-              {pedido.fecha}
-            </Typography>
-          </Box>
-          <Box>
-            <Typography variant="caption" color="text.secondary">
-              Jornada
-            </Typography>
-            <Typography variant="body2" sx={{ fontWeight: 600 }}>
-              {pedido.jornada}
-            </Typography>
-          </Box>
-          <Box>
-            <Typography variant="caption" color="text.secondary">
-              Alumnos
-            </Typography>
-            <Typography variant="body2" sx={{ fontWeight: 600 }}>
-              {pedido.cantidadAlumnos}
-            </Typography>
-          </Box>
-          <Box>
-            <Typography variant="caption" color="text.secondary">
-              Profesor
-            </Typography>
-            <Typography variant="body2" sx={{ fontWeight: 600 }}>
-              {pedido.docente.nombre}
-            </Typography>
-          </Box>
-        </Box>
-        {pedido.comentarios && (
-          <Box sx={{ mt: 2 }}>
-            <Typography variant="caption" color="text.secondary">
-              Comentarios del docente
-            </Typography>
-            <Typography variant="body2" sx={{ mt: 0.5, fontStyle: "italic" }}>
-              {pedido.comentarios}
-            </Typography>
-          </Box>
-        )}
-      </Paper>
+      <Box sx={{ mb: 3 }}>
+        <DetallesGenerales pedido={pedido} />
+      </Box>
 
-      {/* Panel de Disponibilidad */}
       <Paper variant="outlined" sx={{ p: 3, mb: 4, borderRadius: 2 }}>
         <Typography variant="h6" sx={{ mb: 3, fontWeight: 700 }}>
           Verificación de Disponibilidad
@@ -308,224 +208,46 @@ export function EvaluacionPedido() {
         <PanelDisponibilidad verificacion={verificacion} />
       </Paper>
 
-      {/* Selector de Laboratorio */}
-      <Paper variant="outlined" sx={{ p: 3, mb: 4, borderRadius: 2 }}>
-        <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 2 }}>
-          <Apartment fontSize="small" sx={{ color: "primary.main" }} />
-          <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
-            Selección de Laboratorio
-          </Typography>
-        </Box>
-        <FormControl fullWidth>
-          <InputLabel id="laboratorio-label">Laboratorio</InputLabel>
-          <Select
-            labelId="laboratorio-label"
-            value={laboratorio}
-            label="Laboratorio"
-            onChange={handleLaboratorioChange}
-          >
-            {laboratoriosFiltrados.length > 0 ? (
-              laboratoriosFiltrados.map((lab) => (
-                <MenuItem key={lab.id} value={lab.nombre}>
-                  <Box>
-                    <Typography variant="body2">{lab.nombre}</Typography>
-                    <Typography variant="caption" color="text.secondary">
-                      Capacidad: {lab.capacidad} alumnos
-                    </Typography>
-                  </Box>
-                </MenuItem>
-              ))
-            ) : (
-              laboratorios.map((lab) => (
-                <MenuItem key={lab.id} value={lab.nombre}>
-                  <Box>
-                    <Typography variant="body2">{lab.nombre}</Typography>
-                    <Typography variant="caption" color="text.secondary">
-                      Capacidad: {lab.capacidad} alumnos
-                    </Typography>
-                  </Box>
-                </MenuItem>
-              ))
-            )}
-          </Select>
-        </FormControl>
-        {laboratorio && (
-          <Typography variant="body2" sx={{ mt: 2, color: "text.secondary" }}>
-            Laboratorio seleccionado: <strong>{laboratorio}</strong>
-          </Typography>
-        )}
-      </Paper>
+      <Alert severity="warning" sx={{ mb: 3 }}>
+        Los campos a continuación se guardan automáticamente. Cualquier cambio realizado será registrado inmediatamente.
+      </Alert>
 
-      {/* Recursos Editables */}
-      {recursos.map((recurso) => (
-        <Paper key={recurso.label} variant="outlined" sx={{ p: 3, mb: 3, borderRadius: 2 }}>
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 2 }}>
-            {recurso.icon}
-            <Typography variant="subtitle1" sx={{ fontWeight: 700, color: recurso.color }}>
-              {recurso.label}
-            </Typography>
-          </Box>
+      <SelectorLaboratorio
+        laboratorios={laboratorios}
+        laboratoriosFiltrados={laboratoriosFiltrados}
+        laboratorioInicial={laboratorio}
+        capacidadRequerida={pedido?.cantidadAlumnos ?? 0}
+        onLaboratorioChange={handleLaboratorioChange}
+        onGuardarLaboratorio={handleLaboratorioChange}
+        onHayCambiosSinGuardar={handleHayCambiosSinGuardar}
+      />
 
-          {recurso.items.length === 0 ? (
-            <Typography color="text.secondary">No hay ítems registrados.</Typography>
-          ) : (
-            <Stack spacing={2}>
-              {recurso.items.map((item) => {
-                const verifItem =
-                  recurso.label === "Equipos"
-                    ? verificacion.equipos.find((e) => e.id === item.id)
-                    : recurso.label === "Materiales"
-                    ? verificacion.materiales.find((m) => m.id === item.id)
-                    : verificacion.reactivos.find((r) => r.id === item.id);
+      <RecursosEditables
+        equiposIniciales={equiposEditados}
+        materialesIniciales={materialesEditados}
+        reactivosIniciales={reactivosEditados}
+        verificacion={verificacion}
+        onGuardarCantidad={handleGuardarCantidad}
+        onEliminarRecurso={handleEliminarRecurso}
+        onRecursosChange={handleRecursosChange}
+        onHayCambiosSinGuardar={handleHayCambiosSinGuardar}
+      />
 
-                const suficiente = verifItem?.suficiente ?? true;
+      <JustificacionEvaluacion
+        justificacionInicial={justificacion}
+        onJustificacionChange={handleJustificacionChange}
+        accionPendiente={accionPendiente}
+      />
 
-                return (
-                  <Box
-                    key={item.id}
-                    sx={{
-                      display: "grid",
-                      gridTemplateColumns: { xs: "1fr", sm: "2fr auto auto auto" },
-                      gap: 2,
-                      alignItems: "center",
-                      p: 1.5,
-                      borderRadius: 1,
-                      bgcolor: suficiente ? "transparent" : "error.lighter",
-                      border: `1px solid ${suficiente ? theme.palette.divider : theme.palette.error.main}`,
-                    }}
-                  >
-                    <Box>
-                      <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                        {item.nombre}
-                      </Typography>
-                      <Typography variant="caption" color="text.secondary">
-                        ID: {item.id}
-                      </Typography>
-                    </Box>
-
-                    <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                      <Typography variant="caption" color="text.secondary">
-                        Solicitado:
-                      </Typography>
-                      <TextField
-                        type="number"
-                        size="small"
-                        value={item.cantidad}
-                        onChange={(event) =>
-                          handleCantidadChange(
-                            recurso.label.toLowerCase() as "equipos" | "materiales" | "reactivos",
-                            item.id,
-                            Number(event.target.value)
-                        )}
-                        slotProps={{ htmlInput: { min: 0 } }}
-                        sx={{ width: 80 }}
-                      />
-                    </Box>
-
-                    {verifItem && (
-                      <Box sx={{ textAlign: "center" }}>
-                        <Typography variant="caption" color="text.secondary">
-                          {recurso.label === "Equipos" ? "Disponible" : "Stock"}:{" "}
-                          <strong style={{ color: suficiente ? theme.palette.success.main : theme.palette.error.main }}>
-                            {"disponible" in verifItem ? verifItem.disponible : verifItem.stockActual}
-                          </strong>
-                        </Typography>
-                      </Box>
-                    )}
-
-                    <Box sx={{ display: "flex", gap: 1, alignItems: "center" }}>
-                      <Tooltip title="Quitar elemento">
-                        <IconButton
-                          color="error"
-                          size="small"
-                          onClick={() =>
-                            handleRemoveItem(
-                              recurso.label.toLowerCase() as "equipos" | "materiales" | "reactivos",
-                              item.id
-                            )
-                          }
-                        >
-                          <Delete fontSize="small" />
-                        </IconButton>
-                      </Tooltip>
-                    </Box>
-                  </Box>
-                );
-              })}
-            </Stack>
-          )}
-        </Paper>
-      ))}
-
-      {/* Justificación */}
-      <Paper variant="outlined" sx={{ p: 3, mb: 4, borderRadius: 2 }}>
-        <Typography variant="h6" sx={{ mb: 2, fontWeight: 700 }}>
-          Justificación de Evaluación
-        </Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-          Describa el análisis realizado sobre la disponibilidad de recursos y la viabilidad del pedido.
-          {accionPendiente === "rechazado" && " Este campo es obligatorio para rechazar un pedido."}
-        </Typography>
-        <TextField
-          label="Justificación"
-          multiline
-          fullWidth
-          minRows={3}
-          value={justificacion}
-          onChange={(event) => setJustificacion(event.target.value)}
-          error={accionPendiente === "rechazado" && !justificacion.trim()}
-          helperText={
-            accionPendiente === "rechazado" && !justificacion.trim()
-              ? "Debe proporcionar una justificación para rechazar el pedido."
-              : ""
-          }
-          placeholder="Ej: El laboratorio seleccionado no cuenta con la capacidad suficiente..."
-        />
-      </Paper>
-
-      {/* Acciones */}
-      <Paper variant="outlined" sx={{ p: 3, borderRadius: 2 }}>
-        <Box sx={{ display: "flex", gap: 2, flexWrap: "wrap" }}>
-          <Button
-            variant="contained"
-            color="success"
-            startIcon={<CheckCircle />}
-            onClick={() => handleAbrirDialog("aprobado")}
-            disabled={!puedeAprobar}
-            sx={{ textTransform: "none" }}
-          >
-            Aprobar Pedido
-          </Button>
-          <Button
-            variant="contained"
-            color="error"
-            startIcon={<Cancel />}
-            onClick={() => handleAbrirDialog("rechazado")}
-            disabled={!justificacion.trim()}
-            sx={{ textTransform: "none" }}
-          >
-            Rechazar Pedido
-          </Button>
-          <Button variant="outlined" onClick={handleVolver} sx={{ textTransform: "none" }}>
-            Volver sin guardar
-          </Button>
-        </Box>
-
-        {hayConflictosCriticos && (
-          <Alert severity="info" sx={{ mt: 2 }}>
-            <Typography variant="body2">
-              No se puede aprobar el pedido hasta resolver los conflictos de disponibilidad marcados arriba.
-              Puede modificar cantidades, quitar recursos no disponibles o seleccionar otro laboratorio.
-            </Typography>
-          </Alert>
-        )}
-
-        {mensajeGuardado && (
-          <Alert severity="success" sx={{ mt: 2 }}>
-            <Typography variant="body2">{mensajeGuardado}</Typography>
-          </Alert>
-        )}
-      </Paper>
+      <AccionesEvaluacion
+        puedeAprobar={puedeAprobar}
+        hayConflictosCriticos={hayConflictosCriticos}
+        mensajeGuardado={mensajeGuardado}
+        hayCambiosSinGuardar={hayCambiosSinGuardar}
+        onAprobar={() => handleAbrirDialog("aprobado")}
+        onRechazar={() => handleAbrirDialog("rechazado")}
+        onVolver={handleVolver}
+      />
 
       {/* Dialog de confirmación */}
       <Dialog open={dialogAbierto} onClose={handleCancelarDialog}>
