@@ -139,36 +139,32 @@ export function EvaluacionPedido() {
     }
   };
 
-  const handleGuardarCantidad = async (section: "equipos" | "materiales" | "reactivos", itemId: string, cantidad: number) => {
-    if (!pedido) return;
+  const handleGuardarCantidad = async (
+    section: "equipos" | "materiales" | "reactivos",
+    itemId: string,
+    cantidad: number
+  ): Promise<{ éxito: boolean; mensaje: string }> => {
+    if (!pedido) return { éxito: false, mensaje: "Error: Pedido no encontrado" };
     try {
-      const stockActual = stockPorRecurso[itemId] ?? 0;
-      if (cantidad > stockActual) {
-        setMensajeGuardado(`Error: La cantidad solicitada (${cantidad}) excede el stock disponible (${stockActual})`);
-        setTimeout(() => setMensajeGuardado(""), 5000);
-        return;
-      }
-
       await apiPedidos.updateCantidadRecurso(pedido.id, Number(itemId), cantidad, section);
-      setMensajeGuardado("Cantidad actualizada correctamente");
-      setTimeout(() => setMensajeGuardado(""), 3000);
+      return { éxito: true, mensaje: "Cantidad actualizada correctamente" };
     } catch (err) {
-      const mensajeError = err instanceof Error ? err.message : "Error al guardar cantidad";
-      setMensajeGuardado(mensajeError);
-      setTimeout(() => setMensajeGuardado(""), 5000);
+      const mensaje = err instanceof Error ? err.message : "Error al guardar cantidad";
+      return { éxito: false, mensaje };
     }
   };
 
-  const handleEliminarRecurso = async (section: "equipos" | "materiales" | "reactivos", itemId: string) => {
-    if (!pedido) return;
+  const handleEliminarRecurso = async (
+    section: "equipos" | "materiales" | "reactivos",
+    itemId: string
+  ): Promise<{ éxito: boolean; mensaje: string }> => {
+    if (!pedido) return { éxito: false, mensaje: "Error: Pedido no encontrado" };
     try {
       await apiPedidos.eliminarRecursoEvaluacion(pedido.id, Number(itemId), section);
-      setMensajeGuardado("Recurso eliminado del pedido correctamente");
-      setTimeout(() => setMensajeGuardado(""), 3000);
+      return { éxito: true, mensaje: "Recurso eliminado del pedido correctamente" };
     } catch (err) {
-      const mensajeError = err instanceof Error ? err.message : "Error al eliminar recurso";
-      setMensajeGuardado(mensajeError);
-      setTimeout(() => setMensajeGuardado(""), 5000);
+      const mensaje = err instanceof Error ? err.message : "Error al eliminar recurso";
+      return { éxito: false, mensaje };
     }
   };
 
@@ -203,6 +199,55 @@ export function EvaluacionPedido() {
 
     try {
       const nuevoEstado = accionPendiente === "aprobado" ? "Aceptado" : "Rechazado";
+
+      if (accionPendiente === "aprobado") {
+        const equipos = pedido.pedidoRecursos?.filter(
+          pr => pr.recurso.tipo?.nombre?.toLowerCase() === 'equipo'
+        ) || [];
+        
+        const materiales = pedido.pedidoRecursos?.filter(
+          pr => pr.recurso.tipo?.nombre?.toLowerCase() === 'material'
+        ) || [];
+        
+        const reactivos = pedido.pedidoRecursos?.filter(
+          pr => pr.recurso.tipo?.nombre?.toLowerCase() === 'reactivo'
+        ) || [];
+
+        const movimientos = [];
+
+        for (const eq of equipos) {
+          movimientos.push(
+            apiStock.createMovimiento({
+              recursoId: eq.recurso.id,
+              cantidad: eq.cantidad,
+              tipo: 'uso',
+            })
+          );
+        }
+
+        for (const mat of materiales) {
+          movimientos.push(
+            apiStock.createMovimiento({
+              recursoId: mat.recurso.id,
+              cantidad: mat.cantidad,
+              tipo: 'descarte',
+            })
+          );
+        }
+
+        for (const react of reactivos) {
+          movimientos.push(
+            apiStock.createMovimiento({
+              recursoId: react.recurso.id,
+              cantidad: react.cantidad,
+              tipo: 'descarte',
+            })
+          );
+        }
+
+        await Promise.all(movimientos);
+      }
+
       await apiPedidos.updateEstado(pedido.id, nuevoEstado);
 
       setPedido({ ...pedido, estado: nuevoEstado });

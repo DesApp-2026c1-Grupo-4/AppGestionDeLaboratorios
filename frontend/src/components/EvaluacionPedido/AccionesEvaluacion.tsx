@@ -72,7 +72,10 @@ export function AccionesEvaluacion({
       )}
 
       {mensajeGuardado && (
-        <Alert severity="success" sx={{ mt: 2 }}>
+        <Alert 
+          severity={mensajeGuardado.toLowerCase().includes('error') ? 'error' : 'success'} 
+          sx={{ mt: 2 }}
+        >
           <Typography variant="body2">{mensajeGuardado}</Typography>
         </Alert>
       )}

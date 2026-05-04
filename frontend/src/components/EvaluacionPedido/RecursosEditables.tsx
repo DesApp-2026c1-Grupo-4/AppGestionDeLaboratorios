@@ -1,5 +1,6 @@
 import { useMemo, useState, useEffect } from "react";
 import {
+  Alert,
   Box,
   Button,
   CircularProgress,
@@ -23,8 +24,9 @@ interface RecursosEditablesProps {
     reactivos: VerificacionReactivo[];
   };
   stockPorRecurso?: Record<string, number>;
-  onGuardarCantidad: (section: "equipos" | "materiales" | "reactivos", itemId: string, cantidad: number) => void;
-  onEliminarRecurso: (section: "equipos" | "materiales" | "reactivos", itemId: string) => void;
+  mensaje?: string;
+  onGuardarCantidad: (section: "equipos" | "materiales" | "reactivos", itemId: string, cantidad: number) => Promise<{ éxito: boolean; mensaje: string }>;
+  onEliminarRecurso: (section: "equipos" | "materiales" | "reactivos", itemId: string) => Promise<{ éxito: boolean; mensaje: string }>;
   onRecursosChange: (equipos: RecursoItem[], materiales: RecursoItem[], reactivos: RecursoItem[]) => void;
   onHayCambiosSinGuardar: (hayCambios: boolean) => void;
 }
@@ -47,6 +49,7 @@ export function RecursosEditables({
   const [reactivos, setReactivos] = useState(reactivosIniciales);
   const [guardandoId, setGuardandoId] = useState<string | null>(null);
   const [sinGuardar, setSinGuardar] = useState<Set<string>>(new Set());
+  const [mensajePorItem, setMensajePorItem] = useState<Record<string, { tipo: "success" | "error"; mensaje: string }>>({});
 
   useEffect(() => {
     setEquipos(equiposIniciales);
@@ -94,25 +97,33 @@ export function RecursosEditables({
     }
   };
 
-  const handleRemoveItem = (section: "equipos" | "materiales" | "reactivos", itemId: string) => {
-    const newSinGuardar = new Set(sinGuardar);
-    newSinGuardar.delete(itemId);
-    setSinGuardar(newSinGuardar);
-    onHayCambiosSinGuardar(newSinGuardar.size > 0);
+  const handleRemoveItem = async (section: "equipos" | "materiales" | "reactivos", itemId: string) => {
+    try {
+      const resultado = await onEliminarRecurso(section, itemId);
+      if (resultado.éxito) {
+        const newSinGuardar = new Set(sinGuardar);
+        newSinGuardar.delete(itemId);
+        setSinGuardar(newSinGuardar);
+        onHayCambiosSinGuardar(newSinGuardar.size > 0);
 
-    if (section === "equipos") {
-      const newEquipos = equipos.filter((item) => item.id !== itemId);
-      notifyChange(newEquipos, materiales, reactivos);
+        if (section === "equipos") {
+          const newEquipos = equipos.filter((item) => item.id !== itemId);
+          notifyChange(newEquipos, materiales, reactivos);
+        }
+        if (section === "materiales") {
+          const newMateriales = materiales.filter((item) => item.id !== itemId);
+          notifyChange(equipos, newMateriales, reactivos);
+        }
+        if (section === "reactivos") {
+          const newReactivos = reactivos.filter((item) => item.id !== itemId);
+          notifyChange(equipos, materiales, newReactivos);
+        }
+      }
+      return resultado;
+    } catch (err) {
+      const mensaje = err instanceof Error ? err.message : "Error al eliminar recurso";
+      return { éxito: false, mensaje };
     }
-    if (section === "materiales") {
-      const newMateriales = materiales.filter((item) => item.id !== itemId);
-      notifyChange(equipos, newMateriales, reactivos);
-    }
-    if (section === "reactivos") {
-      const newReactivos = reactivos.filter((item) => item.id !== itemId);
-      notifyChange(equipos, materiales, newReactivos);
-    }
-    onEliminarRecurso(section, itemId);
   };
 
   const recursos = useMemo(
@@ -171,7 +182,8 @@ export function RecursosEditables({
                           Solicitado:
                         </Typography>
                         <TextField
-                          type="number"
+                          type="text"
+                          inputMode="numeric"
                           size="small"
                           value={item.cantidad}
                           onChange={(event) => {
@@ -183,14 +195,16 @@ export function RecursosEditables({
                                 0
                               );
                             } else {
-                              handleCantidadChange(
-                                recurso.label.toLowerCase() as "equipos" | "materiales" | "reactivos",
-                                item.id,
-                                Number(value)
-                              );
+                              const numValue = Number(value);
+                              if (!isNaN(numValue) && numValue >= 0) {
+                                handleCantidadChange(
+                                  recurso.label.toLowerCase() as "equipos" | "materiales" | "reactivos",
+                                  item.id,
+                                  numValue
+                                );
+                              }
                             }
                           }}
-                          slotProps={{ htmlInput: { min: 0, step: 1 } }}
                           sx={{ width: 80 }}
                         />
                       </Box>
@@ -208,25 +222,63 @@ export function RecursosEditables({
                         </Typography>
                       )}
                     </Box>
-
+                    {mensajePorItem[item.id] && (
+                      <Alert severity={mensajePorItem[item.id].tipo} sx={{ mt: 1 }}>
+                        <Typography variant="body2">{mensajePorItem[item.id].mensaje}</Typography>
+                      </Alert>
+                    )}
                     <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mt: 0.5 }}>
                       <Button
                         size="small"
                         variant="contained"
                         color="primary"
                         startIcon={guardandoId === item.id ? <CircularProgress size={16} color="inherit" /> : <Save fontSize="small" />}
-                        onClick={() => {
+                        onClick={async () => {
                           setGuardandoId(item.id);
-                          onGuardarCantidad(
-                            recurso.label.toLowerCase() as "equipos" | "materiales" | "reactivos",
-                            item.id,
-                            item.cantidad
-                          );
-                          const newSinGuardar = new Set(sinGuardar);
-                          newSinGuardar.delete(item.id);
-                          setSinGuardar(newSinGuardar);
-                          onHayCambiosSinGuardar(newSinGuardar.size > 0);
-                          setTimeout(() => setGuardandoId(null), 500);
+                          try {
+                            const resultado = await onGuardarCantidad(
+                              recurso.label.toLowerCase() as "equipos" | "materiales" | "reactivos",
+                              item.id,
+                              item.cantidad
+                            );
+                            setMensajePorItem(prev => ({
+                              ...prev,
+                              [item.id]: {
+                                tipo: resultado.éxito ? "success" : "error",
+                                mensaje: resultado.mensaje
+                              }
+                            }));
+                            if (resultado.éxito) {
+                              const newSinGuardar = new Set(sinGuardar);
+                              newSinGuardar.delete(item.id);
+                              setSinGuardar(newSinGuardar);
+                              onHayCambiosSinGuardar(newSinGuardar.size > 0);
+                            }
+                            setTimeout(() => {
+                              setGuardandoId(null);
+                              setMensajePorItem(prev => {
+                                const updated = { ...prev };
+                                delete updated[item.id];
+                                return updated;
+                              });
+                            }, 4000);
+                          } catch (err) {
+                            setMensajePorItem(prev => ({
+                              ...prev,
+                              [item.id]: {
+                                tipo: "error",
+                                mensaje: err instanceof Error ? err.message : "Error al guardar"
+                              }
+                            }));
+                            setGuardandoId(null);
+                            setTimeout(() => {
+                              setMensajePorItem(prev => {
+                                const updated = { ...prev };
+                                delete updated[item.id];
+                                return updated;
+                              });
+                            }, 5000);
+                          }
                         }}
                         disabled={guardandoId === item.id}
                         sx={{ textTransform: "none" }}
@@ -239,12 +291,43 @@ export function RecursosEditables({
                         variant="outlined"
                         color="error"
                         startIcon={<DeleteIcon />}
-                        onClick={() =>
-                          handleRemoveItem(
-                            recurso.label.toLowerCase() as "equipos" | "materiales" | "reactivos",
-                            item.id
-                          )
-                        }
+                        onClick={async () => {
+                          try {
+                            const resultado = await handleRemoveItem(
+                              recurso.label.toLowerCase() as "equipos" | "materiales" | "reactivos",
+                              item.id
+                            );
+                            setMensajePorItem(prev => ({
+                              ...prev,
+                              [item.id]: {
+                                tipo: resultado.éxito ? "success" : "error",
+                                mensaje: resultado.mensaje
+                              }
+                            }));
+                            setTimeout(() => {
+                              setMensajePorItem(prev => {
+                                const updated = { ...prev };
+                                delete updated[item.id];
+                                return updated;
+                              });
+                            }, 4000);
+                          } catch (err) {
+                            setMensajePorItem(prev => ({
+                              ...prev,
+                              [item.id]: {
+                                tipo: "error",
+                                mensaje: err instanceof Error ? err.message : "Error al eliminar"
+                              }
+                            }));
+                            setTimeout(() => {
+                              setMensajePorItem(prev => {
+                                const updated = { ...prev };
+                                delete updated[item.id];
+                                return updated;
+                              });
+                            }, 5000);
+                          }
+                        }}
                         sx={{ textTransform: "none" }}
                       >
                         Eliminar

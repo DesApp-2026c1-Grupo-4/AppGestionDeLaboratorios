@@ -25,7 +25,7 @@ Este documento describe los cambios necesarios para integrar el módulo de stock
 | GET | `/stock` | Obtener todo el stock disponible |
 | GET | `/stock/:recursoId` | **Obtener stock de un recurso específico** (usado para equipos, materiales y reactivos en evaluación) |
 | GET | `/stock/tipo/:tipo` | Obtener stock por tipo (material o reactivo) |
-| POST | `/stock/movimiento` | Registrar un movimiento de stock |
+| POST | `/stock/movimiento` | Registrar movimiento: ingreso (aumenta), descarte (descuenta), uso (solo registra) |
 | GET | `/stock/:recursoId/historial` | Obtener historial de movimientos |
 
 > **Nota**: Para obtener el stock de equipos, materiales y reactivos en la página de evaluación, se utiliza `GET /stock/:recursoId` por cada recurso.
@@ -71,28 +71,6 @@ export interface MovimientoStock {
 }
 ```
 
-### Actualizar tipos existentes de Verificación
-
-```typescript
-// En VerificacionMaterial y VerificacionReactivo, agregar stock del backend
-export interface VerificacionMaterial {
-  id: string;
-  nombre: string;
-  solicitado: number;
-  stockActual: number;  // Ahora viene del backend
-  suficiente: boolean;
-}
-
-export interface VerificacionReactivo {
-  id: string;
-  nombre: string;
-  solicitado: number;
-  stockActual: number;
-  suficiente: boolean;
-  requierePreparacion?: boolean;
-}
-```
-
 ---
 
 ## Cambios en el Servicio API (api.ts)
@@ -119,6 +97,8 @@ export const getStockByRecurso = async (recursoId: number): Promise<StockItem | 
 };
 
 // Registrar movimiento de stock
+// Al registrar uso/descarte: descuenta la cantidad del recurso
+// Al registrar ingreso: aumenta la cantidad del recurso
 export const createMovimientoStock = async (data: {
   recursoId: number;
   cantidad: number;
@@ -354,7 +334,7 @@ const handleAprobar = async () => {
     }
 
     // 2. Aprobar el pedido
-    await updateEstadoPedido(pedidoId, 'Aprobado');
+    await updateEstadoPedido(pedidoId, 'Aceptado'); // Estado correcto: "Aceptado"
     navigate('/pedidos');
   } catch (error) {
     showError('Error al aprobar el pedido');
@@ -429,7 +409,7 @@ El backend no tiene actualmente un endpoint específico para disponibilidad de e
 
 El backend incluye un middleware de validación de stock que:
 - Valida que haya stock suficiente antes de aprobar
-- Registra movimientos de tipo "uso" al aprobar
+- **Pendiente**: Registrar movimientos de tipo "uso" al aprobar
 
 ### Transiciones de estado
 
@@ -448,3 +428,135 @@ Transiciones válidas:
 - **Pendiente** → **Rechazado** (no permitido - debe pasar por En Curso)
 
 > **Nota**: No existe el estado "Completado" en el backend.
+
+---
+
+## Actualización de Stock al Aprobar Pedido (Frontend)
+
+Cuando se aprueba un pedido en el frontend, se deben realizar llamadas a la API de stock para registrar los movimientos correspondientes. El frontend debe llamar a los endpoints de stock para cada recurso del pedido.
+
+### Tipos de Movimiento por Tipo de Recurso
+
+| Tipo de Recurso | Tipo de Movimiento | Descripción |
+|-----------------|-------------------|-------------|
+| Equipos | `uso` | Los equipos siempre se registran como uso (no se descartan) |
+| Materiales reutilizables | `uso` | Materiales que se pueden reutilizar después del uso |
+| Materiales no reutilizables | `descarte` | Materiales de un solo uso que se descartan |
+| Reactivos | `descarte` | Los reactivos siempre se descartan después de usar |
+
+> **Nota**: Para determinar si un material es reutilizable o no, se debe agregar un campo `esReutilizable` o similar a la entidad Recurso.
+
+### Paso a Paso de Implementación (Frontend)
+
+#### Paso 1: Agregar función API para registrar movimiento de stock
+
+En `frontend/src/services/api.ts`, verificar que exista la función:
+
+```typescript
+// Registrar movimiento de stock
+export const createMovimientoStock = async (data: {
+  recursoId: number;
+  cantidad: number;
+  tipo: 'ingreso' | 'uso' | 'descarte';
+}): Promise<MovimientoStock> => {
+  const response = await axios.post(`${API_URL}/stock/movimiento`, data);
+  return response.data;
+};
+```
+
+#### Paso 2: Modificar EvaluacionPedido.tsx para actualizar stock al aprobar
+
+En el componente de evaluación, cuando se aprueba el pedido:
+
+```typescript
+const handleAprobar = async () => {
+  try {
+    // 1. Obtener todos los recursos del pedido
+    const equipos = pedido.pedidoRecursos?.filter(
+      pr => pr.recurso.tipo?.nombre?.toLowerCase() === 'equipo'
+    ) || [];
+    
+    const materiales = pedido.pedidoRecursos?.filter(
+      pr => pr.recurso.tipo?.nombre?.toLowerCase() === 'material'
+    ) || [];
+    
+    const reactivos = pedido.pedidoRecursos?.filter(
+      pr => pr.recurso.tipo?.nombre?.toLowerCase() === 'reactivo'
+    ) || [];
+
+    // 2. Registrar movimientos de stock para cada tipo de recurso
+    const movimientos = [];
+
+    // Equipos siempre van como uso
+    for (const eq of equipos) {
+      movimientos.push(
+        createMovimientoStock({
+          recursoId: eq.recurso.id,
+          cantidad: eq.cantidad,
+          tipo: 'uso',
+        })
+      );
+    }
+
+    // Materiales - actualmente todos como descarte (ver nota sobre esReutilizable)
+    for (const mat of materiales) {
+      // TODO: Cuando se agregue el campo esReutilizable en backend:
+      // const esReutilizable = mat.recurso.esReutilizable ?? false;
+      // tipo: esReutilizable ? 'uso' : 'descarte'
+      movimientos.push(
+        createMovimientoStock({
+          recursoId: mat.recurso.id,
+          cantidad: mat.cantidad,
+          tipo: 'descarte', // Por ahora todos como descarte
+        })
+      );
+    }
+
+    // Reactivos siempre van como descarte
+    for (const react of reactivos) {
+      movimientos.push(
+        createMovimientoStock({
+          recursoId: react.recurso.id,
+          cantidad: react.cantidad,
+          tipo: 'descarte',
+        })
+      );
+    }
+
+    // 3. Ejecutar todos los movimientos en paralelo
+    await Promise.all(movimientos);
+
+    // 4. Luego actualizar el estado del pedido
+    await updateEstadoPedido(pedido.id, 'Aceptado'); // Estado correcto: "Aceptado", no "Aprobado"
+    
+    navigate('/pedidos');
+  } catch (error) {
+    console.error('Error al aprobar pedido:', error);
+    showError('Error al actualizar stock o aprobar el pedido');
+  }
+};
+```
+
+#### Paso 3: Consideraciones sobre materiales reutilizables
+
+Actualmente el backend **no tiene** el campo `esReutilizable` en la entidad `Recurso`. Esto significa que:
+
+- **Opción 1**: Todos los materiales se tratan como `descarte` (conservador)
+- **Opción 2**: Agregar el campo `esReutilizable` al backend y usar la lógica condicional
+
+Hasta que se agregue el campo en el backend, se recomienda tratar todos los materiales como descarte:
+
+```typescript
+// Materiales - todos como descarte (hasta que exista esReutilizable)
+for (const mat of materiales) {
+  movimientos.push(
+    createMovimientoStock({
+      recursoId: mat.recurso.id,
+      cantidad: mat.cantidad,
+      tipo: 'descarte', // Por ahora todos son descarte
+    })
+  );
+}
+```
+
+---
