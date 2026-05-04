@@ -47,6 +47,10 @@ export class Pedido {
   @Column({ type: 'text', nullable: true })
   comentarios?: string;
 
+  @ApiProperty({ description: 'Justificación del evaluador (para aprobar/rechazar)', required: false })
+  @Column({ type: 'text', nullable: true })
+  justificacion?: string;
+
   @ApiProperty({ description: 'ID del docente que hace el pedido' })
   @Column()
   docenteId!: number;

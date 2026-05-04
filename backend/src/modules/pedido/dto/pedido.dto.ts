@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsString, IsNumber, IsOptional, IsDateString, IsArray, ValidateNested, IsEnum } from 'class-validator';
+import { IsString, IsNumber, IsOptional, IsDateString, IsArray, ValidateNested, IsEnum, IsPositive } from 'class-validator';
 import { Type } from 'class-transformer';
 import { EstadoPedido } from '../pedido.entity';
 
@@ -148,4 +148,46 @@ export class UpdateEstadoPedidoDto {
   })
   @IsEnum(EstadoPedido)
   estado!: EstadoPedido;
+}
+
+export class UpdateLaboratorioEvaluacionDto {
+  @ApiProperty({ description: 'ID del nuevo laboratorio', example: 1 })
+  @IsNumber()
+  laboratorioId!: number;
+}
+
+export class UpdateCantidadRecursoDto {
+  @ApiProperty({ description: 'Nueva cantidad (debe ser mayor a 0)', example: 5 })
+  @IsNumber()
+  @IsPositive()
+  cantidad!: number;
+}
+
+export class UpdateJustificacionDto {
+  @ApiProperty({ description: 'Justificación del evaluador', example: 'El laboratorio no tiene capacidad suficiente' })
+  @IsOptional()
+  @IsString()
+  justificacion?: string;
+}
+
+export class EvaluacionResponseDto {
+  @ApiProperty({ description: 'Indicador de éxito' })
+  success!: boolean;
+
+  @ApiProperty({ description: 'Mensaje opcional', required: false })
+  message?: string;
+
+  @ApiProperty({ description: 'Datos del laboratorio', required: false })
+  laboratorio?: {
+    id: number;
+    nombre: string;
+    capacidad: number;
+  };
+
+  @ApiProperty({ description: 'Datos del recurso', required: false })
+  recurso?: {
+    id: number;
+    nombre: string;
+    cantidad: number;
+  };
 }

@@ -22,6 +22,14 @@ export class Recurso {
   @Column({ nullable: true })
   edificioId?: number;
 
+  @ApiProperty({ description: 'Indica si requiere preparación previa', required: false })
+  @Column({ default: false })
+  requierePreparacion!: boolean;
+
+  @ApiProperty({ description: 'Unidad de medida', required: false })
+  @Column({ length: 20, default: 'unidades' })
+  unidad!: string;
+
   @ManyToOne(() => TipoRecurso, (tipoRecurso) => tipoRecurso.recursos)
   @JoinColumn({ name: 'tipoId' })
   tipo!: TipoRecurso;

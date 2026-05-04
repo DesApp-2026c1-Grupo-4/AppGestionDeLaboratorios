@@ -4,6 +4,8 @@ import { Repository } from 'typeorm';
 import { Pedido } from './pedido.entity';
 import { PedidoRecurso } from '../pedido-recurso/pedido-recurso.entity';
 import { Recurso } from '../recurso/recurso.entity';
+import { Laboratorio } from '../laboratorio/laboratorio.entity';
+import { StockService } from '../stock/stock.service';
 import { CreatePedidoDto, UpdatePedidoDto, QueryPedidoDto, RecursoPedidoDto } from './dto/pedido.dto';
 import { EstadoPedido } from './pedido.entity';
 
@@ -16,6 +18,9 @@ export class PedidoService {
     private pedidoRecursoRepository: Repository<PedidoRecurso>,
     @InjectRepository(Recurso)
     private recursoRepository: Repository<Recurso>,
+    @InjectRepository(Laboratorio)
+    private laboratorioRepository: Repository<Laboratorio>,
+    private stockService: StockService,
   ) {}
 
   private excludeKeys(obj: any, keys: string[]): any {
@@ -160,5 +165,175 @@ export class PedidoService {
   async updateEstado(id: number, estado: string): Promise<Pedido> {
     await this.pedidoRepository.update(id, { estado });
     return (await this.findOne(id))!;
+  }
+
+  async updateLaboratorio(id: number, laboratorioId: number): Promise<{ success: boolean; laboratorio: { id: number; nombre: string; capacidad: number } }> {
+    const pedido = await this.findOne(id);
+    if (!pedido) {
+      throw new NotFoundException({
+        statusCode: 404,
+        message: `Pedido con ID ${id} no encontrado`,
+        error: 'Not Found',
+      });
+    }
+
+    const laboratorio = await this.laboratorioRepository.findOne({ where: { id: laboratorioId }, relations: ['edificio'] });
+    if (!laboratorio) {
+      throw new NotFoundException({
+        statusCode: 404,
+        message: `Laboratorio con ID ${laboratorioId} no encontrado`,
+        error: 'Not Found',
+      });
+    }
+
+    await this.pedidoRepository.update(id, { laboratorioId });
+
+    return {
+      success: true,
+      laboratorio: {
+        id: laboratorio.id,
+        nombre: laboratorio.nombre,
+        capacidad: laboratorio.capacidad,
+      },
+    };
+  }
+
+  async updateCantidadRecurso(
+    id: number,
+    recursoId: number,
+    cantidad: number,
+    tipoRecurso: string,
+  ): Promise<{ success: boolean; recurso: { id: number; nombre: string; cantidad: number } }> {
+    const pedido = await this.findOne(id);
+    if (!pedido) {
+      throw new NotFoundException({
+        statusCode: 404,
+        message: `Pedido con ID ${id} no encontrado`,
+        error: 'Not Found',
+      });
+    }
+
+    const recurso = await this.recursoRepository.findOne({ where: { id: recursoId }, relations: ['tipo'] });
+    if (!recurso) {
+      throw new NotFoundException({
+        statusCode: 404,
+        message: `Recurso con ID ${recursoId} no encontrado`,
+        error: 'Not Found',
+      });
+    }
+
+    if (cantidad <= 0) {
+      throw new BadRequestException({
+        statusCode: 400,
+        message: `La cantidad debe ser mayor a 0`,
+        error: 'Bad Request',
+      });
+    }
+
+    const stockDisponible = await this.stockService.getCantidadDisponible(recursoId);
+    if (cantidad > stockDisponible) {
+      throw new BadRequestException({
+        statusCode: 400,
+        message: `Cantidad solicitada (${cantidad}) excede el stock disponible (${stockDisponible})`,
+        error: 'Bad Request',
+      });
+    }
+
+    const pedidoRecurso = await this.pedidoRecursoRepository.findOne({
+      where: { pedidoId: id, recursoId },
+    });
+
+    if (!pedidoRecurso) {
+      throw new NotFoundException({
+        statusCode: 404,
+        message: `Recurso no encontrado en el pedido`,
+        error: 'Not Found',
+      });
+    }
+
+    await this.pedidoRecursoRepository.update(pedidoRecurso.id, { cantidad });
+
+    return {
+      success: true,
+      recurso: {
+        id: recurso.id,
+        nombre: recurso.nombre,
+        cantidad,
+      },
+    };
+  }
+
+  async eliminarRecurso(
+    id: number,
+    recursoId: number,
+    tipoEsperado: string,
+  ): Promise<{ success: boolean; message: string }> {
+    const pedido = await this.findOne(id);
+    if (!pedido) {
+      throw new NotFoundException({
+        statusCode: 404,
+        message: `Pedido con ID ${id} no encontrado`,
+        error: 'Not Found',
+      });
+    }
+
+    const recurso = await this.recursoRepository.findOne({
+      where: { id: recursoId },
+      relations: ['tipo'],
+    });
+
+    if (!recurso) {
+      throw new NotFoundException({
+        statusCode: 404,
+        message: `Recurso con ID ${recursoId} no encontrado`,
+        error: 'Not Found',
+      });
+    }
+
+    const tipoRecurso = recurso.tipo?.nombre?.toLowerCase();
+    if (tipoRecurso !== tipoEsperado.toLowerCase()) {
+      throw new BadRequestException({
+        statusCode: 400,
+        message: `El recurso "${recurso.nombre}" es de tipo "${tipoRecurso}", no se puede eliminar desde /evaluacion/${tipoEsperado}`,
+        error: 'Bad Request',
+      });
+    }
+
+    const pedidoRecurso = await this.pedidoRecursoRepository.findOne({
+      where: { pedidoId: id, recursoId },
+    });
+
+    if (!pedidoRecurso) {
+      throw new NotFoundException({
+        statusCode: 404,
+        message: `Recurso no encontrado en el pedido`,
+        error: 'Not Found',
+      });
+    }
+
+    await this.pedidoRecursoRepository.delete(pedidoRecurso.id);
+
+    return {
+      success: true,
+      message: 'Recurso eliminado del pedido',
+    };
+  }
+
+  async updateJustificacion(id: number, justificacion: string): Promise<{ success: boolean; justificacion: string }> {
+    const pedido = await this.findOne(id);
+    if (!pedido) {
+      throw new NotFoundException({
+        statusCode: 404,
+        message: `Pedido con ID ${id} no encontrado`,
+        error: 'Not Found',
+      });
+    }
+
+    await this.pedidoRepository.update(id, { justificacion });
+
+    return {
+      success: true,
+      justificacion,
+    };
   }
 }

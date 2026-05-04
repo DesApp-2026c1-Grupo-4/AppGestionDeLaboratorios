@@ -191,11 +191,25 @@ suficiente = stock_disponible >= solicitado
 
 ## 5. Integración con Disponibilidad
 
-Cuando se verifica disponibilidad de un pedido:
+**Evaluación de Pedidos consume StockService:**
 
-1. Se consulta `stock` para obtener cantidad_actual
-2. Se consulta `reserva_recurso` para obtener lo reservado
-3. Se calcula: `disponible = cantidad_actual - reservado`
+El módulo de disponibilidad (evaluación de pedidos) consume internamente `StockService.getStock()` para obtener las cantidades disponibles.
+
+Flux:
+```
+EvaluacionPedido → POST /disponibilidad/verificar
+                          │
+                          ▼
+                    DisponibilidadService
+                          │
+                    StockService.getStock()  ← obtiene cantidad_actual
+                    ReservaService.getReservas()  ← obtiene cantidad_reservada
+                          │
+                          ▼
+                    disponible = cantidad_actual - reservado
+```
+
+> Ver EvaluacionPedido.md para más detalles sobre el flujo.
 
 ---
 
@@ -204,7 +218,7 @@ Cuando se verifica disponibilidad de un pedido:
 - [x] Crear entidad Stock en backend
 - [x] Crear entidad MovimientoStock en backend
 - [x] Implementar endpoints de stock
-- [ ] Integrar con verificación de disponibilidad
+- [x] Evaluación consume StockService (integrado en módulo disponibilidad)
 - [ ] Actualizar stock al aprobar pedido
 
 ## 7. Archivos Implementados

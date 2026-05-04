@@ -38,6 +38,11 @@ export class StockService {
     });
   }
 
+  async getCantidadDisponible(recursoId: number): Promise<number> {
+    const stock = await this.findByRecursoId(recursoId);
+    return stock?.cantidadActual ?? 0;
+  }
+
   async findByTipo(tipo: string): Promise<Stock[]> {
     const tiposValidos = ['material', 'reactivo'];
     if (!tiposValidos.includes(tipo.toLowerCase())) {
