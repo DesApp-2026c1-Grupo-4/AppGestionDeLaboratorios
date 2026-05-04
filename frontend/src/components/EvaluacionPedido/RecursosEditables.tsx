@@ -22,6 +22,7 @@ interface RecursosEditablesProps {
     materiales: VerificacionMaterial[];
     reactivos: VerificacionReactivo[];
   };
+  stockPorRecurso?: Record<string, number>;
   onGuardarCantidad: (section: "equipos" | "materiales" | "reactivos", itemId: string, cantidad: number) => void;
   onEliminarRecurso: (section: "equipos" | "materiales" | "reactivos", itemId: string) => void;
   onRecursosChange: (equipos: RecursoItem[], materiales: RecursoItem[], reactivos: RecursoItem[]) => void;
@@ -33,6 +34,7 @@ export function RecursosEditables({
   materialesIniciales,
   reactivosIniciales,
   verificacion,
+  stockPorRecurso,
   onGuardarCantidad,
   onEliminarRecurso,
   onRecursosChange,
@@ -188,7 +190,11 @@ export function RecursosEditables({
                         <Typography variant="caption" sx={{ color: "text.secondary" }}>
                           {recurso.label === "Equipos" ? "Disp." : "Stock"}:{" "}
                           <strong style={{ color: suficiente ? theme.palette.success.main : theme.palette.error.main }}>
-                            {"disponible" in verifItem ? (verifItem as VerificacionEquipo).disponible : (verifItem as VerificacionMaterial).stockActual}
+                            {stockPorRecurso && stockPorRecurso[item.id] !== undefined
+                              ? stockPorRecurso[item.id]
+                              : "disponible" in verifItem
+                                ? (verifItem as VerificacionEquipo).disponible
+                                : (verifItem as VerificacionMaterial).stockActual}
                           </strong>
                         </Typography>
                       )}

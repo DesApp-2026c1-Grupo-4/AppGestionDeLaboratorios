@@ -50,6 +50,7 @@ async function seed() {
     await dataSource.query('DELETE FROM stock');
     await dataSource.query('DELETE FROM pedido_recurso');
     await dataSource.query('DELETE FROM pedido');
+    await dataSource.query('DELETE FROM equipo');
     await dataSource.query('DELETE FROM recurso');
     await dataSource.query('DELETE FROM laboratorio');
     await dataSource.query('DELETE FROM edificio');
@@ -57,7 +58,7 @@ async function seed() {
     await dataSource.query('DELETE FROM docente');
     console.log('Tablas limpiadas');
   } catch (e) {
-    console.log('Tablas limpiadas o no existían');
+    console.log('Error al limpiar tablas:', e);
   }
 
   // Verificar y corregir columna tipoId en pedido_recurso

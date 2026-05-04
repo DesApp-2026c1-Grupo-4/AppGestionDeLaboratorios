@@ -23,7 +23,7 @@ async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
   return response.json();
 }
 
-import { type Docente, type Laboratorio, type Recurso } from '../types';
+import { type Docente, type Laboratorio, type Recurso, type StockRecurso, type MovimientoStock } from '../types';
 export type { Docente, Laboratorio, Recurso };
 
 export interface Edificio {
@@ -154,4 +154,68 @@ export const apiPedidos = {
       method: 'PATCH',
       body: JSON.stringify({ estado }),
     }),
+
+  // --- Evaluación de Pedidos ---
+  updateLaboratorioEvaluacion: (id: number, laboratorioId: number) =>
+    fetchJson<{ success: boolean; laboratorio: { id: number; nombre: string; capacidad: number } }>(
+      `/pedidos/${id}/evaluacion/laboratorio`,
+      {
+        method: 'PUT',
+        body: JSON.stringify({ laboratorioId }),
+      }
+    ),
+
+  updateCantidadRecurso: (
+    id: number,
+    recursoId: number,
+    cantidad: number,
+    tipo: 'equipos' | 'materiales' | 'reactivos'
+  ) =>
+    fetchJson<{ success: boolean; recurso: { id: number; nombre: string; cantidad: number } }>(
+      `/pedidos/${id}/evaluacion/${tipo}/${recursoId}`,
+      {
+        method: 'PUT',
+        body: JSON.stringify({ cantidad }),
+      }
+    ),
+
+  eliminarRecursoEvaluacion: (
+    id: number,
+    recursoId: number,
+    tipo: 'equipos' | 'materiales' | 'reactivos'
+  ) =>
+    fetchJson<{ success: boolean; message: string }>(
+      `/pedidos/${id}/evaluacion/${tipo}/${recursoId}`,
+      { method: 'DELETE' }
+    ),
+
+  updateJustificacionEvaluacion: (id: number, justificacion: string) =>
+    fetchJson<{ success: boolean; justificacion: string }>(
+      `/pedidos/${id}/evaluacion/justificacion`,
+      {
+        method: 'PUT',
+        body: JSON.stringify({ justificacion }),
+      }
+    ),
+};
+
+// --- Stock ---
+
+export const apiStock = {
+  getAll: () => fetchJson<StockRecurso[]>('/stock'),
+
+  getByRecursoId: (recursoId: number) =>
+    fetchJson<{ recursoId: number; cantidadActual: number } | null>(`/stock/${recursoId}`),
+
+  getByTipo: (tipo: 'material' | 'reactivo') =>
+    fetchJson<StockRecurso[]>(`/stock/tipo/${tipo}`),
+
+  createMovimiento: (data: { recursoId: number; cantidad: number; tipo: 'ingreso' | 'uso' | 'descarte' }) =>
+    fetchJson<MovimientoStock>('/stock/movimiento', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  getHistorial: (recursoId: number) =>
+    fetchJson<MovimientoStock[]>(`/stock/${recursoId}/historial`),
 };

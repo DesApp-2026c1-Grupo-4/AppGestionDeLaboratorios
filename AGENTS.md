@@ -82,7 +82,15 @@ backend/src/
 │   ├── recurso/
 │   ├── equipo/
 │   ├── pedido/
-│   └── pedido-recurso/
+│   ├── pedido-recurso/
+│   └── stock/                    # Módulo de stock
+│       ├── stock.entity.ts
+│       ├── stock.service.ts
+│       ├── stock.controller.ts
+│       ├── stock.module.ts
+│       ├── movimiento-stock.entity.ts
+│       ├── dto/stock.dto.ts
+│       └── middlewares/stock.middleware.ts
 ├── common/
 │   └── middlewares/
 │       ├── validate-entity-exists.middleware.ts
@@ -104,9 +112,10 @@ backend/src/
 - **Custom hooks**: Lógica separada en hooks (ej. `useRecursosForm`)
 
 ### Verificación de Disponibilidad
-- **Mock**: `mocks/disponibilidad.ts` - funciones de verificación local
-- **Hook**: `useDisponibilidad.ts` - integración con backend (pendiente)
+- **Mock**: `mocks/disponibilidad.ts` - funciones de verificación local (en desuso)
+- **Hook**: `useDisponibilidad.ts` - integración con backend (en progreso)
 - **Panel**: `PanelDisponibilidad.tsx` - muestra resultados
+- **Integración**: Ver `docs/integracion-stock-evaluacion.md` para guía de integración
 
 ---
 
@@ -122,18 +131,26 @@ backend/src/
 | Recursos | /recursos | /recursos/:id | /recursos | /recursos/:id | /recursos/:id | - |
 | Equipos | /equipos | /equipos/:id | /equipos | /equipos/:id | /equipos/:id | - |
 | Pedidos | /pedidos | /pedidos/:id | /pedidos | /pedidos/:id | /pedidos/:id | /pedidos/:id/estado |
+| Stock | /stock | /stock/:recursoId | /stock/movimiento | - | - | - |
+
+### Endpoints de Evaluación de Pedidos
+| Método | Endpoint | Descripción |
+|--------|----------|-------------|
+| PUT | `/pedidos/:id/evaluacion/laboratorio` | Actualizar laboratorio asignado |
+| PUT | `/pedidos/:id/evaluacion/equipos/:recursoId` | Actualizar cantidad de equipo |
+| PUT | `/pedidos/:id/evaluacion/materiales/:recursoId` | Actualizar cantidad de material |
+| PUT | `/pedidos/:id/evaluacion/reactivos/:recursoId` | Actualizar cantidad de reactivo |
+| DELETE | `/pedidos/:id/evaluacion/equipos/:recursoId` | Eliminar equipo del pedido |
+| DELETE | `/pedidos/:id/evaluacion/materiales/:recursoId` | Eliminar material del pedido |
+| DELETE | `/pedidos/:id/evaluacion/reactivos/:recursoId` | Eliminar reactivo del pedido |
+| PUT | `/pedidos/:id/evaluacion/justificacion` | Guardar justificación |
+| GET | `/stock/:recursoId/historial` | Historial de movimientos |
 
 ### Endpoints Próximos (Disponibilidad)
 - `POST /disponibilidad/verificar`
 - `GET /disponibilidad/laboratorio/:id`
 - `GET /disponibilidad/equipos`
 - `GET /disponibilidad/stock`
-
-### Endpoints Próximos (Stock)
-- `GET /stock`
-- `GET /stock/:recursoId`
-- `GET /stock/tipo/:tipo`
-- `POST /stock/movimiento`
 
 ---
 
@@ -163,14 +180,30 @@ El hook `useRecursosForm` valida:
 
 ---
 
+## Estados de Pedido
+
+Los estados definidos en el backend son:
+- **Pendiente** - Pedido nuevo awaiting evaluación
+- **En Curso** - Pedido en evaluación
+- **Aceptado** - Pedido aprobado en evaluación
+- **Rechazado** - Pedido rechazado en evaluación
+
+Transiciones válidas:
+- Pendiente → En Curso
+- En Curso → Aceptado
+- En Curso → Rechazado
+- Pendiente → Rechazado (no permitido - debe pasar por En Curso)
+
+---
+
 ## Pendientes
 
 ### Backend
 - [ ] Módulo disponibilidad
-- [ ] Módulo stock
 - [ ] Tablas: reserva_laboratorio, reserva_equipo, reserva_recurso (crear entidades)
 - [ ] Columnas nuevas: equipo.es_movible, recurso.requiere_preparacion, recurso.unidad
 
 ### Frontend
-- [ ] Integrar endpoints de disponibilidad cuando estén ready
-- [ ] Eliminar lógica de verificación local (mocks/disponibilidad.ts)
+- [ ] Integrar endpoints de evaluación de pedidos (docs/integracion-stock-evaluacion.md)
+- [ ] Integrar endpoints de stock para mostrar disponibilidad en evaluación
+- [ ] Eliminar lógica de verificación local (mocks/disponibilidad.ts) una vez integrada

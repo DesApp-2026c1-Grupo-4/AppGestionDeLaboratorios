@@ -18,7 +18,7 @@ import {
   Typography,
 } from "@mui/material";
 import { ArrowBack } from "@mui/icons-material";
-import { apiPedidos, apiLaboratorios, type PedidoResponse } from "../services/api";
+import { apiPedidos, apiLaboratorios, apiStock, type PedidoResponse } from "../services/api";
 import type { Jornada, RecursoItem } from "../types";
 import { useDisponibilidad } from "../hooks/useDisponibilidad";
 import { PanelDisponibilidad } from "../components/PanelDisponibilidad";
@@ -27,10 +27,6 @@ import { SelectorLaboratorio } from "../components/EvaluacionPedido/SelectorLabo
 import { RecursosEditables } from "../components/EvaluacionPedido/RecursosEditables";
 import { JustificacionEvaluacion } from "../components/EvaluacionPedido/JustificacionEvaluacion";
 import { AccionesEvaluacion } from "../components/EvaluacionPedido/AccionesEvaluacion";
-
-const simulateApiCall = (field: string, value: unknown) => {
-  console.log(`[API CALL] Guardando ${field}:`, value);
-};
 
 export function EvaluacionPedido() {
   const { id } = useParams<{ id: string }>();
@@ -49,6 +45,7 @@ export function EvaluacionPedido() {
   const [materialesEditados, setMaterialesEditados] = useState<RecursoItem[]>([]);
   const [reactivosEditados, setReactivosEditados] = useState<RecursoItem[]>([]);
   const [hayCambiosSinGuardar, setHayCambiosSinGuardar] = useState(false);
+  const [stockPorRecurso, setStockPorRecurso] = useState<Record<string, number>>({});
 
   const handleHayCambiosSinGuardar = (hayCambios: boolean) => {
     setHayCambiosSinGuardar(hayCambios);
@@ -67,9 +64,31 @@ export function EvaluacionPedido() {
         setLaboratorios(laboratoriosData);
         setLaboratorio(pedidoData.laboratorio.nombre);
 
-        setEquiposEditados(pedidoData.pedidoRecursos.filter(pr => pr.recurso.tipo.nombre === "equipo").map(pr => ({ id: String(pr.recurso.id), nombre: pr.recurso.nombre, cantidad: pr.cantidad })));
-        setMaterialesEditados(pedidoData.pedidoRecursos.filter(pr => pr.recurso.tipo.nombre === "material").map(pr => ({ id: String(pr.recurso.id), nombre: pr.recurso.nombre, cantidad: pr.cantidad })));
-        setReactivosEditados(pedidoData.pedidoRecursos.filter(pr => pr.recurso.tipo.nombre === "reactivo").map(pr => ({ id: String(pr.recurso.id), nombre: pr.recurso.nombre, cantidad: pr.cantidad })));
+        const equipos = pedidoData.pedidoRecursos.filter(pr => pr.recurso.tipo.nombre === "equipo").map(pr => ({ id: String(pr.recurso.id), nombre: pr.recurso.nombre, cantidad: pr.cantidad }));
+        const materiales = pedidoData.pedidoRecursos.filter(pr => pr.recurso.tipo.nombre === "material").map(pr => ({ id: String(pr.recurso.id), nombre: pr.recurso.nombre, cantidad: pr.cantidad }));
+        const reactivos = pedidoData.pedidoRecursos.filter(pr => pr.recurso.tipo.nombre === "reactivo").map(pr => ({ id: String(pr.recurso.id), nombre: pr.recurso.nombre, cantidad: pr.cantidad }));
+
+        setEquiposEditados(equipos);
+        setMaterialesEditados(materiales);
+        setReactivosEditados(reactivos);
+
+        // Cargar stock para cada recurso
+        const todosRecursos = [...equipos, ...materiales, ...reactivos];
+        const stockMap: Record<string, number> = {};
+
+        for (const recurso of todosRecursos) {
+          try {
+            const stock = await apiStock.getByRecursoId(Number(recurso.id));
+            if (stock) {
+              stockMap[recurso.id] = stock.cantidadActual;
+            } else {
+              stockMap[recurso.id] = 0;
+            }
+          } catch {
+            stockMap[recurso.id] = 0;
+          }
+        }
+        setStockPorRecurso(stockMap);
       } catch (err) {
         setError("Error al cargar el pedido");
         console.error(err);
@@ -91,6 +110,7 @@ export function EvaluacionPedido() {
     materiales: materialesEditados,
     reactivos: reactivosEditados,
     laboratorios,
+    stockPorRecurso,
   });
 
   const handleRecursosChange = (equipos: RecursoItem[], materiales: RecursoItem[], reactivos: RecursoItem[]) => {
@@ -99,21 +119,54 @@ export function EvaluacionPedido() {
     setReactivosEditados(reactivos);
   };
 
-  const handleLaboratorioChange = (laboratorio: string) => {
-    simulateApiCall("laboratorio", laboratorio);
+  const handleLaboratorioChange = async (laboratorio: string) => {
+    if (!pedido) return;
+    try {
+      const laboratorioObj = laboratorios.find(l => l.nombre === laboratorio);
+      if (laboratorioObj) {
+        await apiPedidos.updateLaboratorioEvaluacion(pedido.id, laboratorioObj.id);
+        setLaboratorio(laboratorio);
+        setMensajeGuardado("Laboratorio actualizado");
+        setTimeout(() => setMensajeGuardado(""), 2000);
+      }
+    } catch (err) {
+      console.error("Error al guardar laboratorio:", err);
+      setMensajeGuardado("Error al guardar laboratorio");
+    }
   };
 
-  const handleGuardarCantidad = (section: "equipos" | "materiales" | "reactivos", itemId: string, cantidad: number) => {
-    console.log(`[API CALL] Guardar cantidad - ${section} ${itemId}:`, cantidad);
+  const handleGuardarCantidad = async (section: "equipos" | "materiales" | "reactivos", itemId: string, cantidad: number) => {
+    if (!pedido) return;
+    try {
+      await apiPedidos.updateCantidadRecurso(pedido.id, Number(itemId), cantidad, section);
+      setMensajeGuardado("Cantidad actualizada");
+      setTimeout(() => setMensajeGuardado(""), 2000);
+    } catch (err) {
+      console.error("Error al guardar cantidad:", err);
+      setMensajeGuardado("Error al guardar cantidad");
+    }
   };
 
-  const handleEliminarRecurso = (section: "equipos" | "materiales" | "reactivos", itemId: string) => {
-    simulateApiCall(`${section}_${itemId}_removed`, true);
+  const handleEliminarRecurso = async (section: "equipos" | "materiales" | "reactivos", itemId: string) => {
+    if (!pedido) return;
+    try {
+      await apiPedidos.eliminarRecursoEvaluacion(pedido.id, Number(itemId), section);
+      setMensajeGuardado("Recurso eliminado del pedido");
+      setTimeout(() => setMensajeGuardado(""), 2000);
+    } catch (err) {
+      console.error("Error al eliminar recurso:", err);
+      setMensajeGuardado("Error al eliminar recurso");
+    }
   };
 
-  const handleJustificacionChange = (value: string) => {
+  const handleJustificacionChange = async (value: string) => {
     setJustificacion(value);
-    simulateApiCall("justificacion", value);
+    if (!pedido) return;
+    try {
+      await apiPedidos.updateJustificacionEvaluacion(pedido.id, value);
+    } catch (err) {
+      console.error("Error al guardar justificación:", err);
+    }
   };
 
   const handleAbrirDialog = ( accion: "aprobado" | "rechazado") => {
@@ -227,6 +280,7 @@ if (error || !pedido) {
         materialesIniciales={materialesEditados}
         reactivosIniciales={reactivosEditados}
         verificacion={verificacion}
+        stockPorRecurso={stockPorRecurso}
         onGuardarCantidad={handleGuardarCantidad}
         onEliminarRecurso={handleEliminarRecurso}
         onRecursosChange={handleRecursosChange}
