@@ -6,6 +6,7 @@ interface AccionesEvaluacionProps {
   hayConflictosCriticos: boolean;
   mensajeGuardado: string;
   hayCambiosSinGuardar: boolean;
+  estadoPedido?: string;
   onAprobar: () => void;
   onRechazar: () => void;
   onVolver: () => void;
@@ -16,12 +17,14 @@ export function AccionesEvaluacion({
   hayConflictosCriticos,
   mensajeGuardado,
   hayCambiosSinGuardar,
+  estadoPedido,
   onAprobar,
   onRechazar,
   onVolver,
 }: AccionesEvaluacionProps) {
-  const canApprobar = puedeAprobar && !hayCambiosSinGuardar;
-  const canRechazar = !hayCambiosSinGuardar;
+  const puedeAccionar = estadoPedido === "En Curso" && !hayCambiosSinGuardar;
+  const canApprobar = puedeAprobar && puedeAccionar;
+  const canRechazar = puedeAccionar;
 
   return (
     <Paper variant="outlined" sx={{ p: 3, borderRadius: 2 }}>

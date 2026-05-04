@@ -39,6 +39,8 @@ export function EvaluacionPedido() {
   const [laboratorio, setLaboratorio] = useState<string>("");
   const [justificacion, setJustificacion] = useState("");
   const [dialogAbierto, setDialogAbierto] = useState(false);
+  const [modalRestriccionAbierto, setModalRestriccionAbierto] = useState(false);
+  const [mensajeRestriccion, setMensajeRestriccion] = useState("");
   const [accionPendiente, setAccionPendiente] = useState<"aprobado" | "rechazado" | null>(null);
   const [mensajeGuardado, setMensajeGuardado] = useState("");
   const [equiposEditados, setEquiposEditados] = useState<RecursoItem[]>([]);
@@ -90,7 +92,8 @@ export function EvaluacionPedido() {
         }
         setStockPorRecurso(stockMap);
       } catch (err) {
-        setError("Error al cargar el pedido");
+        const mensajeError = err instanceof Error ? err.message : "Error al cargar el pedido";
+        setError(mensajeError);
         console.error(err);
       } finally {
         setLoading(false);
@@ -126,24 +129,33 @@ export function EvaluacionPedido() {
       if (laboratorioObj) {
         await apiPedidos.updateLaboratorioEvaluacion(pedido.id, laboratorioObj.id);
         setLaboratorio(laboratorio);
-        setMensajeGuardado("Laboratorio actualizado");
-        setTimeout(() => setMensajeGuardado(""), 2000);
+        setMensajeGuardado("Laboratorio actualizado correctamente");
+        setTimeout(() => setMensajeGuardado(""), 3000);
       }
     } catch (err) {
-      console.error("Error al guardar laboratorio:", err);
-      setMensajeGuardado("Error al guardar laboratorio");
+      const mensajeError = err instanceof Error ? err.message : "Error al guardar laboratorio";
+      setMensajeGuardado(mensajeError);
+      setTimeout(() => setMensajeGuardado(""), 5000);
     }
   };
 
   const handleGuardarCantidad = async (section: "equipos" | "materiales" | "reactivos", itemId: string, cantidad: number) => {
     if (!pedido) return;
     try {
+      const stockActual = stockPorRecurso[itemId] ?? 0;
+      if (cantidad > stockActual) {
+        setMensajeGuardado(`Error: La cantidad solicitada (${cantidad}) excede el stock disponible (${stockActual})`);
+        setTimeout(() => setMensajeGuardado(""), 5000);
+        return;
+      }
+
       await apiPedidos.updateCantidadRecurso(pedido.id, Number(itemId), cantidad, section);
-      setMensajeGuardado("Cantidad actualizada");
-      setTimeout(() => setMensajeGuardado(""), 2000);
+      setMensajeGuardado("Cantidad actualizada correctamente");
+      setTimeout(() => setMensajeGuardado(""), 3000);
     } catch (err) {
-      console.error("Error al guardar cantidad:", err);
-      setMensajeGuardado("Error al guardar cantidad");
+      const mensajeError = err instanceof Error ? err.message : "Error al guardar cantidad";
+      setMensajeGuardado(mensajeError);
+      setTimeout(() => setMensajeGuardado(""), 5000);
     }
   };
 
@@ -151,11 +163,12 @@ export function EvaluacionPedido() {
     if (!pedido) return;
     try {
       await apiPedidos.eliminarRecursoEvaluacion(pedido.id, Number(itemId), section);
-      setMensajeGuardado("Recurso eliminado del pedido");
-      setTimeout(() => setMensajeGuardado(""), 2000);
+      setMensajeGuardado("Recurso eliminado del pedido correctamente");
+      setTimeout(() => setMensajeGuardado(""), 3000);
     } catch (err) {
-      console.error("Error al eliminar recurso:", err);
-      setMensajeGuardado("Error al eliminar recurso");
+      const mensajeError = err instanceof Error ? err.message : "Error al eliminar recurso";
+      setMensajeGuardado(mensajeError);
+      setTimeout(() => setMensajeGuardado(""), 5000);
     }
   };
 
@@ -169,7 +182,18 @@ export function EvaluacionPedido() {
     }
   };
 
-  const handleAbrirDialog = ( accion: "aprobado" | "rechazado") => {
+  const handleAbrirDialog = (accion: "aprobado" | "rechazado") => {
+    if (!pedido) return;
+
+    if (pedido.estado !== "En Curso") {
+      setMensajeRestriccion(
+        `No es posible ${accion === "aprobado" ? "aprobar" : "rechazar"} el pedido. ` +
+        `El pedido se encuentra en estado "${pedido.estado}". Solo los pedidos en estado "En Curso" pueden ser aprobados o rechazados.`
+      );
+      setModalRestriccionAbierto(true);
+      return;
+    }
+
     setAccionPendiente(accion);
     setDialogAbierto(true);
   };
@@ -180,6 +204,8 @@ export function EvaluacionPedido() {
     try {
       const nuevoEstado = accionPendiente === "aprobado" ? "Aceptado" : "Rechazado";
       await apiPedidos.updateEstado(pedido.id, nuevoEstado);
+
+      setPedido({ ...pedido, estado: nuevoEstado });
 
       setDialogAbierto(false);
       setMensajeGuardado(
@@ -193,7 +219,9 @@ export function EvaluacionPedido() {
       }, 1500);
     } catch (err) {
       console.error("Error al actualizar estado:", err);
-      setMensajeGuardado("Error al guardar los cambios.");
+      const mensajeError = err instanceof Error ? err.message : "Error al guardar los cambios.";
+      setMensajeGuardado(mensajeError);
+      setTimeout(() => setMensajeGuardado(""), 5000);
     }
   };
 
@@ -223,7 +251,12 @@ export function EvaluacionPedido() {
 if (error || !pedido) {
     return (
       <Container maxWidth="md" sx={{ py: 6 }}>
-        <Typography variant="h5">Pedido no encontrado</Typography>
+        <Typography variant="h5" color="error">
+          Error al cargar el pedido
+        </Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+          {error || "El pedido no existe o no se encontró."}
+        </Typography>
         <Button sx={{ mt: 2 }} onClick={() => navigate(-1)}>
           Volver
         </Button>
@@ -244,7 +277,7 @@ if (error || !pedido) {
         </Typography>
         <Chip
           label={pedido.estado}
-          color={pedido.estado === "Pendiente" ? "warning" : pedido.estado === "Aceptado" ? "success" : "error"}
+          color={pedido.estado === "Pendiente" ? "warning" : pedido.estado === "En Curso" ? "info" : pedido.estado === "Aceptado" ? "success" : "error"}
           size="small"
           sx={{ fontWeight: 600 }}
         />
@@ -298,10 +331,31 @@ if (error || !pedido) {
         hayConflictosCriticos={hayConflictosCriticos}
         mensajeGuardado={mensajeGuardado}
         hayCambiosSinGuardar={hayCambiosSinGuardar}
+        estadoPedido={pedido?.estado}
         onAprobar={() => handleAbrirDialog("aprobado")}
         onRechazar={() => handleAbrirDialog("rechazado")}
         onVolver={handleVolver}
       />
+
+      {/* Dialog de restricción */}
+      <Dialog
+        open={modalRestriccionAbierto}
+        onClose={() => setModalRestriccionAbierto(false)}
+      >
+        <DialogTitle color="warning">
+          Acción no permitida
+        </DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            {mensajeRestriccion}
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setModalRestriccionAbierto(false)} variant="contained">
+            Aceptar
+          </Button>
+        </DialogActions>
+      </Dialog>
 
       {/* Dialog de confirmación */}
       <Dialog open={dialogAbierto} onClose={handleCancelarDialog}>

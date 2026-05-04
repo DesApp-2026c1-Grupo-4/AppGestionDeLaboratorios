@@ -78,7 +78,7 @@ export function RecursosEditables({
     cantidad: number
   ) => {
     const mapFn = (item: RecursoItem) =>
-      item.id === itemId ? { ...item, cantidad: Math.max(0, cantidad) } : item;
+      item.id === itemId ? { ...item, cantidad: isNaN(cantidad) ? item.cantidad : cantidad } : item;
 
     if (section === "equipos") {
       const newEquipos = equipos.map(mapFn);
@@ -174,14 +174,23 @@ export function RecursosEditables({
                           type="number"
                           size="small"
                           value={item.cantidad}
-                          onChange={(event) =>
-                            handleCantidadChange(
-                              recurso.label.toLowerCase() as "equipos" | "materiales" | "reactivos",
-                              item.id,
-                              Number(event.target.value)
-                            )
-                          }
-                          slotProps={{ htmlInput: { min: 0 } }}
+                          onChange={(event) => {
+                            const value = event.target.value;
+                            if (value === "") {
+                              handleCantidadChange(
+                                recurso.label.toLowerCase() as "equipos" | "materiales" | "reactivos",
+                                item.id,
+                                0
+                              );
+                            } else {
+                              handleCantidadChange(
+                                recurso.label.toLowerCase() as "equipos" | "materiales" | "reactivos",
+                                item.id,
+                                Number(value)
+                              );
+                            }
+                          }}
+                          slotProps={{ htmlInput: { min: 0, step: 1 } }}
                           sx={{ width: 80 }}
                         />
                       </Box>
