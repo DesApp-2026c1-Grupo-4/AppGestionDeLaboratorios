@@ -287,6 +287,6 @@ export class QueryPedidoDto {
 
 ## Pendiente
 
-- Implementar módulo disponibilidad
-- Implementar módulo stock
+- [x] Implementar módulo stock (ya consume módulo disponibilidad)
+- Implementar módulo disponibilidad (consume Stock internamente)
 - LoggingInterceptor para registrar requests

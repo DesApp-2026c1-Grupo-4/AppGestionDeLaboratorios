@@ -27,6 +27,10 @@ export class Equipo {
   @Column({ nullable: true })
   laboratorioId?: number;
 
+  @ApiProperty({ description: 'Indica si el equipo puede moverse entre laboratorios', required: false })
+  @Column({ default: true })
+  esMovible!: boolean;
+
   @ManyToOne(() => Recurso, (recurso) => recurso.equipos)
   @JoinColumn({ name: 'recursoId' })
   recurso!: Recurso;

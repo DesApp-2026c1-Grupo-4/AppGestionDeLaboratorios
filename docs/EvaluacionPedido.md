@@ -16,8 +16,10 @@ Documentar los endpoints necesarios para evaluar y gestionar el estado de los pe
 | 4 | Crear tabla `reserva_laboratorio` | Seguimiento de laboratorios reservados | ⏳ Pendiente |
 | 5 | Crear tabla `reserva_equipo` | Seguimiento de equipos reservados | ⏳ Pendiente |
 | 6 | Crear tabla `reserva_recurso` | Seguimiento de materiales y reactivos reservados | ⏳ Pendiente |
-| 7 | Implementar endpoints de disponibilidad | Endpoints para consultar disponibilidad | ⏳ Pendiente |
-| 8 | Implementar endpoints de guardado por campo | Guardar cambios individuales en evaluación | ⏳ Pendiente |
+| 7 | Implementar módulo disponibilidad | Módulo que consume Stock para verificación | ⏳ Pendiente |
+| 8 | Implementar endpoints de guardado por campo | Guardar cambios individuales en evaluación | ✅ Completado |
+| 9 | Integrar Disponibilidad con Stock | POST /disponibilidad/verificar consume StockService | ⏳ Pendiente |
+| 10 | Validar cantidad contra stock | Validar cantidad solicitada contra stock disponible en evaluación | ⏳ Pendiente |
 
 ---
 
@@ -172,6 +174,26 @@ Cambiar el estado de un pedido (aprobar, rechazar).
 
 **Estados válidos:** `Pendiente`, `En curso`, `Aceptado`, `Rechazado`
 
+### Transiciones válidas
+
+| Estado Actual | Nuevo Estado | ¿Permitida? |
+|--------------|--------------|-------------|
+| Pendiente | En Curso | ✓ Sí |
+| En Curso | Aceptado | ✓ Sí |
+| En Curso | Rechazado | ✓ Sí |
+| Cualquiera | Aceptado directo | ✗ No |
+| Cualquiera | Rechazado directo | ✗ No |
+| Cualquiera | Pendiente | ✗ No |
+
+### Edición válida por estado
+
+| Estado | ¿Editable? |
+|--------|------------|
+| Pendiente | ✓ Sí |
+| En Curso | ✓ Sí |
+| Aceptado | ✗ No |
+| Rechazado | ✗ No |
+
 **Response:**
 ```json
 {
@@ -221,6 +243,7 @@ Response:
 ### 7.2 Guardar Cantidad de Equipo
 
 **PUT /api/pedidos/:id/evaluacion/equipos/:equipoId**
+> **Validación:** Verifica stock disponible y que el recurso sea de tipo "equipo". Lanza 400 si no coincide o excede stock.
 
 RequestBody:
 ```json
@@ -246,6 +269,7 @@ Response:
 ### 7.3 Guardar Cantidad de Material
 
 **PUT /api/pedidos/:id/evaluacion/materiales/:materialId**
+> **Validación:** Verifica stock disponible en StockService. Lanza 400 si cantidad > stock disponible.
 
 RequestBody:
 ```json
@@ -271,6 +295,7 @@ Response:
 ### 7.4 Guardar Cantidad de Reactivo
 
 **PUT /api/pedidos/:id/evaluacion/reactivos/:reactivoId**
+> **Validación:** Verifica stock disponible en StockService. Lanza 400 si cantidad > stock disponible.
 
 RequestBody:
 ```json
@@ -296,6 +321,7 @@ Response:
 ### 7.5 Eliminar Equipo del Pedido
 
 **DELETE /api/pedidos/:id/evaluacion/equipos/:equipoId**
+> **Validación:** Verifica que el recurso sea de tipo "equipo". Lanza 400 si no coincide.
 
 Response:
 ```json
@@ -310,6 +336,7 @@ Response:
 ### 7.6 Eliminar Material del Pedido
 
 **DELETE /api/pedidos/:id/evaluacion/materiales/:materialId**
+> **Validación:** Verifica que el recurso sea de tipo "material". Lanza 400 si no coincide.
 
 Response:
 ```json
@@ -324,6 +351,7 @@ Response:
 ### 7.7 Eliminar Reactivo del Pedido
 
 **DELETE /api/pedidos/:id/evaluacion/reactivos/:reactivoId**
+> **Validación:** Verifica que el recurso sea de tipo "reactivo". Lanza 400 si no coincide.
 
 Response:
 ```json
@@ -416,18 +444,6 @@ Lista equipos disponibles.
 
 ---
 
-### GET /api/disponibilidad/stock
-Lista stock de recursos.
-
-**Query params:** tipo, fecha, jornada
-
-**Response:**
-```json
-{ "recursos": [ { "id": 1, "nombre": "Tubos de ensayo", "stockActual": 50, "reservado": 10, "disponible": 40, "suficiente": true } ] }
-```
-
----
-
 ## 9. Cálculos de Disponibilidad
 
 ### Laboratorio disponible
@@ -441,10 +457,13 @@ equipos_disponibles = equipo WHERE estado='disponible' MINUS reserva_equipo para
 ```
 
 ### Stock disponible
+**Este cálculo consume el módulo Stock internamente.** Ver stock.md línea 180 para la fórmula completa.
+
 ```
-stock_disponible = cantidad_actual - SUM(cantidad_reservada)
-donde cantidad_reservada viene de reserva_recurso
+stock_disponible = Stock.cantidadActual - SUM(cantidad_reservada)
 ```
+
+> **Nota:** La verificación de disponibilidad consulta `StockService.getStock()` del módulo stock para obtener el stock actual, y resta las cantidades reservadas en `reserva_recurso` para la fecha y jornada especificadas.
 
 ---
 
@@ -506,10 +525,40 @@ donde cantidad_reservada viene de reserva_recurso
 1. Agregar `es_movible` a tabla `equipo` ✅
 2. Agregar `requiere_preparacion` y `unidad` a tabla `recurso` ✅
 
-### Fase 2: Creación de tablas
-3. Crear `reserva_laboratorio`
-4. Crear `reserva_equipo`
-5. Crear `reserva_recurso`
+### Fase 2: Middlewares de Evaluación
+
+**Archivo:** `backend/src/modules/pedido/pedido.middlewares.ts`
+
+| Middleware | Propósito |
+|----------|----------|
+| `ValidatePedidoExistsMiddleware` | Verifica existencia del pedido |
+| `ValidatePedidoEditableMiddleware` | Valida edición según estado |
+| `ValidateTransicionEstadoMiddleware` | Valida transiciones de estado |
+| `ValidateRecursosMiddleware` | Valida recursos existen |
+
+**Registro en PedidoModule:**
+```typescript
+// pedido.module.ts
+.apply(ValidatePedidoExistsMiddleware)   // GET, PUT, PATCH, DELETE /pedidos/:id
+.apply(ValidatePedidoEditableMiddleware)   // PUT /pedidos/:id
+.apply(ValidateTransicionEstadoMiddleware)   // PATCH /pedidos/:id/estado
+```
+
+### Fase 3: Endpoints de guardado
+3. Implementar `PUT /pedidos/:id/evaluacion/laboratorio`
+4. Implementar `PUT /pedidos/:id/evaluacion/equipos/:equipoId`
+5. Implementar `PUT /pedidos/:id/evaluacion/materiales/:materialId`
+6. Implementar `PUT /pedidos/:id/evaluacion/reactivos/:reactivoId`
+7. Implementar `DELETE /pedidos/:id/evaluacion/equipos/:equipoId`
+8. Implementar `DELETE /pedidos/:id/evaluacion/materiales/:materialId`
+9. Implementar `DELETE /pedidos/:id/evaluacion/reactivos/:reactivoId`
+10. Implementar `PUT /pedidos/:id/evaluacion/justificacion`
+
+### Fase 4: Endpoints de disponibilidad
+11. Implementar `POST /disponibilidad/verificar` (consume StockService)
+12. Implementar `GET /disponibilidad/laboratorio/:id`
+13. Implementar `GET /disponibilidad/equipos`
+14. Crear tablas de reserva: `reserva_laboratorio`, `reserva_equipo`, `reserva_recurso`
 
 ### Fase 3: Endpoints de guardado
 6. Implementar `PUT /pedidos/:id/evaluacion/laboratorio`
@@ -522,10 +571,10 @@ donde cantidad_reservada viene de reserva_recurso
 13. Implementar `PUT /pedidos/:id/evaluacion/justificacion`
 
 ### Fase 4: Endpoints de disponibilidad
-14. Implementar `POST /disponibilidad/verificar`
+14. Implementar `POST /disponibilidad/verificar` (consume StockService)
 15. Implementar `GET /disponibilidad/laboratorio/:id`
 16. Implementar `GET /disponibilidad/equipos`
-17. Implementar `GET /disponibilidad/stock`
+17. Crear tablas de reserva: `reserva_laboratorio`, `reserva_equipo`, `reserva_recurso`
 
 ---
 
