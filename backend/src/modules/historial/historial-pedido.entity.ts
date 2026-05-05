@@ -11,6 +11,9 @@ export enum TipoCambio {
   EVALUACION = 'evaluacion',
   RECHAZO = 'rechazo',
   COMENTARIO = 'comentario',
+  CREACION_TAREA = 'creacion_tarea',
+  CAMBIO_ESTADO_TAREA = 'cambio_estado_tarea',
+  ELIMINACION_TAREA = 'eliminacion_tarea',
 }
 
 @Entity('historial_pedido')

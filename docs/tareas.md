@@ -299,14 +299,15 @@ components:
 
 ## 9. Estados Pendientes
 
-- [ ] Crear entidad Tarea en backend
-- [ ] Implementar GET /tareas/pedido/:pedidoId
-- [ ] Implementar POST /tareas
-- [ ] Implementar PATCH /tareas/:id
-- [ ] Implementar PATCH /tareas/:id/estado
-- [ ] Implementar DELETE /tareas/:id
-- [ ] Implementar POST /tareas/batch
-- [ ] Integrar con endpoints de disponibilidad
+- [x] Crear entidad Tarea en backend
+- [x] Implementar GET /tareas/pedido/:pedidoId
+- [x] Implementar POST /tareas
+- [x] Implementar PATCH /tareas/:id
+- [x] Implementar PATCH /tareas/:id/estado
+- [x] Implementar DELETE /tareas/:id
+- [x] Implementar POST /tareas/batch
+- [x] Integrar con historial de pedidos
+- [x] Tests unitarios para TareaService
 
 ---
 

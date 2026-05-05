@@ -4,6 +4,7 @@ import { Docente } from '../docente/docente.entity';
 import { Laboratorio } from '../laboratorio/laboratorio.entity';
 import { PedidoRecurso } from '../pedido-recurso/pedido-recurso.entity';
 import { HistorialPedido } from '../historial/historial-pedido.entity';
+import { Tarea } from '../tarea/tarea.entity';
 
 export enum EstadoPedido {
   PENDIENTE = 'Pendiente',
@@ -77,4 +78,7 @@ export class Pedido {
 
   @OneToMany(() => HistorialPedido, (historial) => historial.pedido)
   historial!: HistorialPedido[];
+
+  @OneToMany(() => Tarea, (tarea) => tarea.pedido)
+  tareas!: Tarea[];
 }
