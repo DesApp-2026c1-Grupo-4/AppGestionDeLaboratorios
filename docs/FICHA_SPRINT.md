@@ -41,8 +41,14 @@
 ## 4. Generación y seguimiento de tareas de preparación
 
 ### Backend
-- **Generador de Tareas**: Disparador (trigger/servicio) que, al confirmar una reserva, inserte en DB la lista de chequeo de materiales y reactivos requeridos
-- **Estado de Tarea**: Endpoint `PATCH /tareas/:id` para alternar el estado (booleano: completada/pendiente)
+- **Generador de Tareas**: Disparador (trigger/servicio) que, al confirmar una reserva, inserte en DB la lista de chequeo de materiales y reactivos requeridos ✅ IMPLEMENTADO
+  - Entidad `Tarea` creada con relación a Pedido
+  - Endpoints CRUD implementados: POST, GET, PATCH, DELETE
+  - Endpoints batch: POST /tareas/batch, PATCH /tareas/pedido/:id/batch-estado
+  - Integración con historial para auditar cambios
+- **Estado de Tarea**: Endpoint `PATCH /tareas/:id` para alternar el estado (booleano: completada/pendiente) ✅ IMPLEMENTADO
+  - Endpoint `PATCH /tareas/:id/estado`
+  - Progreso de tareas: GET /tareas/pedido/:id/progreso
 
 ### Frontend
 - **Checklist Interactivo**: Componente de lista renderizado dentro del detalle del pedido, con checkboxes que impacten en el backend en tiempo real
