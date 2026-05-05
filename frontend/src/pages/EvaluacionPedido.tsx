@@ -348,6 +348,7 @@ if (error || !pedido) {
         laboratoriosFiltrados={laboratoriosFiltrados}
         laboratorioInicial={laboratorio}
         capacidadRequerida={pedido?.cantidadAlumnos ?? 0}
+        editable={(pedido?.estado ?? "") === "En Curso"}
         onLaboratorioChange={handleLaboratorioChange}
         onGuardarLaboratorio={handleLaboratorioChange}
         onHayCambiosSinGuardar={handleHayCambiosSinGuardar}
@@ -359,6 +360,7 @@ if (error || !pedido) {
         reactivosIniciales={reactivosEditados}
         verificacion={verificacion}
         stockPorRecurso={stockPorRecurso}
+        editable={(pedido?.estado ?? "") === "En Curso"}
         onGuardarCantidad={handleGuardarCantidad}
         onEliminarRecurso={handleEliminarRecurso}
         onRecursosChange={handleRecursosChange}
@@ -369,6 +371,7 @@ if (error || !pedido) {
         justificacionInicial={justificacion}
         onJustificacionChange={handleJustificacionChange}
         accionPendiente={accionPendiente}
+        editable={(pedido?.estado ?? "") === "En Curso"}
       />
 
       <AccionesEvaluacion

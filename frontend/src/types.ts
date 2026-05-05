@@ -117,6 +117,15 @@ export interface PedidoCreacionPayload {
 export const jornadas: Jornada[] = ["Mañana", "Tarde", "Noche"];
 
 export const estados: Estado[] = ["Pendiente", "En curso", "Aceptado", "Rechazado"];
+const ESTADO_BACKEND_MAP: Record<string, string> = {
+  "Pendiente": "Pendiente",
+  "En curso": "En Curso", 
+  "Aceptado": "Aceptado",
+  "Rechazado": "Rechazado",
+};
+export function mapEstadoToBackend(estado: string): string {
+  return ESTADO_BACKEND_MAP[estado] || estado;
+}
 
 // --- Interfaces para Verificación de Disponibilidad ---
 
@@ -190,9 +199,32 @@ export interface MovimientoStock {
 
 export interface Tarea {
   id: number;
-  pedidoId: number;
   descripcion: string;
   estado: "pendiente" | "completada";
+  creadoEn?: string;
+  actualizadoEn?: string;
+}
+
+export interface ProgresoTareas {
+  total: number;
+  completadas: number;
+  pendientes: number;
+  porcentaje: number;
+}
+
+export interface CreateTareaPayload {
+  pedidoId: number;
+  descripcion: string;
+}
+
+export interface CreateTareaBatchPayload {
+  pedidoId: number;
+  tareas: Array<{ descripcion: string }>;
+}
+
+export interface UpdateTareaPayload {
+  descripcion?: string;
+  estado?: "pendiente" | "completada";
 }
 
 export type FiltroTarea = "todas" | "pendientes" | "completadas";

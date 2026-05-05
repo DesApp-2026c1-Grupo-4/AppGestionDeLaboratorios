@@ -131,11 +131,18 @@ export function HistorialCambios({ pedidoId }: HistorialCambiosProps) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    setLoading(true);
+    let cancelled = false;
     apiHistorial.getByPedido(pedidoId)
-      .then(setHistorial)
-      .catch(() => setHistorial([]))
-      .finally(() => setLoading(false));
+      .then((data) => {
+        if (!cancelled) setHistorial(data);
+      })
+      .catch(() => {
+        if (!cancelled) setHistorial([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => { cancelled = true; };
   }, [pedidoId]);
 
   const sortedHistorial = [...historial].sort(
@@ -254,7 +261,11 @@ export function HistorialCambios({ pedidoId }: HistorialCambiosProps) {
                           {formatFecha(item.fecha)} · {formatHora(item.fecha)}
                         </Typography>
                       </Box>
-                      <Typography variant="body2" color="text.secondary">
+                      <Typography 
+                        variant="body2" 
+                        color="text.secondary"
+                        sx={{ whiteSpace: 'pre-line' }}
+                      >
                         {item.descripcion}
                       </Typography>
                     </Box>

@@ -24,6 +24,7 @@ interface RecursosEditablesProps {
     reactivos: VerificacionReactivo[];
   };
   stockPorRecurso?: Record<string, number>;
+  editable?: boolean;
   mensaje?: string;
   onGuardarCantidad: (section: "equipos" | "materiales" | "reactivos", itemId: string, cantidad: number) => Promise<{ éxito: boolean; mensaje: string }>;
   onEliminarRecurso: (section: "equipos" | "materiales" | "reactivos", itemId: string) => Promise<{ éxito: boolean; mensaje: string }>;
@@ -37,11 +38,13 @@ export function RecursosEditables({
   reactivosIniciales,
   verificacion,
   stockPorRecurso,
+  editable = true,
   onGuardarCantidad,
   onEliminarRecurso,
   onRecursosChange,
   onHayCambiosSinGuardar,
 }: RecursosEditablesProps) {
+  console.log('RecursosEditables - editable:', editable);
   const theme = useTheme();
 
   const [equipos, setEquipos] = useState(equiposIniciales);
@@ -186,7 +189,9 @@ export function RecursosEditables({
                           inputMode="numeric"
                           size="small"
                           value={item.cantidad}
+                          disabled={!editable}
                           onChange={(event) => {
+                            if (!editable) return;
                             const value = event.target.value;
                             if (value === "") {
                               handleCantidadChange(
@@ -233,7 +238,9 @@ export function RecursosEditables({
                         variant="contained"
                         color="primary"
                         startIcon={guardandoId === item.id ? <CircularProgress size={16} color="inherit" /> : <Save fontSize="small" />}
+                        disabled={!editable || guardandoId === item.id}
                         onClick={async () => {
+                          if (!editable) return;
                           setGuardandoId(item.id);
                           try {
                             const resultado = await onGuardarCantidad(
@@ -280,7 +287,6 @@ export function RecursosEditables({
                             }, 5000);
                           }
                         }}
-                        disabled={guardandoId === item.id}
                         sx={{ textTransform: "none" }}
                       >
                         Guardar cambio
@@ -291,7 +297,9 @@ export function RecursosEditables({
                         variant="outlined"
                         color="error"
                         startIcon={<DeleteIcon />}
+                        disabled={!editable}
                         onClick={async () => {
+                          if (!editable) return;
                           try {
                             const resultado = await handleRemoveItem(
                               recurso.label.toLowerCase() as "equipos" | "materiales" | "reactivos",

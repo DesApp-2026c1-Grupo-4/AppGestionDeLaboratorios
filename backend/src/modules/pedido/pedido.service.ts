@@ -60,10 +60,34 @@ export class PedidoService {
 
     const pedidoCompleto = await this.findOne(savedPedido.id);
     
+    const agruparRecursos = async (recursos: RecursoPedidoDto[], tipo: string): Promise<string[]> => {
+      const nombres: string[] = [];
+      for (const r of recursos) {
+        const recurso = await this.recursoRepository.findOneBy({ id: r.recursoId });
+        if (recurso) {
+          nombres.push(`- ${recurso.nombre}: ${r.cantidad}`);
+        }
+      }
+      return nombres.length > 0 ? [tipo, ...nombres] : [];
+    };
+
+    const descripcionRecursos: string[] = [
+      `Pedido creado por ${pedidoCompleto?.docente?.nombre || 'Usuario'}.`,
+      ...await agruparRecursos(equipos || [], 'Equipos:'),
+      "",
+      ...await agruparRecursos(materiales || [], 'Materiales:'),
+      "",
+      ...await agruparRecursos(reactivos || [], 'Reactivos:'),
+    ];
+
+    if (descripcionRecursos.length === 1) {
+      descripcionRecursos.push('Sin recursos solicitados.');
+    }
+
     await this.historialService.registrarCambio(
       savedPedido.id,
       TipoCambio.CREACION,
-      `Pedido creado por ${pedidoCompleto?.docente?.nombre || 'Usuario'}.`,
+      descripcionRecursos.join('\n'),
     );
 
     return pedidoCompleto!;

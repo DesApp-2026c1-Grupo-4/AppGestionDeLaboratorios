@@ -23,7 +23,7 @@ async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
   return response.json();
 }
 
-import { type Docente, type Laboratorio, type Recurso, type StockRecurso, type MovimientoStock, type HistorialPedido } from '../types';
+import { type Docente, type Laboratorio, type Recurso, type StockRecurso, type MovimientoStock, type HistorialPedido, type Tarea, type ProgresoTareas, type CreateTareaPayload, type CreateTareaBatchPayload, type UpdateTareaPayload } from '../types';
 export type { Docente, Laboratorio, Recurso };
 
 export interface Edificio {
@@ -225,4 +225,50 @@ export const apiStock = {
 export const apiHistorial = {
   getByPedido: (pedidoId: number) =>
     fetchJson<HistorialPedido[]>(`/historial/pedido/${pedidoId}`),
+};
+
+// --- Tareas ---
+
+export const apiTareas = {
+  getByPedido: (pedidoId: number) =>
+    fetchJson<Tarea[]>(`/tareas/pedido/${pedidoId}`),
+
+  getProgreso: (pedidoId: number) =>
+    fetchJson<ProgresoTareas>(`/tareas/pedido/${pedidoId}/progreso`),
+
+  getById: (id: number) =>
+    fetchJson<Tarea>(`/tareas/${id}`),
+
+  create: (payload: CreateTareaPayload) =>
+    fetchJson<Tarea>('/tareas', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  createBatch: (payload: CreateTareaBatchPayload) =>
+    fetchJson<Tarea[]>('/tareas/batch', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  update: (id: number, payload: UpdateTareaPayload) =>
+    fetchJson<Tarea>(`/tareas/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+
+  updateEstado: (id: number, estado: 'pendiente' | 'completada') =>
+    fetchJson<Tarea>(`/tareas/${id}/estado`, {
+      method: 'PATCH',
+      body: JSON.stringify({ estado }),
+    }),
+
+  updateBatchEstado: (pedidoId: number, estado: 'pendiente' | 'completada') =>
+    fetchJson<{ actualizadas: number }>(`/tareas/pedido/${pedidoId}/batch-estado`, {
+      method: 'PATCH',
+      body: JSON.stringify({ estado }),
+    }),
+
+  delete: (id: number) =>
+    fetchJson<void>(`/tareas/${id}`, { method: 'DELETE' }),
 };

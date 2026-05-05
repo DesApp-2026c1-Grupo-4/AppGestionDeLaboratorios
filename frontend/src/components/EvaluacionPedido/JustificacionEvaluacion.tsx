@@ -4,10 +4,11 @@ import { Paper, TextField, Typography } from "@mui/material";
 interface JustificacionEvaluacionProps {
   justificacionInicial: string;
   accionPendiente: "aprobado" | "rechazado" | null;
+  editable?: boolean;
   onJustificacionChange: (value: string) => void;
 }
 
-export function JustificacionEvaluacion({ justificacionInicial, accionPendiente, onJustificacionChange }: JustificacionEvaluacionProps) {
+export function JustificacionEvaluacion({ justificacionInicial, accionPendiente, editable = true, onJustificacionChange }: JustificacionEvaluacionProps) {
   const [justificacion, setJustificacion] = useState(justificacionInicial);
 
   const handleChange = (value: string) => {
@@ -31,6 +32,7 @@ export function JustificacionEvaluacion({ justificacionInicial, accionPendiente,
         minRows={3}
         value={justificacion}
         onChange={(event) => handleChange(event.target.value)}
+        disabled={!editable}
         error={accionPendiente === "rechazado" && !justificacion.trim()}
         helperText={
           accionPendiente === "rechazado" && !justificacion.trim()

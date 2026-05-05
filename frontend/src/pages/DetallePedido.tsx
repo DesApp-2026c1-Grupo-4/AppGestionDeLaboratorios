@@ -200,6 +200,7 @@ export function DetallePedido() {
             <Button
               variant="outlined"
               size="small"
+              startIcon={<AssignmentTurnedIn />}
               onClick={async () => {
                 if (pedido?.estado === "Pendiente") {
                   try {

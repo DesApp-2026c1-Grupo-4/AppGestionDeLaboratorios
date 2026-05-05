@@ -214,6 +214,54 @@ Retorna los equipos disponibles considerando los recursos ya comprometidos en pe
 
 Se debe agregar el campo `esReutilizable` (boolean, default true) a la entidad Recurso para distinguir entre materiales que se pueden reutilizar y los de un solo uso.
 
+---
+
+### Historial de cambios del pedido
+
+#### Endpoint 10: Iniciar evaluación
+
+**PATCH /pedidos/:id/evaluacion/iniciar**
+
+Cambia el estado del pedido a "En Curso" y registra el cambio en el historial.
+
+**Request Body:** No requiere body.
+
+**Comportamiento:**
+- Si el estado actual es "Pendiente", cambia a "En Curso"
+- **Registra en historial con tipo `inicio_evaluacion`**: "El coordinator de laboratorio ha iniciado la evaluación del pedido."
+
+---
+
+#### Endpoint 11: Rechazar pedido con justificación
+
+**PATCH /pedidos/:id/evaluacion/rechazar**
+
+Cambia el estado del pedido a "Rechazado" y registra la justificación en el historial.
+
+**Request Body:**
+```json
+{
+  "justificacion": "Razón del rechazo"
+}
+```
+
+**Comportamiento:**
+- Si el estado actual es "En Curso", cambia a "Rechazado"
+- **Registra en historial con tipo `rechazo`**: "Estado cambiado de Pendiente → Rechazado. Justificación: {justificación}."
+
+---
+
+### Mejora en historial existente
+
+Actualizar el método `updateEstado` en `pedido.service.ts` para registrar el tipo correcto de historial:
+
+- Cuando el estado cambia de "Pendiente" → "En Curso": usar `TipoCambio.INICIO_EVALUACION`
+- Cuando el estado cambia a "Rechazado": usar `TipoCambio.RECHAZO`
+
+Currently siempre usa `TipoCambio.CAMBIO_ESTADO`.
+
+---
+
 ### Endpoints de stock
 
 El endpoint `POST /stock/movimiento` debe:

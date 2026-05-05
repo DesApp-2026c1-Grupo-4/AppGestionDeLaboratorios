@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Button, CircularProgress, FormControl, InputLabel, MenuItem, Paper, Select, Box, Typography, useTheme } from "@mui/material";
 import { Apartment, Save } from "@mui/icons-material";
 import type { SelectChangeEvent } from "@mui/material";
@@ -14,6 +14,7 @@ interface SelectorLaboratorioProps {
   laboratoriosFiltrados: Laboratorio[];
   laboratorioInicial: string;
   capacidadRequerida: number;
+  editable?: boolean;
   onLaboratorioChange: (laboratorio: string) => void;
   onGuardarLaboratorio: (laboratorio: string) => void;
   onHayCambiosSinGuardar: (hayCambios: boolean) => void;
@@ -24,6 +25,7 @@ export function SelectorLaboratorio({
   laboratoriosFiltrados,
   laboratorioInicial,
   capacidadRequerida,
+  editable = true,
   onLaboratorioChange,
   onGuardarLaboratorio,
   onHayCambiosSinGuardar,
@@ -32,10 +34,6 @@ export function SelectorLaboratorio({
   const [laboratorio, setLaboratorio] = useState(laboratorioInicial);
   const [sinGuardar, setSinGuardar] = useState(false);
   const [guardando, setGuardando] = useState(false);
-
-  useEffect(() => {
-    setLaboratorio(laboratorioInicial);
-  }, [laboratorioInicial]);
 
   const laboratorioSeleccionado = laboratorios.find(l => l.nombre === laboratorio);
   const tieneCapacidadInsuficiente = laboratorioSeleccionado && laboratorioSeleccionado.capacidad < capacidadRequerida;
@@ -73,13 +71,14 @@ export function SelectorLaboratorio({
           Selección de Laboratorio
         </Typography>
       </Box>
-      <FormControl fullWidth>
+      <FormControl fullWidth disabled={!editable}>
         <InputLabel id="laboratorio-label">Laboratorio</InputLabel>
         <Select
           labelId="laboratorio-label"
           value={laboratorio}
           label="Laboratorio"
           onChange={handleChange}
+          disabled={!editable}
         >
           {laboratoriosFiltrados.length > 0 ? (
             laboratoriosFiltrados.map((lab) => (
@@ -112,16 +111,18 @@ export function SelectorLaboratorio({
             Laboratorio seleccionado: <strong>{laboratorio}</strong>
           </Typography>
         )}
-        <Button
-          variant="contained"
-          color="primary"
-          startIcon={guardando ? <CircularProgress size={16} color="inherit" /> : <Save fontSize="small" />}
-          onClick={handleGuardar}
-          disabled={!sinGuardar || guardando}
-          sx={{ textTransform: "none" }}
-        >
-          Guardar cambio
-        </Button>
+        {editable && (
+          <Button
+            variant="contained"
+            color="primary"
+            startIcon={guardando ? <CircularProgress size={16} color="inherit" /> : <Save fontSize="small" />}
+            onClick={handleGuardar}
+            disabled={!sinGuardar || guardando}
+            sx={{ textTransform: "none" }}
+          >
+            Guardar cambio
+          </Button>
+        )}
       </Box>
     </Paper>
   );
