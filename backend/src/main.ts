@@ -106,6 +106,44 @@ async function bootstrap() {
     };
   }
 
+  // Reservas
+  if (document.paths['/reservas/fecha/{fecha}']) {
+    document.paths['/reservas/fecha/{fecha}']['get']['responses']['200'] = {
+      description: 'Reservas por fecha',
+      content: { 'application/json': { example: responseExamples.reservas.list } }
+    };
+  }
+  if (document.paths['/reservas/rango']) {
+    document.paths['/reservas/rango']['get']['responses']['200'] = {
+      description: 'Reservas por rango de fechas',
+      content: { 'application/json': { example: responseExamples.reservas.list } }
+    };
+  }
+  if (document.paths['/reservas/pedido/{pedidoId}']) {
+    document.paths['/reservas/pedido/{pedidoId}']['get']['responses']['200'] = {
+      description: 'Reservas del pedido',
+      content: { 'application/json': { example: responseExamples.reservas.byPedido } }
+    };
+  }
+  if (document.paths['/reservas/agenda']) {
+    document.paths['/reservas/agenda']['get']['responses']['200'] = {
+      description: 'Agenda agrupada por fecha',
+      content: { 'application/json': { example: responseExamples.reservas.agenda } }
+    };
+  }
+  if (document.paths['/reservas/crear']) {
+    document.paths['/reservas/crear']['post']['responses']['201'] = {
+      description: 'Reservas creadas',
+      content: { 'application/json': { example: responseExamples.reservas.create } }
+    };
+  }
+  if (document.paths['/reservas/pedido/{pedidoId}']) {
+    document.paths['/reservas/pedido/{pedidoId}']['delete']['responses']['200'] = {
+      description: 'Reservas eliminadas',
+      content: { 'application/json': { example: responseExamples.reservas.delete } }
+    };
+  }
+
   SwaggerModule.setup('api', app, document);
 
   app.enableCors();

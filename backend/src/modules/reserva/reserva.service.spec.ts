@@ -1,0 +1,355 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { getRepositoryToken } from '@nestjs/typeorm';
+import { ReservaService } from './reserva.service';
+import { ReservaLaboratorio } from './entities/reserva-laboratorio.entity';
+import { ReservaRecurso } from './entities/reserva-recurso.entity';
+import { ReservaEquipo } from './entities/reserva-equipo.entity';
+import { Pedido } from '../pedido/pedido.entity';
+import { Equipo } from '../equipo/equipo.entity';
+import { NotFoundException } from '@nestjs/common';
+
+describe('ReservaService', () => {
+  let service: ReservaService;
+
+  const mockReservaLaboratorioRepo = {
+    find: jest.fn(),
+    findOne: jest.fn(),
+    create: jest.fn(),
+    save: jest.fn(),
+    delete: jest.fn(),
+    createQueryBuilder: jest.fn(() => {
+      const mockQueryBuilder = {
+        innerJoinAndSelect: jest.fn().mockReturnThis(),
+        leftJoinAndSelect: jest.fn().mockReturnThis(),
+        where: jest.fn().mockReturnThis(),
+        andWhere: jest.fn().mockReturnThis(),
+        orderBy: jest.fn().mockReturnThis(),
+        addOrderBy: jest.fn().mockReturnThis(),
+        getMany: jest.fn().mockResolvedValue([]),
+        getManyAndCount: jest.fn().mockResolvedValue([[], 0]),
+      };
+      return mockQueryBuilder;
+    }),
+  };
+
+  const mockReservaRecursoRepo = {
+    find: jest.fn(),
+    create: jest.fn(),
+    save: jest.fn(),
+    delete: jest.fn(),
+  };
+
+  const mockReservaEquipoRepo = {
+    find: jest.fn(),
+    create: jest.fn(),
+    save: jest.fn(),
+    delete: jest.fn(),
+  };
+
+  const mockPedidoRepository = {
+    findOne: jest.fn(),
+    createQueryBuilder: jest.fn(() => {
+      const mockQueryBuilder = {
+        leftJoinAndSelect: jest.fn().mockReturnThis(),
+        innerJoinAndSelect: jest.fn().mockReturnThis(),
+        where: jest.fn().mockReturnThis(),
+        andWhere: jest.fn().mockReturnThis(),
+        orderBy: jest.fn().mockReturnThis(),
+        addOrderBy: jest.fn().mockReturnThis(),
+        getMany: jest.fn().mockResolvedValue([]),
+        getOne: jest.fn().mockResolvedValue(null),
+      };
+      return mockQueryBuilder;
+    }),
+  };
+
+  const mockEquipoRepository = {
+    find: jest.fn(),
+    update: jest.fn(),
+  };
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        ReservaService,
+        { provide: getRepositoryToken(ReservaLaboratorio), useValue: mockReservaLaboratorioRepo },
+        { provide: getRepositoryToken(ReservaRecurso), useValue: mockReservaRecursoRepo },
+        { provide: getRepositoryToken(ReservaEquipo), useValue: mockReservaEquipoRepo },
+        { provide: getRepositoryToken(Pedido), useValue: mockPedidoRepository },
+        { provide: getRepositoryToken(Equipo), useValue: mockEquipoRepository },
+      ],
+    }).compile();
+
+    service = module.get<ReservaService>(ReservaService);
+  });
+
+  afterEach(() => {
+    jest.clearAllMocks();
+  });
+
+  describe('findByFecha', () => {
+    it('should return reservas for a given fecha', async () => {
+      const mockReserva = {
+        id: 1,
+        pedidoId: 1,
+        fecha: '2026-05-15',
+        jornada: 'Mañana',
+        horaInicio: '08:00:00',
+        horaFin: '12:00:00',
+        laboratorio: { id: 1, nombre: 'Lab Química', edificio: { nombre: 'Edificio A' } },
+        pedido: { actividad: 'Práctica', cantidadAlumnos: 30, docente: { id: 1, nombre: 'Dr. Juan' } },
+      };
+
+      mockReservaLaboratorioRepo.find.mockResolvedValue([mockReserva]);
+      mockReservaRecursoRepo.find.mockResolvedValue([]);
+      mockReservaEquipoRepo.find.mockResolvedValue([]);
+
+      const result = await service.findByFecha('2026-05-15');
+
+      expect(result).toBeInstanceOf(Array);
+      expect(result.length).toBe(1);
+      expect(result[0].fecha).toBe('2026-05-15');
+      expect(result[0].jornada).toBe('Mañana');
+    });
+
+    it('should return empty array if no reservas found', async () => {
+      mockReservaLaboratorioRepo.find.mockResolvedValue([]);
+
+      const result = await service.findByFecha('2026-05-20');
+
+      expect(result).toEqual([]);
+    });
+  });
+
+  describe('findByRango', () => {
+    it('should return reservas for a date range', async () => {
+      const mockReserva = {
+        id: 1,
+        pedidoId: 1,
+        fecha: '2026-05-15',
+        jornada: 'Mañana',
+        horaInicio: '08:00:00',
+        horaFin: '12:00:00',
+        laboratorio: { id: 1, nombre: 'Lab Química', edificio: { nombre: 'Edificio A' } },
+        pedido: { actividad: 'Práctica', cantidadAlumnos: 30, docente: { id: 1, nombre: 'Dr. Juan' } },
+      };
+
+      // Crear un mock de queryBuilder específico para findByRango
+      const mockQueryBuilder = {
+        innerJoinAndSelect: jest.fn().mockReturnThis(),
+        leftJoinAndSelect: jest.fn().mockReturnThis(),
+        where: jest.fn().mockReturnThis(),
+        andWhere: jest.fn().mockReturnThis(),
+        orderBy: jest.fn().mockReturnThis(),
+        addOrderBy: jest.fn().mockReturnThis(),
+        getMany: jest.fn().mockResolvedValue([mockReserva]),
+      };
+
+      mockReservaLaboratorioRepo.createQueryBuilder.mockReturnValue(mockQueryBuilder);
+      mockReservaRecursoRepo.find.mockResolvedValue([]);
+      mockReservaEquipoRepo.find.mockResolvedValue([]);
+
+      const result = await service.findByRango('2026-05-01', '2026-05-31');
+
+      expect(result).toBeInstanceOf(Array);
+      expect(result.length).toBe(1);
+    });
+
+    it('should return empty array if no reservas in range', async () => {
+      const mockQueryBuilder = {
+        innerJoinAndSelect: jest.fn().mockReturnThis(),
+        leftJoinAndSelect: jest.fn().mockReturnThis(),
+        where: jest.fn().mockReturnThis(),
+        andWhere: jest.fn().mockReturnThis(),
+        orderBy: jest.fn().mockReturnThis(),
+        addOrderBy: jest.fn().mockReturnThis(),
+        getMany: jest.fn().mockResolvedValue([]),
+      };
+
+      mockReservaLaboratorioRepo.createQueryBuilder.mockReturnValue(mockQueryBuilder);
+
+      const result = await service.findByRango('2026-06-01', '2026-06-30');
+
+      expect(result).toEqual([]);
+    });
+  });
+
+  describe('findByPedido', () => {
+    it('should return reserva for a given pedido', async () => {
+      const mockReservaLaboratorio = {
+        id: 1,
+        pedidoId: 1,
+        laboratorioId: 1,
+        fecha: '2026-05-15',
+        horaInicio: '08:00:00',
+        horaFin: '12:00:00',
+        laboratorio: { id: 1, nombre: 'Lab Química', capacidad: 30, edificio: { id: 1, nombre: 'Edificio A' } },
+      };
+
+      mockReservaLaboratorioRepo.findOne.mockResolvedValue(mockReservaLaboratorio);
+      mockReservaRecursoRepo.find.mockResolvedValue([]);
+      mockReservaEquipoRepo.find.mockResolvedValue([]);
+
+      const result = await service.findByPedido(1);
+
+      expect(result).toHaveProperty('laboratorio');
+      expect(result?.laboratorio.pedidoId).toBe(1);
+    });
+
+    it('should return null if no reserva found for pedido', async () => {
+      mockReservaLaboratorioRepo.findOne.mockResolvedValue(null);
+
+      const result = await service.findByPedido(999);
+
+      expect(result).toBeNull();
+    });
+  });
+
+  describe('create', () => {
+    it('should create reservas manually for a pedido', async () => {
+      const mockPedido = {
+        id: 1,
+        laboratorioId: 1,
+        fecha: '2026-05-15',
+        actividad: 'Práctica',
+      };
+
+      const mockReservaLaboratorio = { id: 1, pedidoId: 1 };
+
+      mockPedidoRepository.findOne.mockResolvedValue(mockPedido);
+      mockPedidoRepository.createQueryBuilder().getOne.mockResolvedValue({
+        pedidoRecursos: [
+          { recursoId: 1, cantidad: 5, recurso: { tipo: { nombre: 'material' } } },
+        ],
+      });
+      mockReservaLaboratorioRepo.create.mockReturnValue(mockReservaLaboratorio);
+      mockReservaLaboratorioRepo.save.mockResolvedValue(mockReservaLaboratorio);
+      mockReservaRecursoRepo.create.mockReturnValue({ id: 1 });
+      mockReservaRecursoRepo.save.mockResolvedValue({ id: 1 });
+      mockEquipoRepository.find.mockResolvedValue([
+        { id: 1, laboratorioId: null, esMovible: true },
+      ]);
+      mockReservaEquipoRepo.create.mockReturnValue({ id: 1 });
+      mockReservaEquipoRepo.save.mockResolvedValue({ id: 1 });
+      mockEquipoRepository.update.mockResolvedValue({ affected: 1 });
+
+      const result = await service.create({ pedidoId: 1, jornada: 'Mañana' });
+
+      expect(result.success).toBe(true);
+      expect(result.mensaje).toBe('Reservas creadas correctamente');
+      expect(result.reservas).toHaveProperty('laboratorio');
+    });
+
+    it('should throw NotFoundException if pedido not found', async () => {
+      mockPedidoRepository.findOne.mockResolvedValue(null);
+
+      await expect(service.create({ pedidoId: 999, jornada: 'Mañana' })).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+
+    it('should throw error if pedido has no laboratorio assigned', async () => {
+      const mockPedido = {
+        id: 1,
+        laboratorioId: null,
+        fecha: '2026-05-15',
+      };
+
+      mockPedidoRepository.findOne.mockResolvedValue(mockPedido);
+
+      await expect(service.create({ pedidoId: 1, jornada: 'Mañana' })).rejects.toThrow(
+        'El pedido no tiene laboratorio asignado',
+      );
+    });
+  });
+
+  describe('createFromPedido', () => {
+    it('should create reservas automatically when pedido is accepted', async () => {
+      const mockPedido = {
+        id: 1,
+        laboratorioId: 1,
+        fecha: '2026-05-15',
+        jornada: 'Mañana',
+      };
+
+      const mockReservaLaboratorio = { id: 1, pedidoId: 1 };
+
+      mockPedidoRepository.findOne.mockResolvedValue(mockPedido);
+      mockPedidoRepository.createQueryBuilder().getOne.mockResolvedValue({
+        pedidoRecursos: [],
+      });
+      mockReservaLaboratorioRepo.create.mockReturnValue(mockReservaLaboratorio);
+      mockReservaLaboratorioRepo.save.mockResolvedValue(mockReservaLaboratorio);
+      mockReservaRecursoRepo.create.mockReturnValue({ id: 1 });
+      mockReservaRecursoRepo.save.mockResolvedValue({ id: 1 });
+
+      await service.createFromPedido(1);
+
+      expect(mockReservaLaboratorioRepo.save).toHaveBeenCalled();
+    });
+
+    it('should throw NotFoundException if pedido not found', async () => {
+      mockPedidoRepository.findOne.mockResolvedValue(null);
+
+      await expect(service.createFromPedido(999)).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  describe('deleteByPedido', () => {
+    it('should delete reservas and release equipos', async () => {
+      const mockReservasEquipo = [{ id: 1, equipoId: 1, pedidoId: 1 }];
+
+      mockReservaEquipoRepo.find.mockResolvedValue(mockReservasEquipo);
+      mockReservaRecursoRepo.delete.mockResolvedValue({ affected: 1 });
+      mockReservaEquipoRepo.delete.mockResolvedValue({ affected: 1 });
+      mockReservaLaboratorioRepo.delete.mockResolvedValue({ affected: 1 });
+      mockEquipoRepository.update.mockResolvedValue({ affected: 1 });
+
+      const result = await service.deleteByPedido(1);
+
+      expect(result.success).toBe(true);
+      expect(result.mensaje).toBe('Reservas eliminadas correctamente');
+      expect(mockEquipoRepository.update).toHaveBeenCalledWith(1, { laboratorioId: undefined });
+    });
+  });
+
+  describe('getAgenda', () => {
+    it('should return pedidos accepted grouped by fecha', async () => {
+      const mockPedidos = [
+        { id: 1, fecha: '2026-05-15', jornada: 'Mañana', actividad: 'Práctica 1', laboratorio: { nombre: 'Lab 1' } },
+        { id: 2, fecha: '2026-05-15', jornada: 'Tarde', actividad: 'Práctica 2', laboratorio: { nombre: 'Lab 2' } },
+      ];
+
+      const mockQueryBuilder = {
+        innerJoinAndSelect: jest.fn().mockReturnThis(),
+        where: jest.fn().mockReturnThis(),
+        orderBy: jest.fn().mockReturnThis(),
+        addOrderBy: jest.fn().mockReturnThis(),
+        getMany: jest.fn().mockResolvedValue(mockPedidos),
+      };
+
+      mockPedidoRepository.createQueryBuilder.mockReturnValue(mockQueryBuilder);
+
+      const result = await service.getAgenda();
+
+      expect(result).toHaveProperty('2026-05-15');
+      expect(result['2026-05-15'].length).toBe(2);
+    });
+
+    it('should return empty object if no accepted pedidos', async () => {
+      const mockQueryBuilder = {
+        innerJoinAndSelect: jest.fn().mockReturnThis(),
+        where: jest.fn().mockReturnThis(),
+        orderBy: jest.fn().mockReturnThis(),
+        addOrderBy: jest.fn().mockReturnThis(),
+        getMany: jest.fn().mockResolvedValue([]),
+      };
+
+      mockPedidoRepository.createQueryBuilder.mockReturnValue(mockQueryBuilder);
+
+      const result = await service.getAgenda();
+
+      expect(result).toEqual({});
+    });
+  });
+});

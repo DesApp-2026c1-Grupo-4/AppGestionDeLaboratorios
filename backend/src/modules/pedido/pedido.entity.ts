@@ -5,6 +5,9 @@ import { Laboratorio } from '../laboratorio/laboratorio.entity';
 import { PedidoRecurso } from '../pedido-recurso/pedido-recurso.entity';
 import { HistorialPedido } from '../historial/historial-pedido.entity';
 import { Tarea } from '../tarea/tarea.entity';
+import { ReservaLaboratorio } from '../reserva/entities/reserva-laboratorio.entity';
+import { ReservaRecurso } from '../reserva/entities/reserva-recurso.entity';
+import { ReservaEquipo } from '../reserva/entities/reserva-equipo.entity';
 
 export enum EstadoPedido {
   PENDIENTE = 'Pendiente',
@@ -81,4 +84,13 @@ export class Pedido {
 
   @OneToMany(() => Tarea, (tarea) => tarea.pedido)
   tareas!: Tarea[];
+
+  @OneToMany(() => ReservaLaboratorio, (reserva) => reserva.pedido)
+  reservasLaboratorio!: ReservaLaboratorio[];
+
+  @OneToMany(() => ReservaRecurso, (reserva) => reserva.pedido)
+  reservasRecurso!: ReservaRecurso[];
+
+  @OneToMany(() => ReservaEquipo, (reserva) => reserva.pedido)
+  reservasEquipo!: ReservaEquipo[];
 }

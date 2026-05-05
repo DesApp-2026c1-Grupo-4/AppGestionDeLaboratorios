@@ -7,6 +7,7 @@ import { Recurso } from '../recurso/recurso.entity';
 import { Laboratorio } from '../laboratorio/laboratorio.entity';
 import { StockService } from '../stock/stock.service';
 import { HistorialService } from '../historial/historial.service';
+import { ReservaService } from '../reserva/reserva.service';
 import { TipoCambio } from '../historial/historial-pedido.entity';
 import { CreatePedidoDto, UpdatePedidoDto, QueryPedidoDto, RecursoPedidoDto } from './dto/pedido.dto';
 import { EstadoPedido } from './pedido.entity';
@@ -25,6 +26,8 @@ export class PedidoService {
     private stockService: StockService,
     @Inject(forwardRef(() => HistorialService))
     private historialService: HistorialService,
+    @Inject(forwardRef(() => ReservaService))
+    private reservaService: ReservaService,
   ) {}
 
   private excludeKeys(obj: any, keys: string[]): any {
@@ -186,6 +189,12 @@ export class PedidoService {
 
     const estadoAnterior = pedido.estado;
     await this.pedidoRepository.update(id, { estado });
+
+    if (estado === EstadoPedido.ACEPTADO && estadoAnterior !== EstadoPedido.ACEPTADO) {
+      await this.reservaService.createFromPedido(id);
+    } else if (estadoAnterior === EstadoPedido.ACEPTADO && estado !== EstadoPedido.ACEPTADO) {
+      await this.reservaService.deleteByPedido(id);
+    }
 
     await this.historialService.registrarCambio(
       id,

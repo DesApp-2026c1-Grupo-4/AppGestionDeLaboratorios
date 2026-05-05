@@ -7,6 +7,7 @@ import { Recurso } from '../recurso/recurso.entity';
 import { Laboratorio } from '../laboratorio/laboratorio.entity';
 import { StockService } from '../stock/stock.service';
 import { HistorialService } from '../historial/historial.service';
+import { ReservaService } from '../reserva/reserva.service';
 import { NotFoundException, BadRequestException } from '@nestjs/common';
 
 describe('PedidoService - Evaluación', () => {
@@ -55,6 +56,11 @@ describe('PedidoService - Evaluación', () => {
     registrarCambio: jest.fn().mockResolvedValue({}),
   };
 
+  const mockReservaService = {
+    createFromPedido: jest.fn().mockResolvedValue({}),
+    deleteByPedido: jest.fn().mockResolvedValue({ success: true }),
+  };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -65,6 +71,7 @@ describe('PedidoService - Evaluación', () => {
         { provide: getRepositoryToken(Laboratorio), useValue: mockLaboratorioRepository },
         { provide: StockService, useValue: mockStockService },
         { provide: HistorialService, useValue: mockHistorialService },
+        { provide: ReservaService, useValue: mockReservaService },
       ],
     }).compile();
 
