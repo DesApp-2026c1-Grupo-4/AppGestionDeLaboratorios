@@ -52,7 +52,10 @@
 ## 5. Historial de cambios y vista básica de uso
 
 ### Backend
-- **Auditoría Simple**: Interceptar mutaciones del pedido (edición o cambio de estado) e insertar un registro de texto en una tabla de historial
+- **Auditoría Simple**: Interceptar mutaciones del pedido (edición o cambio de estado) e insertar un registro de texto en una tabla de historial ✅ IMPLEMENTADO
+  - Tabla `historial_pedido` creada
+  - Endpoint `GET /historial/pedido/:pedidoId` implementado
+  - Integración con PedidoService para registrar: creación, cambio de estado, cambio de laboratorio, cambio de recursos
 - **Agrupación Diaria**: Endpoint `GET /reservas/agenda` que devuelva los pedidos confirmados agrupados por fecha
 
 ### Frontend

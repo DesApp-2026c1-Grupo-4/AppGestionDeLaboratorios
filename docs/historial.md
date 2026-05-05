@@ -289,12 +289,15 @@ tags:
 
 ## 10. Estados Pendientes
 
-- [ ] Crear entidad HistorialPedido en backend
-- [ ] Implementar GET /historial/pedido/:pedidoId
-- [ ] Crear HistorialService
-- [ ] Integrar con PedidosController (creacion)
-- [ ] Integrar con EvaluacionController (evaluacion, cambio_estado, cambio_laboratorio)
-- [ ] Integrar con PedidoRecursoController (cambio_recursos solo en evaluaciones)
+- [x] Crear entidad HistorialPedido en backend
+- [x] Implementar GET /historial/pedido/:pedidoId
+- [x] Crear HistorialService
+- [x] Integrar con PedidosController (creacion)
+- [x] Integrar con EvaluacionController (evaluacion, cambio_estado, cambio_laboratorio)
+- [x] Integrar con PedidoRecursoController (cambio_recursos solo en evaluaciones)
+- [x] Tests unitarios para HistorialService
+- [x] Tests unitarios actualizados para PedidoService
+- [x] Corrección: agregar Pedido al TypeOrmModule en HistorialModule
 
 ---
 
