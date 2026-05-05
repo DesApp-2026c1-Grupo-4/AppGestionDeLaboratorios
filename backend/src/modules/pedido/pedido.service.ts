@@ -190,6 +190,12 @@ export class PedidoService {
     const estadoAnterior = pedido.estado;
     await this.pedidoRepository.update(id, { estado });
 
+    if (estado === EstadoPedido.ACEPTADO && estadoAnterior !== EstadoPedido.ACEPTADO) {
+      await this.reservaService.createFromPedido(id);
+    } else if (estadoAnterior === EstadoPedido.ACEPTADO && estado !== EstadoPedido.ACEPTADO) {
+      await this.reservaService.deleteByPedido(id);
+    }
+
     await this.historialService.registrarCambio(
       id,
       TipoCambio.CAMBIO_ESTADO,

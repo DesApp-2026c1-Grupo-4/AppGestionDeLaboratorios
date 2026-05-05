@@ -409,7 +409,7 @@ export class ReservaService {
     });
 
     for (const re of reservasEquipo) {
-      await this.equipoRepository.update(re.equipoId, { laboratorioId: null });
+      await this.equipoRepository.update(re.equipoId, { laboratorioId: undefined });
     }
 
     await this.reservaRecursoRepo.delete({ pedidoId });
