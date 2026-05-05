@@ -18,7 +18,7 @@ import {
   Typography,
 } from "@mui/material";
 import { ArrowBack } from "@mui/icons-material";
-import { apiPedidos, apiLaboratorios, type PedidoResponse } from "../services/api";
+import { apiPedidos, apiLaboratorios, apiStock, type PedidoResponse } from "../services/api";
 import type { Jornada, RecursoItem } from "../types";
 import { useDisponibilidad } from "../hooks/useDisponibilidad";
 import { PanelDisponibilidad } from "../components/PanelDisponibilidad";
@@ -27,10 +27,6 @@ import { SelectorLaboratorio } from "../components/EvaluacionPedido/SelectorLabo
 import { RecursosEditables } from "../components/EvaluacionPedido/RecursosEditables";
 import { JustificacionEvaluacion } from "../components/EvaluacionPedido/JustificacionEvaluacion";
 import { AccionesEvaluacion } from "../components/EvaluacionPedido/AccionesEvaluacion";
-
-const simulateApiCall = (field: string, value: unknown) => {
-  console.log(`[API CALL] Guardando ${field}:`, value);
-};
 
 export function EvaluacionPedido() {
   const { id } = useParams<{ id: string }>();
@@ -43,12 +39,15 @@ export function EvaluacionPedido() {
   const [laboratorio, setLaboratorio] = useState<string>("");
   const [justificacion, setJustificacion] = useState("");
   const [dialogAbierto, setDialogAbierto] = useState(false);
+  const [modalRestriccionAbierto, setModalRestriccionAbierto] = useState(false);
+  const [mensajeRestriccion, setMensajeRestriccion] = useState("");
   const [accionPendiente, setAccionPendiente] = useState<"aprobado" | "rechazado" | null>(null);
   const [mensajeGuardado, setMensajeGuardado] = useState("");
   const [equiposEditados, setEquiposEditados] = useState<RecursoItem[]>([]);
   const [materialesEditados, setMaterialesEditados] = useState<RecursoItem[]>([]);
   const [reactivosEditados, setReactivosEditados] = useState<RecursoItem[]>([]);
   const [hayCambiosSinGuardar, setHayCambiosSinGuardar] = useState(false);
+  const [stockPorRecurso, setStockPorRecurso] = useState<Record<string, number>>({});
 
   const handleHayCambiosSinGuardar = (hayCambios: boolean) => {
     setHayCambiosSinGuardar(hayCambios);
@@ -67,11 +66,34 @@ export function EvaluacionPedido() {
         setLaboratorios(laboratoriosData);
         setLaboratorio(pedidoData.laboratorio.nombre);
 
-        setEquiposEditados(pedidoData.pedidoRecursos.filter(pr => pr.recurso.tipo.nombre === "equipo").map(pr => ({ id: String(pr.recurso.id), nombre: pr.recurso.nombre, cantidad: pr.cantidad })));
-        setMaterialesEditados(pedidoData.pedidoRecursos.filter(pr => pr.recurso.tipo.nombre === "material").map(pr => ({ id: String(pr.recurso.id), nombre: pr.recurso.nombre, cantidad: pr.cantidad })));
-        setReactivosEditados(pedidoData.pedidoRecursos.filter(pr => pr.recurso.tipo.nombre === "reactivo").map(pr => ({ id: String(pr.recurso.id), nombre: pr.recurso.nombre, cantidad: pr.cantidad })));
+        const equipos = pedidoData.pedidoRecursos.filter(pr => pr.recurso.tipo.nombre === "equipo").map(pr => ({ id: String(pr.recurso.id), nombre: pr.recurso.nombre, cantidad: pr.cantidad }));
+        const materiales = pedidoData.pedidoRecursos.filter(pr => pr.recurso.tipo.nombre === "material").map(pr => ({ id: String(pr.recurso.id), nombre: pr.recurso.nombre, cantidad: pr.cantidad }));
+        const reactivos = pedidoData.pedidoRecursos.filter(pr => pr.recurso.tipo.nombre === "reactivo").map(pr => ({ id: String(pr.recurso.id), nombre: pr.recurso.nombre, cantidad: pr.cantidad }));
+
+        setEquiposEditados(equipos);
+        setMaterialesEditados(materiales);
+        setReactivosEditados(reactivos);
+
+        // Cargar stock para cada recurso
+        const todosRecursos = [...equipos, ...materiales, ...reactivos];
+        const stockMap: Record<string, number> = {};
+
+        for (const recurso of todosRecursos) {
+          try {
+            const stock = await apiStock.getByRecursoId(Number(recurso.id));
+            if (stock) {
+              stockMap[recurso.id] = stock.cantidadActual;
+            } else {
+              stockMap[recurso.id] = 0;
+            }
+          } catch {
+            stockMap[recurso.id] = 0;
+          }
+        }
+        setStockPorRecurso(stockMap);
       } catch (err) {
-        setError("Error al cargar el pedido");
+        const mensajeError = err instanceof Error ? err.message : "Error al cargar el pedido";
+        setError(mensajeError);
         console.error(err);
       } finally {
         setLoading(false);
@@ -91,6 +113,7 @@ export function EvaluacionPedido() {
     materiales: materialesEditados,
     reactivos: reactivosEditados,
     laboratorios,
+    stockPorRecurso,
   });
 
   const handleRecursosChange = (equipos: RecursoItem[], materiales: RecursoItem[], reactivos: RecursoItem[]) => {
@@ -99,24 +122,74 @@ export function EvaluacionPedido() {
     setReactivosEditados(reactivos);
   };
 
-  const handleLaboratorioChange = (laboratorio: string) => {
-    simulateApiCall("laboratorio", laboratorio);
+  const handleLaboratorioChange = async (laboratorio: string) => {
+    if (!pedido) return;
+    try {
+      const laboratorioObj = laboratorios.find(l => l.nombre === laboratorio);
+      if (laboratorioObj) {
+        await apiPedidos.updateLaboratorioEvaluacion(pedido.id, laboratorioObj.id);
+        setLaboratorio(laboratorio);
+        setMensajeGuardado("Laboratorio actualizado correctamente");
+        setTimeout(() => setMensajeGuardado(""), 3000);
+      }
+    } catch (err) {
+      const mensajeError = err instanceof Error ? err.message : "Error al guardar laboratorio";
+      setMensajeGuardado(mensajeError);
+      setTimeout(() => setMensajeGuardado(""), 5000);
+    }
   };
 
-  const handleGuardarCantidad = (section: "equipos" | "materiales" | "reactivos", itemId: string, cantidad: number) => {
-    console.log(`[API CALL] Guardar cantidad - ${section} ${itemId}:`, cantidad);
+  const handleGuardarCantidad = async (
+    section: "equipos" | "materiales" | "reactivos",
+    itemId: string,
+    cantidad: number
+  ): Promise<{ éxito: boolean; mensaje: string }> => {
+    if (!pedido) return { éxito: false, mensaje: "Error: Pedido no encontrado" };
+    try {
+      await apiPedidos.updateCantidadRecurso(pedido.id, Number(itemId), cantidad, section);
+      return { éxito: true, mensaje: "Cantidad actualizada correctamente" };
+    } catch (err) {
+      const mensaje = err instanceof Error ? err.message : "Error al guardar cantidad";
+      return { éxito: false, mensaje };
+    }
   };
 
-  const handleEliminarRecurso = (section: "equipos" | "materiales" | "reactivos", itemId: string) => {
-    simulateApiCall(`${section}_${itemId}_removed`, true);
+  const handleEliminarRecurso = async (
+    section: "equipos" | "materiales" | "reactivos",
+    itemId: string
+  ): Promise<{ éxito: boolean; mensaje: string }> => {
+    if (!pedido) return { éxito: false, mensaje: "Error: Pedido no encontrado" };
+    try {
+      await apiPedidos.eliminarRecursoEvaluacion(pedido.id, Number(itemId), section);
+      return { éxito: true, mensaje: "Recurso eliminado del pedido correctamente" };
+    } catch (err) {
+      const mensaje = err instanceof Error ? err.message : "Error al eliminar recurso";
+      return { éxito: false, mensaje };
+    }
   };
 
-  const handleJustificacionChange = (value: string) => {
+  const handleJustificacionChange = async (value: string) => {
     setJustificacion(value);
-    simulateApiCall("justificacion", value);
+    if (!pedido) return;
+    try {
+      await apiPedidos.updateJustificacionEvaluacion(pedido.id, value);
+    } catch (err) {
+      console.error("Error al guardar justificación:", err);
+    }
   };
 
-  const handleAbrirDialog = ( accion: "aprobado" | "rechazado") => {
+  const handleAbrirDialog = (accion: "aprobado" | "rechazado") => {
+    if (!pedido) return;
+
+    if (pedido.estado !== "En Curso") {
+      setMensajeRestriccion(
+        `No es posible ${accion === "aprobado" ? "aprobar" : "rechazar"} el pedido. ` +
+        `El pedido se encuentra en estado "${pedido.estado}". Solo los pedidos en estado "En Curso" pueden ser aprobados o rechazados.`
+      );
+      setModalRestriccionAbierto(true);
+      return;
+    }
+
     setAccionPendiente(accion);
     setDialogAbierto(true);
   };
@@ -126,7 +199,58 @@ export function EvaluacionPedido() {
 
     try {
       const nuevoEstado = accionPendiente === "aprobado" ? "Aceptado" : "Rechazado";
+
+      if (accionPendiente === "aprobado") {
+        const equipos = pedido.pedidoRecursos?.filter(
+          pr => pr.recurso.tipo?.nombre?.toLowerCase() === 'equipo'
+        ) || [];
+        
+        const materiales = pedido.pedidoRecursos?.filter(
+          pr => pr.recurso.tipo?.nombre?.toLowerCase() === 'material'
+        ) || [];
+        
+        const reactivos = pedido.pedidoRecursos?.filter(
+          pr => pr.recurso.tipo?.nombre?.toLowerCase() === 'reactivo'
+        ) || [];
+
+        const movimientos = [];
+
+        for (const eq of equipos) {
+          movimientos.push(
+            apiStock.createMovimiento({
+              recursoId: eq.recurso.id,
+              cantidad: eq.cantidad,
+              tipo: 'uso',
+            })
+          );
+        }
+
+        for (const mat of materiales) {
+          movimientos.push(
+            apiStock.createMovimiento({
+              recursoId: mat.recurso.id,
+              cantidad: mat.cantidad,
+              tipo: 'descarte',
+            })
+          );
+        }
+
+        for (const react of reactivos) {
+          movimientos.push(
+            apiStock.createMovimiento({
+              recursoId: react.recurso.id,
+              cantidad: react.cantidad,
+              tipo: 'descarte',
+            })
+          );
+        }
+
+        await Promise.all(movimientos);
+      }
+
       await apiPedidos.updateEstado(pedido.id, nuevoEstado);
+
+      setPedido({ ...pedido, estado: nuevoEstado });
 
       setDialogAbierto(false);
       setMensajeGuardado(
@@ -140,7 +264,9 @@ export function EvaluacionPedido() {
       }, 1500);
     } catch (err) {
       console.error("Error al actualizar estado:", err);
-      setMensajeGuardado("Error al guardar los cambios.");
+      const mensajeError = err instanceof Error ? err.message : "Error al guardar los cambios.";
+      setMensajeGuardado(mensajeError);
+      setTimeout(() => setMensajeGuardado(""), 5000);
     }
   };
 
@@ -170,7 +296,12 @@ export function EvaluacionPedido() {
 if (error || !pedido) {
     return (
       <Container maxWidth="md" sx={{ py: 6 }}>
-        <Typography variant="h5">Pedido no encontrado</Typography>
+        <Typography variant="h5" color="error">
+          Error al cargar el pedido
+        </Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+          {error || "El pedido no existe o no se encontró."}
+        </Typography>
         <Button sx={{ mt: 2 }} onClick={() => navigate(-1)}>
           Volver
         </Button>
@@ -191,7 +322,7 @@ if (error || !pedido) {
         </Typography>
         <Chip
           label={pedido.estado}
-          color={pedido.estado === "Pendiente" ? "warning" : pedido.estado === "Aceptado" ? "success" : "error"}
+          color={pedido.estado === "Pendiente" ? "warning" : pedido.estado === "En Curso" ? "info" : pedido.estado === "Aceptado" ? "success" : "error"}
           size="small"
           sx={{ fontWeight: 600 }}
         />
@@ -227,6 +358,7 @@ if (error || !pedido) {
         materialesIniciales={materialesEditados}
         reactivosIniciales={reactivosEditados}
         verificacion={verificacion}
+        stockPorRecurso={stockPorRecurso}
         onGuardarCantidad={handleGuardarCantidad}
         onEliminarRecurso={handleEliminarRecurso}
         onRecursosChange={handleRecursosChange}
@@ -244,10 +376,31 @@ if (error || !pedido) {
         hayConflictosCriticos={hayConflictosCriticos}
         mensajeGuardado={mensajeGuardado}
         hayCambiosSinGuardar={hayCambiosSinGuardar}
+        estadoPedido={pedido?.estado}
         onAprobar={() => handleAbrirDialog("aprobado")}
         onRechazar={() => handleAbrirDialog("rechazado")}
         onVolver={handleVolver}
       />
+
+      {/* Dialog de restricción */}
+      <Dialog
+        open={modalRestriccionAbierto}
+        onClose={() => setModalRestriccionAbierto(false)}
+      >
+        <DialogTitle color="warning">
+          Acción no permitida
+        </DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            {mensajeRestriccion}
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setModalRestriccionAbierto(false)} variant="contained">
+            Aceptar
+          </Button>
+        </DialogActions>
+      </Dialog>
 
       {/* Dialog de confirmación */}
       <Dialog open={dialogAbierto} onClose={handleCancelarDialog}>

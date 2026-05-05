@@ -3,6 +3,7 @@ import { ApiProperty } from '@nestjs/swagger';
 import { TipoRecurso } from '../tipo-recurso/tipo-recurso.entity';
 import { Edificio } from '../edificio/edificio.entity';
 import { Equipo } from '../equipo/equipo.entity';
+import { ReservaRecurso } from '../reserva/entities/reserva-recurso.entity';
 
 @Entity('recurso')
 export class Recurso {
@@ -40,4 +41,7 @@ export class Recurso {
 
   @OneToMany(() => Equipo, (equipo) => equipo.recurso)
   equipos!: Equipo[];
+
+  @OneToMany(() => ReservaRecurso, (reserva) => reserva.recurso)
+  reservasRecurso!: ReservaRecurso[];
 }

@@ -108,6 +108,7 @@ export function ListaPedidos() {
   const getEstadoColor = (estado: string) => {
     switch (estado) {
       case "Pendiente": return "warning";
+      case "En Curso": return "info";
       case "Aceptado": return "success";
       case "Rechazado": return "error";
       default: return "default";

@@ -165,6 +165,27 @@ export interface VerificacionDisponibilidad {
   advertencias: string[];
 }
 
+// --- Interfaces para Stock ---
+
+export interface StockRecurso {
+  recursoId: number;
+  cantidadActual: number;
+  recurso?: {
+    id: number;
+    nombre: string;
+    tipo?: { id: number; nombre: string };
+    edificio?: { id: number; nombre: string };
+  };
+}
+
+export interface MovimientoStock {
+  id: number;
+  recursoId: number;
+  cantidad: number;
+  tipo: "ingreso" | "uso" | "descarte";
+  fecha: Date;
+}
+
 // --- Interfaces para Tareas de Pedido ---
 
 export interface Tarea {

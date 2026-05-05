@@ -28,6 +28,7 @@ Pendiente (frontend no implementado)
   .addTag('Recursos', 'Catálogo de recursos')
   .addTag('Pedidos', 'Gestión de pedidos de laboratorio')
   .addTag('Stock', 'Gestión de stock de materiales y reactivos')
+  .addTag('Reservas', 'Gestión de reservas de laboratorio')
   .build();
 
 export const responseExamples = {
@@ -80,5 +81,32 @@ export const responseExamples = {
     one: { recursoId: 1, cantidadActual: 50, recurso: { id: 1, nombre: 'Tubos de ensayo', tipo: { id: 2, nombre: 'material' } } },
     movimiento: { id: 1, recursoId: 1, cantidad: 20, tipo: 'ingreso', fecha: '2026-05-15T10:30:00.000Z' },
     historial: [{ id: 1, recursoId: 1, cantidad: 20, tipo: 'ingreso', fecha: '2026-05-15T10:30:00.000Z' }, { id: 2, recursoId: 1, cantidad: 5, tipo: 'uso', fecha: '2026-05-16T14:00:00.000Z' }],
+  },
+  reservas: {
+    list: [{
+      id: 1,
+      pedidoId: 1,
+      fecha: '2026-05-15',
+      jornada: 'Mañana',
+      horaInicio: '08:00:00',
+      horaFin: '12:00:00',
+      actividad: 'Práctica de Química Orgánica',
+      cantidadAlumnos: 30,
+      laboratorio: { id: 1, nombre: 'Laboratorio de Química 1', edificio: 'Edificio de Ciencias' },
+      docente: { id: 1, nombre: 'Dr. Juan Pérez' },
+      recursos: [{ nombre: 'Tubos de ensayo', tipo: 'material', cantidad: 10, unidad: 'unidades' }],
+      equipos: [{ id: 5, nombre: 'Microscopio', estado: 'disponible' }]
+    }],
+    byPedido: {
+      laboratorio: { id: 1, pedidoId: 1, laboratorioId: 1, laboratorio: { id: 1, nombre: 'Laboratorio de Química 1', capacidad: 30, edificio: { id: 1, nombre: 'Edificio de Ciencias' } }, fecha: '2026-05-15', horaInicio: '08:00:00', horaFin: '12:00:00' },
+      recursos: [{ id: 1, pedidoId: 1, recursoId: 2, recurso: { id: 2, nombre: 'Tubos de ensayo', tipo: { id: 2, nombre: 'material' }, unidad: 'unidades' }, cantidad: 10 }],
+      equipos: [{ id: 1, pedidoId: 1, equipoId: 5, equipo: { id: 5, recurso: { id: 1, nombre: 'Microscopio' }, estado: 'disponible', laboratorio: { id: 1, nombre: 'Laboratorio de Química 1' }, esMovible: true } }]
+    },
+    create: { success: true, mensaje: 'Reservas creadas correctamente', reservas: { laboratorio: { id: 1 }, recursos: [{ id: 1 }, { id: 2 }], equipos: [{ id: 1 }, { id: 2 }, { id: 3 }] } },
+    delete: { success: true, mensaje: 'Reservas eliminadas correctamente' },
+    agenda: {
+      '2026-05-15': [{ id: 1, actividad: 'Práctica de Química', jornada: 'Mañana', laboratorio: 'Laboratorio 1' }, { id: 2, actividad: 'Práctica de Física', jornada: 'Tarde', laboratorio: 'Laboratorio 2' }],
+      '2026-05-16': [{ id: 3, actividad: 'Laboratorio de Biología', jornada: 'Mañana', laboratorio: 'Laboratorio 1' }]
+    }
   },
 };

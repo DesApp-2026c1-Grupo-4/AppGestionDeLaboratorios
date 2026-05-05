@@ -36,6 +36,7 @@ const estadoConfig: Record<
   { color: "warning" | "success" | "error" | "info"; label: string }
 > = {
   Pendiente: { color: "warning", label: "Pendiente" },
+  "En Curso": { color: "info", label: "En Curso" },
   Aceptado: { color: "success", label: "Aprobado" },
   Rechazado: { color: "error", label: "Rechazado" },
 };
@@ -56,7 +57,8 @@ export function DetallePedido() {
         const data = await apiPedidos.getById(Number(id));
         setPedido(data);
       } catch (err) {
-        setError("Error al cargar el pedido");
+        const mensajeError = err instanceof Error ? err.message : "Error al cargar el pedido";
+        setError(mensajeError);
         console.error(err);
       } finally {
         setLoading(false);
@@ -83,9 +85,14 @@ export function DetallePedido() {
   if (error || !pedido) {
     return (
       <Box sx={{ p: 4, textAlign: "center" }}>
-        <Typography variant="h5">Pedido no encontrado</Typography>
-        <Link 
-          component="button" 
+        <Typography variant="h5" color="error">
+          Error al cargar el pedido
+        </Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+          {error || "El pedido no existe o no se encontró."}
+        </Typography>
+        <Link
+          component="button"
           onClick={handleVolver}
           sx={{ mt: 2 }}
         >
@@ -190,7 +197,21 @@ export function DetallePedido() {
             />
           </Box>
           <Box sx={{ mt: 1, display: "flex", gap: 1, flexWrap: "wrap" }}>
-            <Button variant="outlined" size="small" onClick={() => navigate(`/pedidos/${id}/evaluacion`)}>
+            <Button
+              variant="outlined"
+              size="small"
+              onClick={async () => {
+                if (pedido?.estado === "Pendiente") {
+                  try {
+                    await apiPedidos.updateEstado(pedido.id, "En Curso");
+                    setPedido({ ...pedido, estado: "En Curso" });
+                  } catch (err) {
+                    console.error("Error al actualizar estado:", err);
+                  }
+                }
+                navigate(`/pedidos/${id}/evaluacion`);
+              }}
+            >
               Evaluar pedido
             </Button>
             <Button

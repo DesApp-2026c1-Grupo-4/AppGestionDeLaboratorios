@@ -1,7 +1,8 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, OneToMany, JoinColumn } from 'typeorm';
 import { ApiProperty } from '@nestjs/swagger';
 import { Recurso } from '../recurso/recurso.entity';
 import { Laboratorio } from '../laboratorio/laboratorio.entity';
+import { ReservaEquipo } from '../reserva/entities/reserva-equipo.entity';
 
 export enum EstadoEquipo {
   DISPONIBLE = 'disponible',
@@ -38,4 +39,7 @@ export class Equipo {
   @ManyToOne(() => Laboratorio, (laboratorio) => laboratorio.equipos)
   @JoinColumn({ name: 'laboratorioId' })
   laboratorio?: Laboratorio;
+
+  @OneToMany(() => ReservaEquipo, (reserva) => reserva.equipo)
+  reservasEquipo!: ReservaEquipo[];
 }

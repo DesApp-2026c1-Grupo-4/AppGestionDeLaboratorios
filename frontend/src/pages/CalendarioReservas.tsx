@@ -44,50 +44,80 @@ export function CalendarioReservas() {
   const theme = useTheme();
   const navigate = useNavigate();
   
-  const [loading, setLoading] = useState(true);
-  const [pedidos, setPedidos] = useState<PedidoResponse[]>([]);
   const [currentWeek, setCurrentWeek] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [selectedReserva, setSelectedReserva] = useState<PedidoResponse | null>(null);
   const [openDetail, setOpenDetail] = useState(false);
+  const [pedidosPorFecha, setPedidosPorFecha] = useState<Record<string, PedidoResponse[]>>({});
+  const [loadingFechas, setLoadingFechas] = useState<Record<string, boolean>>({});
 
   const currentMonthName = useMemo(() => format(currentWeek, "MMMM yyyy", { locale: es }), [currentWeek]);
 
-  useEffect(() => {
-    const fetchPedidos = async () => {
-      try {
-        setLoading(true);
-        const response = await apiPedidos.getAll({ limit: 100 });
-        setPedidos(response.data);
-      } catch (err) {
-        console.error("Error fetching pedidos:", err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchPedidos();
-  }, []);
-
-  const startDate = useMemo(() => {
-    const start = startOfWeek(currentWeek, { weekStartsOn: 0 });
-    return start;
-  }, [currentWeek]);
+  const startDate = useMemo(() => startOfWeek(currentWeek, { weekStartsOn: 0 }), [currentWeek]);
 
   const weekDays = useMemo(() => {
     return Array.from({ length: 7 }).map((_, i) => addDays(startDate, i));
   }, [startDate]);
 
+  useEffect(() => {
+    const fetchPedidosForDates = async () => {
+      const newLoadingFechas: Record<string, boolean> = {};
+      const newPedidos: Record<string, PedidoResponse[]> = {};
+      
+      for (const day of weekDays) {
+        const fechaStr = format(day, "yyyy-MM-dd");
+        newLoadingFechas[fechaStr] = true;
+      }
+      setLoadingFechas(prev => ({ ...prev, ...newLoadingFechas }));
+
+      await Promise.all(
+        weekDays.map(async (day) => {
+          const fechaStr = format(day, "yyyy-MM-dd");
+          try {
+            const response = await apiPedidos.getAll({ 
+              limit: 100,
+              fecha: fechaStr
+            });
+            // Filtrar localmente por estados relevantes
+            newPedidos[fechaStr] = response.data.filter(
+              (p) => p.estado === "Aceptado" || p.estado === "En Curso" || p.estado === "Pendiente" || p.estado === "Rechazado"
+            );
+          } catch (err) {
+            console.error(`Error fetching pedidos for ${fechaStr}:`, err);
+            newPedidos[fechaStr] = [];
+          }
+        })
+      );
+
+      setLoadingFechas(prev => {
+        const updated = { ...prev };
+        Object.keys(newLoadingFechas).forEach(k => delete updated[k]);
+        return updated;
+      });
+      setPedidosPorFecha(prev => ({ ...prev, ...newPedidos }));
+    };
+
+    fetchPedidosForDates();
+  }, [startDate, weekDays]);
+
   const reservasDelDia = useMemo(() => {
     if (!selectedDate) return [];
     const targetDateStr = format(selectedDate, "yyyy-MM-dd");
-    return pedidos.filter((res) => {
-      return res.fecha === targetDateStr;
-    }).sort((a, b) => {
-      const aHour = a.jornada === "Mañana" ? 9 : a.jornada === "Tarde" ? 14 : 18;
-      const bHour = b.jornada === "Mañana" ? 9 : b.jornada === "Tarde" ? 14 : 18;
-      return aHour - bHour;
-    });
-  }, [pedidos, selectedDate]);
+    const pedidos = pedidosPorFecha[targetDateStr] || [];
+    return [...pedidos]
+      .filter(p => p.estado.toLowerCase() === "aceptado")
+      .sort((a, b) => {
+        const aHour = a.jornada === "Mañana" ? 9 : a.jornada === "Tarde" ? 14 : 18;
+        const bHour = b.jornada === "Mañana" ? 9 : b.jornada === "Tarde" ? 14 : 18;
+        return aHour - bHour;
+      });
+  }, [pedidosPorFecha, selectedDate]);
+
+  const todosLosPedidosDelDia = useMemo(() => {
+    if (!selectedDate) return [];
+    const targetDateStr = format(selectedDate, "yyyy-MM-dd");
+    return pedidosPorFecha[targetDateStr] || [];
+  }, [pedidosPorFecha, selectedDate]);
 
   const handleViewReserva = (res: PedidoResponse) => {
     setSelectedReserva(res);
@@ -95,7 +125,9 @@ export function CalendarioReservas() {
   };
 
   const handleEvaluarPedido = (id: number) => {
-    const res = pedidos.find(p => p.id === id);
+    const fechaStr = selectedDate ? format(selectedDate, "yyyy-MM-dd") : "";
+    const pedidosDelDia = pedidosPorFecha[fechaStr] || [];
+    const res = pedidosDelDia.find(p => p.id === id);
     if (res) {
       setSelectedReserva(res);
       setOpenDetail(true);
@@ -116,7 +148,9 @@ export function CalendarioReservas() {
       }));
   };
 
-  if (loading) {
+  const isLoading = Object.keys(loadingFechas).length > 0;
+
+  if (isLoading) {
     return (
       <Box sx={{ minHeight: "100vh", display: "flex", justifyContent: "center", alignItems: "center" }}>
         <LinearProgress />
@@ -169,19 +203,22 @@ export function CalendarioReservas() {
       <Container maxWidth="xl" sx={{ py: 4 }}>
         <Box sx={{ overflowX: "auto", pb: 2 }}>
           <Stack direction="row" spacing={2} sx={{ minWidth: { xs: 280, sm: "max-content" } }}>
-            {weekDays.map((day) => {
-const fechaFormatted = format(day, "yyyy-MM-dd");
-              const reservas = pedidos.filter((r) => r.fecha === fechaFormatted);
+{weekDays.map((day) => {
+              const fechaFormatted = format(day, "yyyy-MM-dd");
+              const isLoading = loadingFechas[fechaFormatted] ?? false;
+              const reservas = pedidosPorFecha[fechaFormatted] || [];
               const aceptadas = reservas.filter((r) => r.estado.toLowerCase() === "aceptado");
+              const enCurso = reservas.filter((r) => r.estado.toLowerCase() === "en curso");
               const pendientes = reservas.filter((r) => r.estado.toLowerCase() === "pendiente");
               const rechazadas = reservas.filter((r) => r.estado.toLowerCase() === "rechazado");
               const isSelected = selectedDate ? isSameDay(day, selectedDate) : false;
 
-              return (
+return (
                 <Card
                   key={day.toString()}
-                  onClick={() => setSelectedDate(day)}
+                  onClick={() => !isLoading && setSelectedDate(day)}
                   sx={{
+                    ...(isLoading && { opacity: 0.6, pointerEvents: "none" }),
                     width: { xs: "100%", sm: 340 },
                     minWidth: { xs: 260, sm: 340 },
                     p: 2,
@@ -190,8 +227,8 @@ const fechaFormatted = format(day, "yyyy-MM-dd");
                     boxShadow: isSelected ? `0 0 0 8px ${theme.palette.primary.light}` : 1,
                     transition: "all 0.3s ease",
                     "&:hover": {
-                      borderColor: theme.palette.divider,
-                      boxShadow: 2,
+                      borderColor: isLoading ? "transparent" : theme.palette.divider,
+                      boxShadow: isLoading ? 1 : 2,
                     },
                   }}
                 >
@@ -222,7 +259,18 @@ const fechaFormatted = format(day, "yyyy-MM-dd");
                       <Stack spacing={1} sx={{ mt: 1 }}>
                         {aceptadas.length > 0 ? (
                           aceptadas.map((res) => (
-                            <Paper key={res.id} variant="outlined" sx={{ p: 1.5, bgcolor: "success.lighter", borderColor: "success.light" }} onClick={() => handleViewReserva(res)}>
+                            <Paper
+                              key={res.id}
+                              variant="outlined"
+                              sx={{
+                                p: 1.5,
+                                bgcolor: "success.lighter",
+                                borderColor: "success.light",
+                                cursor: "pointer",
+                                "&:hover": { boxShadow: 2 },
+                              }}
+                              onClick={() => handleEvaluarPedido(res.id)}
+                            >
                               <Chip label={res.jornada} size="small" color="success" variant="outlined" sx={{ mb: 0.5, display: "block" }} />
                               <Typography variant="subtitle2" sx={{ fontWeight: 700, fontSize: "0.875rem" }}>
                                 {res.actividad}
@@ -230,6 +278,13 @@ const fechaFormatted = format(day, "yyyy-MM-dd");
                               <Typography variant="caption" sx={{ color: "text.secondary", display: "flex", alignItems: "center", gap: 0.5 }}>
                                 <ApartmentRounded fontSize="small" /> {res.laboratorio?.nombre || "Sin laboratorio"}
                               </Typography>
+                              <Chip
+                                label="Detalle"
+                                size="small"
+                                icon={<ChevronRight />}
+                                onClick={(e) => e.stopPropagation()}
+                                sx={{ mt: 0.5, bgcolor: "success.main", color: "white", "&:hover": { bgcolor: "success.main" } }}
+                              />
                             </Paper>
                           ))
                         ) : (
@@ -240,15 +295,15 @@ const fechaFormatted = format(day, "yyyy-MM-dd");
                       </Stack>
                     </Box>
 
-                    {/* Reservas Pendientes */}
+                    {/* Reservas En Curso */}
                     <Box>
                       <Typography variant="caption" sx={{ fontWeight: 700, color: "text.secondary", display: "flex", alignItems: "center", gap: 0.5 }}>
-                        <Box sx={{ width: 6, height: 6, bgcolor: "warning.main", borderRadius: "50%" }} />
-                        PEDIDOS POR EVALUAR
+                        <Box sx={{ width: 6, height: 6, bgcolor: "info.main", borderRadius: "50%" }} />
+                        EN EVALUACIÓN
                       </Typography>
                       <Stack spacing={1} sx={{ mt: 1 }}>
-                        {pendientes.length > 0 ? (
-                          pendientes.map((res) => (
+                        {enCurso.length > 0 ? (
+                          enCurso.map((res) => (
                             <Paper
                               key={res.id}
                               variant="outlined"
@@ -272,7 +327,51 @@ const fechaFormatted = format(day, "yyyy-MM-dd");
                                 label="Evaluar"
                                 size="small"
                                 icon={<Assessment fontSize="small" />}
-                                sx={{ mt: 0.5, bgcolor: "info.main", color: "white" }}
+                                sx={{ mt: 0.5, bgcolor: "info.main", color: "white", "&:hover": { bgcolor: "info.main" } }}
+                              />
+                            </Paper>
+                          ))
+                        ) : (
+                          <Typography variant="caption" sx={{ color: "text.secondary" }}>
+                            Sin pedidos en evaluación
+                          </Typography>
+                        )}
+                      </Stack>
+                    </Box>
+
+                    {/* Reservas Pendientes */}
+                    <Box>
+                      <Typography variant="caption" sx={{ fontWeight: 700, color: "text.secondary", display: "flex", alignItems: "center", gap: 0.5 }}>
+                        <Box sx={{ width: 6, height: 6, bgcolor: "warning.main", borderRadius: "50%" }} />
+                        PEDIDOS PENDIENTES
+                      </Typography>
+                      <Stack spacing={1} sx={{ mt: 1 }}>
+                        {pendientes.length > 0 ? (
+                          pendientes.map((res) => (
+                            <Paper
+                              key={res.id}
+                              variant="outlined"
+                              sx={{
+                                p: 1.5,
+                                bgcolor: "warning.lighter",
+                                borderColor: "warning.main",
+                                cursor: "pointer",
+                                "&:hover": { boxShadow: 2 },
+                              }}
+                              onClick={() => handleEvaluarPedido(res.id)}
+                            >
+                              <Chip label={res.jornada} size="small" color="warning" variant="outlined" sx={{ mb: 0.5, display: "block" }} />
+                              <Typography variant="subtitle2" sx={{ fontWeight: 700, fontSize: "0.875rem" }}>
+                                {res.actividad}
+                              </Typography>
+                              <Typography variant="caption" sx={{ color: "text.secondary", display: "flex", alignItems: "center", gap: 0.5 }}>
+                                <Group fontSize="small" /> {res.cantidadAlumnos} alumnos
+                              </Typography>
+                              <Chip
+                                label="Evaluar"
+                                size="small"
+                                icon={<Assessment fontSize="small" />}
+                                sx={{ mt: 0.5, bgcolor: "warning.main", color: "white", "&:hover": { bgcolor: "warning.main" } }}
                               />
                             </Paper>
                           ))
@@ -293,7 +392,18 @@ const fechaFormatted = format(day, "yyyy-MM-dd");
                       <Stack spacing={1} sx={{ mt: 1 }}>
                         {rechazadas.length > 0 ? (
                           rechazadas.map((res) => (
-                            <Paper key={res.id} variant="outlined" sx={{ p: 1.5, bgcolor: "error.lighter", borderColor: "error.light" }} onClick={() => handleViewReserva(res)}>
+                            <Paper
+                              key={res.id}
+                              variant="outlined"
+                              sx={{
+                                p: 1.5,
+                                bgcolor: "error.lighter",
+                                borderColor: "error.light",
+                                cursor: "pointer",
+                                "&:hover": { boxShadow: 2 },
+                              }}
+                              onClick={() => handleEvaluarPedido(res.id)}
+                            >
                               <Chip label={res.jornada} size="small" color="error" variant="outlined" sx={{ mb: 0.5, display: "block" }} />
                               <Typography variant="subtitle2" sx={{ fontWeight: 700, fontSize: "0.875rem" }}>
                                 {res.actividad}
@@ -301,6 +411,13 @@ const fechaFormatted = format(day, "yyyy-MM-dd");
                               <Typography variant="caption" sx={{ color: "text.secondary", display: "flex", alignItems: "center", gap: 0.5 }}>
                                 <ApartmentRounded fontSize="small" /> {res.laboratorio?.nombre || "Sin laboratorio"}
                               </Typography>
+                              <Chip
+                                label="Detalle"
+                                size="small"
+                                icon={<ChevronRight />}
+                                onClick={(e) => e.stopPropagation()}
+                                sx={{ mt: 0.5, bgcolor: "error.main", color: "white", "&:hover": { bgcolor: "error.main" } }}
+                              />
                             </Paper>
                           ))
                         ) : (
@@ -321,62 +438,87 @@ const fechaFormatted = format(day, "yyyy-MM-dd");
       {/* Agenda Detallada Inferior */}
       <Paper elevation={0} sx={{ borderTop: `1px solid ${theme.palette.divider}`, mt: 4 }}>
         <Container maxWidth="xl" sx={{ py: 4 }}>
-          <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "300px 1fr" }, gap: 4 }}>
-            {/* Estadísticas del Día */}
-            <Box>
-              <Box>
-                <Typography variant="h6" sx={{ fontWeight: 700, mb: 1 }}>
-                  Agenda de Uso
-                </Typography>
-                {selectedDate ? (
-                  <Typography variant="subtitle2" sx={{ color: "primary.main", fontWeight: 700, mb: 2 }}>
-                    {format(selectedDate, "EEEE d 'de' MMMM", { locale: es })}
-                  </Typography>
-                ) : (
-                  <Typography variant="subtitle2" sx={{ color: "text.secondary", mb: 2 }}>
-                    Seleccione un día para ver las reservas
-                  </Typography>
-                )}
+          {/* Título y fecha */}
+          <Box sx={{ mb: 3 }}>
+            <Typography variant="h6" sx={{ fontWeight: 700, mb: 1 }}>
+              Agenda de Uso
+            </Typography>
+            {selectedDate ? (
+              <Typography variant="subtitle2" sx={{ color: "primary.main", fontWeight: 700 }}>
+                {format(selectedDate, "EEEE d 'de' MMMM", { locale: es })}
+              </Typography>
+            ) : (
+              <Typography variant="subtitle2" sx={{ color: "text.secondary" }}>
+                Seleccione un día para ver las reservas
+              </Typography>
+            )}
+          </Box>
 
-                <Stack spacing={2}>
-                  {/* Ocupación */}
-                  <Paper variant="outlined" sx={{ p: 2 }}>
-                    <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 1 }}>
-                      <Typography variant="caption" sx={{ fontWeight: 700, color: "text.secondary" }}>
-                        OCUPACIÓN
-                      </Typography>
-                      <Typography variant="caption" sx={{ fontWeight: 700, color: "primary.main" }}>
-                        Alto
-                      </Typography>
-                    </Box>
-                    <LinearProgress variant="determinate" value={75} />
-                  </Paper>
+          <Box sx={{ display: "flex", flexDirection: { xs: "column", lg: "row" }, gap: 2, mb: 3 }}>
+            {/* Columna Izquierda: Ocupación y Estados */}
+            <Box sx={{ width: { xs: "100%", lg: 280 }, flexShrink: 0 }}>
+              {/* Ocupación */}
+              <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>
+                {(() => {
+                  const totalActivos = todosLosPedidosDelDia.filter(r => r.estado !== "Rechazado").length;
+                  const confirmados = todosLosPedidosDelDia.filter(r => r.estado.toLowerCase() === "aceptado").length;
+                  const ocupacion = totalActivos > 0 ? Math.round((confirmados / totalActivos) * 100) : 0;
+                  const nivelOcupacion = ocupacion >= 75 ? "Alto" : ocupacion >= 50 ? "Medio" : "Bajo";
+                  return (
+                    <>
+                      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 1 }}>
+                        <Typography variant="caption" sx={{ fontWeight: 700, color: "text.secondary" }}>
+                          OCUPACIÓN
+                        </Typography>
+                        <Typography variant="caption" sx={{ fontWeight: 700, color: "primary.main" }}>
+                          {nivelOcupacion} ({ocupacion}%)
+                        </Typography>
+                      </Box>
+                      <LinearProgress variant="determinate" value={ocupacion} />
+                    </>
+                  );
+                })()}
+              </Paper>
 
-                  {/* Contadores */}
-                  <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1 }}>
-                    <Paper variant="outlined" sx={{ p: 1.5, textAlign: "center", bgcolor: "success.lighter", borderColor: "success.light" }}>
-                      <Typography variant="caption" sx={{ fontWeight: 700, color: "success.main", display: "block" }}>
-                        CONFIRMADOS
-                      </Typography>
-                      <Typography variant="h6" sx={{ fontWeight: 700, color: "success.main" }}>
-                        {reservasDelDia.filter((r) => r.estado.toLowerCase() === "aceptado").length}
-                      </Typography>
-                    </Paper>
-                    <Paper variant="outlined" sx={{ p: 1.5, textAlign: "center", bgcolor: "warning.lighter", borderColor: "warning.main" }}>
-                      <Typography variant="caption" sx={{ fontWeight: 700, color: "warning.main", display: "block" }}>
-                        PENDIENTES
-                      </Typography>
-                      <Typography variant="h6" sx={{ fontWeight: 700, color: "warning.main" }}>
-                        {reservasDelDia.filter((r) => r.estado.toLowerCase() === "pendiente").length}
-                      </Typography>
-                    </Paper>
-                  </Box>
-                </Stack>
+              {/* Estados - 2 por fila */}
+              <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1 }}>
+                <Paper variant="outlined" sx={{ p: 1.5, textAlign: "center", bgcolor: "success.lighter", borderColor: "success.light" }}>
+                  <Typography variant="caption" sx={{ fontWeight: 700, color: "success.main", display: "block" }}>
+                    CONFIRMADOS
+                  </Typography>
+                  <Typography variant="h6" sx={{ fontWeight: 700, color: "success.main" }}>
+                    {todosLosPedidosDelDia.filter((r) => r.estado.toLowerCase() === "aceptado").length}
+                  </Typography>
+                </Paper>
+                <Paper variant="outlined" sx={{ p: 1.5, textAlign: "center", bgcolor: "info.lighter", borderColor: "info.main" }}>
+                  <Typography variant="caption" sx={{ fontWeight: 700, color: "info.main", display: "block" }}>
+                    EN CURSO
+                  </Typography>
+                  <Typography variant="h6" sx={{ fontWeight: 700, color: "info.main" }}>
+                    {todosLosPedidosDelDia.filter((r) => r.estado.toLowerCase() === "en curso").length}
+                  </Typography>
+                </Paper>
+                <Paper variant="outlined" sx={{ p: 1.5, textAlign: "center", bgcolor: "warning.lighter", borderColor: "warning.main" }}>
+                  <Typography variant="caption" sx={{ fontWeight: 700, color: "warning.main", display: "block" }}>
+                    PENDIENTES
+                  </Typography>
+                  <Typography variant="h6" sx={{ fontWeight: 700, color: "warning.main" }}>
+                    {todosLosPedidosDelDia.filter((r) => r.estado.toLowerCase() === "pendiente").length}
+                  </Typography>
+                </Paper>
+                <Paper variant="outlined" sx={{ p: 1.5, textAlign: "center", bgcolor: "error.lighter", borderColor: "error.light" }}>
+                  <Typography variant="caption" sx={{ fontWeight: 700, color: "error.main", display: "block" }}>
+                    RECHAZADOS
+                  </Typography>
+                  <Typography variant="h6" sx={{ fontWeight: 700, color: "error.main" }}>
+                    {todosLosPedidosDelDia.filter((r) => r.estado.toLowerCase() === "rechazado").length}
+                  </Typography>
+                </Paper>
               </Box>
             </Box>
 
-            {/* Lista de Reservas */}
-            <Box>
+            {/* Columna Derecha: Listado de Reservas */}
+            <Box sx={{ flex: 1, minWidth: 0 }}>
               <Stack spacing={2}>
                 {reservasDelDia.length > 0 ? (
                   reservasDelDia.map((res) => {
@@ -419,7 +561,7 @@ const fechaFormatted = format(day, "yyyy-MM-dd");
                                   <Chip 
                                     label={res.estado} 
                                     size="small" 
-                                    color={res.estado.toLowerCase() === "aceptado" ? "success" : res.estado.toLowerCase() === "pendiente" ? "warning" : "error"} 
+                                    color={res.estado.toLowerCase() === "aceptado" ? "success" : res.estado.toLowerCase() === "en curso" ? "info" : res.estado.toLowerCase() === "pendiente" ? "warning" : "error"} 
                                   />
                                 </Stack>
                               </Box>
@@ -464,7 +606,7 @@ const fechaFormatted = format(day, "yyyy-MM-dd");
                 )}
               </Stack>
             </Box>
-          </Box>
+            </Box>
         </Container>
       </Paper>
 
@@ -476,8 +618,8 @@ const fechaFormatted = format(day, "yyyy-MM-dd");
               <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <Box>
                   <Chip
-                    label={selectedReserva.estado.toLowerCase() === "aceptado" ? "Aprobado" : selectedReserva.estado}
-                    color={selectedReserva.estado.toLowerCase() === "aceptado" ? "success" : selectedReserva.estado.toLowerCase() === "pendiente" ? "warning" : "error"}
+                    label={selectedReserva.estado.toLowerCase() === "aceptado" ? "Aprobado" : selectedReserva.estado.toLowerCase() === "en curso" ? "En Evaluación" : selectedReserva.estado}
+                    color={selectedReserva.estado.toLowerCase() === "aceptado" ? "success" : selectedReserva.estado.toLowerCase() === "en curso" ? "info" : selectedReserva.estado.toLowerCase() === "pendiente" ? "warning" : "error"}
                     sx={{ mb: 1 }}
                   />
                   <Typography variant="h6" sx={{ fontWeight: 700 }}>

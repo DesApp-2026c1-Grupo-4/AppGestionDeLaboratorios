@@ -1,6 +1,5 @@
 import { useMemo } from "react";
-import type { Jornada, RecursoItem } from "../types";
-import { verificarDisponibilidad, type VerificacionDisponibilidad } from "../mocks/disponibilidad";
+import type { Jornada, RecursoItem, VerificacionDisponibilidad } from "../types";
 
 interface UseDisponibilidadParams {
   fecha: string;
@@ -11,6 +10,7 @@ interface UseDisponibilidadParams {
   materiales: RecursoItem[];
   reactivos: RecursoItem[];
   laboratorios?: { id: number; nombre: string; capacidad: number }[];
+  stockPorRecurso?: Record<string, number>;
 }
 
 export function useDisponibilidad({
@@ -22,8 +22,12 @@ export function useDisponibilidad({
   materiales,
   reactivos,
   laboratorios,
+  stockPorRecurso,
 }: UseDisponibilidadParams): VerificacionDisponibilidad {
   const verificacion = useMemo(() => {
+    const erroresCriticos: string[] = [];
+    const advertencias: string[] = [];
+
     if (!fecha || !jornada || !laboratorio || !cantidadAlumnos) {
       return {
         laboratorio: {
@@ -41,17 +45,92 @@ export function useDisponibilidad({
       };
     }
 
-    return verificarDisponibilidad(
-      fecha,
-      jornada,
-      laboratorio,
-      cantidadAlumnos,
-      equipos,
-      materiales,
-      reactivos,
-      laboratorios
-    );
-  }, [fecha, jornada, laboratorio, cantidadAlumnos, equipos, materiales, reactivos, laboratorios]);
+    // Verificar laboratorio
+    const laboratorioInfo = laboratorios?.find(l => l.nombre === laboratorio);
+    const laboratorioValido = Boolean(laboratorioInfo);
+    const capacidadSuficiente = laboratorioInfo ? laboratorioInfo.capacidad >= cantidadAlumnos : false;
+
+    if (!laboratorioValido) {
+      erroresCriticos.push("El laboratorio seleccionado no existe.");
+    } else if (!capacidadSuficiente && laboratorioInfo) {
+      erroresCriticos.push(
+        `El laboratorio "${laboratorio}" tiene capacidad para ${laboratorioInfo.capacidad} alumnos, pero se requieren ${cantidadAlumnos}.`
+      );
+    }
+
+    // Verificar equipos (usar stockPorRecurso si está disponible)
+    const equiposVerificados = equipos.map(eq => {
+      const stock = stockPorRecurso ? stockPorRecurso[eq.id] : 0;
+      const suficiente = stock >= eq.cantidad;
+      if (!suficiente) {
+        erroresCriticos.push(
+          `Equipo "${eq.nombre}": se solicitan ${eq.cantidad}, pero solo hay ${stock} disponibles.`
+        );
+      }
+      return {
+        id: eq.id,
+        nombre: eq.nombre,
+        solicitado: eq.cantidad,
+        disponible: stock,
+        suficiente,
+        estado: "disponible",
+        edificio: "",
+        esMovible: true,
+      };
+    });
+
+    // Verificar materiales (usar stockPorRecurso si está disponible)
+    const materialesVerificados = materiales.map(mat => {
+      const stock = stockPorRecurso ? stockPorRecurso[mat.id] : 0;
+      const suficiente = stock >= mat.cantidad;
+      if (!suficiente) {
+        erroresCriticos.push(
+          `Material "${mat.nombre}": se solicitan ${mat.cantidad}, pero solo hay ${stock} en stock.`
+        );
+      }
+      return {
+        id: mat.id,
+        nombre: mat.nombre,
+        solicitado: mat.cantidad,
+        stockActual: stock,
+        suficiente,
+      };
+    });
+
+    // Verificar reactivos (usar stockPorRecurso si está disponible)
+    const reactivosVerificados = reactivos.map(rea => {
+      const stock = stockPorRecurso ? stockPorRecurso[rea.id] : 0;
+      const suficiente = stock >= rea.cantidad;
+      if (!suficiente) {
+        erroresCriticos.push(
+          `Reactivo "${rea.nombre}": se solicitado ${rea.cantidad}, pero solo hay ${stock} en stock.`
+        );
+      }
+      return {
+        id: rea.id,
+        nombre: rea.nombre,
+        solicitado: rea.cantidad,
+        stockActual: stock,
+        suficiente,
+        requierePreparacion: false,
+      };
+    });
+
+    return {
+      laboratorio: {
+        disponible: laboratorioValido,
+        nombre: laboratorio,
+        capacidadMaxima: laboratorioInfo?.capacidad ?? 0,
+        capacidadSuficiente,
+      },
+      equipos: equiposVerificados,
+      materiales: materialesVerificados,
+      reactivos: reactivosVerificados,
+      esAprobable: erroresCriticos.length === 0,
+      erroresCriticos,
+      advertencias,
+    };
+  }, [fecha, jornada, laboratorio, cantidadAlumnos, equipos, materiales, reactivos, laboratorios, stockPorRecurso]);
 
   return verificacion;
 }
