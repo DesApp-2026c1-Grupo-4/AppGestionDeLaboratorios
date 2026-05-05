@@ -23,7 +23,7 @@ async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
   return response.json();
 }
 
-import { type Docente, type Laboratorio, type Recurso, type StockRecurso, type MovimientoStock } from '../types';
+import { type Docente, type Laboratorio, type Recurso, type StockRecurso, type MovimientoStock, type HistorialPedido } from '../types';
 export type { Docente, Laboratorio, Recurso };
 
 export interface Edificio {
@@ -218,4 +218,11 @@ export const apiStock = {
 
   getHistorial: (recursoId: number) =>
     fetchJson<MovimientoStock[]>(`/stock/${recursoId}/historial`),
+};
+
+// --- Historial ---
+
+export const apiHistorial = {
+  getByPedido: (pedidoId: number) =>
+    fetchJson<HistorialPedido[]>(`/historial/pedido/${pedidoId}`),
 };

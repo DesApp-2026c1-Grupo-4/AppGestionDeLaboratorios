@@ -207,7 +207,10 @@ export type TipoCambio =
   | "cambio_recursos"
   | "evaluacion"
   | "rechazo"
-  | "comentario";
+  | "comentario"
+  | "creacion_tarea"
+  | "cambio_estado_tarea"
+  | "eliminacion_tarea";
 
 export interface HistorialPedido {
   id: number;
