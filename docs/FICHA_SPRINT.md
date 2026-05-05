@@ -41,8 +41,14 @@
 ## 4. Generación y seguimiento de tareas de preparación
 
 ### Backend
-- **Generador de Tareas**: Disparador (trigger/servicio) que, al confirmar una reserva, inserte en DB la lista de chequeo de materiales y reactivos requeridos
-- **Estado de Tarea**: Endpoint `PATCH /tareas/:id` para alternar el estado (booleano: completada/pendiente)
+- **Generador de Tareas**: Disparador (trigger/servicio) que, al confirmar una reserva, inserte en DB la lista de chequeo de materiales y reactivos requeridos ✅ IMPLEMENTADO
+  - Entidad `Tarea` creada con relación a Pedido
+  - Endpoints CRUD implementados: POST, GET, PATCH, DELETE
+  - Endpoints batch: POST /tareas/batch, PATCH /tareas/pedido/:id/batch-estado
+  - Integración con historial para auditar cambios
+- **Estado de Tarea**: Endpoint `PATCH /tareas/:id` para alternar el estado (booleano: completada/pendiente) ✅ IMPLEMENTADO
+  - Endpoint `PATCH /tareas/:id/estado`
+  - Progreso de tareas: GET /tareas/pedido/:id/progreso
 
 ### Frontend
 - **Checklist Interactivo**: Componente de lista renderizado dentro del detalle del pedido, con checkboxes que impacten en el backend en tiempo real
@@ -52,7 +58,10 @@
 ## 5. Historial de cambios y vista básica de uso
 
 ### Backend
-- **Auditoría Simple**: Interceptar mutaciones del pedido (edición o cambio de estado) e insertar un registro de texto en una tabla de historial
+- **Auditoría Simple**: Interceptar mutaciones del pedido (edición o cambio de estado) e insertar un registro de texto en una tabla de historial ✅ IMPLEMENTADO
+  - Tabla `historial_pedido` creada
+  - Endpoint `GET /historial/pedido/:pedidoId` implementado
+  - Integración con PedidoService para registrar: creación, cambio de estado, cambio de laboratorio, cambio de recursos
 - **Agrupación Diaria**: Endpoint `GET /reservas/agenda` que devuelva los pedidos confirmados agrupados por fecha
 
 ### Frontend

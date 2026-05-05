@@ -9,6 +9,8 @@ import { Pedido } from './src/modules/pedido/pedido.entity';
 import { PedidoRecurso } from './src/modules/pedido-recurso/pedido-recurso.entity';
 import { Stock } from './src/modules/stock/stock.entity';
 import { MovimientoStock, TipoMovimiento } from './src/modules/stock/movimiento-stock.entity';
+import { HistorialPedido } from './src/modules/historial/historial-pedido.entity';
+import { Tarea } from './src/modules/tarea/tarea.entity';
 
 async function seed() {
   let dataSource: DataSource;
@@ -22,7 +24,7 @@ async function seed() {
       username: 'postgres',
       password: 'root',
       database: 'gestionlabs',
-      entities: [Docente, Edificio, Laboratorio, TipoRecurso, Recurso, Equipo, Pedido, PedidoRecurso, Stock, MovimientoStock],
+      entities: [Docente, Edificio, Laboratorio, TipoRecurso, Recurso, Equipo, Pedido, PedidoRecurso, Stock, MovimientoStock, HistorialPedido, Tarea],
       synchronize: true,
     });
     await dataSource.initialize();
@@ -46,6 +48,7 @@ async function seed() {
 
   // Limpiar tablas existentes
   try {
+    await dataSource.query('DELETE FROM tarea');
     await dataSource.query('DELETE FROM movimiento_stock');
     await dataSource.query('DELETE FROM stock');
     await dataSource.query('DELETE FROM pedido_recurso');
@@ -86,6 +89,8 @@ async function seed() {
   const pedidoRecursoRepo = dataSource.getRepository(PedidoRecurso);
   const stockRepo = dataSource.getRepository(Stock);
   const movimientoStockRepo = dataSource.getRepository(MovimientoStock);
+  const historialRepo = dataSource.getRepository(HistorialPedido);
+  const tareaRepo = dataSource.getRepository(Tarea);
 
   // Docentes
   const docentes = await docenteRepo.save([
@@ -228,6 +233,179 @@ const recursosEquipos = await recursoRepo.find({ where: { tipoId: tipos[0].id } 
     { recursoId: recursos[8].id, cantidad: 8, tipo: TipoMovimiento.INGRESO },
   ]);
   console.log('Movimientos de stock created');
+
+  // Historial de cambios para pedidos
+  const historialData = [
+    // Pedido 1 - Práctica de Química Orgánica (Pendiente)
+    {
+      pedidoId: pedidos[0].id,
+      tipoCambio: 'creacion',
+      descripcion: 'Pedido creado por Dr. Juan Pérez.',
+      fecha: new Date('2026-05-09T10:00:00'),
+    },
+    {
+      pedidoId: pedidos[0].id,
+      tipoCambio: 'cambio_recursos',
+      descripcion: 'Recursos actualizados: se agregaron 2 Microscopio, 10 Pipetas y 5 Cloruro de sodio.',
+      fecha: new Date('2026-05-09T10:30:00'),
+    },
+    // Pedido 2 - Práctica de Física Cuántica (En Curso)
+    {
+      pedidoId: pedidos[1].id,
+      tipoCambio: 'creacion',
+      descripcion: 'Pedido creado por Dra. María García.',
+      fecha: new Date('2026-05-08T14:00:00'),
+    },
+    {
+      pedidoId: pedidos[1].id,
+      tipoCambio: 'inicio_evaluacion',
+      descripcion: 'El coordinador de laboratorio ha iniciado la evaluación del pedido.',
+      fecha: new Date('2026-05-08T16:00:00'),
+    },
+    {
+      pedidoId: pedidos[1].id,
+      tipoCambio: 'evaluacion',
+      descripcion: 'Pedido revisado por el coordinador de laboratorio.',
+      fecha: new Date('2026-05-08T16:30:00'),
+    },
+    {
+      pedidoId: pedidos[1].id,
+      tipoCambio: 'cambio_laboratorio',
+      descripcion: 'Laboratorio asignado: Laboratorio de Física – Edificio A.',
+      fecha: new Date('2026-05-08T17:00:00'),
+    },
+    {
+      pedidoId: pedidos[1].id,
+      tipoCambio: 'cambio_estado',
+      descripcion: 'Estado cambiado de Pendiente → Aceptado.',
+      fecha: new Date('2026-05-08T17:15:00'),
+    },
+    {
+      pedidoId: pedidos[1].id,
+      tipoCambio: 'cambio_estado',
+      descripcion: 'Estado cambiado de Aceptado → En Curso.',
+      fecha: new Date('2026-05-11T08:00:00'),
+    },
+    // Pedido 3 - Práctica de Biología Molecular (Aceptado)
+    {
+      pedidoId: pedidos[2].id,
+      tipoCambio: 'creacion',
+      descripcion: 'Pedido creado por Dr. Carlos López.',
+      fecha: new Date('2026-05-07T09:00:00'),
+    },
+    {
+      pedidoId: pedidos[2].id,
+      tipoCambio: 'inicio_evaluacion',
+      descripcion: 'El coordinador de laboratorio ha iniciado la evaluación del pedido.',
+      fecha: new Date('2026-05-07T11:00:00'),
+    },
+    {
+      pedidoId: pedidos[2].id,
+      tipoCambio: 'cambio_laboratorio',
+      descripcion: 'Laboratorio asignado: Laboratorio de Biología – Edificio B.',
+      fecha: new Date('2026-05-07T12:00:00'),
+    },
+    {
+      pedidoId: pedidos[2].id,
+      tipoCambio: 'cambio_estado',
+      descripcion: 'Estado cambiado de Pendiente → Aceptado.',
+      fecha: new Date('2026-05-07T12:30:00'),
+    },
+    // Pedido 4 - Práctica de Electromagnetismo (Rechazado)
+    {
+      pedidoId: pedidos[3].id,
+      tipoCambio: 'creacion',
+      descripcion: 'Pedido creado por Dr. Juan Pérez.',
+      fecha: new Date('2026-05-06T15:00:00'),
+    },
+    {
+      pedidoId: pedidos[3].id,
+      tipoCambio: 'inicio_evaluacion',
+      descripcion: 'El coordinador de laboratorio ha iniciado la evaluación del pedido.',
+      fecha: new Date('2026-05-06T16:30:00'),
+    },
+    {
+      pedidoId: pedidos[3].id,
+      tipoCambio: 'evaluacion',
+      descripcion: 'Pedido revisado por el coordinador de laboratorio.',
+      fecha: new Date('2026-05-06T17:00:00'),
+    },
+    {
+      pedidoId: pedidos[3].id,
+      tipoCambio: 'rechazo',
+      descripcion: 'Estado cambiado de Pendiente → Rechazado. Justificación: Excede capacidad del laboratorio.',
+      fecha: new Date('2026-05-06T17:15:00'),
+    },
+  ];
+
+  await historialRepo.save(historialData);
+  console.log('Historial de pedidos created');
+
+  // Tareas de preparación para pedidos
+  const tareasData = [
+    // Pedido 1 - Práctica de Química Orgánica (Pendiente)
+    {
+      pedidoId: pedidos[0].id,
+      descripcion: 'Preparar soluciones de ácido salicílico (50 mL)',
+      estado: 'pendiente',
+    },
+    {
+      pedidoId: pedidos[0].id,
+      descripcion: 'Verificar stock de anhídrido acético',
+      estado: 'pendiente',
+    },
+    {
+      pedidoId: pedidos[0].id,
+      descripcion: 'Organizar materiales en mesa de trabajo',
+      estado: 'pendiente',
+    },
+    // Pedido 2 - Práctica de Física Cuántica (En Curso)
+    {
+      pedidoId: pedidos[1].id,
+      descripcion: 'Verificar funcionamiento de balanzas',
+      estado: 'completada',
+    },
+    {
+      pedidoId: pedidos[1].id,
+      descripcion: 'Preparar equipos de medición',
+      estado: 'completada',
+    },
+    {
+      pedidoId: pedidos[1].id,
+      descripcion: 'Revisar conexiones eléctricas',
+      estado: 'pendiente',
+    },
+    // Pedido 3 - Práctica de Biología Molecular (Aceptado)
+    {
+      pedidoId: pedidos[2].id,
+      descripcion: 'Preparar medios de cultivo',
+      estado: 'completada',
+    },
+    {
+      pedidoId: pedidos[2].id,
+      descripcion: 'Verificar stock de placas de Petri',
+      estado: 'completada',
+    },
+    {
+      pedidoId: pedidos[2].id,
+      descripcion: 'Esterilizar material de vidrio',
+      estado: 'pendiente',
+    },
+    {
+      pedidoId: pedidos[2].id,
+      descripcion: 'Preparar soluciones buffer',
+      estado: 'pendiente',
+    },
+    // Pedido 4 - Práctica de Electromagnetismo (Rechazado)
+    {
+      pedidoId: pedidos[3].id,
+      descripcion: 'Verificar capacidad del laboratorio',
+      estado: 'completada',
+    },
+  ];
+
+  await tareaRepo.save(tareasData);
+  console.log('Tareas created');
 
   await dataSource.destroy();
   console.log('Seed completed!');

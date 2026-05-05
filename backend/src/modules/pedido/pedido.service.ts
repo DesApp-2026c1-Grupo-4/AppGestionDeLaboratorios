@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, Inject, forwardRef } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Pedido } from './pedido.entity';
@@ -6,6 +6,8 @@ import { PedidoRecurso } from '../pedido-recurso/pedido-recurso.entity';
 import { Recurso } from '../recurso/recurso.entity';
 import { Laboratorio } from '../laboratorio/laboratorio.entity';
 import { StockService } from '../stock/stock.service';
+import { HistorialService } from '../historial/historial.service';
+import { TipoCambio } from '../historial/historial-pedido.entity';
 import { CreatePedidoDto, UpdatePedidoDto, QueryPedidoDto, RecursoPedidoDto } from './dto/pedido.dto';
 import { EstadoPedido } from './pedido.entity';
 
@@ -21,6 +23,8 @@ export class PedidoService {
     @InjectRepository(Laboratorio)
     private laboratorioRepository: Repository<Laboratorio>,
     private stockService: StockService,
+    @Inject(forwardRef(() => HistorialService))
+    private historialService: HistorialService,
   ) {}
 
   private excludeKeys(obj: any, keys: string[]): any {
@@ -51,7 +55,15 @@ export class PedidoService {
     await this.savePedidoRecursos(savedPedido.id, materiales || []);
     await this.savePedidoRecursos(savedPedido.id, reactivos || []);
 
-    return (await this.findOne(savedPedido.id))!;
+    const pedidoCompleto = await this.findOne(savedPedido.id);
+    
+    await this.historialService.registrarCambio(
+      savedPedido.id,
+      TipoCambio.CREACION,
+      `Pedido creado por ${pedidoCompleto?.docente?.nombre || 'Usuario'}.`,
+    );
+
+    return pedidoCompleto!;
   }
 
   private async savePedidoRecursos(pedidoId: number, recursos: RecursoPedidoDto[]) {
@@ -163,7 +175,24 @@ export class PedidoService {
   }
 
   async updateEstado(id: number, estado: string): Promise<Pedido> {
+    const pedido = await this.findOne(id);
+    if (!pedido) {
+      throw new NotFoundException({
+        statusCode: 404,
+        message: `Pedido con ID ${id} no encontrado`,
+        error: 'Not Found',
+      });
+    }
+
+    const estadoAnterior = pedido.estado;
     await this.pedidoRepository.update(id, { estado });
+
+    await this.historialService.registrarCambio(
+      id,
+      TipoCambio.CAMBIO_ESTADO,
+      `Estado cambiado de ${estadoAnterior} → ${estado}.`,
+    );
+
     return (await this.findOne(id))!;
   }
 
@@ -187,6 +216,12 @@ export class PedidoService {
     }
 
     await this.pedidoRepository.update(id, { laboratorioId });
+
+    await this.historialService.registrarCambio(
+      id,
+      TipoCambio.CAMBIO_LABORATORIO,
+      `Laboratorio asignado: ${laboratorio.nombre} – ${laboratorio.edificio?.nombre || 'Edificio'}.`,
+    );
 
     return {
       success: true,
@@ -253,6 +288,12 @@ export class PedidoService {
 
     await this.pedidoRecursoRepository.update(pedidoRecurso.id, { cantidad });
 
+    await this.historialService.registrarCambio(
+      id,
+      TipoCambio.CAMBIO_RECURSOS,
+      `Recursos actualizados: ${recurso.nombre} - cantidad: ${cantidad}.`,
+    );
+
     return {
       success: true,
       recurso: {
@@ -312,6 +353,12 @@ export class PedidoService {
     }
 
     await this.pedidoRecursoRepository.delete(pedidoRecurso.id);
+
+    await this.historialService.registrarCambio(
+      id,
+      TipoCambio.CAMBIO_RECURSOS,
+      `Recursos actualizados: se eliminó ${recurso.nombre}.`,
+    );
 
     return {
       success: true,

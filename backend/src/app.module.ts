@@ -8,6 +8,8 @@ import { RecursoModule } from './modules/recurso/recurso.module';
 import { PedidoModule } from './modules/pedido/pedido.module';
 import { EquipoModule } from './modules/equipo/equipo.module';
 import { StockModule } from './modules/stock/stock.module';
+import { HistorialModule } from './modules/historial/historial.module';
+import { TareaModule } from './modules/tarea/tarea.module';
 
 @Module({
   imports: [
@@ -29,6 +31,8 @@ import { StockModule } from './modules/stock/stock.module';
     PedidoModule,
     EquipoModule,
     StockModule,
+    HistorialModule,
+    TareaModule,
   ],
 })
 export class AppModule {}
