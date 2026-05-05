@@ -1,0 +1,80 @@
+import { Controller, Get, Post, Delete, Param, Query, Body } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBody } from '@nestjs/swagger';
+import { ReservaService } from './reserva.service';
+import {
+  CreateReservaDto,
+  QueryReservaRangoDto,
+  ReservaResponseDto,
+  ReservaPorPedidoResponseDto,
+  CreateReservaResponseDto,
+  DeleteReservaResponseDto,
+  AgendaResponseDto,
+} from './dto/reserva.dto';
+
+@ApiTags('Reservas')
+@Controller('reservas')
+export class ReservaController {
+  constructor(private readonly reservaService: ReservaService) {}
+
+  @Get('fecha/:fecha')
+  @ApiOperation({ summary: 'Obtener reservas por fecha' })
+  @ApiParam({ name: 'fecha', description: 'Fecha en formato YYYY-MM-DD', example: '2026-05-15' })
+  @ApiResponse({ status: 200, description: 'Reservas obtenidas', type: [ReservaResponseDto] })
+  @ApiResponse({ status: 400, description: 'Formato de fecha inválido' })
+  async findByFecha(@Param('fecha') fecha: string): Promise<ReservaResponseDto[]> {
+    return this.reservaService.findByFecha(fecha);
+  }
+
+  @Get('rango')
+  @ApiOperation({ summary: 'Obtener reservas por rango de fechas' })
+  @ApiQuery({ name: 'fechaInicio', description: 'Fecha inicio YYYY-MM-DD', example: '2026-05-01' })
+  @ApiQuery({ name: 'fechaFin', description: 'Fecha fin YYYY-MM-DD', example: '2026-05-31' })
+  @ApiResponse({ status: 200, description: 'Reservas obtenidas', type: [ReservaResponseDto] })
+  async findByRango(
+    @Query() query: QueryReservaRangoDto,
+  ): Promise<ReservaResponseDto[]> {
+    return this.reservaService.findByRango(query.fechaInicio, query.fechaFin);
+  }
+
+  @Get('pedido/:pedidoId')
+  @ApiOperation({ summary: 'Obtener reservas por pedido' })
+  @ApiParam({ name: 'pedidoId', description: 'ID del pedido', example: 1 })
+  @ApiResponse({ status: 200, description: 'Reservas del pedido', type: Object })
+  @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
+  async findByPedido(@Param('pedidoId') pedidoId: string): Promise<ReservaPorPedidoResponseDto | null> {
+    return this.reservaService.findByPedido(+pedidoId);
+  }
+
+  @Get('agenda')
+  @ApiOperation({ summary: 'Obtener agenda agrupada por fecha' })
+  @ApiResponse({ status: 200, description: 'Agenda de reservas', type: Object })
+  async getAgenda(): Promise<AgendaResponseDto> {
+    return this.reservaService.getAgenda();
+  }
+
+  @Post('crear')
+  @ApiOperation({ summary: 'Crear reservas manualmente para un pedido' })
+  @ApiBody({
+    schema: {
+      type: 'object',
+      example: {
+        pedidoId: 1,
+        jornada: 'Mañana',
+      },
+    },
+  })
+  @ApiResponse({ status: 201, description: 'Reservas creadas', type: CreateReservaResponseDto })
+  @ApiResponse({ status: 400, description: 'Error en los datos' })
+  @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
+  async create(@Body() createDto: CreateReservaDto): Promise<CreateReservaResponseDto> {
+    return this.reservaService.create(createDto);
+  }
+
+  @Delete('pedido/:pedidoId')
+  @ApiOperation({ summary: 'Eliminar todas las reservas de un pedido' })
+  @ApiParam({ name: 'pedidoId', description: 'ID del pedido', example: 1 })
+  @ApiResponse({ status: 200, description: 'Reservas eliminadas', type: DeleteReservaResponseDto })
+  async deleteByPedido(@Param('pedidoId') pedidoId: string): Promise<DeleteReservaResponseDto> {
+    return this.reservaService.deleteByPedido(+pedidoId);
+  }
+}

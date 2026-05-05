@@ -9,6 +9,8 @@ import { Laboratorio } from '../laboratorio/laboratorio.entity';
 import { StockModule } from '../stock/stock.module';
 import { HistorialModule } from '../historial/historial.module';
 import { HistorialService } from '../historial/historial.service';
+import { ReservaModule } from '../reserva/reserva.module';
+import { ReservaService } from '../reserva/reserva.service';
 import { PedidoService } from './pedido.service';
 import { PedidoController } from './pedido.controller';
 import { ValidateForeignKeyMiddleware } from '../../common/middlewares/validate-foreign-key.middleware';
@@ -44,6 +46,7 @@ export class PedidoLaboratorioIdMiddleware extends ValidateForeignKeyMiddleware 
     TypeOrmModule.forFeature([Laboratorio]),
     StockModule,
     forwardRef(() => HistorialModule),
+    forwardRef(() => ReservaModule),
   ],
   providers: [
     PedidoService,
