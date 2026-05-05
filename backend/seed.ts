@@ -11,6 +11,9 @@ import { Stock } from './src/modules/stock/stock.entity';
 import { MovimientoStock, TipoMovimiento } from './src/modules/stock/movimiento-stock.entity';
 import { HistorialPedido } from './src/modules/historial/historial-pedido.entity';
 import { Tarea } from './src/modules/tarea/tarea.entity';
+import { ReservaLaboratorio } from './src/modules/reserva/entities/reserva-laboratorio.entity';
+import { ReservaRecurso } from './src/modules/reserva/entities/reserva-recurso.entity';
+import { ReservaEquipo } from './src/modules/reserva/entities/reserva-equipo.entity';
 
 async function seed() {
   let dataSource: DataSource;
@@ -24,7 +27,7 @@ async function seed() {
       username: 'postgres',
       password: 'root',
       database: 'gestionlabs',
-      entities: [Docente, Edificio, Laboratorio, TipoRecurso, Recurso, Equipo, Pedido, PedidoRecurso, Stock, MovimientoStock, HistorialPedido, Tarea],
+      entities: [Docente, Edificio, Laboratorio, TipoRecurso, Recurso, Equipo, Pedido, PedidoRecurso, Stock, MovimientoStock, HistorialPedido, Tarea, ReservaLaboratorio, ReservaRecurso, ReservaEquipo],
       synchronize: true,
     });
     await dataSource.initialize();
@@ -37,7 +40,7 @@ async function seed() {
       username: 'postgres',
       password: 'root',
       database: 'gestionlabs',
-      entities: [Docente, Edificio, Laboratorio, TipoRecurso, Recurso, Equipo, Pedido, PedidoRecurso, Stock, MovimientoStock],
+      entities: [Docente, Edificio, Laboratorio, TipoRecurso, Recurso, Equipo, Pedido, PedidoRecurso, Stock, MovimientoStock, HistorialPedido, Tarea, ReservaLaboratorio, ReservaRecurso, ReservaEquipo],
       synchronize: false,
     });
     await dataSource.initialize();
@@ -48,6 +51,9 @@ async function seed() {
 
   // Limpiar tablas existentes
   try {
+    await dataSource.query('DELETE FROM reserva_equipo');
+    await dataSource.query('DELETE FROM reserva_recurso');
+    await dataSource.query('DELETE FROM reserva_laboratorio');
     await dataSource.query('DELETE FROM tarea');
     await dataSource.query('DELETE FROM movimiento_stock');
     await dataSource.query('DELETE FROM stock');
@@ -91,6 +97,9 @@ async function seed() {
   const movimientoStockRepo = dataSource.getRepository(MovimientoStock);
   const historialRepo = dataSource.getRepository(HistorialPedido);
   const tareaRepo = dataSource.getRepository(Tarea);
+  const reservaLaboratorioRepo = dataSource.getRepository(ReservaLaboratorio);
+  const reservaRecursoRepo = dataSource.getRepository(ReservaRecurso);
+  const reservaEquipoRepo = dataSource.getRepository(ReservaEquipo);
 
   // Docentes
   const docentes = await docenteRepo.save([
@@ -406,6 +415,93 @@ const recursosEquipos = await recursoRepo.find({ where: { tipoId: tipos[0].id } 
 
   await tareaRepo.save(tareasData);
   console.log('Tareas created');
+
+  // Crear reservas para pedidos aceptados
+  // Pedido 2 - Práctica de Física Cuántica (En Curso) - Reservas manuales
+  const reservasLaboratorio2 = await reservaLaboratorioRepo.save([
+    {
+      pedidoId: pedidos[1].id,
+      laboratorioId: laboratorios[1].id,
+      fecha: '2026-05-11',
+      jornada: 'Tarde',
+      horaInicio: '13:00:00',
+      horaFin: '17:00:00',
+    },
+  ]);
+  console.log('Reservas laboratorio para pedido 2 created');
+
+  // Recursos reservados para pedido 2
+  const pedido2Recursos = await pedidoRecursoRepo.find({ where: { pedidoId: pedidos[1].id } });
+  for (const pr of pedido2Recursos) {
+    if (pr.tipoId === tipos[1].id || pr.tipoId === tipos[2].id) {
+      await reservaRecursoRepo.save({
+        pedidoId: pedidos[1].id,
+        recursoId: pr.recursoId,
+        cantidad: pr.cantidad,
+      });
+    }
+  }
+  console.log('Reservas recurso para pedido 2 created');
+
+  // Equipos reservados para pedido 2
+  const equiposPedido2 = await equipoRepo.find({ where: { laboratorioId: laboratorios[1].id, estado: EstadoEquipo.DISPONIBLE as any } });
+  for (const eq of equiposPedido2.slice(0, 2)) {
+    await reservaEquipoRepo.save({
+      pedidoId: pedidos[1].id,
+      equipoId: eq.id,
+    });
+    // Asignar el equipo al laboratorio de la reserva
+    await equipoRepo.update(eq.id, { laboratorioId: laboratorios[1].id });
+  }
+  console.log('Reservas equipo para pedido 2 created');
+
+  // Pedido 3 - Práctica de Biología Molecular (Aceptado) - Este debería tener reservas automáticas
+  // Al crear reservas para este pedido, simulamos lo que ocurriría al cambiar a "Aceptado"
+  const reservasLaboratorio3 = await reservaLaboratorioRepo.save([
+    {
+      pedidoId: pedidos[2].id,
+      laboratorioId: laboratorios[2].id,
+      fecha: '2026-05-12',
+      jornada: 'Noche',
+      horaInicio: '18:00:00',
+      horaFin: '22:00:00',
+    },
+  ]);
+  console.log('Reservas laboratorio para pedido 3 created');
+
+  // Recursos reservados para pedido 3
+  const pedido3Recursos = await pedidoRecursoRepo.find({ where: { pedidoId: pedidos[2].id } });
+  if (pedido3Recursos.length > 0) {
+    for (const pr of pedido3Recursos) {
+      if (pr.tipoId === tipos[1].id || pr.tipoId === tipos[2].id) {
+        await reservaRecursoRepo.save({
+          pedidoId: pedidos[2].id,
+          recursoId: pr.recursoId,
+          cantidad: pr.cantidad,
+        });
+      }
+    }
+    console.log('Reservas recurso para pedido 3 created');
+  } else {
+    // Si no hay pedidoRecursos para el pedido 3, agregar algunos de ejemplo
+    await reservaRecursoRepo.save([
+      { pedidoId: pedidos[2].id, recursoId: recursos[5].id, cantidad: 20 }, // Placas de Petri
+      { pedidoId: pedidos[2].id, recursoId: recursos[6].id, cantidad: 3 }, // Cloruro de sodio
+    ]);
+    console.log('Reservas recurso para pedido 3 created (ejemplo)');
+  }
+
+  // Equipos reservados para pedido 3
+  const equiposPedido3 = await equipoRepo.find({ where: { laboratorioId: laboratorios[2].id, estado: EstadoEquipo.DISPONIBLE as any } });
+  for (const eq of equiposPedido3.slice(0, 2)) {
+    await reservaEquipoRepo.save({
+      pedidoId: pedidos[2].id,
+      equipoId: eq.id,
+    });
+    // Asignar el equipo al laboratorio de la reserva
+    await equipoRepo.update(eq.id, { laboratorioId: laboratorios[2].id });
+  }
+  console.log('Reservas equipo para pedido 3 created');
 
   await dataSource.destroy();
   console.log('Seed completed!');
