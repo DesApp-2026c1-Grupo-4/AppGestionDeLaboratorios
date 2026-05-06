@@ -242,14 +242,9 @@ export function CalendarioReservas() {
             <Box sx={{ bgcolor: "primary.main", p: 1, borderRadius: 1, color: "white" }}>
               <ApartmentRounded />
             </Box>
-            <Box>
-              <Typography variant="h6" sx={{ fontWeight: 700 }}>
-                BioLab Manager
-              </Typography>
-              <Typography variant="caption" sx={{ color: "text.secondary" }}>
-                Gestión de Laboratorios de Docencia
-              </Typography>
-            </Box>
+            <Typography variant="h6" sx={{ fontWeight: 700 }}>
+              Calendario de pedidos
+            </Typography>
           </Box>
           <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
             <Tooltip title="Semana anterior">

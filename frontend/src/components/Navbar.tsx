@@ -27,7 +27,7 @@ export function Navbar() {
     { text: 'Inicio', href: '/' },
     { text: 'Pedidos', href: '/pedidos' },
     { text: 'Nuevo Pedido', href: '/nuevo-pedido' },
-    { text: 'Reservas', href: '/reservas' }
+    { text: 'Calendario', href: '/reservas' }
   ];
 
   const toggleDrawer = (open: boolean) => () => {

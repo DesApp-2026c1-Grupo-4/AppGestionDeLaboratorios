@@ -1,7 +1,7 @@
 import { Box, Card, CardContent, Container, Grid, Typography } from "@mui/material";
 import AnalyticsIcon from "@mui/icons-material/Analytics";
 import AssignmentIcon from "@mui/icons-material/Assignment";
-import GroupIcon from "@mui/icons-material/Group";
+import BuildIcon from "@mui/icons-material/Build";
 import { useNavigate } from "react-router-dom";
 
 export function Inicio() {
@@ -74,12 +74,12 @@ export function Inicio() {
         <Grid size={{ xs: 12, md: 4 }}>
           <Card sx={{ p: 2, textAlign: "center" }}>
             <CardContent>
-              <GroupIcon sx={{ fontSize: 60, color: "secondary.main", mb: 2 }} />
+              <BuildIcon sx={{ fontSize: 60, color: "secondary.main", mb: 2 }} />
               <Typography variant="h5" gutterBottom>
-                Contacto
+                Mantenimiento (Proximamente)
               </Typography>
               <Typography variant="body2" color="text.secondary">
-                Coordinadores de laboratorio disponibles para consultas
+                Solicitar mantenimiento y reparaciones de equipos
               </Typography>
             </CardContent>
           </Card>
