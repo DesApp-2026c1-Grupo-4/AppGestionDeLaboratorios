@@ -5,16 +5,19 @@ interface JustificacionEvaluacionProps {
   justificacionInicial: string;
   accionPendiente: "aprobado" | "rechazado" | null;
   editable?: boolean;
+  errorSinJustificacion?: boolean;
   onJustificacionChange: (value: string) => void;
 }
 
-export function JustificacionEvaluacion({ justificacionInicial, accionPendiente, editable = true, onJustificacionChange }: JustificacionEvaluacionProps) {
+export function JustificacionEvaluacion({ justificacionInicial, accionPendiente, editable = true, errorSinJustificacion = false, onJustificacionChange }: JustificacionEvaluacionProps) {
   const [justificacion, setJustificacion] = useState(justificacionInicial);
 
   const handleChange = (value: string) => {
     setJustificacion(value);
     onJustificacionChange(value);
   };
+
+  const showError = (accionPendiente === "rechazado" && !justificacion.trim()) || errorSinJustificacion;
 
   return (
     <Paper variant="outlined" sx={{ p: 3, mb: 4, borderRadius: 2 }}>
@@ -33,9 +36,9 @@ export function JustificacionEvaluacion({ justificacionInicial, accionPendiente,
         value={justificacion}
         onChange={(event) => handleChange(event.target.value)}
         disabled={!editable}
-        error={accionPendiente === "rechazado" && !justificacion.trim()}
+        error={showError}
         helperText={
-          accionPendiente === "rechazado" && !justificacion.trim()
+          showError
             ? "Debe proporcionar una justificación para rechazar el pedido."
             : ""
         }

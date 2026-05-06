@@ -1,7 +1,6 @@
 import { useMemo, useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
-  Alert,
   Box,
   Button,
   Chip,
@@ -42,6 +41,7 @@ export function EvaluacionPedido() {
   const [modalRestriccionAbierto, setModalRestriccionAbierto] = useState(false);
   const [mensajeRestriccion, setMensajeRestriccion] = useState("");
   const [accionPendiente, setAccionPendiente] = useState<"aprobado" | "rechazado" | null>(null);
+  const [errorSinJustificacion, setErrorSinJustificacion] = useState(false);
   const [mensajeGuardado, setMensajeGuardado] = useState("");
   const [equiposEditados, setEquiposEditados] = useState<RecursoItem[]>([]);
   const [materialesEditados, setMaterialesEditados] = useState<RecursoItem[]>([]);
@@ -145,6 +145,7 @@ export function EvaluacionPedido() {
       const laboratorioObj = laboratorios.find(l => l.nombre === laboratorio);
       if (laboratorioObj) {
         await apiPedidos.updateLaboratorioEvaluacion(pedido.id, laboratorioObj.id);
+        setLaboratorio(laboratorio);
         setMensajeGuardado("Laboratorio actualizado correctamente");
         setTimeout(() => setMensajeGuardado(""), 3000);
       }
@@ -186,6 +187,7 @@ export function EvaluacionPedido() {
 
   const handleJustificacionChange = async (value: string) => {
     setJustificacion(value);
+    setErrorSinJustificacion(false);
     if (!pedido) return;
     try {
       await apiPedidos.updateJustificacionEvaluacion(pedido.id, value);
@@ -206,6 +208,12 @@ export function EvaluacionPedido() {
       return;
     }
 
+    if (accion === "rechazado" && !justificacion.trim()) {
+      setErrorSinJustificacion(true);
+      return;
+    }
+
+    setErrorSinJustificacion(false);
     setAccionPendiente(accion);
     setDialogAbierto(true);
   };
@@ -294,7 +302,7 @@ export function EvaluacionPedido() {
 
   const handleCancelarDialog = () => {
     setDialogAbierto(false);
-    setAccionPendiente(null);
+    setTimeout(() => setAccionPendiente(null), 300);
   };
 
   const handleVolver = () => navigate(-1);
@@ -361,10 +369,6 @@ if (error || !pedido) {
         <PanelDisponibilidad verificacion={verificacion} />
       </Paper>
 
-      <Alert severity="warning" sx={{ mb: 3 }}>
-        Los campos a continuación se guardan automáticamente. Cualquier cambio realizado será registrado inmediatamente.
-      </Alert>
-
       <SelectorLaboratorio
         laboratorios={laboratorios}
         laboratoriosFiltrados={laboratoriosFiltrados}
@@ -395,6 +399,7 @@ if (error || !pedido) {
         onJustificacionChange={handleJustificacionChange}
         accionPendiente={accionPendiente}
         editable={(pedido?.estado ?? "") === "En Curso"}
+        errorSinJustificacion={errorSinJustificacion}
       />
 
       <AccionesEvaluacion

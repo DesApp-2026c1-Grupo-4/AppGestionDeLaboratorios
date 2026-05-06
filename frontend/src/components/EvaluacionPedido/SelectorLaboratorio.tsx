@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Alert, Button, CircularProgress, FormControl, InputLabel, MenuItem, Paper, Select, Box, Typography, useTheme } from "@mui/material";
 import { Apartment, Save } from "@mui/icons-material";
 import type { SelectChangeEvent } from "@mui/material";
@@ -35,14 +35,21 @@ export function SelectorLaboratorio({
   const [sinGuardar, setSinGuardar] = useState(false);
   const [guardando, setGuardando] = useState(false);
 
+  useEffect(() => {
+    setLaboratorio(laboratorioInicial);
+    setSinGuardar(false);
+    onHayCambiosSinGuardar(false);
+  }, [laboratorioInicial]);
+
   const laboratorioSeleccionado = laboratorios.find(l => l.nombre === laboratorio);
   const tieneCapacidadInsuficiente = laboratorioSeleccionado && laboratorioSeleccionado.capacidad < capacidadRequerida;
 
   const handleChange = (event: SelectChangeEvent<string>) => {
     const newValue = event.target.value;
     setLaboratorio(newValue);
-    setSinGuardar(true);
-    onHayCambiosSinGuardar(true);
+    const hayCambios = newValue !== laboratorioInicial;
+    setSinGuardar(hayCambios);
+    onHayCambiosSinGuardar(hayCambios);
   };
 
   const handleGuardar = () => {

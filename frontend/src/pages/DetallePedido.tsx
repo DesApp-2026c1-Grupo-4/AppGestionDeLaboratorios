@@ -104,6 +104,7 @@ export function DetallePedido() {
 
   const estado = pedido.estado;
   const estadoInfo = estadoConfig[estado] ?? { color: "warning" as const, label: estado };
+  const mostrarJustificacion = (estado === "Aceptado" || estado === "Rechazado") && pedido.justificacion;
 
   // Filtrar recursos por tipo
   const equipos = pedido.pedidoRecursos
@@ -244,6 +245,31 @@ export function DetallePedido() {
 
       <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
         <DetallesGenerales pedido={pedido} />
+        {mostrarJustificacion && (
+          <Paper variant="outlined" sx={{ borderRadius: 2, overflow: "hidden" }}>
+            <Box
+              sx={{
+                px: 3,
+                py: 2,
+                bgcolor: "primary.main",
+                color: "primary.contrastText",
+                display: "flex",
+                alignItems: "center",
+                gap: 1,
+              }}
+            >
+              <AssignmentTurnedIn fontSize="small" />
+              <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+                Justificación de Evaluación
+              </Typography>
+            </Box>
+            <Box sx={{ p: 3 }}>
+              <Typography variant="body2" color="text.secondary">
+                {pedido.justificacion}
+              </Typography>
+            </Box>
+          </Paper>
+        )}
 
         <Paper variant="outlined" sx={{ borderRadius: 2, overflow: "hidden" }}>
           <Box

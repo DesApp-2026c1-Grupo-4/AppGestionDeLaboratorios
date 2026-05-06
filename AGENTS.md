@@ -12,7 +12,8 @@ Full-stack application with:
 ### Frontend
 ```bash
 cd frontend
-npm run dev      # vite dev server
+npm install      # instalar dependencias
+npm run dev      # vite dev server (http://localhost:5173)
 npm run build   # tsc -b && vite build
 npm run lint    # eslint
 ```
@@ -20,14 +21,16 @@ npm run lint    # eslint
 ### Backend
 ```bash
 cd backend
-npm run dev         # nodemon (auto-recarga)
-npm run start      # ts-node normal
-npm run build      # compilar a dist
+npm install     # instalar dependencias
+npm run dev      # nodemon (auto-recarga, http://localhost:3000)
+npm run start    # ts-node normal
+npm run build    # compilar a dist
 npm run start:prod # producción (node dist/main)
-npm run test       # tests unitarios
+npm run seed    # ejecutar seed de base de datos
+npm run test     # tests unitarios
 npm run test:watch # tests con watch
-npm run test:cov   # coverage
-npm run test:e2e   # tests e2e
+npm run test:cov # coverage
+npm run test:e2e # tests e2e
 ```
 
 ---
@@ -51,7 +54,7 @@ frontend/src/
 │       └── AccionesEvaluacion.tsx
 ├── hooks/                # Custom hooks
 │   ├── useRecursosForm.ts     # Manejo de arrays de recursos
-│   └── useDisponibilidad.ts  # Verificación de disponibilidad
+│   └── useDisponibilidad.ts # Verificación de disponibilidad
 ├── pages/                # Páginas
 │   ├── FormPedido/
 │   │   ├── FormPedido.tsx
@@ -67,38 +70,48 @@ frontend/src/
 ├── services/
 │   └── api.ts             # Endpoints del backend
 ├── types.ts               # Interfaces compartidas
-├── theme.ts              # Configuración MUI
-└── css.ts               # Estilos globales
+├── theme.ts               # Configuración MUI
+└── css.ts                # Estilos globales
 ```
 
 ### Backend
 ```
 backend/src/
+├── main.ts                    # Punto de entrada
+├── database-init.ts          # Inicialización de base de datos
+├── swagger-config.ts         # Configuración Swagger
+├── seed.ts                  # Seed de datos iniciales
 ├── modules/
-│   ├── docente/
-│   ├── edificio/
-│   ├── laboratorio/
-│   ├── tipo-recurso/
-│   ├── recurso/
-│   ├── equipo/
-│   ├── pedido/
-│   ├── pedido-recurso/
-│   └── stock/                    # Módulo de stock
-│       ├── stock.entity.ts
-│       ├── stock.service.ts
-│       ├── stock.controller.ts
-│       ├── stock.module.ts
-│       ├── movimiento-stock.entity.ts
-│       ├── dto/stock.dto.ts
-│       └── middlewares/stock.middleware.ts
+│   ├── docente/             # Docentes
+│   ├── edificio/           # Edificios
+│   ├── laboratorio/        # Laboratorios
+│   ├── tipo-recurso/       # Tipos de recurso (equipo, material, reactivo)
+│   ├── recurso/            # Recursos (inventario)
+│   ├── equipo/            # Equipos (instancias de recursos)
+│   ├── pedido/            # Pedidos de reserva
+│   ├── pedido-recurso/    # Relación pedido-recursos
+│   ├── historial/         # Historial de cambios de pedidos
+│   ├── tarea/             # Tareas asociadas a pedidos
+│   ├── stock/             # Gestión de stock
+│   │   ├── stock.entity.ts
+│   │   ├── stock.service.ts
+│   │   ├── stock.controller.ts
+│   │   ├── stock.module.ts
+│   │   ├── movimiento-stock.entity.ts
+│   │   ├── dto/stock.dto.ts
+│   │   └── middlewares/stock.middleware.ts
+│   └── reserva/           # Sistema de reservas
+│       ├── entities/
+│       ���   ├── reserva-laboratorio.entity.ts
+│       │   ├── reserva-equipo.entity.ts
+│       │   └── reserva-recurso.entity.ts
+│       ├── reserva.service.ts
+│       ├── reserva.controller.ts
+│       └── reserva.module.ts
 ├── common/
 │   └── middlewares/
 │       ├── validate-entity-exists.middleware.ts
 │       └── validate-foreign-key.middleware.ts
-├── swagger-config.ts
-├── database-init.ts
-├── seed.ts
-└── main.ts
 ```
 
 ---
@@ -115,7 +128,6 @@ backend/src/
 - **Mock**: `mocks/disponibilidad.ts` - funciones de verificación local (en desuso)
 - **Hook**: `useDisponibilidad.ts` - integración con backend (en progreso)
 - **Panel**: `PanelDisponibilidad.tsx` - muestra resultados
-- **Integración**: Ver `docs/integracion-stock-evaluacion.md` para guía de integración
 
 ---
 
@@ -131,7 +143,12 @@ backend/src/
 | Recursos | /recursos | /recursos/:id | /recursos | /recursos/:id | /recursos/:id | - |
 | Equipos | /equipos | /equipos/:id | /equipos | /equipos/:id | /equipos/:id | - |
 | Pedidos | /pedidos | /pedidos/:id | /pedidos | /pedidos/:id | /pedidos/:id | /pedidos/:id/estado |
+| Historial | /historial | /historial/:id | /historial | - | - | - |
+| Tareas | /tareas | /tareas/:id | /tareas | /tareas/:id | /tareas/:id | /tareas/:id/estado |
 | Stock | /stock | /stock/:recursoId | /stock/movimiento | - | - | - |
+| Reservas | /reservas/laboratorio | /reservas/laboratorio/:id | /reservas/laboratorio | /reservas/laboratorio/:id | /reservas/laboratorio/:id | - |
+| | /reservas/recurso | - | /reservas/recurso | - | - | - |
+| | /reservas/equipo | - | /reservas/equipo | - | - | - |
 
 ### Endpoints de Evaluación de Pedidos
 | Método | Endpoint | Descripción |
@@ -145,12 +162,6 @@ backend/src/
 | DELETE | `/pedidos/:id/evaluacion/reactivos/:recursoId` | Eliminar reactivo del pedido |
 | PUT | `/pedidos/:id/evaluacion/justificacion` | Guardar justificación |
 | GET | `/stock/:recursoId/historial` | Historial de movimientos |
-
-### Endpoints Próximos (Disponibilidad)
-- `POST /disponibilidad/verificar`
-- `GET /disponibilidad/laboratorio/:id`
-- `GET /disponibilidad/equipos`
-- `GET /disponibilidad/stock`
 
 ---
 
@@ -187,23 +198,45 @@ Los estados definidos en el backend son:
 - **En Curso** - Pedido en evaluación
 - **Aceptado** - Pedido aprobado en evaluación
 - **Rechazado** - Pedido rechazado en evaluación
+- **Completado** - Pedido concretado (posterior a la fecha/hora de reserva)
 
 Transiciones válidas:
 - Pendiente → En Curso
 - En Curso → Aceptado
 - En Curso → Rechazado
 - Pendiente → Rechazado (no permitido - debe pasar por En Curso)
+- Aceptado → Completado (al pasar la fecha/hora de reserva)
+
+---
+
+## Estados de Tarea
+
+- **pendiente** - Tarea creada
+- **en_progreso** - Tarea en ejecución
+- **completada** - Tarea finalizada
+- **cancelada** - Tarea cancelada
+
+---
+
+## Tipos de Cambio en Historial
+
+- `creacion` - Pedido creado
+- `cambio_estado` - Cambio de estado del pedido
+- `cambio_laboratorio` - Cambio de laboratorio asignado
+- `creacion_tarea` - Nueva tarea creada
+- `cambio_estado_tarea` - Cambio de estado de tarea
+- `asignacion_recursos` - Recursos asignados (equipos, materiales, reactivos)
+- `reserva_confirmada` - Reserva confirmada
 
 ---
 
 ## Pendientes
 
 ### Backend
-- [ ] Módulo disponibilidad
-- [ ] Tablas: reserva_laboratorio, reserva_equipo, reserva_recurso (crear entidades)
-- [ ] Columnas nuevas: equipo.es_movible, recurso.requiere_preparacion, recurso.unidad
+- [ ] Módulo disponibilidad (verificación en tiempo real)
+- [ ] Endpoint para mostrar disponibilidad en evaluación de pedidos
 
 ### Frontend
-- [ ] Integrar endpoints de evaluación de pedidos (docs/integracion-stock-evaluacion.md)
 - [ ] Integrar endpoints de stock para mostrar disponibilidad en evaluación
-- [ ] Eliminar lógica de verificación local (mocks/disponibilidad.ts) una vez integrada
+- [ ] Mostrar historial de tareas en detalle de pedido
+- [ ] Panel de administración deStock en frontend

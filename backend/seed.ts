@@ -185,6 +185,7 @@ const pedidos = await pedidoRepo.save([
       actividad: 'Práctica de Electromagnetismo',
       cantidadAlumnos: 35,
       comentarios: 'Excede capacidad del laboratorio',
+      justificacion: 'El laboratorio seleccionado tiene capacidad para 25 alumnos, pero el pedido requiere 35. No hay laboratorios disponibles con capacidad suficiente.',
       docenteId: docentes[0].id,
       laboratorioId: laboratorios[1].id,
     },
@@ -274,10 +275,58 @@ const historialData = [
       fecha: new Date('2026-05-03T12:00:00'),
     },
     {
+      pedidoId: pedidos[2].id,
+      tipoCambio: 'creacion_tarea',
+      descripcion: 'Tarea creada: Preparar medios de cultivo.',
+      fecha: new Date('2026-05-03T13:00:00'),
+    },
+    {
+      pedidoId: pedidos[2].id,
+      tipoCambio: 'creacion_tarea',
+      descripcion: 'Tarea creada: Verificar stock de placas de Petri.',
+      fecha: new Date('2026-05-03T13:30:00'),
+    },
+    {
+      pedidoId: pedidos[2].id,
+      tipoCambio: 'creacion_tarea',
+      descripcion: 'Tarea creada: Esterilizar material de vidrio.',
+      fecha: new Date('2026-05-03T14:00:00'),
+    },
+    {
+      pedidoId: pedidos[2].id,
+      tipoCambio: 'creacion_tarea',
+      descripcion: 'Tarea creada: Preparar soluciones buffer.',
+      fecha: new Date('2026-05-03T14:30:00'),
+    },
+    {
+      pedidoId: pedidos[2].id,
+      tipoCambio: 'cambio_estado_tarea',
+      descripcion: 'Tarea completada: Preparar medios de cultivo.',
+      fecha: new Date('2026-05-03T15:00:00'),
+    },
+    {
+      pedidoId: pedidos[2].id,
+      tipoCambio: 'cambio_estado_tarea',
+      descripcion: 'Tarea completada: Verificar stock de placas de Petri.',
+      fecha: new Date('2026-05-03T15:30:00'),
+    },
+    {
       pedidoId: pedidos[3].id,
       tipoCambio: 'creacion',
       descripcion: `Pedido creado por ${docentes[0].nombre}.\n\nEquipos:\n- Espectrofotómetro: 5`,
       fecha: new Date('2026-04-28T08:00:00'),
+    },
+    {
+      pedidoId: pedidos[3].id,
+      tipoCambio: 'cambio_estado',
+      descripcion: 'Estado cambiado de Pendiente → En Curso.',
+      fecha: new Date('2026-04-28T10:00:00'),
+    },
+    {
+      pedidoId: pedidos[3].id,
+      tipoCambio: 'cambio_estado',
+      descripcion: 'Estado cambiado de En Curso → Rechazado.',
+      fecha: new Date('2026-04-28T11:00:00'),
     },
   ];
 

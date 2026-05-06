@@ -58,6 +58,7 @@ export interface PedidoResponse {
   cantidadAlumnos: number;
   comentarios?: string;
   estado: string;
+  justificacion?: string;
   docente: Docente;
   laboratorio: Laboratorio;
   pedidoRecursos: RecursoResponse[];
