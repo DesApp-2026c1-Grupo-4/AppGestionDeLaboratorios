@@ -29,6 +29,7 @@ interface RecursosEditablesProps {
   onGuardarCantidad: (section: "equipos" | "materiales" | "reactivos", itemId: string, cantidad: number) => Promise<{ éxito: boolean; mensaje: string }>;
   onEliminarRecurso: (section: "equipos" | "materiales" | "reactivos", itemId: string) => Promise<{ éxito: boolean; mensaje: string }>;
   onRecursosChange: (equipos: RecursoItem[], materiales: RecursoItem[], reactivos: RecursoItem[]) => void;
+  onActualizarCantidadOriginal: (section: "equipos" | "materiales" | "reactivos", itemId: string, cantidad: number) => void;
   onHayCambiosSinGuardar: (hayCambios: boolean) => void;
 }
 
@@ -42,6 +43,7 @@ export function RecursosEditables({
   onGuardarCantidad,
   onEliminarRecurso,
   onRecursosChange,
+  onActualizarCantidadOriginal,
   onHayCambiosSinGuardar,
 }: RecursosEditablesProps) {
   console.log('RecursosEditables - editable:', editable);
@@ -83,20 +85,24 @@ export function RecursosEditables({
     itemId: string,
     cantidad: number
   ) => {
+    const getItem = (items: RecursoItem[]) => items.find(i => i.id === itemId);
+    const cantidadOriginal = getItem([...equipos, ...materiales, ...reactivos])?.cantidadOriginal;
+    const esCambio = cantidadOriginal !== undefined && cantidad !== cantidadOriginal;
+    
     const mapFn = (item: RecursoItem) =>
       item.id === itemId ? { ...item, cantidad: isNaN(cantidad) ? item.cantidad : cantidad } : item;
 
     if (section === "equipos") {
       const newEquipos = equipos.map(mapFn);
-      notifyChange(newEquipos, materiales, reactivos, itemId, true);
+      notifyChange(newEquipos, materiales, reactivos, itemId, esCambio);
     }
     if (section === "materiales") {
       const newMateriales = materiales.map(mapFn);
-      notifyChange(equipos, newMateriales, reactivos, itemId, true);
+      notifyChange(equipos, newMateriales, reactivos, itemId, esCambio);
     }
     if (section === "reactivos") {
       const newReactivos = reactivos.map(mapFn);
-      notifyChange(equipos, materiales, newReactivos, itemId, true);
+      notifyChange(equipos, materiales, newReactivos, itemId, esCambio);
     }
   };
 
@@ -251,6 +257,11 @@ export function RecursosEditables({
                               }
                             }));
                             if (resultado.éxito) {
+                              onActualizarCantidadOriginal(
+                                recurso.label.toLowerCase() as "equipos" | "materiales" | "reactivos",
+                                item.id,
+                                item.cantidad
+                              );
                               const newSinGuardar = new Set(sinGuardar);
                               newSinGuardar.delete(item.id);
                               setSinGuardar(newSinGuardar);

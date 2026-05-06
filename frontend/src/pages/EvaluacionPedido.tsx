@@ -122,6 +122,23 @@ export function EvaluacionPedido() {
     setReactivosEditados(reactivos);
   };
 
+  const actualizarCantidadOriginal = (
+    section: "equipos" | "materiales" | "reactivos",
+    itemId: string,
+    cantidad: number
+  ) => {
+    const updateFn = (items: RecursoItem[]) =>
+      items.map(item => item.id === itemId ? { ...item, cantidadOriginal: cantidad } : item);
+
+    if (section === "equipos") {
+      setEquiposEditados(prev => updateFn(prev));
+    } else if (section === "materiales") {
+      setMaterialesEditados(prev => updateFn(prev));
+    } else if (section === "reactivos") {
+      setReactivosEditados(prev => updateFn(prev));
+    }
+  };
+
   const handleGuardarLaboratorio = async (laboratorio: string) => {
     if (!pedido) return;
     try {
@@ -369,6 +386,7 @@ if (error || !pedido) {
         onGuardarCantidad={handleGuardarCantidad}
         onEliminarRecurso={handleEliminarRecurso}
         onRecursosChange={handleRecursosChange}
+        onActualizarCantidadOriginal={actualizarCantidadOriginal}
         onHayCambiosSinGuardar={handleHayCambiosSinGuardar}
       />
 
