@@ -216,41 +216,6 @@ Se debe agregar el campo `esReutilizable` (boolean, default true) a la entidad R
 
 ---
 
-### Historial de cambios del pedido
-
-#### Endpoint 10: Iniciar evaluación
-
-**PATCH /pedidos/:id/evaluacion/iniciar**
-
-Cambia el estado del pedido a "En Curso" y registra el cambio en el historial.
-
-**Request Body:** No requiere body.
-
-**Comportamiento:**
-- Si el estado actual es "Pendiente", cambia a "En Curso"
-- **Registra en historial con tipo `inicio_evaluacion`**: "El coordinator de laboratorio ha iniciado la evaluación del pedido."
-
----
-
-#### Endpoint 11: Rechazar pedido con justificación
-
-**PATCH /pedidos/:id/evaluacion/rechazar**
-
-Cambia el estado del pedido a "Rechazado" y registra la justificación en el historial.
-
-**Request Body:**
-```json
-{
-  "justificacion": "Razón del rechazo"
-}
-```
-
-**Comportamiento:**
-- Si el estado actual es "En Curso", cambia a "Rechazado"
-- **Registra en historial con tipo `rechazo`**: "Estado cambiado de Pendiente → Rechazado. Justificación: {justificación}."
-
----
-
 ### Mejora en historial existente
 
 Actualizar el método `updateEstado` en `pedido.service.ts` para registrar el tipo correcto de historial:
@@ -281,3 +246,164 @@ El frontend debe realizar las siguientes llamadas a la API:
 2. Determinar tipo de movimiento por cada recurso (equipos=uso, reactivos=descarte, materiales=descarte)
 3. Llamar a `POST /stock/movimiento` por cada recurso
 4. Luego actualizar el estado del pedido a "Aceptado"
+
+---
+
+## Endpoints para evitar procesamiento en frontend
+
+El frontend actualmente procesa datos con arrays (filter, map, reduce). Los siguientes endpoints devuelven datos ya procesados:
+
+### Endpoint 10: Obtener pedidos por fecha agrupados por estado
+
+**GET /pedidos/:fecha/agrupados**
+
+Devuelve los pedidos de una fecha específicos agrupados por estado, evitando que el frontend haga filter.
+
+**Response:**
+```json
+{
+  "aceptados": [
+    { "id": 1, "actividad": "Práctica de Química", "jornada": "Mañana", "laboratorio": { "nombre": "Lab 101" } }
+  ],
+  "enCurso": [],
+  "pendientes": [],
+  "rechazados": []
+}
+```
+
+---
+
+### Endpoint 11: Obtenerlaboratorios con disponibilidad por capacidad
+
+**GET /laboratorios/disponibles?cantidadAlumnos=30**
+
+Devuelve solo los laboratorios que tienen capacidad suficiente, evitando filter en frontend.
+
+**Response:**
+```json
+[
+  { "id": 1, "nombre": "Laboratorio de Química", "capacidad": 30 },
+  { "id": 2, "nombre": "Laboratorio de Física", "capacidad": 25 }
+]
+```
+
+---
+
+### Endpoint 12: Obtener pedido con recursos agrupados por tipo
+
+**GET /pedidos/:id/recursos-agrupados**
+
+Devuelve los recursos del pedido ya agrupados por tipo (equipos, materiales, reactivos), evitando filter en frontend.
+
+**Request:** No requiere body.
+
+**Response:**
+```json
+{
+  "id": 1,
+  "estado": "En Curso",
+  "equipos": [
+    { "recursoId": 1, "nombre": "Microscopio", "cantidad": 2, "tipo": "equipo" }
+  ],
+  "materiales": [
+    { "recursoId": 3, "nombre": "Tubos de ensayo", "cantidad": 20, "tipo": "material" }
+  ],
+  "reactivos": [
+    { "recursoId": 5, "nombre": "Cloruro de sodio", "cantidad": 5, "tipo": "reactivo" }
+  ]
+}
+```
+
+---
+
+### Endpoint 13: Obtener stock agrupado por tipo
+
+**GET /stock/agrupado**
+
+Devuelve el stock agrupado por tipo de recurso (materiales, reactivos), evitando filter en frontend.
+
+**Response:**
+```json
+{
+  "materiales": [
+    { "recursoId": 1, "nombre": "Tubos de ensayo", "cantidadActual": 100, "unidad": "unidades" }
+  ],
+  "reactivos": [
+    { "recursoId": 5, "nombre": "Cloruro de sodio", "cantidadActual": 10, "unidad": "kg" }
+  ]
+}
+```
+
+---
+
+### Endpoint 14: Obtener recursos agrupados por tipo del pedido
+
+**GET /recursos/agrupados**
+
+Devuelve todos los recursos agrupados por tipo, evitando filter en frontend.
+
+**Response:**
+```json
+{
+  "equipos": [
+    { "id": 1, "nombre": "Microscopio", "tipo": "equipo", "unidad": "unidades" }
+  ],
+  "materiales": [
+    { "id": 3, "nombre": "Tubos de ensayo", "tipo": "material", "unidad": "unidades" }
+  ],
+  "reactivos": [
+    { "id": 5, "nombre": "Cloruro de sodio", "tipo": "reactivo", "unidad": "kg" }
+  ]
+}
+```
+
+---
+
+### Endpoint 15: Obtienequipos con información de recurso anidado
+
+**GET /equipos/detallado**
+
+Devuelve equipos con el recurso y laboratorio completos, evitando necesidad de relaciones en frontend.
+
+**Response:**
+```json
+[
+  {
+    "id": 1,
+    "estado": "disponible",
+    "esMovible": true,
+    "recurso": { "id": 1, "nombre": "Microscopio", "tipo": "equipo", "unidad": "unidades" },
+    "laboratorio": { "id": 1, "nombre": "Laboratorio de Química" }
+  }
+]
+```
+
+---
+
+### Endpoint 16: Obtener reservas agrupadas por tipo de recurso
+
+**GET /reservas/:fecha/detallada**
+
+Devuelve reservas con equipos ya agrupados por nombre y cantidad, evitando procesamiento en frontend.
+
+**Response:**
+```json
+[
+  {
+    "id": 1,
+    "pedidoId": 1,
+    "fecha": "2026-05-01",
+    "jornada": "Mañana",
+    "laboratorio": { "id": 1, "nombre": "Laboratorio de Química", "edificio": "Edificio A" },
+    "docente": { "id": 1, "nombre": "Dr. Juan Pérez" },
+    "actividad": "Práctica de Química",
+    "cantidadAlumnos": 30,
+    "recursos": [
+      { "nombre": "Tubos de ensayo", "tipo": "material", "cantidad": 20, "unidad": "unidades" }
+    ],
+    "equipos": [
+      { "nombre": "Microscopio", "cantidad": 2, "estado": "disponible" }
+    ]
+  }
+]
+```

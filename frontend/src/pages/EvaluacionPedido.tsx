@@ -66,9 +66,9 @@ export function EvaluacionPedido() {
         setLaboratorios(laboratoriosData);
         setLaboratorio(pedidoData.laboratorio.nombre);
 
-        const equipos = pedidoData.pedidoRecursos.filter(pr => pr.recurso.tipo.nombre === "equipo").map(pr => ({ id: String(pr.recurso.id), nombre: pr.recurso.nombre, cantidad: pr.cantidad }));
-        const materiales = pedidoData.pedidoRecursos.filter(pr => pr.recurso.tipo.nombre === "material").map(pr => ({ id: String(pr.recurso.id), nombre: pr.recurso.nombre, cantidad: pr.cantidad }));
-        const reactivos = pedidoData.pedidoRecursos.filter(pr => pr.recurso.tipo.nombre === "reactivo").map(pr => ({ id: String(pr.recurso.id), nombre: pr.recurso.nombre, cantidad: pr.cantidad }));
+        const equipos = pedidoData.pedidoRecursos.filter(pr => pr.recurso.tipo.nombre === "equipo").map(pr => ({ id: String(pr.recurso.id), nombre: pr.recurso.nombre, cantidad: pr.cantidad, cantidadOriginal: pr.cantidad }));
+        const materiales = pedidoData.pedidoRecursos.filter(pr => pr.recurso.tipo.nombre === "material").map(pr => ({ id: String(pr.recurso.id), nombre: pr.recurso.nombre, cantidad: pr.cantidad, cantidadOriginal: pr.cantidad }));
+        const reactivos = pedidoData.pedidoRecursos.filter(pr => pr.recurso.tipo.nombre === "reactivo").map(pr => ({ id: String(pr.recurso.id), nombre: pr.recurso.nombre, cantidad: pr.cantidad, cantidadOriginal: pr.cantidad }));
 
         setEquiposEditados(equipos);
         setMaterialesEditados(materiales);
@@ -122,13 +122,12 @@ export function EvaluacionPedido() {
     setReactivosEditados(reactivos);
   };
 
-  const handleLaboratorioChange = async (laboratorio: string) => {
+  const handleGuardarLaboratorio = async (laboratorio: string) => {
     if (!pedido) return;
     try {
       const laboratorioObj = laboratorios.find(l => l.nombre === laboratorio);
       if (laboratorioObj) {
         await apiPedidos.updateLaboratorioEvaluacion(pedido.id, laboratorioObj.id);
-        setLaboratorio(laboratorio);
         setMensajeGuardado("Laboratorio actualizado correctamente");
         setTimeout(() => setMensajeGuardado(""), 3000);
       }
@@ -196,6 +195,12 @@ export function EvaluacionPedido() {
 
   const handleConfirmarAccion = async () => {
     if (!accionPendiente || !pedido) return;
+
+    if (accionPendiente === "rechazado" && !justificacion.trim()) {
+      setMensajeGuardado("Debe proporcionar una justificación para rechazar el pedido.");
+      setTimeout(() => setMensajeGuardado(""), 5000);
+      return;
+    }
 
     try {
       const nuevoEstado = accionPendiente === "aprobado" ? "Aceptado" : "Rechazado";
@@ -349,8 +354,8 @@ if (error || !pedido) {
         laboratorioInicial={laboratorio}
         capacidadRequerida={pedido?.cantidadAlumnos ?? 0}
         editable={(pedido?.estado ?? "") === "En Curso"}
-        onLaboratorioChange={handleLaboratorioChange}
-        onGuardarLaboratorio={handleLaboratorioChange}
+        mensajeGuardado={mensajeGuardado}
+        onGuardarLaboratorio={handleGuardarLaboratorio}
         onHayCambiosSinGuardar={handleHayCambiosSinGuardar}
       />
 
@@ -377,7 +382,6 @@ if (error || !pedido) {
       <AccionesEvaluacion
         puedeAprobar={puedeAprobar}
         hayConflictosCriticos={hayConflictosCriticos}
-        mensajeGuardado={mensajeGuardado}
         hayCambiosSinGuardar={hayCambiosSinGuardar}
         estadoPedido={pedido?.estado}
         onAprobar={() => handleAbrirDialog("aprobado")}

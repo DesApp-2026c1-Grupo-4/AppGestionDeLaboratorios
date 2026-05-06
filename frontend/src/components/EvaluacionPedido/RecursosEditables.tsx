@@ -227,18 +227,13 @@ export function RecursosEditables({
                         </Typography>
                       )}
                     </Box>
-                    {mensajePorItem[item.id] && (
-                      <Alert severity={mensajePorItem[item.id].tipo} sx={{ mt: 1 }}>
-                        <Typography variant="body2">{mensajePorItem[item.id].mensaje}</Typography>
-                      </Alert>
-                    )}
                     <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mt: 0.5 }}>
                       <Button
                         size="small"
                         variant="contained"
                         color="primary"
                         startIcon={guardandoId === item.id ? <CircularProgress size={16} color="inherit" /> : <Save fontSize="small" />}
-                        disabled={!editable || guardandoId === item.id}
+                        disabled={!editable || guardandoId === item.id || item.cantidad === item.cantidadOriginal}
                         onClick={async () => {
                           if (!editable) return;
                           setGuardandoId(item.id);
@@ -341,6 +336,11 @@ export function RecursosEditables({
                         Eliminar
                       </Button>
                     </Box>
+                    {mensajePorItem[item.id] && (
+                      <Alert severity={mensajePorItem[item.id].tipo} sx={{ mt: 1 }}>
+                        <Typography variant="body2">{mensajePorItem[item.id].mensaje}</Typography>
+                      </Alert>
+                    )}
                   </Box>
                 );
               })}

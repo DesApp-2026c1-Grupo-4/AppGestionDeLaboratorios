@@ -187,7 +187,7 @@ export function useRecursosForm({
   const getErrorRecurso = (seccion: SeccionRecurso, campo: keyof NuevoRecurso) => {
     const campoBorrador = CAMPO_BORRADOR_POR_SECCION[seccion];
     const touchedDraft = (touchedFields[campoBorrador] as Record<keyof NuevoRecurso, boolean> | undefined)?.[campo];
-    const erroresBorrador = errorsRef.current[campoBorrador] as
+    const erroresBorrador = errors[campoBorrador] as
       | Record<keyof NuevoRecurso, { message?: string } | undefined>
       | undefined;
     const mensaje = erroresBorrador?.[campo]?.message ?? "";
@@ -200,7 +200,7 @@ export function useRecursosForm({
 
   const getMensajeErrorLista = (seccion: SeccionRecurso) => {
     const campoArray = CAMPO_ARRAY_POR_SECCION[seccion];
-    return (errorsRef.current[campoArray] as { message?: string } | undefined)?.message ?? "";
+    return (errors[campoArray] as { message?: string } | undefined)?.message ?? "";
   };
 
   const validarRecursosObligatorios = () => {

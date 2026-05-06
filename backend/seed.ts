@@ -1,4 +1,4 @@
-import { DataSource } from 'typeorm';
+import { DataSource, In } from 'typeorm';
 import { Docente } from './src/modules/docente/docente.entity';
 import { Edificio } from './src/modules/edificio/edificio.entity';
 import { Laboratorio } from './src/modules/laboratorio/laboratorio.entity';
@@ -322,7 +322,7 @@ const historialData = [
   ]);
   console.log('Reservas laboratory para pedido 3 created');
 
-  const pedido3Recursos = await pedidoRecursoRepo.find({ where: { pedidoId: pedidos[2].id } });
+  const pedido3Recursos = await pedidoRecursoRepo.find({ where: { pedidoId: pedidos[2].id }, relations: ['recurso'] });
   for (const pr of pedido3Recursos) {
     if (pr.tipoId === tipos[1].id || pr.tipoId === tipos[2].id) {
       await reservaRecursoRepo.save({
@@ -334,8 +334,15 @@ const historialData = [
   }
   console.log('Reservas recurso para pedido 3 created');
 
-  const equiposPedido3 = await equipoRepo.find({ where: { laboratorioId: laboratorios[2].id, estado: EstadoEquipo.DISPONIBLE as any } });
-  for (const eq of equiposPedido3.slice(0, 2)) {
+  const equiposPedido3 = await equipoRepo.find({ 
+    where: { 
+      estado: EstadoEquipo.DISPONIBLE as any,
+      esMovible: true,
+      recursoId: In(pedido3Recursos.filter(pr => pr.tipoId === tipos[0].id).map(pr => pr.recursoId))
+    },
+    take: 2
+  });
+  for (const eq of equiposPedido3) {
     await reservaEquipoRepo.save({
       pedidoId: pedidos[2].id,
       equipoId: eq.id,

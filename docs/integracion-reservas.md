@@ -4,16 +4,18 @@
 
 Este documento describe los pasos para integrar el módulo de reservas del backend en el frontend.
 
+**Nota importante**: Las reservas se crean automáticamente al aprobar el pedido (no manualmente).
+
 ## Endpoints del Backend
 
 | Método | Endpoint | Descripción |
 |--------|----------|------------|
-| GET | `/reservas/fecha/:fecha` | Obtener reservas por fecha (YYYY-MM-DD) |
+| GET | `/reservas/fecha/:fecha` | Obtener reservas por fecha para el calendario (YYYY-MM-DD) |
 | GET | `/reservas/rango?fechaInicio=...&fechaFin=...` | Obtener reservas por rango de fechas |
 | GET | `/reservas/pedido/:pedidoId` | Obtener reservas de un pedido |
 | GET | `/reservas/agenda` | Obtener agenda agrupada por fecha |
-| POST | `/reservas/crear` | Crear reservas manualmente |
-| DELETE | `/reservas/pedido/:pedidoId` | Eliminar reservas de un pedido |
+| POST | `/reservas/crear` | ~~Crear reservas manualmente~~ **(NO USAR - se crean automáticamente al aprobar)** |
+| DELETE | `/reservas/pedido/:pedidoId` | ~~Eliminar reservas de un pedido~~ |
 
 ## 1. Definir Tipos en `frontend/src/types.ts`
 
@@ -173,23 +175,17 @@ const agenda = await apiReservas.getAgenda();
 // AgendaResponse: { '2026-05-15': [{ id, actividad, jornada, laboratorio }] }
 ```
 
-### Ejemplo: Crear reservas para un pedido
-
-```typescript
-await apiReservas.create({ pedidoId: 42, jornada: 'Mañana' });
-```
-
 ## 5. Página de Calendario
 
 Para la página de calendario existente (`CalendarioReservas.tsx`), modificar para usar los endpoints de reserva:
 
 ```typescript
-// GET /reservas/agenda para obtener todas las reservas aceptadas
-// GET /reservas/fecha/:fecha para ver detalles de un día específico
+// GET /reservas/fecha/:fecha para obtener reservas en una fecha específica
+// Este endpoint se usa para mostrar el listado en la agenda de uso
 ```
 
 ## Notas
 
 - Las jornadas válidas son: `'Mañana'`, `'Tarde'`, `'Noche'`
-- El endpoint `create` requiere que el pedido tenga laboratorio asignado
-- Al eliminar reservas, los equipos se liberan (laboratorioId se setea a null)
+- Las reservas se crean **automáticamente** al aprobar el pedido desde `EvaluacionPedido.tsx` (no manualmente)
+- El GET `/reservas/fecha/:fecha` se utiliza en la página de calendario para mostrar el listado en la agenda de uso

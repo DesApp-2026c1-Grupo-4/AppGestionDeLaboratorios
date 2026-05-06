@@ -23,7 +23,7 @@ async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
   return response.json();
 }
 
-import { type Docente, type Laboratorio, type Recurso, type StockRecurso, type MovimientoStock, type HistorialPedido, type Tarea, type ProgresoTareas, type CreateTareaPayload, type CreateTareaBatchPayload, type UpdateTareaPayload } from '../types';
+import { type Docente, type Laboratorio, type Recurso, type StockRecurso, type MovimientoStock, type HistorialPedido, type Tarea, type ProgresoTareas, type CreateTareaPayload, type CreateTareaBatchPayload, type UpdateTareaPayload, type ReservaResponse, type ReservaPorPedido, type AgendaResponse, type CreateReservaPayload } from '../types';
 export type { Docente, Laboratorio, Recurso };
 
 export interface Edificio {
@@ -271,4 +271,31 @@ export const apiTareas = {
 
   delete: (id: number) =>
     fetchJson<void>(`/tareas/${id}`, { method: 'DELETE' }),
+};
+
+// --- Reservas ---
+
+export const apiReservas = {
+  getByFecha: (fecha: string) =>
+    fetchJson<ReservaResponse[]>(`/reservas/fecha/${fecha}`),
+
+  getByRango: (fechaInicio: string, fechaFin: string) =>
+    fetchJson<ReservaResponse[]>(`/reservas/rango?fechaInicio=${fechaInicio}&fechaFin=${fechaFin}`),
+
+  getByPedido: (pedidoId: number) =>
+    fetchJson<ReservaPorPedido | null>(`/reservas/pedido/${pedidoId}`),
+
+  getAgenda: () =>
+    fetchJson<AgendaResponse>('/reservas/agenda'),
+
+  create: (payload: CreateReservaPayload) =>
+    fetchJson<{ success: boolean; mensaje: string }>('/reservas/crear', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  deleteByPedido: (pedidoId: number) =>
+    fetchJson<{ success: boolean; mensaje: string }>(`/reservas/pedido/${pedidoId}`, {
+      method: 'DELETE',
+    }),
 };
