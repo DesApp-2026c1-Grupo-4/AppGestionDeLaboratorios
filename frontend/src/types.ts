@@ -341,3 +341,44 @@ export interface CreateReservaPayload {
   pedidoId: number;
   jornada: string;
 }
+
+// --- Interfaces para Gestión de Recursos ---
+
+export interface RecursoInput {
+  nombre: string;
+  tipoId: number;
+  edificioId: number;
+  unidad?: string;
+  requierePreparacion?: boolean;
+}
+
+export interface Equipo {
+  id: number;
+  estado: 'disponible' | 'mantenimiento' | 'fuera_servicio';
+  recurso: Recurso;
+  laboratorio: Laboratorio;
+  esMovible?: boolean;
+}
+
+export interface EquipoInput {
+  recursoId: number;
+  estado: 'disponible' | 'mantenimiento' | 'fuera_servicio';
+  laboratorioId: number;
+  esMovible?: boolean;
+}
+
+export interface LaboratorioInput {
+  nombre: string;
+  capacidad: number;
+  edificioId: number;
+}
+
+export interface EdificioInput {
+  nombre: string;
+  ubicacion: string;
+}
+
+export interface Stock {
+  recursoId: number;
+  cantidadActual: number;
+}

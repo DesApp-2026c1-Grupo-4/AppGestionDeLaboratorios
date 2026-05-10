@@ -1,0 +1,80 @@
+import type { Recurso as RecursoBackend, Equipo as EquipoBackend, Laboratorio as LaboratorioBackend, StockRecurso, Edificio } from '../types';
+
+export type { Edificio };
+
+interface RecursoExtendido extends RecursoBackend {
+  unidad?: string;
+  requiere_preparacion?: boolean;
+}
+
+export interface Recurso {
+  id: number;
+  nombre: string;
+  tipo_id?: number;
+  tipo_nombre?: string;
+  edificio_id: number;
+  unidad: string;
+  requiere_preparacion: boolean;
+}
+
+export function toLocalRecurso(r: RecursoExtendido): Recurso {
+  return {
+    id: r.id,
+    nombre: r.nombre,
+    tipo_id: r.tipo?.id ?? 0,
+    tipo_nombre: r.tipo?.nombre ?? '',
+    edificio_id: r.edificio?.id ?? 0,
+    unidad: r.unidad || '',
+    requiere_preparacion: r.requiere_preparacion || false,
+  };
+}
+
+export interface Equipo {
+  id: number;
+  recurso_id: number;
+  estado: 'disponible' | 'mantenimiento' | 'fuera_servicio';
+  laboratorio_id: number;
+  es_movible: boolean;
+}
+
+export function toLocalEquipo(e: EquipoBackend): Equipo {
+  return {
+    id: e.id,
+    recurso_id: e.recurso?.id ?? 0,
+    estado: e.estado,
+    laboratorio_id: e.laboratorio?.id ?? 0,
+    es_movible: e.esMovible || false,
+  };
+}
+
+export interface Laboratorio {
+  id: number;
+  nombre: string;
+  capacidad: number;
+  edificio_id: number;
+}
+
+export function toLocalLaboratorio(l: LaboratorioBackend): Laboratorio {
+  return {
+    id: l.id,
+    nombre: l.nombre,
+    capacidad: l.capacidad,
+    edificio_id: l.edificio?.id ?? 0,
+  };
+}
+
+export interface Stock {
+  recurso_id: number;
+  cantidad_actual: number;
+}
+
+export function toLocalStock(s: StockRecurso): Stock {
+  return {
+    recurso_id: s.recursoId,
+    cantidad_actual: s.cantidadActual,
+  };
+}
+
+export type RecursoSinId = Omit<Recurso, "id">;
+export type EquipoSinId = Omit<Equipo, "id">;
+export type LaboratorioSinId = Omit<Laboratorio, "id">;

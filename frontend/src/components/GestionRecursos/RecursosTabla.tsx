@@ -1,0 +1,186 @@
+import { useState } from "react";
+import {
+  Add,
+  AddCircleOutlined,
+  DeleteOutlined,
+  Edit,
+  RemoveCircleOutlined,
+} from "@mui/icons-material";
+import {
+  Box,
+  Button,
+  Chip,
+  IconButton,
+  Paper,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Tooltip,
+  Typography,
+} from "@mui/material";
+import type { Recurso, Stock, RecursoSinId } from "../../utils/transformaciones";
+import type { Edificio } from "../../types";
+import { RecursoDialog } from "./RecursoDialog";
+import { DeleteDialog } from "./DeleteDialog";
+import { StockDialog } from "./StockDialog";
+
+interface RecursosTablaProps {
+  tipoId: "material" | "reactivo";
+  recursos: Recurso[];
+  stock: Stock[];
+  edificios: Edificio[];
+  onCrear: (data: RecursoSinId) => void;
+  onEditar: (id: number, data: RecursoSinId) => void;
+  onEliminar: (id: number) => void;
+  onStock: (recursoId: number, op: "sumar" | "restar", cantidad: number) => void;
+}
+
+export function RecursosTabla({ tipoId, recursos, stock, edificios, onCrear, onEditar, onEliminar, onStock }: RecursosTablaProps) {
+  const tipoLabel = tipoId === "material" ? "Material" : "Reactivo";
+  const filtrados = recursos.filter(r => r.tipo_nombre === tipoId);
+
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editTarget, setEditTarget] = useState<Recurso | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Recurso | null>(null);
+  const [stockTarget, setStockTarget] = useState<Recurso | null>(null);
+
+  const getStock = (id: number) => stock.find(s => s.recurso_id === id)?.cantidad_actual ?? 0;
+  const getEdificio = (id: number) => edificios.find(e => e.id === id)?.nombre ?? `Edificio ${id}`;
+
+  const handleEditar = (r: Recurso) => { setEditTarget(r); setDialogOpen(true); };
+  const handleNuevo = () => { setEditTarget(null); setDialogOpen(true); };
+
+  const handleGuardar = (data: RecursoSinId, id?: number) => {
+    if (id !== undefined) onEditar(id, data);
+    else onCrear(data);
+  };
+
+  return (
+    <>
+      <Box sx={{ display: "flex", justifyContent: "flex-end", mb: 2 }}>
+        <Button variant="contained" startIcon={<Add />} onClick={handleNuevo}>
+          Nuevo {tipoLabel}
+        </Button>
+      </Box>
+
+      <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
+        <Table size="small">
+          <TableHead>
+            <TableRow sx={{ bgcolor: "grey.50" }}>
+              <TableCell sx={{ fontWeight: 600 }}>Nombre</TableCell>
+              <TableCell sx={{ fontWeight: 600 }}>Edificio</TableCell>
+              <TableCell sx={{ fontWeight: 600 }}>Unidad</TableCell>
+              <TableCell sx={{ fontWeight: 600 }}>Prep. previa</TableCell>
+              <TableCell sx={{ fontWeight: 600 }} align="center">Stock</TableCell>
+              <TableCell sx={{ fontWeight: 600 }} align="right">Acciones</TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {filtrados.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={6} sx={{ textAlign: "center", py: 4, color: "text.secondary" }}>
+                  Sin {tipoLabel.toLowerCase()}s registrados.
+                </TableCell>
+              </TableRow>
+            ) : (
+              filtrados.map(r => {
+                const stockActual = getStock(r.id);
+                return (
+                  <TableRow key={r.id} hover>
+                    <TableCell>
+                      <Typography variant="body2" sx={{ fontWeight: 500 }}>{r.nombre}</Typography>
+                    </TableCell>
+                    <TableCell>
+                      <Typography variant="body2" color="text.secondary">{getEdificio(r.edificio_id)}</Typography>
+                    </TableCell>
+                    <TableCell>
+                      <Chip label={r.unidad} size="small" variant="outlined" />
+                    </TableCell>
+                    <TableCell>
+                      {r.requiere_preparacion
+                        ? <Chip label="Sí" size="small" color="warning" variant="outlined" />
+                        : <Chip label="No" size="small" variant="outlined" />}
+                    </TableCell>
+                    <TableCell align="center">
+                      <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 0.5 }}>
+                        <Tooltip title="Restar stock">
+                          <span>
+                            <IconButton
+                              size="small"
+                              color="error"
+                              onClick={() => setStockTarget(r)}
+                              sx={{ p: 0.25 }}
+                            >
+                              <RemoveCircleOutlined fontSize="small" />
+                            </IconButton>
+                          </span>
+                        </Tooltip>
+                        <Chip
+                          label={`${stockActual} ${r.unidad}`}
+                          size="small"
+                          color={stockActual === 0 ? "error" : stockActual < 5 ? "warning" : "default"}
+                          sx={{ minWidth: 64 }}
+                        />
+                        <Tooltip title="Sumar stock">
+                          <IconButton
+                            size="small"
+                            color="success"
+                            onClick={() => setStockTarget(r)}
+                            sx={{ p: 0.25 }}
+                          >
+                            <AddCircleOutlined fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
+                      </Box>
+                    </TableCell>
+                    <TableCell align="right">
+                      <Box sx={{ display: "flex", gap: 0.5, justifyContent: "flex-end" }}>
+                        <Tooltip title="Editar">
+                          <IconButton size="small" onClick={() => handleEditar(r)}>
+                            <Edit fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
+                        <Tooltip title="Eliminar">
+                          <IconButton size="small" color="error" onClick={() => setDeleteTarget(r)}>
+                            <DeleteOutlined fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
+                      </Box>
+                    </TableCell>
+                  </TableRow>
+                );
+              })
+            )}
+          </TableBody>
+        </Table>
+      </TableContainer>
+
+      <RecursoDialog
+        open={dialogOpen}
+        recurso={editTarget}
+        tipoId={tipoId}
+        edificios={edificios}
+        onClose={() => setDialogOpen(false)}
+        onGuardar={handleGuardar}
+      />
+
+      <DeleteDialog
+        open={!!deleteTarget}
+        nombre={deleteTarget?.nombre ?? ""}
+        onConfirm={() => { if (deleteTarget) { onEliminar(deleteTarget.id); setDeleteTarget(null); } }}
+        onClose={() => setDeleteTarget(null)}
+      />
+
+      <StockDialog
+        open={!!stockTarget}
+        recurso={stockTarget}
+        stockActual={stockTarget ? getStock(stockTarget.id) : 0}
+        onClose={() => setStockTarget(null)}
+        onGuardar={(recursoId, op, cantidad) => { onStock(recursoId, op, cantidad); setStockTarget(null); }}
+      />
+    </>
+  );
+}

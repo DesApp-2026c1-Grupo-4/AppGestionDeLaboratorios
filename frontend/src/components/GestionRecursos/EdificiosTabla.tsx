@@ -1,0 +1,97 @@
+import { useState } from "react";
+import { Add, DeleteOutlined, Edit } from "@mui/icons-material";
+import { Box, Button, IconButton, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tooltip, Typography } from "@mui/material";
+import type { Edificio } from "../../utils/transformaciones";
+import { EdificioDialog } from "./EdificioDialog";
+import { DeleteDialog } from "./DeleteDialog";
+
+interface EdificiosTablaProps {
+  edificios: Edificio[];
+  onCrear: (data: Omit<Edificio, "id">) => void;
+  onEditar: (id: number, data: Omit<Edificio, "id">) => void;
+  onEliminar: (id: number) => void;
+}
+
+export function EdificiosTabla({ edificios, onCrear, onEditar, onEliminar }: EdificiosTablaProps) {
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editTarget, setEditTarget] = useState<Edificio | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Edificio | null>(null);
+
+  const handleEditar = (e: Edificio) => { setEditTarget(e); setDialogOpen(true); };
+  const handleNuevo = () => { setEditTarget(null); setDialogOpen(true); };
+
+  const handleGuardar = (data: Omit<Edificio, "id">, id?: number) => {
+    if (id !== undefined) onEditar(id, data);
+    else onCrear(data);
+  };
+
+  return (
+    <>
+      <Box sx={{ display: "flex", justifyContent: "flex-end", mb: 2 }}>
+        <Button variant="contained" startIcon={<Add />} onClick={handleNuevo}>
+          Nuevo Edificio
+        </Button>
+      </Box>
+
+      <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
+        <Table size="small">
+          <TableHead>
+            <TableRow sx={{ bgcolor: "grey.50" }}>
+              <TableCell sx={{ fontWeight: 600 }}>Nombre</TableCell>
+              <TableCell sx={{ fontWeight: 600 }}>Ubicación</TableCell>
+              <TableCell sx={{ fontWeight: 600 }} align="right">Acciones</TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {edificios.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={3} sx={{ textAlign: "center", py: 4, color: "text.secondary" }}>
+                  Sin edificios registrados.
+                </TableCell>
+              </TableRow>
+            ) : (
+              edificios.map(e => (
+                <TableRow key={e.id} hover>
+                  <TableCell>
+                    <Typography variant="body2" sx={{ fontWeight: 500 }}>{e.nombre}</Typography>
+                  </TableCell>
+                  <TableCell>
+                    <Typography variant="body2" color="text.secondary">{e.ubicacion}</Typography>
+                  </TableCell>
+                  <TableCell align="right">
+                    <Box sx={{ display: "flex", gap: 0.5, justifyContent: "flex-end" }}>
+                      <Tooltip title="Editar">
+                        <IconButton size="small" onClick={() => handleEditar(e)}>
+                          <Edit fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
+                      <Tooltip title="Eliminar">
+                        <IconButton size="small" color="error" onClick={() => setDeleteTarget(e)}>
+                          <DeleteOutlined fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
+                    </Box>
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </TableContainer>
+
+      <EdificioDialog
+        open={dialogOpen}
+        edificio={editTarget}
+        onClose={() => setDialogOpen(false)}
+        onGuardar={handleGuardar}
+      />
+
+      <DeleteDialog
+        open={!!deleteTarget}
+        nombre={deleteTarget?.nombre ?? ""}
+        onConfirm={() => { if (deleteTarget) { onEliminar(deleteTarget.id); setDeleteTarget(null); } }}
+        onClose={() => setDeleteTarget(null)}
+      />
+    </>
+  );
+}

@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsNumber, IsOptional, IsEnum } from 'class-validator';
+import { IsNumber, IsOptional, IsEnum, IsBoolean } from 'class-validator';
 import { EstadoEquipo } from '../equipo.entity';
 
 export class CreateEquipoDto {
@@ -15,6 +15,11 @@ export class CreateEquipoDto {
   @IsOptional()
   @IsNumber()
   laboratorioId?: number;
+
+  @ApiProperty({ description: 'Indica si el equipo es movible', required: false, example: false })
+  @IsOptional()
+  @IsBoolean()
+  esMovible?: boolean;
 }
 
 export class UpdateEquipoDto {
@@ -32,4 +37,9 @@ export class UpdateEquipoDto {
   @IsOptional()
   @IsNumber()
   laboratorioId?: number;
+
+  @ApiProperty({ description: 'Indica si el equipo es movible', required: false, example: false })
+  @IsOptional()
+  @IsBoolean()
+  esMovible?: boolean;
 }
