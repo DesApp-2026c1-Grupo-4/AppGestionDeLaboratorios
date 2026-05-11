@@ -24,6 +24,8 @@ export interface Recurso {
   nombre: string;
   tipo: TipoRecurso;
   edificio: Edificio;
+  unidad?: string;
+  requierePreparacion?: boolean;
 }
 
 export interface Laboratorio {

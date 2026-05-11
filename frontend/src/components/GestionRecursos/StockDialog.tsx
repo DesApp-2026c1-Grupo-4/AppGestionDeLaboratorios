@@ -1,28 +1,40 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AddCircleOutlined, RemoveCircleOutlined, TuneOutlined } from "@mui/icons-material";
-import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TextField, Typography } from "@mui/material";
+import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography } from "@mui/material";
 import type { Recurso } from "../../utils/transformaciones";
 
 interface StockDialogProps {
   open: boolean;
   recurso: Recurso | null;
   stockActual: number;
+  initialOperacion?: "sumar" | "restar";
   onClose: () => void;
   onGuardar: (recursoId: number, operacion: "sumar" | "restar", cantidad: number) => void;
 }
 
-export function StockDialog({ open, recurso, stockActual, onClose, onGuardar }: StockDialogProps) {
+export function StockDialog({ open, recurso, stockActual, initialOperacion = "sumar", onClose, onGuardar }: StockDialogProps) {
   const [operacion, setOperacion] = useState<"sumar" | "restar">("sumar");
   const [cantidad, setCantidad] = useState("");
+
+  useEffect(() => {
+    if (open) {
+      setOperacion(initialOperacion);
+      setCantidad("");
+    }
+  }, [open, initialOperacion]);
 
   const cantNum = parseInt(cantidad) || 0;
   const preview = operacion === "sumar" ? stockActual + cantNum : stockActual - cantNum;
   const isNegative = preview < 0;
   const isValid = cantNum > 0 && !isNegative;
+  const unidad = (() => {
+    const value = (recurso?.unidad || "unidades").trim();
+    return /^unidad(es+)?$/i.test(value) ? "unidades" : value;
+  })();
 
   const handleClose = () => {
     setCantidad("");
-    setOperacion("sumar");
+    setOperacion(initialOperacion);
     onClose();
   };
 
@@ -48,30 +60,27 @@ export function StockDialog({ open, recurso, stockActual, onClose, onGuardar }: 
               {stockActual}
             </Typography>
             <Typography variant="caption" color="text.secondary">
-              {recurso?.unidad}s en stock
+              {unidad} en stock
             </Typography>
           </Box>
 
-          <Box sx={{ display: "flex", gap: 1 }}>
-            <Button
-              fullWidth
-              variant={operacion === "sumar" ? "contained" : "outlined"}
-              color="success"
-              startIcon={<AddCircleOutlined />}
-              onClick={() => setOperacion("sumar")}
-            >
+          <ToggleButtonGroup
+            fullWidth
+            exclusive
+            value={operacion}
+            onChange={(_, value: "sumar" | "restar" | null) => {
+              if (value) setOperacion(value);
+            }}
+          >
+            <ToggleButton value="sumar" color="success">
+              <AddCircleOutlined fontSize="small" style={{ marginRight: 8 }} />
               Sumar
-            </Button>
-            <Button
-              fullWidth
-              variant={operacion === "restar" ? "contained" : "outlined"}
-              color="error"
-              startIcon={<RemoveCircleOutlined />}
-              onClick={() => setOperacion("restar")}
-            >
+            </ToggleButton>
+            <ToggleButton value="restar" color="error">
+              <RemoveCircleOutlined fontSize="small" style={{ marginRight: 8 }} />
               Restar
-            </Button>
-          </Box>
+            </ToggleButton>
+          </ToggleButtonGroup>
 
           <TextField
             label="Cantidad"
@@ -103,7 +112,7 @@ export function StockDialog({ open, recurso, stockActual, onClose, onGuardar }: 
                 sx={{ fontWeight: 700 }}
                 color={isNegative ? "error.dark" : "success.dark"}
               >
-                {preview} {recurso?.unidad}s
+                {preview} {unidad}
               </Typography>
             </Box>
           )}

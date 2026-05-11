@@ -45,7 +45,7 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios, onCrear, onE
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<Recurso | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Recurso | null>(null);
-  const [stockTarget, setStockTarget] = useState<Recurso | null>(null);
+  const [stockTarget, setStockTarget] = useState<{ recurso: Recurso; operacion: "sumar" | "restar" } | null>(null);
 
   const getStock = (id: number) => stock.find(s => s.recurso_id === id)?.cantidad_actual ?? 0;
   const getEdificio = (id: number) => edificios.find(e => e.id === id)?.nombre ?? `Edificio ${id}`;
@@ -111,7 +111,7 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios, onCrear, onE
                             <IconButton
                               size="small"
                               color="error"
-                              onClick={() => setStockTarget(r)}
+                              onClick={() => setStockTarget({ recurso: r, operacion: "restar" })}
                               sx={{ p: 0.25 }}
                             >
                               <RemoveCircleOutlined fontSize="small" />
@@ -119,7 +119,7 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios, onCrear, onE
                           </span>
                         </Tooltip>
                         <Chip
-                          label={`${stockActual} ${r.unidad}`}
+                          label={`${stockActual} ${r.unidad || "unidades"}`}
                           size="small"
                           color={stockActual === 0 ? "error" : stockActual < 5 ? "warning" : "default"}
                           sx={{ minWidth: 64 }}
@@ -128,7 +128,7 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios, onCrear, onE
                           <IconButton
                             size="small"
                             color="success"
-                            onClick={() => setStockTarget(r)}
+                            onClick={() => setStockTarget({ recurso: r, operacion: "sumar" })}
                             sx={{ p: 0.25 }}
                           >
                             <AddCircleOutlined fontSize="small" />
@@ -176,8 +176,9 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios, onCrear, onE
 
       <StockDialog
         open={!!stockTarget}
-        recurso={stockTarget}
-        stockActual={stockTarget ? getStock(stockTarget.id) : 0}
+        recurso={stockTarget?.recurso ?? null}
+        stockActual={stockTarget ? getStock(stockTarget.recurso.id) : 0}
+        initialOperacion={stockTarget?.operacion}
         onClose={() => setStockTarget(null)}
         onGuardar={(recursoId, op, cantidad) => { onStock(recursoId, op, cantidad); setStockTarget(null); }}
       />

@@ -12,7 +12,7 @@ interface EquipoDialogProps {
   onGuardar: (
     equipoData: Omit<Equipo, "id">,
     id?: number,
-    nuevoRecurso?: Pick<Recurso, "nombre" | "unidad" | "edificio_id" | "requiere_preparacion">
+    nuevoRecurso?: Pick<Recurso, "nombre" | "unidad" | "edificio_id" | "requiere_preparacion"> & { tipo_nombre: string }
   ) => void;
 }
 
@@ -53,7 +53,7 @@ export function EquipoDialog({ open, equipo, recursos, laboratorios, edificios, 
       }
     }
     wasOpen.current = open;
-  }, [open, equipo]);
+  }, [open, equipo, emptyInst, emptyRec]);
 
   const errorsInst = {
     recurso_id: !modoNuevo && inst.recurso_id === 0,
@@ -69,7 +69,7 @@ export function EquipoDialog({ open, equipo, recursos, laboratorios, edificios, 
     setTouched({ recurso_id: true, laboratorio_id: true, nombre: true, unidad: true });
     if (hasErrors) return;
     if (modoNuevo) {
-      onGuardar({ ...inst, recurso_id: 0 }, equipo?.id, rec);
+      onGuardar({ ...inst, recurso_id: 0 }, equipo?.id, { ...rec, tipo_nombre: "equipo" });
     } else {
       onGuardar(inst, equipo?.id);
     }

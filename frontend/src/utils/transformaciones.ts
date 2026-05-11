@@ -24,8 +24,8 @@ export function toLocalRecurso(r: RecursoExtendido): Recurso {
     tipo_id: r.tipo?.id ?? 0,
     tipo_nombre: r.tipo?.nombre ?? '',
     edificio_id: r.edificio?.id ?? 0,
-    unidad: r.unidad || '',
-    requiere_preparacion: r.requiere_preparacion || false,
+    unidad: r.unidad || 'unidades',
+    requiere_preparacion: r.requierePreparacion ?? r.requiere_preparacion ?? false,
   };
 }
 

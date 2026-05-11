@@ -49,7 +49,7 @@ export function RecursoDialog({ open, tipoId, recurso, edificios, onClose, onGua
       setTouched({ nombre: false, unidad: false, edificio_id: false });
     }
     wasOpen.current = open;
-  }, [open, recurso]);
+  }, [open, recurso, emptyForm]);
 
   const errors = {
     nombre: !form.nombre.trim(),

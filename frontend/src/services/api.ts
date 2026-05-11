@@ -138,6 +138,13 @@ export const apiLaboratorios = {
     fetchJson<void>(`/laboratorios/${id}`, { method: 'DELETE' }),
 };
 
+// --- Tipos de Recurso ---
+
+export const apiTiposRecurso = {
+  getAll: () => fetchJson<TipoRecurso[]>('/tipos-recurso'),
+  getById: (id: number) => fetchJson<TipoRecurso>(`/tipos-recurso/${id}`),
+};
+
 // --- Recursos ---
 
 export const apiRecursos = {

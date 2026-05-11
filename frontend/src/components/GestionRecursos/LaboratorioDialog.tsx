@@ -28,7 +28,7 @@ export function LaboratorioDialog({ open, laboratorio, edificios, onClose, onGua
       setTouched({ nombre: false, capacidad: false, edificio_id: false });
     }
     wasOpen.current = open;
-  }, [open, laboratorio]);
+  }, [open, laboratorio, emptyForm]);
 
   const errors = { nombre: !form.nombre.trim(), capacidad: form.capacidad <= 0, edificio_id: form.edificio_id === 0 };
   const hasErrors = Object.values(errors).some(Boolean);

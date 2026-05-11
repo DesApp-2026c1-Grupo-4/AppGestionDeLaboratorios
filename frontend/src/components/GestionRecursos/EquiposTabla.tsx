@@ -20,7 +20,7 @@ interface EquiposTablaProps {
   onEditar: (id: number, data: Omit<Equipo, "id">) => void;
   onEliminar: (id: number) => void;
   onCrearConNuevoRecurso: (
-    recursoData: Pick<Recurso, "nombre" | "unidad" | "edificio_id" | "requiere_preparacion">,
+    recursoData: Pick<Recurso, "nombre" | "unidad" | "edificio_id" | "requiere_preparacion"> & { tipo_nombre: string },
     equipoData: Omit<Equipo, "id" | "recurso_id">
   ) => void;
 }
@@ -39,11 +39,10 @@ export function EquiposTabla({ equipos, recursos, laboratorios, edificios, onCre
   const handleGuardar = (
     equipoData: Omit<Equipo, "id">,
     id?: number,
-    nuevoRecurso?: Pick<Recurso, "nombre" | "unidad" | "edificio_id" | "requiere_preparacion">
+    nuevoRecurso?: Pick<Recurso, "nombre" | "unidad" | "edificio_id" | "requiere_preparacion"> & { tipo_nombre: string }
   ) => {
     if (nuevoRecurso) {
-      const { recurso_id: _, ...instData } = equipoData;
-      onCrearConNuevoRecurso(nuevoRecurso, instData);
+      onCrearConNuevoRecurso(nuevoRecurso, equipoData);
     } else if (id !== undefined) {
       onEditar(id, equipoData);
     } else {

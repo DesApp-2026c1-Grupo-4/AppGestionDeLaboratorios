@@ -14,25 +14,33 @@ export function EdificioDialog({ open, edificio, onClose, onGuardar }: EdificioD
   const isMobile = useMediaQuery(useTheme().breakpoints.down("sm"));
   const emptyForm = { nombre: "", ubicacion: "" };
   const [form, setForm] = useState(isEdit ? { nombre: edificio.nombre, ubicacion: edificio.ubicacion } : emptyForm);
-  const [touched, setTouched] = useState(false);
+  const [touched, setTouched] = useState({ nombre: false, ubicacion: false });
   const wasOpen = useRef(false);
 
   useEffect(() => {
     if (open && !wasOpen.current) {
-      setForm(edificio ? { nombre: edificio.nombre, ubicacion: edificio.ubicacion } : emptyForm);
-      setTouched(false);
+      if (edificio) {
+        setForm({ nombre: edificio.nombre, ubicacion: edificio.ubicacion });
+      } else {
+        setForm(emptyForm);
+      }
+      setTouched({ nombre: false, ubicacion: false });
     }
     wasOpen.current = open;
-  }, [open, edificio]);
+  }, [open, edificio, emptyForm]);
 
   const errors = { nombre: !form.nombre.trim(), ubicacion: !form.ubicacion.trim() };
   const hasErrors = Object.values(errors).some(Boolean);
 
   const handleGuardar = () => {
-    setTouched(true);
+    setTouched({ nombre: true, ubicacion: true });
     if (hasErrors) return;
     onGuardar(form, edificio?.id);
     onClose();
+  };
+
+  const handleBlur = (field: keyof typeof touched) => {
+    setTouched(prev => ({ ...prev, [field]: true }));
   };
 
   return (
@@ -45,8 +53,9 @@ export function EdificioDialog({ open, edificio, onClose, onGuardar }: EdificioD
             fullWidth
             value={form.nombre}
             onChange={e => setForm(f => ({ ...f, nombre: e.target.value }))}
-            error={touched && errors.nombre}
-            helperText={touched && errors.nombre ? "Requerido" : ""}
+            onBlur={() => handleBlur('nombre')}
+            error={touched.nombre && errors.nombre}
+            helperText={touched.nombre && errors.nombre ? "Requerido" : ""}
           />
           <TextField
             label="Ubicación"
@@ -54,8 +63,9 @@ export function EdificioDialog({ open, edificio, onClose, onGuardar }: EdificioD
             placeholder="ej: Planta baja, ala norte"
             value={form.ubicacion}
             onChange={e => setForm(f => ({ ...f, ubicacion: e.target.value }))}
-            error={touched && errors.ubicacion}
-            helperText={touched && errors.ubicacion ? "Requerido" : ""}
+            onBlur={() => handleBlur('ubicacion')}
+            error={touched.ubicacion && errors.ubicacion}
+            helperText={touched.ubicacion && errors.ubicacion ? "Requerido" : ""}
           />
         </Stack>
       </DialogContent>
