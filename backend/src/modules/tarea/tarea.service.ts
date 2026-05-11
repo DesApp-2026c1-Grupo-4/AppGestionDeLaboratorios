@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Tarea } from './tarea.entity';
 import { Pedido } from '../pedido/pedido.entity';
+import { Recurso } from '../recurso/recurso.entity';
 import { HistorialService } from '../historial/historial.service';
 import { TipoCambio } from '../historial/historial-pedido.entity';
 import { CreateTareaDto, CreateTareaBatchDto, UpdateTareaDto, UpdateTareasBatchEstadoDto, EstadoTarea } from './dto/tarea.dto';
@@ -21,6 +22,8 @@ export class TareaService {
     private readonly tareaRepository: Repository<Tarea>,
     @InjectRepository(Pedido)
     private readonly pedidoRepository: Repository<Pedido>,
+    @InjectRepository(Recurso)
+    private readonly recursoRepository: Repository<Recurso>,
     @Inject(forwardRef(() => HistorialService))
     private readonly historialService: HistorialService,
   ) {}
@@ -233,5 +236,61 @@ export class TareaService {
     const porcentaje = total > 0 ? Math.round((completadas / total) * 100) : 0;
 
     return { total, completadas, pendientes, porcentaje };
+  }
+
+  async createFromPedido(pedidoId: number): Promise<Tarea[]> {
+    const pedido = await this.pedidoRepository.findOne({
+      where: { id: pedidoId },
+      relations: ['pedidoRecursos', 'pedidoRecursos.recurso', 'pedidoRecursos.recurso.tipo'],
+    });
+
+    if (!pedido) {
+      throw new NotFoundException({
+        statusCode: 404,
+        message: `Pedido con ID ${pedidoId} no encontrado`,
+        error: 'Not Found',
+      });
+    }
+
+    if (!pedido.pedidoRecursos || pedido.pedidoRecursos.length === 0) {
+      return [];
+    }
+
+    const tareasData: { descripcion: string }[] = [];
+
+    for (const pedidoRecurso of pedido.pedidoRecursos) {
+      const recurso = pedidoRecurso.recurso;
+      if (!recurso) continue;
+
+      const tipoRecurso = recurso.tipo?.nombre?.toLowerCase() || '';
+      
+      if (tipoRecurso === 'material' || tipoRecurso === 'reactivo') {
+        const unidad = recurso.unidad || 'unidades';
+        const descripcion = `Preparar ${recurso.nombre} (${pedidoRecurso.cantidad} ${unidad})`;
+        tareasData.push({ descripcion });
+      }
+    }
+
+    if (tareasData.length === 0) {
+      return [];
+    }
+
+    const tareas = tareasData.map(t => 
+      this.tareaRepository.create({
+        pedidoId,
+        descripcion: t.descripcion,
+        estado: EstadoTarea.PENDIENTE,
+      })
+    );
+
+    const savedTareas = await this.tareaRepository.save(tareas);
+
+    await this.historialService.registrarCambio(
+      pedidoId,
+      TipoCambio.CREACION_TAREA,
+      `${savedTareas.length} tareas de preparación generadas automáticamente.`,
+    );
+
+    return savedTareas.map(t => this.excludeTareaKeys(t));
   }
 }

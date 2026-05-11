@@ -4,12 +4,14 @@ import { Tarea } from './tarea.entity';
 import { TareaService } from './tarea.service';
 import { TareaController } from './tarea.controller';
 import { Pedido } from '../pedido/pedido.entity';
+import { Recurso } from '../recurso/recurso.entity';
+import { TipoRecurso } from '../tipo-recurso/tipo-recurso.entity';
 import { HistorialModule } from '../historial/historial.module';
 import { HistorialService } from '../historial/historial.service';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Tarea, Pedido]),
+    TypeOrmModule.forFeature([Tarea, Pedido, Recurso, TipoRecurso]),
     forwardRef(() => HistorialModule),
   ],
   providers: [TareaService],
