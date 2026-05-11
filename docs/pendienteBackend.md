@@ -238,6 +238,15 @@ El endpoint `POST /stock/movimiento` debe:
 
 ---
 
+### Pendiente: Lista de tareas pendientes para mantenimiento
+
+**TODO - Implementar posteriormente:**
+- Crear sistema de lista de tareas pendientes para el personal de mantenimiento
+- Las tareas generadas automáticamente al aprobar pedido deben aparecer en un panel accessible por el perfil de mantenimiento
+- Posible endpoint: `GET /tareas/pendientes` - Listar todas las tareas pendientes de todos los pedidos aceptados
+
+---
+
 ## Resumen del Flujo (Frontend)
 
 El frontend debe realizar las siguientes llamadas a la API:
