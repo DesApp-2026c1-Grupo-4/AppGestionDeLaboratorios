@@ -1,4 +1,4 @@
-# Plan - Punto 1: Asignación automática de tareas al aprobar pedido
+# Implementación - Punto 1: Asignación automática de tareas al aprobar pedido
 
 ## Objetivo
 Generar tareas de preparación automáticamente cuando un pedido cambia su estado a "Aceptado".
@@ -10,50 +10,97 @@ Generar tareas de preparación automáticamente cuando un pedido cambia su estad
 - **Reserva**: se crea automáticamente cuando el pedido pasa a "Aceptado"
 - **Tareas**: ya están relacionadas con el Pedido (relación OneToMany)
 
-### Flujo actual:
-1. El docente crea un pedido (estado: Pendiente)
-2. El personal de gestión evalúa el pedido (cambia a: En Curso)
-3. Al aprobar, el estado pasa a "Aceptado" y se crea la reserva automáticamente
-4. Las tareas actualmente se crean manualmente
+---
 
-## Implementación
+## Archivos Modificados
 
-### 1. Modificar `PedidoService.updateEstado()`
-**Archivo**: `backend/src/modules/pedido/pedido.service.ts`
+### 1. `backend/src/modules/tarea/tarea.service.ts`
+**Líneas: 239-288**
 
-Ubicación: método `updateEstado()` (líneas 204-230)
+Nuevo método `createFromPedido(pedidoId: number)`:
+- Obtiene el pedido con sus `pedidoRecursos` (equipos, materiales, reactivos)
+- Recorre los recursos y genera tareas solo para materiales y reactivos
+- Las tareas se crean con estado "pendiente"
+- Formato de descripción: "Preparar [nombre] ([cantidad] [unidad])"
+- Registra la creación en el historial
 
-Cambio: Cuando el estado cambie a `Aceptado`, invocar al `TareaService` para crear las tareas automáticamente.
-
+### 2. `backend/src/modules/pedido/pedido.service.ts`
+**Import (línea 11):**
 ```typescript
-// Agregar al import
 import { TareaService } from '../tarea/tarea.service';
+```
 
-// En updateEstado(), después de crear la reserva:
+**Constructor (línea 31):**
+```typescript
+@Inject(forwardRef(() => TareaService))
+private tareaService: TareaService,
+```
+
+**Método updateEstado() (línea 220):**
+```typescript
 if (estado === EstadoPedido.ACEPTADO && estadoAnterior !== EstadoPedido.ACEPTADO) {
   await this.reservaService.createFromPedido(id);
   await this.tareaService.createFromPedido(id); // <-- NUEVO
 }
 ```
 
-### 2. Crear método en `TareaService`
-**Archivo**: `backend/src/modules/tarea/tarea.service.ts`
+### 3. `backend/src/modules/tarea/tarea.module.ts`
+**Líneas: 1-20**
 
-Nuevo método `createFromPedido(pedidoId: number)`:
+Agregados imports de `Recurso` y `TipoRecurso`:
+```typescript
+import { Recurso } from '../recurso/recurso.entity';
+import { TipoRecurso } from '../tipo-recurso/tipo-recurso.entity';
+```
 
-- Obtener el pedido con sus `pedidoRecursos` (equipos, materiales, reactivos)
-- Por cada recurso, generar una tarea de preparación
-- Las tareas se crean con estado "pendiente"
+Agregados al TypeOrmModule:
+```typescript
+TypeOrmModule.forFeature([Tarea, Pedido, Recurso, TipoRecurso]),
+```
 
-**Lógica de generación:**
-- Recorrer los `pedidoRecursos` del pedido
-- Para cada recurso, crear una tarea con descripción: "Preparar [nombre] ([cantidad] [unidad])"
-- Solo generar tareas para materiales y reactivos (los equipos no requieren preparación)
+### 4. `backend/src/modules/tarea/tarea.service.ts` (actualizado)
+**Constructor (líneas 24-29):**
 
-### 3. No es necesario modificar la entidad Tarea
-La entidad `Tarea` ya tiene la relación con `Pedido` (campo `pedidoId`), por lo que las tareas quedan asociadas al pedido automáticamente.
+Agregado repositorio de Recurso:
+```typescript
+@InjectRepository(Recurso)
+private readonly recursoRepository: Repository<Recurso>,
+```
+
+### 5. `backend/src/modules/pedido/pedido.module.ts`
+**Líneas: 13, 51**
+
+Agregado import y módulo:
+```typescript
+import { TareaModule } from '../tarea/tarea.module';
+
+// En imports:
+forwardRef(() => TareaModule),
+```
+
+---
+
+## Tests Agregados
+
+### `backend/src/modules/tarea/tarea.service.spec.ts`
+
+Agregados 8 nuevos tests para `createFromPedido`:
+- throw NotFoundException si pedido no existe
+- Retorna array vacío si pedido no tiene recursos
+- Retorna array vacío si pedido solo tiene equipos
+- Crea tareas para materiales
+- Crea tareas para reactivos
+- Crea tareas para ambos materiales y reactivos
+- No crea tarea cuando recurso no tiene tipo
+
+### `backend/src/modules/pedido/pedido.service.spec.ts`
+
+Agregado mock de `TareaService` para mantener compatibilidad con tests existentes.
+
+---
 
 ## Notas
 - Las tareas se generan solo cuando el pedido pasa a "Aceptado"
 - No se generan tareas para equipos (solo materiales y reactivos requieren preparación)
-- Cada tarea se registra en el historial del pedido
+- Cada cambio de estado de tarea se registra en el historial del pedido
+- Todos los tests pasan (96/96)

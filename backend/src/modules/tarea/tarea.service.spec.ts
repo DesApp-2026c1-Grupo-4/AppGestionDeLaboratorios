@@ -4,6 +4,7 @@ import { Repository } from 'typeorm';
 import { TareaService } from './tarea.service';
 import { Tarea, EstadoTarea } from './tarea.entity';
 import { Pedido } from '../pedido/pedido.entity';
+import { Recurso } from '../recurso/recurso.entity';
 import { HistorialService } from '../historial/historial.service';
 import { NotFoundException } from '@nestjs/common';
 
@@ -23,6 +24,11 @@ describe('TareaService', () => {
 
   const mockPedidoRepository = {
     findOneBy: jest.fn(),
+    findOne: jest.fn(),
+  };
+
+  const mockRecursoRepository = {
+    findOne: jest.fn(),
   };
 
   const mockHistorialService = {
@@ -40,6 +46,10 @@ describe('TareaService', () => {
         {
           provide: getRepositoryToken(Pedido),
           useValue: mockPedidoRepository,
+        },
+        {
+          provide: getRepositoryToken(Recurso),
+          useValue: mockRecursoRepository,
         },
         {
           provide: HistorialService,
@@ -315,6 +325,155 @@ describe('TareaService', () => {
         pendientes: 0,
         porcentaje: 0,
       });
+    });
+  });
+
+  describe('createFromPedido', () => {
+    it('should throw NotFoundException if pedido not found', async () => {
+      mockPedidoRepository.findOne.mockResolvedValue(null);
+
+      await expect(service.createFromPedido(999)).rejects.toThrow(NotFoundException);
+    });
+
+    it('should return empty array when pedido has no recursos', async () => {
+      const mockPedido = {
+        id: 42,
+        pedidoRecursos: [],
+      };
+      mockPedidoRepository.findOne.mockResolvedValue(mockPedido);
+
+      const result = await service.createFromPedido(42);
+
+      expect(result).toEqual([]);
+      expect(mockTareaRepository.create).not.toHaveBeenCalled();
+      expect(mockTareaRepository.save).not.toHaveBeenCalled();
+    });
+
+    it('should return empty array when pedido has only equipos (no materials/reactivos)', async () => {
+      const mockPedido = {
+        id: 42,
+        pedidoRecursos: [
+          {
+            cantidad: 2,
+            recurso: { id: 1, nombre: 'Microscopio', tipo: { nombre: 'equipo' }, unidad: 'unidades' },
+          },
+        ],
+      };
+      mockPedidoRepository.findOne.mockResolvedValue(mockPedido);
+
+      const result = await service.createFromPedido(42);
+
+      expect(result).toEqual([]);
+      expect(mockTareaRepository.create).not.toHaveBeenCalled();
+      expect(mockTareaRepository.save).not.toHaveBeenCalled();
+    });
+
+    it('should create tareas for materials', async () => {
+      const mockPedido = {
+        id: 42,
+        pedidoRecursos: [
+          {
+            cantidad: 20,
+            recurso: { id: 3, nombre: 'Tubos de ensayo', tipo: { nombre: 'material' }, unidad: 'unidades' },
+          },
+        ],
+      };
+      const mockTareasCreadas = [
+        { id: 1, pedidoId: 42, descripcion: 'Preparar Tubos de ensayo (20 unidades)', estado: EstadoTarea.PENDIENTE },
+      ];
+
+      mockPedidoRepository.findOne.mockResolvedValue(mockPedido);
+      mockTareaRepository.create.mockImplementation((data) => data);
+      mockTareaRepository.save.mockResolvedValue(mockTareasCreadas);
+
+      const result = await service.createFromPedido(42);
+
+      expect(result).toHaveLength(1);
+      expect(mockTareaRepository.create).toHaveBeenCalledWith({
+        pedidoId: 42,
+        descripcion: 'Preparar Tubos de ensayo (20 unidades)',
+        estado: EstadoTarea.PENDIENTE,
+      });
+      expect(mockHistorialService.registrarCambio).toHaveBeenCalledWith(
+        42,
+        expect.any(String),
+        expect.stringContaining('tareas de preparación generadas automáticamente'),
+      );
+    });
+
+    it('should create tareas for reactivos', async () => {
+      const mockPedido = {
+        id: 42,
+        pedidoRecursos: [
+          {
+            cantidad: 5,
+            recurso: { id: 5, nombre: 'Cloruro de sodio', tipo: { nombre: 'reactivo' }, unidad: 'kg' },
+          },
+        ],
+      };
+      const mockTareasCreadas = [
+        { id: 1, pedidoId: 42, descripcion: 'Preparar Cloruro de sodio (5 kg)', estado: EstadoTarea.PENDIENTE },
+      ];
+
+      mockPedidoRepository.findOne.mockResolvedValue(mockPedido);
+      mockTareaRepository.create.mockImplementation((data) => data);
+      mockTareaRepository.save.mockResolvedValue(mockTareasCreadas);
+
+      const result = await service.createFromPedido(42);
+
+      expect(result).toHaveLength(1);
+      expect(mockTareaRepository.create).toHaveBeenCalledWith({
+        pedidoId: 42,
+        descripcion: 'Preparar Cloruro de sodio (5 kg)',
+        estado: EstadoTarea.PENDIENTE,
+      });
+    });
+
+    it('should create tareas for both materials and reactivos', async () => {
+      const mockPedido = {
+        id: 42,
+        pedidoRecursos: [
+          {
+            cantidad: 20,
+            recurso: { id: 3, nombre: 'Tubos de ensayo', tipo: { nombre: 'material' }, unidad: 'unidades' },
+          },
+          {
+            cantidad: 5,
+            recurso: { id: 5, nombre: 'Cloruro de sodio', tipo: { nombre: 'reactivo' }, unidad: 'kg' },
+          },
+        ],
+      };
+      const mockTareasCreadas = [
+        { id: 1, pedidoId: 42, descripcion: 'Preparar Tubos de ensayo (20 unidades)', estado: EstadoTarea.PENDIENTE },
+        { id: 2, pedidoId: 42, descripcion: 'Preparar Cloruro de sodio (5 kg)', estado: EstadoTarea.PENDIENTE },
+      ];
+
+      mockPedidoRepository.findOne.mockResolvedValue(mockPedido);
+      mockTareaRepository.create.mockImplementation((data) => data);
+      mockTareaRepository.save.mockResolvedValue(mockTareasCreadas);
+
+      const result = await service.createFromPedido(42);
+
+      expect(result).toHaveLength(2);
+    });
+
+    it('should not create tarea when recurso has no tipo', async () => {
+      const mockPedido = {
+        id: 42,
+        pedidoRecursos: [
+          {
+            cantidad: 10,
+            recurso: { id: 3, nombre: 'Algo', tipo: null, unidad: 'unidades' },
+          },
+        ],
+      };
+
+      mockPedidoRepository.findOne.mockResolvedValue(mockPedido);
+
+      const result = await service.createFromPedido(42);
+
+      expect(result).toHaveLength(0);
+      expect(mockTareaRepository.create).not.toHaveBeenCalled();
     });
   });
 });
