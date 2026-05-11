@@ -47,15 +47,15 @@ export function useDisponibilidad({
 
     // Verificar laboratorio
     const laboratorioInfo = laboratorios?.find(l => l.nombre === laboratorio);
-    const laboratorioValido = Boolean(laboratorioInfo);
-    const capacidadSuficiente = laboratorioInfo ? laboratorioInfo.capacidad >= cantidadAlumnos : false;
-
-    if (!laboratorioValido) {
-      erroresCriticos.push("El laboratorio seleccionado no existe.");
-    } else if (!capacidadSuficiente && laboratorioInfo) {
-      erroresCriticos.push(
-        `El laboratorio "${laboratorio}" tiene capacidad para ${laboratorioInfo.capacidad} alumnos, pero se requieren ${cantidadAlumnos}.`
-      );
+    
+    if (!laboratorioInfo && laboratorio) {
+      advertencias.push(`Laboratorio "${laboratorio}" no encontrado. Verifique la selección.`);
+    } else if (laboratorioInfo) {
+      if (laboratorioInfo.capacidad < cantidadAlumnos) {
+        erroresCriticos.push(
+          `Capacidad insuficiente: "${laboratorio}" tiene ${laboratorioInfo.capacidad} lugares, pero el pedido requiere ${cantidadAlumnos} alumnos.`
+        );
+      }
     }
 
     // Verificar equipos (usar stockPorRecurso si está disponible)
@@ -118,10 +118,10 @@ export function useDisponibilidad({
 
     return {
       laboratorio: {
-        disponible: laboratorioValido,
+        disponible: Boolean(laboratorioInfo),
         nombre: laboratorio,
         capacidadMaxima: laboratorioInfo?.capacidad ?? 0,
-        capacidadSuficiente,
+        capacidadSuficiente: laboratorioInfo ? laboratorioInfo.capacidad >= cantidadAlumnos : false,
       },
       equipos: equiposVerificados,
       materiales: materialesVerificados,

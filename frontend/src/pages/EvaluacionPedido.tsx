@@ -1,7 +1,6 @@
 import { useMemo, useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
-  Alert,
   Box,
   Button,
   Chip,
@@ -42,6 +41,7 @@ export function EvaluacionPedido() {
   const [modalRestriccionAbierto, setModalRestriccionAbierto] = useState(false);
   const [mensajeRestriccion, setMensajeRestriccion] = useState("");
   const [accionPendiente, setAccionPendiente] = useState<"aprobado" | "rechazado" | null>(null);
+  const [errorSinJustificacion, setErrorSinJustificacion] = useState(false);
   const [mensajeGuardado, setMensajeGuardado] = useState("");
   const [equiposEditados, setEquiposEditados] = useState<RecursoItem[]>([]);
   const [materialesEditados, setMaterialesEditados] = useState<RecursoItem[]>([]);
@@ -66,9 +66,9 @@ export function EvaluacionPedido() {
         setLaboratorios(laboratoriosData);
         setLaboratorio(pedidoData.laboratorio.nombre);
 
-        const equipos = pedidoData.pedidoRecursos.filter(pr => pr.recurso.tipo.nombre === "equipo").map(pr => ({ id: String(pr.recurso.id), nombre: pr.recurso.nombre, cantidad: pr.cantidad }));
-        const materiales = pedidoData.pedidoRecursos.filter(pr => pr.recurso.tipo.nombre === "material").map(pr => ({ id: String(pr.recurso.id), nombre: pr.recurso.nombre, cantidad: pr.cantidad }));
-        const reactivos = pedidoData.pedidoRecursos.filter(pr => pr.recurso.tipo.nombre === "reactivo").map(pr => ({ id: String(pr.recurso.id), nombre: pr.recurso.nombre, cantidad: pr.cantidad }));
+        const equipos = pedidoData.pedidoRecursos.filter(pr => pr.recurso.tipo.nombre === "equipo").map(pr => ({ id: String(pr.recurso.id), nombre: pr.recurso.nombre, cantidad: pr.cantidad, cantidadOriginal: pr.cantidad }));
+        const materiales = pedidoData.pedidoRecursos.filter(pr => pr.recurso.tipo.nombre === "material").map(pr => ({ id: String(pr.recurso.id), nombre: pr.recurso.nombre, cantidad: pr.cantidad, cantidadOriginal: pr.cantidad }));
+        const reactivos = pedidoData.pedidoRecursos.filter(pr => pr.recurso.tipo.nombre === "reactivo").map(pr => ({ id: String(pr.recurso.id), nombre: pr.recurso.nombre, cantidad: pr.cantidad, cantidadOriginal: pr.cantidad }));
 
         setEquiposEditados(equipos);
         setMaterialesEditados(materiales);
@@ -122,7 +122,24 @@ export function EvaluacionPedido() {
     setReactivosEditados(reactivos);
   };
 
-  const handleLaboratorioChange = async (laboratorio: string) => {
+  const actualizarCantidadOriginal = (
+    section: "equipos" | "materiales" | "reactivos",
+    itemId: string,
+    cantidad: number
+  ) => {
+    const updateFn = (items: RecursoItem[]) =>
+      items.map(item => item.id === itemId ? { ...item, cantidadOriginal: cantidad } : item);
+
+    if (section === "equipos") {
+      setEquiposEditados(prev => updateFn(prev));
+    } else if (section === "materiales") {
+      setMaterialesEditados(prev => updateFn(prev));
+    } else if (section === "reactivos") {
+      setReactivosEditados(prev => updateFn(prev));
+    }
+  };
+
+  const handleGuardarLaboratorio = async (laboratorio: string) => {
     if (!pedido) return;
     try {
       const laboratorioObj = laboratorios.find(l => l.nombre === laboratorio);
@@ -170,6 +187,7 @@ export function EvaluacionPedido() {
 
   const handleJustificacionChange = async (value: string) => {
     setJustificacion(value);
+    setErrorSinJustificacion(false);
     if (!pedido) return;
     try {
       await apiPedidos.updateJustificacionEvaluacion(pedido.id, value);
@@ -190,12 +208,24 @@ export function EvaluacionPedido() {
       return;
     }
 
+    if (accion === "rechazado" && !justificacion.trim()) {
+      setErrorSinJustificacion(true);
+      return;
+    }
+
+    setErrorSinJustificacion(false);
     setAccionPendiente(accion);
     setDialogAbierto(true);
   };
 
   const handleConfirmarAccion = async () => {
     if (!accionPendiente || !pedido) return;
+
+    if (accionPendiente === "rechazado" && !justificacion.trim()) {
+      setMensajeGuardado("Debe proporcionar una justificación para rechazar el pedido.");
+      setTimeout(() => setMensajeGuardado(""), 5000);
+      return;
+    }
 
     try {
       const nuevoEstado = accionPendiente === "aprobado" ? "Aceptado" : "Rechazado";
@@ -272,7 +302,7 @@ export function EvaluacionPedido() {
 
   const handleCancelarDialog = () => {
     setDialogAbierto(false);
-    setAccionPendiente(null);
+    setTimeout(() => setAccionPendiente(null), 300);
   };
 
   const handleVolver = () => navigate(-1);
@@ -339,17 +369,14 @@ if (error || !pedido) {
         <PanelDisponibilidad verificacion={verificacion} />
       </Paper>
 
-      <Alert severity="warning" sx={{ mb: 3 }}>
-        Los campos a continuación se guardan automáticamente. Cualquier cambio realizado será registrado inmediatamente.
-      </Alert>
-
       <SelectorLaboratorio
         laboratorios={laboratorios}
         laboratoriosFiltrados={laboratoriosFiltrados}
         laboratorioInicial={laboratorio}
         capacidadRequerida={pedido?.cantidadAlumnos ?? 0}
-        onLaboratorioChange={handleLaboratorioChange}
-        onGuardarLaboratorio={handleLaboratorioChange}
+        editable={(pedido?.estado ?? "") === "En Curso"}
+        mensajeGuardado={mensajeGuardado}
+        onGuardarLaboratorio={handleGuardarLaboratorio}
         onHayCambiosSinGuardar={handleHayCambiosSinGuardar}
       />
 
@@ -359,9 +386,11 @@ if (error || !pedido) {
         reactivosIniciales={reactivosEditados}
         verificacion={verificacion}
         stockPorRecurso={stockPorRecurso}
+        editable={(pedido?.estado ?? "") === "En Curso"}
         onGuardarCantidad={handleGuardarCantidad}
         onEliminarRecurso={handleEliminarRecurso}
         onRecursosChange={handleRecursosChange}
+        onActualizarCantidadOriginal={actualizarCantidadOriginal}
         onHayCambiosSinGuardar={handleHayCambiosSinGuardar}
       />
 
@@ -369,12 +398,13 @@ if (error || !pedido) {
         justificacionInicial={justificacion}
         onJustificacionChange={handleJustificacionChange}
         accionPendiente={accionPendiente}
+        editable={(pedido?.estado ?? "") === "En Curso"}
+        errorSinJustificacion={errorSinJustificacion}
       />
 
       <AccionesEvaluacion
         puedeAprobar={puedeAprobar}
         hayConflictosCriticos={hayConflictosCriticos}
-        mensajeGuardado={mensajeGuardado}
         hayCambiosSinGuardar={hayCambiosSinGuardar}
         estadoPedido={pedido?.estado}
         onAprobar={() => handleAbrirDialog("aprobado")}

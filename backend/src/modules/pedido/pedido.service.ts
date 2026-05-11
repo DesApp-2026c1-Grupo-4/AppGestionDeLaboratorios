@@ -8,6 +8,7 @@ import { Laboratorio } from '../laboratorio/laboratorio.entity';
 import { StockService } from '../stock/stock.service';
 import { HistorialService } from '../historial/historial.service';
 import { ReservaService } from '../reserva/reserva.service';
+import { TareaService } from '../tarea/tarea.service';
 import { TipoCambio } from '../historial/historial-pedido.entity';
 import { CreatePedidoDto, UpdatePedidoDto, QueryPedidoDto, RecursoPedidoDto } from './dto/pedido.dto';
 import { EstadoPedido } from './pedido.entity';
@@ -28,6 +29,8 @@ export class PedidoService {
     private historialService: HistorialService,
     @Inject(forwardRef(() => ReservaService))
     private reservaService: ReservaService,
+    @Inject(forwardRef(() => TareaService))
+    private tareaService: TareaService,
   ) {}
 
   private excludeKeys(obj: any, keys: string[]): any {
@@ -60,10 +63,34 @@ export class PedidoService {
 
     const pedidoCompleto = await this.findOne(savedPedido.id);
     
+    const agruparRecursos = async (recursos: RecursoPedidoDto[], tipo: string): Promise<string[]> => {
+      const nombres: string[] = [];
+      for (const r of recursos) {
+        const recurso = await this.recursoRepository.findOneBy({ id: r.recursoId });
+        if (recurso) {
+          nombres.push(`- ${recurso.nombre}: ${r.cantidad}`);
+        }
+      }
+      return nombres.length > 0 ? [tipo, ...nombres] : [];
+    };
+
+    const descripcionRecursos: string[] = [
+      `Pedido creado por ${pedidoCompleto?.docente?.nombre || 'Usuario'}.`,
+      ...await agruparRecursos(equipos || [], 'Equipos:'),
+      "",
+      ...await agruparRecursos(materiales || [], 'Materiales:'),
+      "",
+      ...await agruparRecursos(reactivos || [], 'Reactivos:'),
+    ];
+
+    if (descripcionRecursos.length === 1) {
+      descripcionRecursos.push('Sin recursos solicitados.');
+    }
+
     await this.historialService.registrarCambio(
       savedPedido.id,
       TipoCambio.CREACION,
-      `Pedido creado por ${pedidoCompleto?.docente?.nombre || 'Usuario'}.`,
+      descripcionRecursos.join('\n'),
     );
 
     return pedidoCompleto!;
@@ -192,6 +219,7 @@ export class PedidoService {
 
     if (estado === EstadoPedido.ACEPTADO && estadoAnterior !== EstadoPedido.ACEPTADO) {
       await this.reservaService.createFromPedido(id);
+      await this.tareaService.createFromPedido(id);
     } else if (estadoAnterior === EstadoPedido.ACEPTADO && estado !== EstadoPedido.ACEPTADO) {
       await this.reservaService.deleteByPedido(id);
     }

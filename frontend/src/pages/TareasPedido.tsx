@@ -17,7 +17,6 @@ import {
   DialogTitle,
   DialogContent,
   DialogActions,
-  Checkbox,
   Tabs,
   Tab,
   Fade,
@@ -32,15 +31,14 @@ import {
   AssignmentTurnedIn,
   FilterList,
   Search,
-  DeleteOutlined,
 } from "@mui/icons-material";
 import { useState, useMemo, useEffect } from "react";
 import { useNavigate, useParams } from "react-router";
 import { CircularProgress } from "@mui/material";
 import { DetallesGenerales } from "../components/DetallesGenerales";
-import { apiPedidos, type PedidoResponse } from "../services/api";
-import { type Tarea, type FiltroTarea } from "../types";
-import { mockTareas } from "../mocks/tareas";
+import { TareaItem } from "../components/TareaItem";
+import { apiPedidos, apiTareas, type PedidoResponse } from "../services/api";
+import { type Tarea, type FiltroTarea, type ProgresoTareas } from "../types";
 
 // ─── Config visual de estados del pedido ─────────────────────────────────────
 
@@ -60,12 +58,12 @@ export function TareasPedido() {
   const [loading, setLoading] = useState(true);
   const [pedido, setPedido] = useState<PedidoResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [tareas, setTareas]         = useState<Tarea[]>([]);
-  const [filtro, setFiltro]         = useState<FiltroTarea>("todas");
-  const [busqueda, setBusqueda]     = useState("");
+  const [tareas, setTareas] = useState<Tarea[]>([]);
+  const [progreso, setProgreso] = useState<ProgresoTareas | null>(null);
+  const [filtro, setFiltro] = useState<FiltroTarea>("todas");
+  const [busqueda, setBusqueda] = useState("");
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [nuevaDesc, setNuevaDesc]   = useState("");
-  const [nextId, setNextId]         = useState(1);
+  const [nuevaDesc, setNuevaDesc] = useState("");
 
   // ── Lista filtrada (useMemo siempre llamado) ──────────────────────────────
   const tareasFiltradas = useMemo(() => {
@@ -76,6 +74,7 @@ export function TareasPedido() {
       const q = busqueda.toLowerCase();
       lista = lista.filter((t) => t.descripcion.toLowerCase().includes(q));
     }
+    lista.sort((a, b) => (a.id ?? 0) - (b.id ?? 0));
     return lista;
   }, [tareas, filtro, busqueda]);
 
@@ -87,15 +86,12 @@ export function TareasPedido() {
         const pedidoData = await apiPedidos.getById(Number(id));
         setPedido(pedidoData);
 
-        // TODO: Cuando exista el endpoint, reemplazar con:
-        // const tareasData = await apiTareas.getByPedidoId(Number(id));
-        // setTareas(tareasData);
-
-        // Por ahora usamos las tareas iniciales mock para demo
-        const tareasFiltradas = mockTareas.filter(t => t.pedidoId === Number(id) || t.pedidoId === 42);
-        setTareas(tareasFiltradas);
-        const maxId = tareasFiltradas.reduce((max, t) => Math.max(max, t.id), 0);
-        setNextId(maxId + 1);
+        const [tareasData, progresoData] = await Promise.all([
+          apiTareas.getByPedido(Number(id)),
+          apiTareas.getProgreso(Number(id)),
+        ]);
+        setTareas(tareasData);
+        setProgreso(progresoData);
       } catch (err) {
         setError("Error al cargar los datos");
         console.error(err);
@@ -106,12 +102,6 @@ export function TareasPedido() {
 
     if (id) fetchData();
   }, [id]);
-
-  // ── Estadísticas ─────────────────────────────────────────────────────────
-  const totalTareas = tareas.length;
-  const completadas = tareas.filter((t) => t.estado === "completada").length;
-  const pendientes  = totalTareas - completadas;
-  const progreso    = totalTareas > 0 ? Math.round((completadas / totalTareas) * 100) : 0;
 
   // ── Manejo de estados de carga (renderizado condicional) ─────────────────
   if (loading) {
@@ -137,43 +127,85 @@ export function TareasPedido() {
     );
   }
 
-  // ── Acciones ──────────────────────────────────────────────────────────────
-  const toggleTarea = (id: number) => {
-    // En producción: PATCH /tareas/:id  { estado: nuevoEstado }
-    setTareas((prev) =>
-      prev.map((t) =>
-        t.id === id
-          ? { ...t, estado: t.estado === "completada" ? "pendiente" : "completada" }
-          : t
-      )
+  if (pedido.estado !== "Aceptado") {
+    return (
+      <Box sx={{ p: 4, textAlign: "center" }}>
+        <Typography variant="h5">Acceso denegado</Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+          Las tareas de preparación solo están disponibles para pedidos aceptado.
+        </Typography>
+        <Link
+          component="button"
+          onClick={() => navigate(`/pedidos/${pedido.id}`)}
+          sx={{ mt: 2 }}
+        >
+          Volver
+        </Link>
+      </Box>
     );
+  }
+
+// ── Acciones ──────────────────────────────────────────────────────────────
+  const toggleTarea = async (tareaId: number) => {
+    const tarea = tareas.find(t => t.id === tareaId);
+    if (!tarea) return;
+    try {
+      const nuevoEstado = tarea.estado === "completada" ? "pendiente" : "completada";
+      await apiTareas.updateEstado(tareaId, nuevoEstado);
+      const [tareasData, progresoData] = await Promise.all([
+        apiTareas.getByPedido(Number(id)),
+        apiTareas.getProgreso(Number(id)),
+      ]);
+      setTareas(tareasData);
+      setProgreso(progresoData);
+    } catch (err) {
+      console.error("Error al actualizar tarea:", err);
+    }
   };
 
-  const eliminarTarea = (id: number) => {
-    setTareas((prev) => prev.filter((t) => t.id !== id));
+  const eliminarTarea = async (tareaId: number) => {
+    try {
+      await apiTareas.delete(tareaId);
+      const [tareasData, progresoData] = await Promise.all([
+        apiTareas.getByPedido(Number(id)),
+        apiTareas.getProgreso(Number(id)),
+      ]);
+      setTareas(tareasData);
+      setProgreso(progresoData);
+    } catch (err) {
+      console.error("Error al eliminar tarea:", err);
+    }
   };
 
-  const agregarTarea = () => {
+  const agregarTarea = async () => {
     if (!nuevaDesc.trim()) return;
-    const nueva: Tarea = {
-      id:          nextId,
-      pedidoId:    pedido.id,
-      descripcion: nuevaDesc.trim(),
-      estado:      "pendiente",
-    };
-    setTareas((prev) => [...prev, nueva]);
-    setNextId((n) => n + 1);
-    setNuevaDesc("");
-    setDialogOpen(false);
+    try {
+      await apiTareas.create({ pedidoId: Number(id), descripcion: nuevaDesc.trim() });
+      const [tareasData, progresoData] = await Promise.all([
+        apiTareas.getByPedido(Number(id!)),
+        apiTareas.getProgreso(Number(id!)),
+      ]);
+      setTareas(tareasData);
+      setProgreso(progresoData);
+      setNuevaDesc("");
+      setDialogOpen(false);
+    } catch (err) {
+      console.error("Error al crear tarea:", err);
+    }
   };
 
   // ── Helpers visuales ──────────────────────────────────────────────────────
   const estadoPedidoInfo =
     estadoPedidoConfig[pedido.estado] ?? { color: "warning" as const, label: pedido.estado };
 
+  const totalTareas = progreso?.total ?? 0;
+  const completadas = progreso?.completadas ?? 0;
+  const pendientes = progreso?.pendientes ?? 0;
+  const progresoPorc = progreso?.porcentaje ?? 0;
+
   const progressColor =
-    progreso === 100 ? "success" :
-    progreso >= 50   ? "primary" :
+    progresoPorc === 100 ? "success" :
+    progresoPorc >= 50   ? "primary" :
     "warning";
 
   return (
@@ -277,7 +309,7 @@ export function TareasPedido() {
           <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
             <LinearProgress
               variant="determinate"
-              value={progreso}
+              value={progresoPorc}
               color={progressColor}
               sx={{ flex: 1, height: 10, borderRadius: 5 }}
             />
@@ -285,11 +317,11 @@ export function TareasPedido() {
               variant="body2"
               sx={{ fontWeight: 700, minWidth: 42, textAlign: "right", color: `${progressColor}.main` }}
             >
-              {progreso}%
+              {progresoPorc}%
             </Typography>
           </Box>
 
-          {progreso === 100 && (
+          {progresoPorc === 100 && (
             <Fade in>
               <Box
                 sx={{
@@ -435,94 +467,6 @@ export function TareasPedido() {
           </Button>
         </DialogActions>
       </Dialog>
-    </Box>
-  );
-}
-
-// ─── Sub-componente: Fila de tarea ────────────────────────────────────────────
-
-interface TareaItemProps {
-  tarea:      Tarea;
-  numero:     number;
-  onToggle:   (id: number) => void;
-  onEliminar: (id: number) => void;
-}
-
-function TareaItem({ tarea, numero, onToggle, onEliminar }: TareaItemProps) {
-  const completada = tarea.estado === "completada";
-
-  return (
-    <Box
-      sx={{
-        px: 2, py: 1.5,
-        display: "flex",
-        alignItems: "center",
-        gap: 1.5,
-        transition: "background-color 0.15s",
-        "&:hover": { bgcolor: "action.hover" },
-        "&:hover .delete-btn": { opacity: 1 },
-        ...(completada && { bgcolor: (theme) => alpha(theme.palette.success.main, 0.03) }),
-      }}
-    >
-      {/* Número */}
-      <Typography
-        variant="caption"
-        sx={{
-          minWidth: 24,
-          textAlign: "right",
-          color: "text.disabled",
-          userSelect: "none",
-        }}
-      >
-        {numero}
-      </Typography>
-
-      {/* Checkbox */}
-      <Tooltip title={completada ? "Marcar como pendiente" : "Marcar como completada"}>
-        <Checkbox
-          checked={completada}
-          onChange={() => onToggle(tarea.id)}
-          icon={<RadioButtonUnchecked />}
-          checkedIcon={<CheckCircle />}
-          color="success"
-          sx={{ p: 0.5 }}
-        />
-      </Tooltip>
-
-      {/* Descripción */}
-      <Typography
-        variant="body2"
-        sx={{
-          flex: 1,
-          ...(completada && {
-            textDecoration: "line-through",
-            color: "text.disabled",
-          }),
-        }}
-      >
-        {tarea.descripcion}
-      </Typography>
-
-      {/* Estado chip */}
-      <Chip
-        label={completada ? "Completada" : "Pendiente"}
-        size="small"
-        color={completada ? "success" : "warning"}
-        variant="outlined"
-        sx={{ fontWeight: 600, display: { xs: "none", sm: "flex" }, flexShrink: 0 }}
-      />
-
-      {/* Eliminar */}
-      <Tooltip title="Eliminar tarea">
-        <IconButton
-          size="small"
-          className="delete-btn"
-          onClick={() => onEliminar(tarea.id)}
-          sx={{ opacity: 0, transition: "opacity 0.15s", color: "error.main", flexShrink: 0 }}
-        >
-          <DeleteOutlined fontSize="small" />
-        </IconButton>
-      </Tooltip>
     </Box>
   );
 }

@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Button, CircularProgress, FormControl, InputLabel, MenuItem, Paper, Select, Box, Typography, useTheme } from "@mui/material";
+import { Alert, Button, CircularProgress, FormControl, InputLabel, MenuItem, Paper, Select, Box, Typography, useTheme } from "@mui/material";
 import { Apartment, Save } from "@mui/icons-material";
 import type { SelectChangeEvent } from "@mui/material";
 
@@ -14,7 +14,8 @@ interface SelectorLaboratorioProps {
   laboratoriosFiltrados: Laboratorio[];
   laboratorioInicial: string;
   capacidadRequerida: number;
-  onLaboratorioChange: (laboratorio: string) => void;
+  editable?: boolean;
+  mensajeGuardado?: string;
   onGuardarLaboratorio: (laboratorio: string) => void;
   onHayCambiosSinGuardar: (hayCambios: boolean) => void;
 }
@@ -24,7 +25,8 @@ export function SelectorLaboratorio({
   laboratoriosFiltrados,
   laboratorioInicial,
   capacidadRequerida,
-  onLaboratorioChange,
+  editable = true,
+  mensajeGuardado,
   onGuardarLaboratorio,
   onHayCambiosSinGuardar,
 }: SelectorLaboratorioProps) {
@@ -35,6 +37,8 @@ export function SelectorLaboratorio({
 
   useEffect(() => {
     setLaboratorio(laboratorioInicial);
+    setSinGuardar(false);
+    onHayCambiosSinGuardar(false);
   }, [laboratorioInicial]);
 
   const laboratorioSeleccionado = laboratorios.find(l => l.nombre === laboratorio);
@@ -43,9 +47,9 @@ export function SelectorLaboratorio({
   const handleChange = (event: SelectChangeEvent<string>) => {
     const newValue = event.target.value;
     setLaboratorio(newValue);
-    setSinGuardar(true);
-    onLaboratorioChange(newValue);
-    onHayCambiosSinGuardar(true);
+    const hayCambios = newValue !== laboratorioInicial;
+    setSinGuardar(hayCambios);
+    onHayCambiosSinGuardar(hayCambios);
   };
 
   const handleGuardar = () => {
@@ -73,13 +77,14 @@ export function SelectorLaboratorio({
           Selección de Laboratorio
         </Typography>
       </Box>
-      <FormControl fullWidth>
+      <FormControl fullWidth disabled={!editable}>
         <InputLabel id="laboratorio-label">Laboratorio</InputLabel>
         <Select
           labelId="laboratorio-label"
           value={laboratorio}
           label="Laboratorio"
           onChange={handleChange}
+          disabled={!editable}
         >
           {laboratoriosFiltrados.length > 0 ? (
             laboratoriosFiltrados.map((lab) => (
@@ -106,23 +111,30 @@ export function SelectorLaboratorio({
           )}
         </Select>
       </FormControl>
-      <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mt: 2 }}>
-        {laboratorio && (
-          <Typography variant="body2" sx={{ color: "text.secondary" }}>
-            Laboratorio seleccionado: <strong>{laboratorio}</strong>
-          </Typography>
+<Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mt: 2 }}>
+          {laboratorio && (
+            <Typography variant="body2" sx={{ color: "text.secondary" }}>
+              Laboratorio seleccionado: <strong>{laboratorio}</strong>
+            </Typography>
+          )}
+          {editable && (
+            <Button
+              variant="contained"
+              color="primary"
+              startIcon={guardando ? <CircularProgress size={16} color="inherit" /> : <Save fontSize="small" />}
+              onClick={handleGuardar}
+              disabled={!sinGuardar || guardando}
+              sx={{ textTransform: "none" }}
+            >
+              Guardar cambio
+            </Button>
+          )}
+</Box>
+        {mensajeGuardado && (
+          <Alert severity="success" sx={{ mt: 1 }}>
+            {mensajeGuardado}
+          </Alert>
         )}
-        <Button
-          variant="contained"
-          color="primary"
-          startIcon={guardando ? <CircularProgress size={16} color="inherit" /> : <Save fontSize="small" />}
-          onClick={handleGuardar}
-          disabled={!sinGuardar || guardando}
-          sx={{ textTransform: "none" }}
-        >
-          Guardar cambio
-        </Button>
-      </Box>
     </Paper>
   );
 }

@@ -33,7 +33,7 @@ import { useRef, useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import FilterListIcon from "@mui/icons-material/FilterList";
 import VisibilityIcon from "@mui/icons-material/Visibility";
-import { estados } from "../types";
+import { estados, mapEstadoToBackend } from "../types";
 import { apiPedidos, type PedidoResponse } from "../services/api";
 
 export function ListaPedidos() {
@@ -56,10 +56,11 @@ export function ListaPedidos() {
   const fetchPedidos = async () => {
     try {
       setLoading(true);
+      const estadoBackend = filtroEstado ? mapEstadoToBackend(filtroEstado) : undefined;
       const response = await apiPedidos.getAll({ 
         page, 
         limit, 
-        estado: filtroEstado || undefined,
+        estado: estadoBackend,
         fecha: filtroFecha || undefined
       });
       setPedidos(response.data);

@@ -23,7 +23,7 @@ async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
   return response.json();
 }
 
-import { type Docente, type Laboratorio, type Recurso, type StockRecurso, type MovimientoStock } from '../types';
+import { type Docente, type Laboratorio, type Recurso, type StockRecurso, type MovimientoStock, type HistorialPedido, type Tarea, type ProgresoTareas, type CreateTareaPayload, type CreateTareaBatchPayload, type UpdateTareaPayload, type ReservaResponse, type ReservaPorPedido, type AgendaResponse, type CreateReservaPayload } from '../types';
 export type { Docente, Laboratorio, Recurso };
 
 export interface Edificio {
@@ -58,6 +58,7 @@ export interface PedidoResponse {
   cantidadAlumnos: number;
   comentarios?: string;
   estado: string;
+  justificacion?: string;
   docente: Docente;
   laboratorio: Laboratorio;
   pedidoRecursos: RecursoResponse[];
@@ -218,4 +219,84 @@ export const apiStock = {
 
   getHistorial: (recursoId: number) =>
     fetchJson<MovimientoStock[]>(`/stock/${recursoId}/historial`),
+};
+
+// --- Historial ---
+
+export const apiHistorial = {
+  getByPedido: (pedidoId: number) =>
+    fetchJson<HistorialPedido[]>(`/historial/pedido/${pedidoId}`),
+};
+
+// --- Tareas ---
+
+export const apiTareas = {
+  getByPedido: (pedidoId: number) =>
+    fetchJson<Tarea[]>(`/tareas/pedido/${pedidoId}`),
+
+  getProgreso: (pedidoId: number) =>
+    fetchJson<ProgresoTareas>(`/tareas/pedido/${pedidoId}/progreso`),
+
+  getById: (id: number) =>
+    fetchJson<Tarea>(`/tareas/${id}`),
+
+  create: (payload: CreateTareaPayload) =>
+    fetchJson<Tarea>('/tareas', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  createBatch: (payload: CreateTareaBatchPayload) =>
+    fetchJson<Tarea[]>('/tareas/batch', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  update: (id: number, payload: UpdateTareaPayload) =>
+    fetchJson<Tarea>(`/tareas/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+
+  updateEstado: (id: number, estado: 'pendiente' | 'completada') =>
+    fetchJson<Tarea>(`/tareas/${id}/estado`, {
+      method: 'PATCH',
+      body: JSON.stringify({ estado }),
+    }),
+
+  updateBatchEstado: (pedidoId: number, estado: 'pendiente' | 'completada') =>
+    fetchJson<{ actualizadas: number }>(`/tareas/pedido/${pedidoId}/batch-estado`, {
+      method: 'PATCH',
+      body: JSON.stringify({ estado }),
+    }),
+
+  delete: (id: number) =>
+    fetchJson<void>(`/tareas/${id}`, { method: 'DELETE' }),
+};
+
+// --- Reservas ---
+
+export const apiReservas = {
+  getByFecha: (fecha: string) =>
+    fetchJson<ReservaResponse[]>(`/reservas/fecha/${fecha}`),
+
+  getByRango: (fechaInicio: string, fechaFin: string) =>
+    fetchJson<ReservaResponse[]>(`/reservas/rango?fechaInicio=${fechaInicio}&fechaFin=${fechaFin}`),
+
+  getByPedido: (pedidoId: number) =>
+    fetchJson<ReservaPorPedido | null>(`/reservas/pedido/${pedidoId}`),
+
+  getAgenda: () =>
+    fetchJson<AgendaResponse>('/reservas/agenda'),
+
+  create: (payload: CreateReservaPayload) =>
+    fetchJson<{ success: boolean; mensaje: string }>('/reservas/crear', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  deleteByPedido: (pedidoId: number) =>
+    fetchJson<{ success: boolean; mensaje: string }>(`/reservas/pedido/${pedidoId}`, {
+      method: 'DELETE',
+    }),
 };

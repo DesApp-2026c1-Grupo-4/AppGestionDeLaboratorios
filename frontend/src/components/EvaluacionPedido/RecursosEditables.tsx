@@ -24,10 +24,12 @@ interface RecursosEditablesProps {
     reactivos: VerificacionReactivo[];
   };
   stockPorRecurso?: Record<string, number>;
+  editable?: boolean;
   mensaje?: string;
   onGuardarCantidad: (section: "equipos" | "materiales" | "reactivos", itemId: string, cantidad: number) => Promise<{ éxito: boolean; mensaje: string }>;
   onEliminarRecurso: (section: "equipos" | "materiales" | "reactivos", itemId: string) => Promise<{ éxito: boolean; mensaje: string }>;
   onRecursosChange: (equipos: RecursoItem[], materiales: RecursoItem[], reactivos: RecursoItem[]) => void;
+  onActualizarCantidadOriginal: (section: "equipos" | "materiales" | "reactivos", itemId: string, cantidad: number) => void;
   onHayCambiosSinGuardar: (hayCambios: boolean) => void;
 }
 
@@ -37,11 +39,14 @@ export function RecursosEditables({
   reactivosIniciales,
   verificacion,
   stockPorRecurso,
+  editable = true,
   onGuardarCantidad,
   onEliminarRecurso,
   onRecursosChange,
+  onActualizarCantidadOriginal,
   onHayCambiosSinGuardar,
 }: RecursosEditablesProps) {
+  console.log('RecursosEditables - editable:', editable);
   const theme = useTheme();
 
   const [equipos, setEquipos] = useState(equiposIniciales);
@@ -80,20 +85,24 @@ export function RecursosEditables({
     itemId: string,
     cantidad: number
   ) => {
+    const getItem = (items: RecursoItem[]) => items.find(i => i.id === itemId);
+    const cantidadOriginal = getItem([...equipos, ...materiales, ...reactivos])?.cantidadOriginal;
+    const esCambio = cantidadOriginal !== undefined && cantidad !== cantidadOriginal;
+    
     const mapFn = (item: RecursoItem) =>
       item.id === itemId ? { ...item, cantidad: isNaN(cantidad) ? item.cantidad : cantidad } : item;
 
     if (section === "equipos") {
       const newEquipos = equipos.map(mapFn);
-      notifyChange(newEquipos, materiales, reactivos, itemId, true);
+      notifyChange(newEquipos, materiales, reactivos, itemId, esCambio);
     }
     if (section === "materiales") {
       const newMateriales = materiales.map(mapFn);
-      notifyChange(equipos, newMateriales, reactivos, itemId, true);
+      notifyChange(equipos, newMateriales, reactivos, itemId, esCambio);
     }
     if (section === "reactivos") {
       const newReactivos = reactivos.map(mapFn);
-      notifyChange(equipos, materiales, newReactivos, itemId, true);
+      notifyChange(equipos, materiales, newReactivos, itemId, esCambio);
     }
   };
 
@@ -186,7 +195,9 @@ export function RecursosEditables({
                           inputMode="numeric"
                           size="small"
                           value={item.cantidad}
+                          disabled={!editable}
                           onChange={(event) => {
+                            if (!editable) return;
                             const value = event.target.value;
                             if (value === "") {
                               handleCantidadChange(
@@ -222,18 +233,15 @@ export function RecursosEditables({
                         </Typography>
                       )}
                     </Box>
-                    {mensajePorItem[item.id] && (
-                      <Alert severity={mensajePorItem[item.id].tipo} sx={{ mt: 1 }}>
-                        <Typography variant="body2">{mensajePorItem[item.id].mensaje}</Typography>
-                      </Alert>
-                    )}
                     <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mt: 0.5 }}>
                       <Button
                         size="small"
                         variant="contained"
                         color="primary"
                         startIcon={guardandoId === item.id ? <CircularProgress size={16} color="inherit" /> : <Save fontSize="small" />}
+                        disabled={!editable || guardandoId === item.id || item.cantidad === item.cantidadOriginal}
                         onClick={async () => {
+                          if (!editable) return;
                           setGuardandoId(item.id);
                           try {
                             const resultado = await onGuardarCantidad(
@@ -249,6 +257,11 @@ export function RecursosEditables({
                               }
                             }));
                             if (resultado.éxito) {
+                              onActualizarCantidadOriginal(
+                                recurso.label.toLowerCase() as "equipos" | "materiales" | "reactivos",
+                                item.id,
+                                item.cantidad
+                              );
                               const newSinGuardar = new Set(sinGuardar);
                               newSinGuardar.delete(item.id);
                               setSinGuardar(newSinGuardar);
@@ -280,7 +293,6 @@ export function RecursosEditables({
                             }, 5000);
                           }
                         }}
-                        disabled={guardandoId === item.id}
                         sx={{ textTransform: "none" }}
                       >
                         Guardar cambio
@@ -291,7 +303,9 @@ export function RecursosEditables({
                         variant="outlined"
                         color="error"
                         startIcon={<DeleteIcon />}
+                        disabled={!editable}
                         onClick={async () => {
+                          if (!editable) return;
                           try {
                             const resultado = await handleRemoveItem(
                               recurso.label.toLowerCase() as "equipos" | "materiales" | "reactivos",
@@ -333,6 +347,11 @@ export function RecursosEditables({
                         Eliminar
                       </Button>
                     </Box>
+                    {mensajePorItem[item.id] && (
+                      <Alert severity={mensajePorItem[item.id].tipo} sx={{ mt: 1 }}>
+                        <Typography variant="body2">{mensajePorItem[item.id].mensaje}</Typography>
+                      </Alert>
+                    )}
                   </Box>
                 );
               })}

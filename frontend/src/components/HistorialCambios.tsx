@@ -1,9 +1,11 @@
+import { useState, useEffect } from "react";
 import {
   Box,
   Chip,
   Paper,
   Tooltip,
   Typography,
+  CircularProgress,
 } from "@mui/material";
 import {
   AddCircleOutlined,
@@ -13,9 +15,10 @@ import {
   Inventory2Outlined,
   MeetingRoomOutlined,
   SwapHoriz,
+  TaskOutlined,
 } from "@mui/icons-material";
-import type { TipoCambio } from "../types";
-import { mockHistorial } from "../mocks/historial";
+import type { TipoCambio, HistorialPedido } from "../types";
+import { apiHistorial } from "../services/api";
 
 const tipoCambioConfig: Record<
   TipoCambio,
@@ -74,6 +77,24 @@ const tipoCambioConfig: Record<
     chipColor: "default",
     dotColor:  "#757575",
   },
+  creacion_tarea: {
+    label:     "Tarea creada",
+    icon:      <TaskOutlined fontSize="small" />,
+    chipColor: "info",
+    dotColor:  "#0288d1",
+  },
+  cambio_estado_tarea: {
+    label:     "Estado de tarea",
+    icon:      <TaskOutlined fontSize="small" />,
+    chipColor: "warning",
+    dotColor:  "#f57c00",
+  },
+  eliminacion_tarea: {
+    label:     "Tarea eliminada",
+    icon:      <TaskOutlined fontSize="small" />,
+    chipColor: "error",
+    dotColor:  "#c62828",
+  },
 };
 
 function getConfig(tipoCambio: string) {
@@ -106,9 +127,27 @@ interface HistorialCambiosProps {
 }
 
 export function HistorialCambios({ pedidoId }: HistorialCambiosProps) {
-  const historial = mockHistorial
-    .filter((h) => h.pedidoId === pedidoId || true)
-    .sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime());
+  const [historial, setHistorial] = useState<HistorialPedido[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    apiHistorial.getByPedido(pedidoId)
+      .then((data) => {
+        if (!cancelled) setHistorial(data);
+      })
+      .catch(() => {
+        if (!cancelled) setHistorial([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [pedidoId]);
+
+  const sortedHistorial = [...historial].sort(
+    (a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime()
+  );
 
   return (
     <Paper variant="outlined" sx={{ borderRadius: 2, overflow: "hidden" }}>
@@ -131,15 +170,21 @@ export function HistorialCambios({ pedidoId }: HistorialCambiosProps) {
             Historial de cambios
           </Typography>
         </Box>
-        <Chip
-          label={`${historial.length} registros`}
-          size="small"
-          variant="outlined"
-        />
+        {!loading && (
+          <Chip
+            label={`${sortedHistorial.length} registros`}
+            size="small"
+            variant="outlined"
+          />
+        )}
       </Box>
 
       <Box sx={{ px: 3, py: 2 }}>
-        {historial.length === 0 ? (
+        {loading ? (
+          <Box sx={{ display: "flex", justifyContent: "center", py: 3 }}>
+            <CircularProgress size={24} />
+          </Box>
+        ) : sortedHistorial.length === 0 ? (
           <Typography variant="body2" color="text.secondary" sx={{ py: 2, textAlign: "center" }}>
             Sin registros de cambios.
           </Typography>
@@ -158,9 +203,9 @@ export function HistorialCambios({ pedidoId }: HistorialCambiosProps) {
             />
 
             <Box sx={{ display: "flex", flexDirection: "column", gap: 0 }}>
-              {historial.map((item, index) => {
+              {sortedHistorial.map((item, index) => {
                 const cfg = getConfig(item.tipoCambio);
-                const isLast = index === historial.length - 1;
+                const isLast = index === sortedHistorial.length - 1;
 
                 return (
                   <Box
@@ -216,7 +261,11 @@ export function HistorialCambios({ pedidoId }: HistorialCambiosProps) {
                           {formatFecha(item.fecha)} · {formatHora(item.fecha)}
                         </Typography>
                       </Box>
-                      <Typography variant="body2" color="text.secondary">
+                      <Typography 
+                        variant="body2" 
+                        color="text.secondary"
+                        sx={{ whiteSpace: 'pre-line' }}
+                      >
                         {item.descripcion}
                       </Typography>
                     </Box>

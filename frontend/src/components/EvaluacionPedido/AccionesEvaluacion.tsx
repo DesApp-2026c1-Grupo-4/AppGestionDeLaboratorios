@@ -4,7 +4,6 @@ import { CheckCircle, Cancel } from "@mui/icons-material";
 interface AccionesEvaluacionProps {
   puedeAprobar: boolean;
   hayConflictosCriticos: boolean;
-  mensajeGuardado: string;
   hayCambiosSinGuardar: boolean;
   estadoPedido?: string;
   onAprobar: () => void;
@@ -15,7 +14,6 @@ interface AccionesEvaluacionProps {
 export function AccionesEvaluacion({
   puedeAprobar,
   hayConflictosCriticos,
-  mensajeGuardado,
   hayCambiosSinGuardar,
   estadoPedido,
   onAprobar,
@@ -68,15 +66,6 @@ export function AccionesEvaluacion({
           <Typography variant="body2">
             Hay cambios sin guardar. Guarde los cambios antes de aprobar o rechazar el pedido.
           </Typography>
-        </Alert>
-      )}
-
-      {mensajeGuardado && (
-        <Alert 
-          severity={mensajeGuardado.toLowerCase().includes('error') ? 'error' : 'success'} 
-          sx={{ mt: 2 }}
-        >
-          <Typography variant="body2">{mensajeGuardado}</Typography>
         </Alert>
       )}
     </Paper>

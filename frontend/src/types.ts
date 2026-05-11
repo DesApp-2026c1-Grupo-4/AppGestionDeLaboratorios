@@ -94,6 +94,7 @@ export interface RecursoItem {
   id: string;
   nombre: string;
   cantidad: number;
+  cantidadOriginal?: number;
 }
 
 export interface RecursoItemPayload {
@@ -117,6 +118,15 @@ export interface PedidoCreacionPayload {
 export const jornadas: Jornada[] = ["Mañana", "Tarde", "Noche"];
 
 export const estados: Estado[] = ["Pendiente", "En curso", "Aceptado", "Rechazado"];
+const ESTADO_BACKEND_MAP: Record<string, string> = {
+  "Pendiente": "Pendiente",
+  "En curso": "En Curso", 
+  "Aceptado": "Aceptado",
+  "Rechazado": "Rechazado",
+};
+export function mapEstadoToBackend(estado: string): string {
+  return ESTADO_BACKEND_MAP[estado] || estado;
+}
 
 // --- Interfaces para Verificación de Disponibilidad ---
 
@@ -193,6 +203,30 @@ export interface Tarea {
   pedidoId: number;
   descripcion: string;
   estado: "pendiente" | "completada";
+  creadoEn?: string;
+  actualizadoEn?: string;
+}
+
+export interface ProgresoTareas {
+  total: number;
+  completadas: number;
+  pendientes: number;
+  porcentaje: number;
+}
+
+export interface CreateTareaPayload {
+  pedidoId: number;
+  descripcion: string;
+}
+
+export interface CreateTareaBatchPayload {
+  pedidoId: number;
+  tareas: Array<{ descripcion: string }>;
+}
+
+export interface UpdateTareaPayload {
+  descripcion?: string;
+  estado?: "pendiente" | "completada";
 }
 
 export type FiltroTarea = "todas" | "pendientes" | "completadas";
@@ -207,7 +241,10 @@ export type TipoCambio =
   | "cambio_recursos"
   | "evaluacion"
   | "rechazo"
-  | "comentario";
+  | "comentario"
+  | "creacion_tarea"
+  | "cambio_estado_tarea"
+  | "eliminacion_tarea";
 
 export interface HistorialPedido {
   id: number;
@@ -215,4 +252,92 @@ export interface HistorialPedido {
   fecha: string;
   tipoCambio: TipoCambio;
   descripcion: string;
+}
+
+// --- Interfaces para Reservas ---
+
+export interface ReservaResponse {
+  id: number;
+  pedidoId: number;
+  fecha: string;
+  jornada: string;
+  horaInicio: string;
+  horaFin: string;
+  actividad: string;
+  cantidadAlumnos: number;
+  laboratorio: {
+    id: number;
+    nombre: string;
+    edificio: string;
+  };
+  docente: {
+    id: number;
+    nombre: string;
+  };
+  recursos: Array<{
+    nombre: string;
+    tipo: string;
+    cantidad: number;
+    unidad: string;
+  }>;
+  equipos: Array<{
+    id: number;
+    nombre: string;
+    estado: string;
+  }>;
+}
+
+export interface ReservaPorPedido {
+  laboratorio: {
+    id: number;
+    pedidoId: number;
+    laboratorioId: number;
+    laboratorio: {
+      id: number;
+      nombre: string;
+      capacidad: number;
+      edificio: { id: number; nombre: string };
+    };
+    fecha: string;
+    horaInicio: string;
+    horaFin: string;
+  };
+  recursos: Array<{
+    id: number;
+    pedidoId: number;
+    recursoId: number;
+    recurso: {
+      id: number;
+      nombre: string;
+      tipo: { id: number; nombre: string };
+      unidad: string;
+    };
+    cantidad: number;
+  }>;
+  equipos: Array<{
+    id: number;
+    pedidoId: number;
+    equipoId: number;
+    equipo: {
+      id: number;
+      recurso: { id: number; nombre: string };
+      estado: string;
+      laboratorio: { id: number; nombre: string };
+      esMovible: boolean;
+    };
+  }>;
+}
+
+export interface AgendaResponse {
+  [fecha: string]: Array<{
+    id: number;
+    actividad: string;
+    jornada: string;
+    laboratorio: string;
+  }>;
+}
+
+export interface CreateReservaPayload {
+  pedidoId: number;
+  jornada: string;
 }
