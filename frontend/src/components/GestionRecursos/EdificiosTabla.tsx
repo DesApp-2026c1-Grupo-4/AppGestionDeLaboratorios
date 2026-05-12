@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { Add, DeleteOutlined, Edit } from "@mui/icons-material";
 import { Box, Button, IconButton, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tooltip, Typography } from "@mui/material";
 import type { Edificio } from "../../utils/transformaciones";
 import { EdificioDialog } from "./EdificioDialog";
 import { DeleteDialog } from "./DeleteDialog";
+import { FiltrosBuscador } from "./FiltrosBuscador";
 
 interface EdificiosTablaProps {
   edificios: Edificio[];
@@ -13,9 +14,20 @@ interface EdificiosTablaProps {
 }
 
 export function EdificiosTabla({ edificios, onCrear, onEditar, onEliminar }: EdificiosTablaProps) {
+  const [busqueda, setBusqueda] = useState("");
+
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<Edificio | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Edificio | null>(null);
+
+  const filtrados = useMemo(() => {
+    if (!busqueda) return edificios;
+    const lower = busqueda.toLowerCase();
+    return edificios.filter(e =>
+      e.nombre.toLowerCase().includes(lower) ||
+      e.ubicacion.toLowerCase().includes(lower)
+    );
+  }, [edificios, busqueda]);
 
   const handleEditar = (e: Edificio) => { setEditTarget(e); setDialogOpen(true); };
   const handleNuevo = () => { setEditTarget(null); setDialogOpen(true); };
@@ -27,7 +39,12 @@ export function EdificiosTabla({ edificios, onCrear, onEditar, onEliminar }: Edi
 
   return (
     <>
-      <Box sx={{ display: "flex", justifyContent: "flex-end", mb: 2 }}>
+      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", mb: 2, flexWrap: "wrap", gap: 2 }}>
+        <FiltrosBuscador
+          searchValue={busqueda}
+          onSearchChange={setBusqueda}
+          searchPlaceholder="Buscar edificio..."
+        />
         <Button variant="contained" startIcon={<Add />} onClick={handleNuevo}>
           Nuevo Edificio
         </Button>
@@ -43,14 +60,14 @@ export function EdificiosTabla({ edificios, onCrear, onEditar, onEliminar }: Edi
             </TableRow>
           </TableHead>
           <TableBody>
-            {edificios.length === 0 ? (
+            {filtrados.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={3} sx={{ textAlign: "center", py: 4, color: "text.secondary" }}>
                   Sin edificios registrados.
                 </TableCell>
               </TableRow>
             ) : (
-              edificios.map(e => (
+              filtrados.map(e => (
                 <TableRow key={e.id} hover>
                   <TableCell>
                     <Typography variant="body2" sx={{ fontWeight: 500 }}>{e.nombre}</Typography>

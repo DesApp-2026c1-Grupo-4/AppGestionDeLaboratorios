@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { Add, DeleteOutlined, Edit } from "@mui/icons-material";
 import { Box, Button, Chip, IconButton, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tooltip, Typography } from "@mui/material";
 import type { Laboratorio, Edificio } from "../../utils/transformaciones";
 import { LaboratorioDialog } from "./LaboratorioDialog";
 import { DeleteDialog } from "./DeleteDialog";
+import { FiltrosBuscador } from "./FiltrosBuscador";
 
 interface LaboratoriosTablaProps {
   laboratorios: Laboratorio[];
@@ -14,11 +15,26 @@ interface LaboratoriosTablaProps {
 }
 
 export function LaboratoriosTabla({ laboratorios, edificios, onCrear, onEditar, onEliminar }: LaboratoriosTablaProps) {
+  const [busqueda, setBusqueda] = useState("");
+  const [filtrosEdificio, setFiltrosEdificio] = useState<string[]>([]);
+
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<Laboratorio | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Laboratorio | null>(null);
 
   const getEdificio = (id: number) => edificios.find(e => e.id === id);
+
+  const filtrosEdificioOpciones = useMemo(() =>
+    edificios.map(e => ({ label: e.nombre, value: String(e.id) })),
+  [edificios]);
+
+  const filtrados = useMemo(() => {
+    return laboratorios.filter(l => {
+      if (busqueda && !l.nombre.toLowerCase().includes(busqueda.toLowerCase())) return false;
+      if (filtrosEdificio.length > 0 && !filtrosEdificio.includes(String(l.edificio_id))) return false;
+      return true;
+    });
+  }, [laboratorios, busqueda, filtrosEdificio]);
 
   const handleEditar = (l: Laboratorio) => { setEditTarget(l); setDialogOpen(true); };
   const handleNuevo = () => { setEditTarget(null); setDialogOpen(true); };
@@ -30,7 +46,15 @@ export function LaboratoriosTabla({ laboratorios, edificios, onCrear, onEditar, 
 
   return (
     <>
-      <Box sx={{ display: "flex", justifyContent: "flex-end", mb: 2 }}>
+      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", mb: 2, flexWrap: "wrap", gap: 2 }}>
+        <FiltrosBuscador
+          searchValue={busqueda}
+          onSearchChange={setBusqueda}
+          searchPlaceholder="Buscar laboratorio..."
+          filtros={filtrosEdificioOpciones}
+          valoresFiltros={filtrosEdificio}
+          onFiltroChange={setFiltrosEdificio}
+        />
         <Button variant="contained" startIcon={<Add />} onClick={handleNuevo}>
           Nuevo Laboratorio
         </Button>
@@ -47,14 +71,14 @@ export function LaboratoriosTabla({ laboratorios, edificios, onCrear, onEditar, 
             </TableRow>
           </TableHead>
           <TableBody>
-            {laboratorios.length === 0 ? (
+            {filtrados.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={4} sx={{ textAlign: "center", py: 4, color: "text.secondary" }}>
                   Sin laboratorios registrados.
                 </TableCell>
               </TableRow>
             ) : (
-              laboratorios.map(l => {
+              filtrados.map(l => {
                 const edificio = getEdificio(l.edificio_id);
                 return (
                   <TableRow key={l.id} hover>

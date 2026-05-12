@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import {
   Add,
   AddCircleOutlined,
@@ -26,6 +26,7 @@ import type { Edificio } from "../../types";
 import { RecursoDialog } from "./RecursoDialog";
 import { DeleteDialog } from "./DeleteDialog";
 import { StockDialog } from "./StockDialog";
+import { FiltrosBuscador } from "./FiltrosBuscador";
 
 interface RecursosTablaProps {
   tipoId: "material" | "reactivo";
@@ -40,7 +41,10 @@ interface RecursosTablaProps {
 
 export function RecursosTabla({ tipoId, recursos, stock, edificios, onCrear, onEditar, onEliminar, onStock }: RecursosTablaProps) {
   const tipoLabel = tipoId === "material" ? "Material" : "Reactivo";
-  const filtrados = recursos.filter(r => r.tipo_nombre === tipoId);
+
+  const [busqueda, setBusqueda] = useState("");
+  const [filtrosEdificio, setFiltrosEdificio] = useState<string[]>([]);
+  const [filtroPrep, setFiltroPrep] = useState<string>("");
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<Recurso | null>(null);
@@ -49,6 +53,24 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios, onCrear, onE
 
   const getStock = (id: number) => stock.find(s => s.recurso_id === id)?.cantidad_actual ?? 0;
   const getEdificio = (id: number) => edificios.find(e => e.id === id)?.nombre ?? `Edificio ${id}`;
+
+  const filtrosEdificioOpciones = useMemo(() =>
+    edificios.map(e => ({ label: e.nombre, value: String(e.id) })),
+  [edificios]);
+
+  const filtrados = useMemo(() => {
+    return recursos.filter(r => {
+      if (r.tipo_nombre !== tipoId) return false;
+      if (busqueda && !r.nombre.toLowerCase().includes(busqueda.toLowerCase())) return false;
+      if (filtrosEdificio.length > 0 && !filtrosEdificio.includes(String(r.edificio_id))) return false;
+      if (filtroPrep) {
+        const necesitaPrep = r.requiere_preparacion;
+        if (filtroPrep === "si" && !necesitaPrep) return false;
+        if (filtroPrep === "no" && necesitaPrep) return false;
+      }
+      return true;
+    });
+  }, [recursos, tipoId, busqueda, filtrosEdificio, filtroPrep]);
 
   const handleEditar = (r: Recurso) => { setEditTarget(r); setDialogOpen(true); };
   const handleNuevo = () => { setEditTarget(null); setDialogOpen(true); };
@@ -60,7 +82,25 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios, onCrear, onE
 
   return (
     <>
-      <Box sx={{ display: "flex", justifyContent: "flex-end", mb: 2 }}>
+      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", mb: 2, flexWrap: "wrap", gap: 2 }}>
+        <FiltrosBuscador
+          searchValue={busqueda}
+          onSearchChange={setBusqueda}
+          searchPlaceholder={`Buscar ${tipoLabel.toLowerCase()}...`}
+          filtros={[
+            ...filtrosEdificioOpciones,
+            { label: "Con prep.", value: "si" },
+            { label: "Sin prep.", value: "no" },
+          ]}
+          valoresFiltros={[...filtrosEdificio, filtroPrep ? filtroPrep : ""].filter(Boolean)}
+          onFiltroChange={(vals) => {
+            const eds = vals.filter(v => !isNaN(Number(v)));
+            const prep = vals.find(v => v === "si" || v === "no") || "";
+            setFiltrosEdificio(eds);
+            setFiltroPrep(prep);
+          }}
+          tituloBooleano="Preparación previa"
+        />
         <Button variant="contained" startIcon={<Add />} onClick={handleNuevo}>
           Nuevo {tipoLabel}
         </Button>
