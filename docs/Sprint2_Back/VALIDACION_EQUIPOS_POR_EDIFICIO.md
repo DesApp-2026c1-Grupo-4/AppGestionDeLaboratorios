@@ -1,67 +1,78 @@
 # Validación de Disponibilidad de Equipos por Edificio
 
 ## Descripción
-Esta funcionalidad verifica que los equipos físicos solicitados existan en el edificio correspondiente al laboratorio asignado. Si los equipos están en otro edificio y no son movibles, el sistema bloquea el pedido.
+Esta funcionalidad verifica que los equipos físicos solicitados estén disponibles en el edificio correspondiente al laboratorio seleccionado. La validación se realiza al momento de crear un pedido, cuando el docente agrega un equipo.
 
 ## Ubicación
-- **Servicio**: `backend/src/modules/pedido/pedido.service.ts`
-- **Método afectado**: `updateEstado()`
-- **Servicios auxiliares**:
-  - `backend/src/modules/reserva/reserva.service.ts`
-  - `backend/src/modules/equipo/equipo.service.ts`
-  - `backend/src/modules/recurso/recurso.service.ts`
+- **Backend**:
+  - Servicio: `backend/src/modules/equipo/equipo.service.ts`
+  - Controller: `backend/src/modules/equipo/equipo.controller.ts`
 
-## Lógica de Implementación
+## Lógica de Implementación - Backend
 
-### Nuevo método en `reserva.service.ts` o crear en `equipo.service.ts`:
+### Endpoint
+```
+GET /equipos/disponibilidad?laboratorioId={id}&recursoId={id}&cantidad={n}
+```
+
+### Respuesta
+```json
+{
+  "disponible": true,
+  "mensaje": "string (opcional, si no está disponible)",
+  "edificios": ["Edificio A", "Edificio B"]
+}
+```
+
+### Método en `equipo.service.ts`
 ```typescript
-async verificarEquiposPorEdificio(
+async verificarDisponibilidadPorEdificio(
   laboratorioId: number,
-  pedidoRecursos: PedidoRecurso[]
-): Promise<{ valido: boolean; errores: string[] }>
+  recursoId: number,
+  cantidadSolicitada: number
+): Promise<{ disponible: boolean; mensaje?: string; edificios?: string[] }>
 ```
 
 **Pasos:**
-1. Obtener el edificio del laboratorio asignado:
-   - `laboratorio = await laboratorioRepository.findOne({ where: { id: laboratorioId }, relations: ['edificio'] })`
-   - `edificioId = laboratorio.edificioId`
+1. Obtener el edificio del laboratorio:
+   ```typescript
+   const laboratorio = await laboratorioRepository.findOne({ 
+     where: { id: laboratorioId }, 
+     relations: ['edificio'] 
+   });
+   ```
 
-2. Por cada recurso de tipo "equipo" en el pedido:
-   - Obtener el recurso: `recurso = await recursoRepository.findOne({ where: { id: recursoId }, relations: ['edificio'] })`
-   - Obtener los equipos físicos: `equipos = await equipoRepository.find({ where: { recursoId }, relations: ['recurso'] })`
+2. Obtener todos los equipos físicos del recurso:
+   ```typescript
+   const equipos = await equipoRepository.find({
+     where: { recursoId },
+     relations: ['recurso', 'recurso.edificio'],
+   });
+   ```
 
-3. Clasificar equipos:
-   - **En mismo edificio**: equipo donde `equipo.recurso.edificioId === edificioId`
-   - **En otro edificio**: equipo donde `equipo.recurso.edificioId !== edificioId`
-   - **Movibles**: equipo con `esMovible = true` (pueden usarse en cualquier edificio)
+3. Filtrar equipos disponibles (estado = 'disponible')
 
-4. Si la cantidad de equipos disponibles en el edificio (incluyendo movibles) < cantidad solicitada:
-   - Registrar error
-   - En el mensaje incluir: en qué edificios está disponible el equipo
+4. Filtrar equipos en el mismo edificio O con esMovible = true:
+   ```typescript
+   const equiposEnEdificio = equiposDisponibles.filter(
+     e => e.recurso.edificioId === laboratorio.edificioId || e.esMovible
+   );
+   ```
 
-### En método `updateEstado()` del `pedido.service.ts`:
-1. Cuando se intenta cambiar estado a "En Curso" o "Aceptado":
-   - Obtener los `pedidoRecursos` del pedido
-   - Llamar al método de verificación
-2. Si hay errores:
-   - Lanzar `BadRequestException` con el mensaje de error detallando los edificios donde está disponible cada equipo
+5. Comparar cantidad disponible vs solicitada:
+   - Si `equiposEnEdificio.length >= cantidadSolicitada` → disponible = true
+   - Si no → disponible = false y obtener lista de edificios donde hay equipos
 
-## Validaciones
-- Solo se valida para recursos de tipo "equipo"
-- Los equipos con `esMovible = true` se consideran disponibles para cualquier edificio
-- El mensaje de error debe indicar en qué edificios está disponible el equipo
-
-## Mensaje de Error
-Formato:
-```
-El equipo [nombre] no está disponible en el edificio del laboratorio. Disponible en: [edificio1], [edificio2]
-```
+## Mensajes de Error
+- **No existen equipos físicos**: "No existen equipos físicos para el recurso solicitado"
+- **No hay disponibles**: "No hay equipos disponibles del recurso solicitado"
+- **No suficientes en edificio**: "No hay suficientes equipos disponibles en el edificio (X) para la cantidad solicitada (Y). Disponible en: Edificio A, Edificio B"
 
 ## Estados
-- Si pasa: Se permite cambiar el estado del pedido
-- Si falla: Se lanza excepción y NO se cambia el estado
+- Si disponible = true: El frontend permite agregar el equipo
+- Si disponible = false: El frontend muestra error y no permite agregar el equipo
 
 ## Consideraciones
-- Esta validación es crítica para garantizar que los equipos estén físicamente donde se necesitan
-- Debe ejecutarse después de validar superposición horaria
-- Requiere que el pedido tenga laboratorio asignado y recursos de tipo equipo
+- La validación solo aplica para recursos de tipo "equipo"
+- Los equipos con esMovible = true se consideran disponibles para cualquier edificio
+- El mensaje de error incluye la lista de edificios donde existe el recurso
