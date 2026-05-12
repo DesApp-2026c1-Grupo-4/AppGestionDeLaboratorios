@@ -1,13 +1,19 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { Equipo } from './equipo.entity';
+import { Equipo, EstadoEquipo } from './equipo.entity';
+import { Recurso } from '../recurso/recurso.entity';
+import { Laboratorio } from '../laboratorio/laboratorio.entity';
 
 @Injectable()
 export class EquipoService {
   constructor(
     @InjectRepository(Equipo)
     private equipoRepository: Repository<Equipo>,
+    @InjectRepository(Recurso)
+    private recursoRepository: Repository<Recurso>,
+    @InjectRepository(Laboratorio)
+    private laboratorioRepository: Repository<Laboratorio>,
   ) {}
 
   private excludeKeys(obj: any, keys: string[]): any {
@@ -45,5 +51,66 @@ export class EquipoService {
 
   async delete(id: number): Promise<void> {
     await this.equipoRepository.delete(id);
+  }
+
+  async verificarDisponibilidadPorEdificio(
+    laboratorioId: number,
+    recursoId: number,
+    cantidadSolicitada: number,
+  ): Promise<{ disponible: boolean; mensaje?: string; edificios?: string[] }> {
+    const laboratorio = await this.laboratorioRepository.findOne({
+      where: { id: laboratorioId },
+      relations: ['edificio'],
+    });
+
+    if (!laboratorio) {
+      throw new NotFoundException(`Laboratorio con ID ${laboratorioId} no encontrado`);
+    }
+
+    if (!laboratorio.edificioId) {
+      return {
+        disponible: false,
+        mensaje: 'El laboratorio no tiene edificio asignado',
+      };
+    }
+
+    const equipos = await this.equipoRepository.find({
+      where: { recursoId },
+      relations: ['recurso', 'recurso.edificio'],
+    });
+
+    if (equipos.length === 0) {
+      return {
+        disponible: false,
+        mensaje: 'No existen equipos físicos para el recurso solicitado',
+        edificios: [],
+      };
+    }
+
+    const equiposDisponibles = equipos.filter(e => e.estado === EstadoEquipo.DISPONIBLE);
+
+    if (equiposDisponibles.length === 0) {
+      const edificios = [...new Set(equipos.map(e => e.recurso?.edificio?.nombre).filter(Boolean))];
+      return {
+        disponible: false,
+        mensaje: 'No hay equipos disponibles del recurso solicitado',
+        edificios,
+      };
+    }
+
+    const equiposEnEdificio = equiposDisponibles.filter(
+      e => e.recurso?.edificioId === laboratorio.edificioId || e.esMovible
+    );
+
+    if (equiposEnEdificio.length >= cantidadSolicitada) {
+      return { disponible: true };
+    }
+
+    const edificios = [...new Set(equipos.map(e => e.recurso?.edificio?.nombre).filter(Boolean))];
+    return {
+      disponible: false,
+      mensaje: `No hay suficientes equipos disponibles en el edificio (${equiposEnEdificio.length}) para la cantidad solicitada (${cantidadSolicitada})`,
+      edificios,
+    };
   }
 }

@@ -28,9 +28,9 @@ Mantenimiento: Vista de inicio y tareas de preparación.
 
 2. Validaciones Críticas de Negocio
 Backend:
-Integración del stock al crear un nuevo pedido.
-Validación de Superposición Horaria: Control lógico para evitar que dos pedidos aprobados ocupen el mismo laboratorio en la misma jornada y fecha.
-Validación de Disponibilidad de Equipos: Verificación de existencia de equipos físicos según el edificio correspondiente al laboratorio solicitado.
+- Integración del stock al crear un nuevo pedido. → Valida stock en método create() del pedido, bloquea si no hay suficiente.
+- Validación de Superposición Horaria: Control lógico para evitar que dos pedidos aprobados ocupen el mismo laboratorio en la misma jornada y fecha. → Se valida al evaluar pedido (pendiente → en curso).
+- Validación de Disponibilidad de Equipos: Verificación de existencia de equipos físicos según el edificio correspondiente al laboratorio solicitado. → Se valida al evaluar pedido, muestra edificios donde está disponible el equipo si no hay stock en el edificio del laboratorio. Los equipos movibles pueden usarse en cualquier edificio.
 
 Frontend:
 Integración de alertas y bloqueos en el selector de recursos basados en la disponibilidad física y ubicación (edificio) tanto en la pantalla del docente cómo en la de gestión.
