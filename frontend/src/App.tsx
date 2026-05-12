@@ -9,6 +9,7 @@ import { DetallePedido } from "./pages/DetallePedido";
 import { EvaluacionPedido } from "./pages/EvaluacionPedido";
 import { CalendarioReservas } from "./pages/CalendarioReservas";
 import { TareasPedido } from "./pages/TareasPedido";
+import { GestionRecursos } from "./pages/GestionRecursos";
 
 function App() {
   return (
@@ -25,6 +26,7 @@ function App() {
           <Route path="/pedidos/:id/tareas" element={<TareasPedido />} />
           <Route path="/reservas" element={<CalendarioReservas />} />
           <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="/gestion-recursos" element={<GestionRecursos />} />
         </Routes>
       </BrowserRouter>
     </ThemeProvider>

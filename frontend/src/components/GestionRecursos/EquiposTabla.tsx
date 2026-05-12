@@ -1,0 +1,197 @@
+import { useState, useMemo } from "react";
+import { Add, DeleteOutlined, Edit } from "@mui/icons-material";
+import { Box, Button, Chip, IconButton, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tooltip, Typography } from "@mui/material";
+import type { Equipo, Recurso, Laboratorio, Edificio } from "../../utils/transformaciones";
+import { EquipoDialog } from "./EquipoDialog";
+import { DeleteDialog } from "./DeleteDialog";
+import { FiltrosBuscador } from "./FiltrosBuscador";
+
+const estadoEquipoConfig: Record<string, { color: "success" | "warning" | "error"; label: string }> = {
+  disponible: { color: "success", label: "Disponible" },
+  mantenimiento: { color: "warning", label: "Mantenimiento" },
+  fuera_servicio: { color: "error", label: "Fuera de servicio" },
+};
+
+interface EquiposTablaProps {
+  equipos: Equipo[];
+  recursos: Recurso[];
+  laboratorios: Laboratorio[];
+  edificios: Edificio[];
+  onCrear: (data: Omit<Equipo, "id">) => void;
+  onEditar: (id: number, data: Omit<Equipo, "id">) => void;
+  onEliminar: (id: number) => void;
+  onCrearConNuevoRecurso: (
+    recursoData: Pick<Recurso, "nombre" | "unidad" | "edificio_id" | "requiere_preparacion"> & { tipo_nombre: string },
+    equipoData: Omit<Equipo, "id" | "recurso_id">
+  ) => void;
+}
+
+export function EquiposTabla({ equipos, recursos, laboratorios, edificios, onCrear, onEditar, onEliminar, onCrearConNuevoRecurso }: EquiposTablaProps) {
+  const [busqueda, setBusqueda] = useState("");
+  const [filtrosEstado, setFiltrosEstado] = useState<string[]>([]);
+  const [filtrosLaboratorio, setFiltrosLaboratorio] = useState<string[]>([]);
+  const [filtroMovible, setFiltroMovible] = useState<string>("");
+
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editTarget, setEditTarget] = useState<Equipo | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Equipo | null>(null);
+
+  const getRecurso = (id: number) => recursos.find(r => r.id === id);
+  const getLaboratorio = (id: number) => laboratorios.find(l => l.id === id)?.nombre ?? `Lab. ${id}`;
+
+  const filtrosEstadoOpciones = [
+    { label: "Disponible", value: "disponible" },
+    { label: "Mantenimiento", value: "mantenimiento" },
+    { label: "Fuera de servicio", value: "fuera_servicio" },
+  ];
+
+  const filtrosLaboratorioOpciones = useMemo(() =>
+    laboratorios.map(l => ({ label: l.nombre, value: String(l.id) })),
+  [laboratorios]);
+
+  const filtrados = useMemo(() => {
+    return equipos.filter(eq => {
+      const recurso = getRecurso(eq.recurso_id);
+      const nombreRecurso = recurso?.nombre?.toLowerCase() ?? "";
+      if (busqueda && !nombreRecurso.includes(busqueda.toLowerCase())) return false;
+      if (filtrosEstado.length > 0 && !filtrosEstado.includes(eq.estado)) return false;
+      if (filtrosLaboratorio.length > 0 && !filtrosLaboratorio.includes(String(eq.laboratorio_id))) return false;
+      if (filtroMovible) {
+        const esMovible = eq.es_movible;
+        if (filtroMovible === "si" && !esMovible) return false;
+        if (filtroMovible === "no" && esMovible) return false;
+      }
+      return true;
+    });
+  }, [equipos, busqueda, filtrosEstado, filtrosLaboratorio, filtroMovible]);
+
+  const handleEditar = (e: Equipo) => { setEditTarget(e); setDialogOpen(true); };
+  const handleNuevo = () => { setEditTarget(null); setDialogOpen(true); };
+
+  const handleGuardar = (
+    equipoData: Omit<Equipo, "id">,
+    id?: number,
+    nuevoRecurso?: Pick<Recurso, "nombre" | "unidad" | "edificio_id" | "requiere_preparacion"> & { tipo_nombre: string }
+  ) => {
+    if (nuevoRecurso) {
+      onCrearConNuevoRecurso(nuevoRecurso, equipoData);
+    } else if (id !== undefined) {
+      onEditar(id, equipoData);
+    } else {
+      onCrear(equipoData);
+    }
+  };
+
+  const recursosCatalogo = recursos.filter(r => r.tipo_nombre === "equipo");
+
+  return (
+    <>
+      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", mb: 2, flexWrap: "wrap", gap: 2 }}>
+        <FiltrosBuscador
+          searchValue={busqueda}
+          onSearchChange={setBusqueda}
+          searchPlaceholder="Buscar equipo..."
+          filtros={[
+            ...filtrosEstadoOpciones,
+            ...filtrosLaboratorioOpciones,
+            { label: "Movible", value: "si" },
+            { label: "No movible", value: "no" },
+          ]}
+          valoresFiltros={[...filtrosEstado, ...filtrosLaboratorio, filtroMovible ? filtroMovible : ""].filter(Boolean)}
+          onFiltroChange={(vals) => {
+            const est = vals.filter(v => ["disponible", "mantenimiento", "fuera_servicio"].includes(v));
+            const labs = vals.filter(v => !isNaN(Number(v)) && !["si", "no"].includes(v));
+            const mov = vals.find(v => v === "si" || v === "no") || "";
+            setFiltrosEstado(est);
+            setFiltrosLaboratorio(labs);
+            setFiltroMovible(mov);
+          }}
+          tituloBooleano="Movilidad"
+        />
+        <Button variant="contained" startIcon={<Add />} onClick={handleNuevo}>
+          Nuevo Equipo
+        </Button>
+      </Box>
+
+      <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
+        <Table size="small">
+          <TableHead>
+            <TableRow sx={{ bgcolor: "grey.50" }}>
+              <TableCell sx={{ fontWeight: 600 }}>Tipo</TableCell>
+              <TableCell sx={{ fontWeight: 600 }}>Estado</TableCell>
+              <TableCell sx={{ fontWeight: 600 }}>Laboratorio</TableCell>
+              <TableCell sx={{ fontWeight: 600 }} align="center">Movible</TableCell>
+              <TableCell sx={{ fontWeight: 600 }} align="right">Acciones</TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {filtrados.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={5} sx={{ textAlign: "center", py: 4, color: "text.secondary" }}>
+                  Sin equipos registrados.
+                </TableCell>
+              </TableRow>
+            ) : (
+              filtrados.map(eq => {
+                const recurso = getRecurso(eq.recurso_id);
+                const estadoCfg = estadoEquipoConfig[eq.estado];
+                return (
+                  <TableRow key={eq.id} hover>
+                    <TableCell>
+                      <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                        {recurso?.nombre ?? `Recurso ${eq.recurso_id}`}
+                      </Typography>
+                      <Typography variant="caption" color="text.disabled">ID inst. #{eq.id}</Typography>
+                    </TableCell>
+                    <TableCell>
+                      <Chip label={estadoCfg.label} size="small" color={estadoCfg.color} />
+                    </TableCell>
+                    <TableCell>
+                      <Typography variant="body2" color="text.secondary">{getLaboratorio(eq.laboratorio_id)}</Typography>
+                    </TableCell>
+                    <TableCell align="center">
+                      {eq.es_movible
+                        ? <Chip label="Sí" size="small" color="primary" variant="outlined" />
+                        : <Chip label="No" size="small" variant="outlined" />}
+                    </TableCell>
+                    <TableCell align="right">
+                      <Box sx={{ display: "flex", gap: 0.5, justifyContent: "flex-end" }}>
+                        <Tooltip title="Editar">
+                          <IconButton size="small" onClick={() => handleEditar(eq)}>
+                            <Edit fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
+                        <Tooltip title="Eliminar">
+                          <IconButton size="small" color="error" onClick={() => setDeleteTarget(eq)}>
+                            <DeleteOutlined fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
+                      </Box>
+                    </TableCell>
+                  </TableRow>
+                );
+              })
+            )}
+          </TableBody>
+        </Table>
+      </TableContainer>
+
+      <EquipoDialog
+        open={dialogOpen}
+        equipo={editTarget}
+        recursos={recursosCatalogo}
+        laboratorios={laboratorios}
+        edificios={edificios}
+        onClose={() => setDialogOpen(false)}
+        onGuardar={handleGuardar}
+      />
+
+      <DeleteDialog
+        open={!!deleteTarget}
+        nombre={deleteTarget ? (getRecurso(deleteTarget.recurso_id)?.nombre ?? "Equipo") + ` #${deleteTarget.id}` : ""}
+        onConfirm={() => { if (deleteTarget) { onEliminar(deleteTarget.id); setDeleteTarget(null); } }}
+        onClose={() => setDeleteTarget(null)}
+      />
+    </>
+  );
+}

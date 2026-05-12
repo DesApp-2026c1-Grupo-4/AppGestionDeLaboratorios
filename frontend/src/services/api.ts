@@ -23,8 +23,8 @@ async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
   return response.json();
 }
 
-import { type Docente, type Laboratorio, type Recurso, type StockRecurso, type MovimientoStock, type HistorialPedido, type Tarea, type ProgresoTareas, type CreateTareaPayload, type CreateTareaBatchPayload, type UpdateTareaPayload, type ReservaResponse, type ReservaPorPedido, type AgendaResponse, type CreateReservaPayload } from '../types';
-export type { Docente, Laboratorio, Recurso };
+import { type Docente, type Laboratorio, type Recurso, type StockRecurso, type MovimientoStock, type HistorialPedido, type Tarea, type ProgresoTareas, type CreateTareaPayload, type CreateTareaBatchPayload, type UpdateTareaPayload, type ReservaResponse, type ReservaPorPedido, type AgendaResponse, type CreateReservaPayload, type RecursoInput, type EquipoInput, type LaboratorioInput, type EdificioInput } from '../types';
+export type { Docente, Laboratorio, Recurso, RecursoInput, EquipoInput, LaboratorioInput, EdificioInput };
 
 export interface Edificio {
   id: number;
@@ -48,6 +48,7 @@ export interface Equipo {
   estado: 'disponible' | 'mantenimiento' | 'fuera_servicio';
   recurso: Recurso;
   laboratorio: Laboratorio;
+  esMovible?: boolean;
 }
 
 export interface PedidoResponse {
@@ -99,11 +100,49 @@ export const apiDocentes = {
   getById: (id: number) => fetchJson<Docente>(`/docentes/${id}`),
 };
 
+// --- Edificios ---
+
+export const apiEdificios = {
+  getAll: () => fetchJson<Edificio[]>('/edificios'),
+  getById: (id: number) => fetchJson<Edificio>(`/edificios/${id}`),
+  create: (data: EdificioInput) =>
+    fetchJson<Edificio>('/edificios', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+  update: (id: number, data: Partial<EdificioInput>) =>
+    fetchJson<Edificio>(`/edificios/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }),
+  delete: (id: number) =>
+    fetchJson<void>(`/edificios/${id}`, { method: 'DELETE' }),
+};
+
 // --- Laboratorios ---
 
 export const apiLaboratorios = {
   getAll: () => fetchJson<Laboratorio[]>('/laboratorios'),
   getById: (id: number) => fetchJson<Laboratorio>(`/laboratorios/${id}`),
+  create: (data: LaboratorioInput) =>
+    fetchJson<Laboratorio>('/laboratorios', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+  update: (id: number, data: Partial<LaboratorioInput>) =>
+    fetchJson<Laboratorio>(`/laboratorios/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }),
+  delete: (id: number) =>
+    fetchJson<void>(`/laboratorios/${id}`, { method: 'DELETE' }),
+};
+
+// --- Tipos de Recurso ---
+
+export const apiTiposRecurso = {
+  getAll: () => fetchJson<TipoRecurso[]>('/tipos-recurso'),
+  getById: (id: number) => fetchJson<TipoRecurso>(`/tipos-recurso/${id}`),
 };
 
 // --- Recursos ---
@@ -111,6 +150,18 @@ export const apiLaboratorios = {
 export const apiRecursos = {
   getAll: () => fetchJson<Recurso[]>('/recursos'),
   getById: (id: number) => fetchJson<Recurso>(`/recursos/${id}`),
+  create: (data: RecursoInput) =>
+    fetchJson<Recurso>('/recursos', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+  update: (id: number, data: Partial<RecursoInput>) =>
+    fetchJson<Recurso>(`/recursos/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }),
+  delete: (id: number) =>
+    fetchJson<void>(`/recursos/${id}`, { method: 'DELETE' }),
 };
 
 // --- Equipos ---
@@ -118,6 +169,18 @@ export const apiRecursos = {
 export const apiEquipos = {
   getAll: () => fetchJson<Equipo[]>('/equipos'),
   getById: (id: number) => fetchJson<Equipo>(`/equipos/${id}`),
+  create: (data: EquipoInput) =>
+    fetchJson<Equipo>('/equipos', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+  update: (id: number, data: Partial<EquipoInput>) =>
+    fetchJson<Equipo>(`/equipos/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }),
+  delete: (id: number) =>
+    fetchJson<void>(`/equipos/${id}`, { method: 'DELETE' }),
 };
 
 // --- Pedidos ---
