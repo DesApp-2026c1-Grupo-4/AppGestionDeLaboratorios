@@ -1,5 +1,5 @@
-import { Controller, Get, Post, Put, Delete, Body, Param, HttpCode, HttpStatus } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBody } from '@nestjs/swagger';
+import { Controller, Get, Post, Put, Delete, Body, Param, Query, HttpCode, HttpStatus } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiBody, ApiQuery } from '@nestjs/swagger';
 import { EquipoService } from './equipo.service';
 import { CreateEquipoDto, UpdateEquipoDto } from './dto/equipo.dto';
 import { EstadoEquipo } from './equipo.entity';
@@ -26,6 +26,35 @@ export class EquipoController {
   })
   findAll() {
     return this.equipoService.findAll();
+  }
+
+  @Get('disponibilidad')
+  @ApiOperation({ summary: 'Verificar disponibilidad de equipos por edificio' })
+  @ApiQuery({ name: 'laboratorioId', type: Number, description: 'ID del laboratorio' })
+  @ApiQuery({ name: 'recursoId', type: Number, description: 'ID del recurso' })
+  @ApiQuery({ name: 'cantidad', type: Number, description: 'Cantidad solicitada' })
+  @ApiResponse({
+    status: 200,
+    description: 'Disponibilidad del equipo',
+    schema: {
+      type: 'object',
+      example: {
+        disponible: true,
+        mensaje: 'Equipos disponibles',
+        edificios: ['Edificio A', 'Edificio B']
+      }
+    }
+  })
+  verificarDisponibilidad(
+    @Query('laboratorioId') laboratorioId: string,
+    @Query('recursoId') recursoId: string,
+    @Query('cantidad') cantidad: string,
+  ) {
+    return this.equipoService.verificarDisponibilidadPorEdificio(
+      +laboratorioId,
+      +recursoId,
+      +cantidad,
+    );
   }
 
   @Get(':id')
