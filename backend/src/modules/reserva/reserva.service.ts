@@ -44,6 +44,17 @@ export class ReservaService {
     return horario;
   }
 
+  async verificarDisponibilidadLaboratorio(
+    laboratorioId: number,
+    fecha: string,
+    jornada: string
+  ): Promise<boolean> {
+    const existente = await this.reservaLaboratorioRepo.findOne({
+      where: { laboratorioId, fecha, jornada }
+    });
+    return !!existente;
+  }
+
   async findByFecha(fecha: string): Promise<ReservaResponseDto[]> {
     const reservas = await this.reservaLaboratorioRepo.find({
       where: { fecha },

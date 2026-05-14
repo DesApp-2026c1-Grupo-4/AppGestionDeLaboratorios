@@ -52,6 +52,23 @@ export class ReservaController {
     return this.reservaService.getAgenda();
   }
 
+  @Get('laboratorio/disponibilidad')
+  @ApiOperation({ summary: 'Verificar disponibilidad de laboratorio para fecha y jornada' })
+  @ApiQuery({ name: 'laboratorioId', description: 'ID del laboratorio', example: 1, type: Number })
+  @ApiQuery({ name: 'fecha', description: 'Fecha en formato YYYY-MM-DD', example: '2026-05-15' })
+  @ApiQuery({ name: 'jornada', description: 'Jornada: Mañana, Tarde, Noche', example: 'Mañana' })
+  @ApiResponse({ status: 200, description: 'Disponibilidad del laboratorio', schema: { example: { disponible: false } } })
+  async verificarDisponibilidad(
+    @Query('laboratorioId') laboratorioId: number,
+    @Query('fecha') fecha: string,
+    @Query('jornada') jornada: string
+  ): Promise<{ disponible: boolean }> {
+    const hayConflicto = await this.reservaService.verificarDisponibilidadLaboratorio(
+      laboratorioId, fecha, jornada
+    );
+    return { disponible: !hayConflicto };
+  }
+
   @Post('crear')
   @ApiOperation({ summary: 'Crear reservas manualmente para un pedido' })
   @ApiBody({
