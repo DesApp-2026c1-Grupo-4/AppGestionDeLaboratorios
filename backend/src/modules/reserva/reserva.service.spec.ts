@@ -6,6 +6,7 @@ import { ReservaRecurso } from './entities/reserva-recurso.entity';
 import { ReservaEquipo } from './entities/reserva-equipo.entity';
 import { Pedido } from '../pedido/pedido.entity';
 import { Equipo } from '../equipo/equipo.entity';
+import { Recurso } from '../recurso/recurso.entity';
 import { NotFoundException } from '@nestjs/common';
 
 describe('ReservaService', () => {
@@ -68,6 +69,19 @@ describe('ReservaService', () => {
     update: jest.fn(),
   };
 
+  const mockRecursoRepository = {
+    createQueryBuilder: jest.fn(() => {
+      const mockQueryBuilder = {
+        innerJoin: jest.fn().mockReturnThis(),
+        innerJoinAndSelect: jest.fn().mockReturnThis(),
+        leftJoinAndSelect: jest.fn().mockReturnThis(),
+        where: jest.fn().mockReturnThis(),
+        getMany: jest.fn().mockResolvedValue([]),
+      };
+      return mockQueryBuilder;
+    }),
+  };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -77,6 +91,7 @@ describe('ReservaService', () => {
         { provide: getRepositoryToken(ReservaEquipo), useValue: mockReservaEquipoRepo },
         { provide: getRepositoryToken(Pedido), useValue: mockPedidoRepository },
         { provide: getRepositoryToken(Equipo), useValue: mockEquipoRepository },
+        { provide: getRepositoryToken(Recurso), useValue: mockRecursoRepository },
       ],
     }).compile();
 

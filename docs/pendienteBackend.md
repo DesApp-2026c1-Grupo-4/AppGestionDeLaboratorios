@@ -120,9 +120,9 @@ Aprobar el pedido y automáticamente descuenta el stock de todos los recursos.
 
 El frontend actualmente filtra equipos por edificio en memoria. Se necesitan endpoints que consideren **fecha y jornada**.
 
-### Endpoint 5: Equipos disponibles por fecha y jornada
+### Endpoint 5: Equipos disponibles por fecha y jornada ✅ IMPLEMENTADO
 
-**GET /disponibilidad/equipos?fecha=YYYY-MM-DD&jornada=Mañana**
+**GET /reservas/disponibilidad/equipos?fecha=YYYY-MM-DD&jornada=Mañana**
 
 ```json
 {
@@ -137,6 +137,14 @@ El frontend actualmente filtra equipos por edificio en memoria. Se necesitan end
 **Frontend:**
 - `pages/FormPedido/FormPedido.tsx` - Dropdown de equipos
 - `pages/EvaluacionPedido.tsx` - Mostrar disponibilidad en evaluación
+
+**Implementación:**
+- `backend/src/modules/reserva/reserva.controller.ts` - Método `getEquiposDisponibles()`
+- `backend/src/modules/reserva/reserva.service.ts` - Método `getEquiposDisponibles()`
+
+**Validaciones:**
+- Fecha en formato YYYY-MM-DD
+- Jornada: Mañana, Tarde o Noche
 
 ---
 

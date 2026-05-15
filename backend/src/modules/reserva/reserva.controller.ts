@@ -52,6 +52,32 @@ export class ReservaController {
     return this.reservaService.getAgenda();
   }
 
+  @Get('disponibilidad/equipos')
+  @ApiOperation({ summary: 'Obtener equipos disponibles por fecha y jornada' })
+  @ApiQuery({ name: 'fecha', description: 'Fecha en formato YYYY-MM-DD', example: '2026-05-15' })
+  @ApiQuery({ name: 'jornada', description: 'Jornada: Mañana, Tarde, Noche', example: 'Mañana' })
+  @ApiResponse({ 
+    status: 200, 
+    description: 'Equipos disponibles',
+    schema: {
+      type: 'object',
+      example: {
+        fecha: '2024-03-15',
+        jornada: 'Mañana',
+        equipos: [
+          { recursoId: 5, nombre: 'Microscopio', cantidadTotal: 10, cantidadComprometida: 4, cantidadDisponible: 6 }
+        ]
+      }
+    }
+  })
+  @ApiResponse({ status: 400, description: 'Formato de fecha o jornada inválida' })
+  async getEquiposDisponibles(
+    @Query('fecha') fecha: string,
+    @Query('jornada') jornada: string
+  ) {
+    return this.reservaService.getEquiposDisponibles(fecha, jornada);
+  }
+
   @Get('laboratorio/disponibilidad')
   @ApiOperation({ summary: 'Verificar disponibilidad de laboratorio para fecha y jornada' })
   @ApiQuery({ name: 'laboratorioId', description: 'ID del laboratorio', example: 1, type: Number })

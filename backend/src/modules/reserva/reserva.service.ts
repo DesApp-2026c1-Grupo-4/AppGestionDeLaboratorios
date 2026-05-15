@@ -13,7 +13,8 @@ import {
   AgendaResponseDto,
 } from './dto/reserva.dto';
 import { Pedido } from '../pedido/pedido.entity';
-import { Equipo } from '../equipo/equipo.entity';
+import { Equipo, EstadoEquipo } from '../equipo/equipo.entity';
+import { Recurso } from '../recurso/recurso.entity';
 
 @Injectable()
 export class ReservaService {
@@ -34,6 +35,8 @@ export class ReservaService {
     private pedidoRepository: Repository<Pedido>,
     @InjectRepository(Equipo)
     private equipoRepository: Repository<Equipo>,
+    @InjectRepository(Recurso)
+    private recursoRepository: Repository<Recurso>,
   ) {}
 
   private getHorario(jornada: string): { inicio: string; fin: string } {
@@ -458,5 +461,75 @@ export class ReservaService {
     }
 
     return agenda;
+  }
+
+  async getEquiposDisponibles(fecha: string, jornada: string) {
+    const jornadasValidas = ['Mañana', 'Tarde', 'Noche'];
+    if (!jornadasValidas.includes(jornada)) {
+      throw new Error(`Jornada inválida: ${jornada}. Debe ser Mañana, Tarde o Noche`);
+    }
+
+    const equiposComprometidos = await this.reservaEquipoRepo
+      .createQueryBuilder('re')
+      .innerJoin('re.pedido', 'pedido')
+      .innerJoinAndSelect('re.equipo', 'equipo')
+      .where('pedido.fecha = :fecha', { fecha })
+      .andWhere('pedido.jornada = :jornada', { jornada })
+      .getMany();
+
+    const comprometidosPorRecurso = new Map<number, number>();
+    for (const rc of equiposComprometidos) {
+      const recursoId = rc.equipo?.recursoId;
+      if (recursoId) {
+        comprometidosPorRecurso.set(
+          recursoId,
+          (comprometidosPorRecurso.get(recursoId) || 0) + 1
+        );
+      }
+    }
+
+    const recursosConEquipos = await this.pedidoRepository.manager
+      .createQueryBuilder('recurso', 'recurso')
+      .innerJoin('recurso.tipo', 'tipo')
+      .leftJoinAndSelect('recurso.equipos', 'equipo')
+      .where('tipo.nombre = :tipo', { tipo: 'equipo' })
+      .getMany();
+
+    const equiposPorRecurso = new Map<number, number>();
+    for (const recurso of recursosConEquipos) {
+      const disponibles = recurso.equipos?.filter(
+        (e: any) => e.estado === EstadoEquipo.DISPONIBLE
+      ).length || 0;
+      equiposPorRecurso.set(recurso.id, disponibles);
+    }
+
+    const result: {
+      recursoId: number;
+      nombre: string;
+      cantidadTotal: number;
+      cantidadComprometida: number;
+      cantidadDisponible: number;
+    }[] = [];
+    for (const recurso of recursosConEquipos) {
+      const cantidadTotal = equiposPorRecurso.get(recurso.id) || 0;
+      if (cantidadTotal === 0) continue;
+
+      const cantidadComprometida = comprometidosPorRecurso.get(recurso.id) || 0;
+      const cantidadDisponible = cantidadTotal - cantidadComprometida;
+
+      result.push({
+        recursoId: recurso.id,
+        nombre: recurso.nombre,
+        cantidadTotal,
+        cantidadComprometida,
+        cantidadDisponible,
+      });
+    }
+
+    return {
+      fecha,
+      jornada,
+      equipos: result,
+    };
   }
 }
