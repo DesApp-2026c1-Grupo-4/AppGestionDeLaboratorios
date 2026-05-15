@@ -59,7 +59,7 @@ Aprobar el pedido y automáticamente descuenta el stock de todos los recursos.
 
 ---
 
-### Endpoint 3: Obtener recursos del pedido con información de stock
+### Endpoint 3: Obtener recursos del pedido con información de stock ✅ IMPLEMENTADO
 
 **GET /pedidos/:id/recursos-stock**
 
@@ -73,6 +73,12 @@ Aprobar el pedido y automáticamente descuenta el stock de todos los recursos.
 ```
 
 **Frontend:** `pages/EvaluacionPedido.tsx` - Sección de recursos en evaluación
+
+**Implementación:**
+- `backend/src/modules/pedido/pedido.controller.ts` - Método `getRecursosStock()`
+- `backend/src/modules/pedido/pedido.service.ts` - Método `getRecursosConStock()`
+
+**Beneficio:** Reemplaza N llamadas (una por recurso) por 1 sola llamada.
 
 ---
 

@@ -119,6 +119,26 @@ export class PedidoController {
     return this.pedidoService.findOne(+id);
   }
 
+  @Get(':id/recursos-stock')
+  @ApiOperation({ summary: 'Obtener recursos del pedido con información de stock' })
+  @ApiResponse({ 
+    status: 200, 
+    description: 'Recursos del pedido con stock',
+    schema: {
+      type: 'object',
+      example: {
+        pedidoId: 1,
+        recursos: [
+          { recursoId: 5, nombre: 'Tubos de ensayo', tipo: 'material', cantidadSolicitada: 20, stockActual: 50, tipoMovimiento: 'descarte' }
+        ]
+      }
+    }
+  })
+  @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
+  getRecursosStock(@Param('id') id: string) {
+    return this.pedidoService.getRecursosConStock(+id);
+  }
+
   @Put(':id')
   @ApiOperation({ summary: 'Actualizar un pedido' })
   @ApiResponse({ 

@@ -536,4 +536,50 @@ export class PedidoService {
 
     return (await this.findOne(id))!;
   }
+
+  async getRecursosConStock(pedidoId: number): Promise<{ pedidoId: number; recursos: any[] }> {
+    const pedido = await this.findOne(pedidoId);
+    if (!pedido) {
+      throw new NotFoundException({
+        statusCode: 404,
+        message: `Pedido con ID ${pedidoId} no encontrado`,
+        error: 'Not Found',
+      });
+    }
+
+    const recursos: {
+      recursoId: number;
+      nombre: string;
+      tipo: string;
+      cantidadSolicitada: number;
+      stockActual: number;
+      tipoMovimiento: string;
+    }[] = [];
+
+    for (const pr of pedido.pedidoRecursos || []) {
+      const tipoRecurso = pr.recurso?.tipo?.nombre?.toLowerCase() || 'descarte';
+      let tipoMovimiento: string;
+
+      if (tipoRecurso === 'equipo') {
+        tipoMovimiento = 'uso';
+      } else if (tipoRecurso === 'material' || tipoRecurso === 'reactivo') {
+        tipoMovimiento = 'descarte';
+      } else {
+        tipoMovimiento = 'descarte';
+      }
+
+      const stockActual = await this.stockService.getCantidadDisponible(pr.recursoId);
+
+      recursos.push({
+        recursoId: pr.recursoId,
+        nombre: pr.recurso?.nombre || `Recurso ${pr.recursoId}`,
+        tipo: tipoRecurso,
+        cantidadSolicitada: pr.cantidad,
+        stockActual,
+        tipoMovimiento,
+      });
+    }
+
+    return { pedidoId, recursos };
+  }
 }
