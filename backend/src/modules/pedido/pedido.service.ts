@@ -498,4 +498,42 @@ export class PedidoService {
 
     return (await this.findOne(id))!;
   }
+
+  async rechazar(id: number, justificacion: string): Promise<Pedido> {
+    const pedido = await this.findOne(id);
+    if (!pedido) {
+      throw new NotFoundException({
+        statusCode: 404,
+        message: `Pedido con ID ${id} no encontrado`,
+        error: 'Not Found',
+      });
+    }
+
+    if (pedido.estado !== EstadoPedido.EN_CURSO) {
+      throw new BadRequestException({
+        statusCode: 400,
+        message: `El pedido debe estar en estado "En Curso" para ser rechazado. Estado actual: "${pedido.estado}"`,
+        error: 'Bad Request',
+      });
+    }
+
+    if (!justificacion || justificacion.trim().length === 0) {
+      throw new BadRequestException({
+        statusCode: 400,
+        message: 'La justificación es requerida para rechazar el pedido',
+        error: 'Bad Request',
+      });
+    }
+
+    await this.pedidoRepository.update(id, { justificacion: justificacion.trim() });
+    await this.updateEstado(id, EstadoPedido.RECHAZADO);
+
+    await this.historialService.registrarCambio(
+      id,
+      TipoCambio.CAMBIO_ESTADO,
+      `Pedido rechazado. Justificación: ${justificacion.trim()}`,
+    );
+
+    return (await this.findOne(id))!;
+  }
 }

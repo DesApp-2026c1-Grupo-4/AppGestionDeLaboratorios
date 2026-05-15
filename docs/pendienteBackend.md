@@ -38,15 +38,24 @@ Aprobar el pedido y automáticamente descuenta el stock de todos los recursos.
 
 ---
 
-### Endpoint 2: Rechazar pedido con justificación
+### Endpoint 2: Rechazar pedido con justificación ✅ IMPLEMENTADO
 
 **POST /pedidos/:id/rechazar**
 
 ```json
+// Request
 { "justificacion": "No hay disponibilidad de reactivos necesarios" }
 ```
 
 **Frontend:** `pages/EvaluacionPedido.tsx` - Botón "Rechazar pedido"
+
+**Implementación:**
+- `backend/src/modules/pedido/pedido.controller.ts` - Método `rechazar()`
+- `backend/src/modules/pedido/pedido.service.ts` - Método `rechazar()`
+
+**Validaciones:**
+- Solo permite rechazar pedidos en estado "En Curso"
+- Justificación obligatoria (400 si está vacía)
 
 ---
 

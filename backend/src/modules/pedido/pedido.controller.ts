@@ -328,4 +328,36 @@ export class PedidoController {
   aprobar(@Param('id') id: string) {
     return this.pedidoService.aprobar(+id);
   }
+
+  @Post(':id/rechazar')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Rechazar el pedido con justificación' })
+  @ApiResponse({ 
+    status: 200, 
+    description: 'Pedido rechazado exitosamente',
+    schema: {
+      type: 'object',
+      example: {
+        id: 1,
+        estado: 'Rechazado',
+        justificacion: 'No hay disponibilidad de reactivos necesarios',
+        actividad: 'Práctica de Química',
+        fecha: '2024-03-15',
+        jornada: 'Mañana'
+      }
+    }
+  })
+  @ApiResponse({ status: 400, description: 'Justificación requerida o estado no válido' })
+  @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
+  @ApiBody({
+    schema: {
+      type: 'object',
+      example: {
+        justificacion: 'No hay disponibilidad de reactivos necesarios'
+      }
+    }
+  })
+  rechazar(@Param('id') id: string, @Body() body: { justificacion: string }) {
+    return this.pedidoService.rechazar(+id, body.justificacion);
+  }
 }
