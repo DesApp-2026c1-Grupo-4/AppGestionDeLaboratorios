@@ -38,7 +38,6 @@ Integración de alertas y bloqueos en el selector de recursos basados en la disp
 3. Gestión de Pedidos y Datos de prueba
 Backend:
 Edición de Pedidos: Funcionalidad completa para que el docente pueda modificar pedidos existentes, restringido al estado Pendiente. 
-Implementación de nuevos datos de prueba para demostrar flujos completos de usuario en entornos de desarrollo.
 
 Frontend:
 Creación de una pantalla de edición de pedido para el docente.

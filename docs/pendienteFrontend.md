@@ -350,3 +350,95 @@ const validarEquipo = async (laboratorioId: number, recursoId: number, cantidad:
 2. **Grupo 2** (Disponibilidad): Mejor UX en formularios
 3. **Grupo 4** (Validación): Completa Grupo 2
 4. **Grupo 3** (Agrupados): Optimización de rendimiento
+## Dependencias
+- El backend ya tiene implementado el endpoint de stock (no requiere cambios)
+
+---
+# Validación de Superposición Horaria de Laboratorio
+## Descripción
+Validar que el laboratorio no esté reservado en la misma fecha y jornada que otro pedido aceptado. Se integra en EvaluacionPedido.tsx con el mismo patrón que la validación de stock.
+## Ubicación
+- **Hook**: `frontend/src/hooks/useDisponibilidad.ts`
+- **Servicio API**: `frontend/src/services/api.ts`
+- **Componente**: `frontend/src/pages/EvaluacionPedido.tsx`
+## Tareas
+### 1. Agregar función en api.ts
+Crear una nueva función para llamar al endpoint de disponibilidad:
+```typescript
+export const apiReservas = {
+  // ...existing methods...
+  verificarDisponibilidadLaboratorio: (laboratorioId: number, fecha: string, jornada: string) =>
+    fetchJson<{ disponible: boolean }>(
+      `/reservas/laboratorio/disponibilidad?laboratorioId=${laboratorioId}&fecha=${fecha}&jornada=${jornada}`
+    ),
+};
+```
+### 2. Modificar useDisponibilidad.ts
+Agregar parámetros para validar disponibilidad del laboratorio y agregar error crítico si hay conflicto:
+```typescript
+interface UseDisponibilidadParams {
+  // ...existing params...
+  laboratorioId?: number;
+  laboratorioDisponible?: boolean;
+}
+export function useDisponibilidad({
+  // ...existing params...
+  laboratorioId,
+  laboratorioDisponible = true,
+}: UseDisponibilidadParams): VerificacionDisponibilidad {
+  const verificacion = useMemo(() => {
+    const erroresCriticos: string[] = [];
+    // ...existing validation...
+    // Validar disponibilidad del laboratorio
+    if (laboratorioId && !laboratorioDisponible && fecha && jornada) {
+      erroresCriticos.push(
+        `El laboratorio ya está reservado para el ${fecha} en la jornada ${jornada}. Seleccione otro laboratorio u horario.`
+      );
+    }
+    return {
+      // ...existing return...
+      esAprobable: erroresCriticos.length === 0,
+      erroresCriticos,
+    };
+  }, [/* ...existing deps */, laboratorioId, laboratorioDisponible]);
+  return verificacion;
+}
+```
+### 3. Modificar EvaluacionPedido.tsx
+Llamar al endpoint al cargar el pedido y pasar la disponibilidad al hook:
+```typescript
+// En el useEffect que carga el pedido, agregar:
+const laboratorioObj = laboratorios.find(l => l.nombre === laboratorio);
+let laboratorioDisponible = true;
+if (laboratorioObj && pedido) {
+  const disponibilidad = await apiReservas.verificarDisponibilidadLaboratorio(
+    laboratorioObj.id,
+    pedido.fecha,
+    pedido.jornada
+  );
+  laboratorioDisponible = disponibilidad.disponible;
+}
+setLaboratorioDisponible(laboratorioDisponible);
+// Pasar al hook useDisponibilidad
+const verificacion = useDisponibilidad({
+  // ...existing params...
+  laboratorioId: laboratorioObj?.id,
+  laboratorioDisponible,
+});
+```
+### 4. Agregar estado para almacenar disponibilidad
+En EvaluacionPedido.tsx, agregar:
+```typescript
+const [laboratorioDisponible, setLaboratorioDisponible] = useState(true);
+```
+## Endpoint del Backend
+```
+GET /reservas/laboratorio/disponibilidad?laboratorioId={id}&fecha={fecha}&jornada={jornada}
+```
+Retorna: `{ disponible: false }`
+## Dependencias
+- Backend debe tener implementado el endpoint (ya completado en `docs/Sprint2_Back/VALIDACION_SUPERPOSICION_HORARIA.md`)
+## Notas
+- La validación de stock funciona así: al cargar el pedido, se llama a `apiStock.getByRecursoId()` para cada recurso, y el hook `useDisponibilidad` retorna `esAprobable` basado en stock disponible. Si no hay stock, el botón "Aprobado" se deshabilita.
+- La validación de laboratorio debe seguir el mismo patrón: se ejecuta al cargar el pedido, se consulta la disponibilidad, y si hay conflicto se muestra error y se bloquea el botón de aprobar.
+- El mensaje de error debe ser claro y específico indicando la fecha y jornada del conflicto.
