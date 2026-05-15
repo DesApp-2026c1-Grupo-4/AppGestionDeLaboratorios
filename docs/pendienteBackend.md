@@ -2,7 +2,7 @@
 
 ## Endpoints de Evaluación de Pedidos
 
-### Endpoint 1: Aprobar pedido con actualización de stock automática
+### Endpoint 1: Aprobar pedido con actualización de stock automática ✅ IMPLEMENTADO
 
 **POST /pedidos/:id/aprobar**
 
@@ -24,6 +24,17 @@ Aprobar el pedido y automáticamente descuenta el stock de todos los recursos.
 ```
 
 **Frontend:** `pages/EvaluacionPedido.tsx` - Botón "Aprobar pedido"
+
+**Implementación:**
+- `backend/src/modules/pedido/pedido.controller.ts` - Método `aprobar()`
+- `backend/src/modules/pedido/pedido.service.ts` - Método `aprobar()`
+
+**Validaciones:**
+- Solo permite aprobar pedidos en estado "En Curso"
+- Verifica stock disponible para cada recurso antes de aprobar
+- Equipos → movimiento tipo "uso"
+- Materiales → movimiento tipo "descarte"
+- Reactivos → movimiento tipo "descarte"
 
 ---
 

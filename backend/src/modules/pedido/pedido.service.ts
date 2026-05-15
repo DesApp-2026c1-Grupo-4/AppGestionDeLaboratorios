@@ -420,4 +420,82 @@ export class PedidoService {
       justificacion,
     };
   }
+
+  async aprobar(id: number): Promise<Pedido> {
+    const pedido = await this.findOne(id);
+    if (!pedido) {
+      throw new NotFoundException({
+        statusCode: 404,
+        message: `Pedido con ID ${id} no encontrado`,
+        error: 'Not Found',
+      });
+    }
+
+    if (pedido.estado !== EstadoPedido.EN_CURSO) {
+      throw new BadRequestException({
+        statusCode: 400,
+        message: `El pedido debe estar en estado "En Curso" para ser aprobado. Estado actual: "${pedido.estado}"`,
+        error: 'Bad Request',
+      });
+    }
+
+    const pedidoRecursos = await this.pedidoRecursoRepository.find({
+      where: { pedidoId: id },
+      relations: ['recurso', 'recurso.tipo'],
+    });
+
+    const recursosSinStock: string[] = [];
+    const movimientosPorRecurso: { recursoId: number; cantidad: number; tipo: string; nombre: string }[] = [];
+
+    for (const pr of pedidoRecursos) {
+      const tipoRecurso = pr.recurso?.tipo?.nombre?.toLowerCase();
+      const stockDisponible = await this.stockService.getCantidadDisponible(pr.recursoId);
+
+      if (pr.cantidad > stockDisponible) {
+        recursosSinStock.push(`${pr.recurso?.nombre} (solicitado: ${pr.cantidad}, disponible: ${stockDisponible})`);
+      }
+
+      let tipoMovimiento: string;
+      if (tipoRecurso === 'equipo') {
+        tipoMovimiento = 'uso';
+      } else if (tipoRecurso === 'material' || tipoRecurso === 'reactivo') {
+        tipoMovimiento = 'descarte';
+      } else {
+        tipoMovimiento = 'descarte';
+      }
+
+      movimientosPorRecurso.push({
+        recursoId: pr.recursoId,
+        cantidad: pr.cantidad,
+        tipo: tipoMovimiento,
+        nombre: pr.recurso?.nombre || `Recurso ${pr.recursoId}`,
+      });
+    }
+
+    if (recursosSinStock.length > 0) {
+      throw new BadRequestException({
+        statusCode: 400,
+        message: `Stock insuficiente para los siguientes recursos: ${recursosSinStock.join(', ')}`,
+        error: 'Bad Request',
+      });
+    }
+
+    for (const mov of movimientosPorRecurso) {
+      await this.stockService.createMovimiento({
+        recursoId: mov.recursoId,
+        cantidad: mov.cantidad,
+        tipo: mov.tipo as 'ingreso' | 'uso' | 'descarte',
+      });
+    }
+
+    await this.updateEstado(id, EstadoPedido.ACEPTADO);
+
+    await this.historialService.registrarCambio(
+      id,
+      TipoCambio.CAMBIO_ESTADO,
+      `Pedido aprobado. Stock actualizado automáticamente.`,
+    );
+
+    return (await this.findOne(id))!;
+  }
 }

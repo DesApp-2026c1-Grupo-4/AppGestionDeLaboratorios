@@ -303,4 +303,29 @@ export class PedidoController {
   updateJustificacion(@Param('id') id: string, @Body() updateDto: UpdateJustificacionDto) {
     return this.pedidoService.updateJustificacion(+id, updateDto.justificacion || '');
   }
+
+  @Post(':id/aprobar')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Aprobar el pedido y actualizar stock automáticamente' })
+  @ApiResponse({ 
+    status: 200, 
+    description: 'Pedido aprobado exitosamente',
+    schema: {
+      type: 'object',
+      example: {
+        id: 1,
+        estado: 'Aceptado',
+        actividad: 'Práctica de Química',
+        fecha: '2024-03-15',
+        jornada: 'Mañana',
+        laboratorio: { id: 1, nombre: 'Lab 101' },
+        pedidoRecursos: []
+      }
+    }
+  })
+  @ApiResponse({ status: 400, description: 'Pedido no está en estado "En Curso" o stock insuficiente' })
+  @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
+  aprobar(@Param('id') id: string) {
+    return this.pedidoService.aprobar(+id);
+  }
 }
