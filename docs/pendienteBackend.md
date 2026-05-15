@@ -340,7 +340,7 @@ El frontend actualmente filtra equipos por edificio en memoria. Se necesitan end
 
 ## Endpoints Adicionales
 
-### Endpoint 17: Equipos disponibles por edificio del laboratorio
+### Endpoint 17: Equipos disponibles por edificio del laboratorio ✅ IMPLEMENTADO
 
 **GET /equipos/edificio/:edificioId?incluirMovibles=true**
 
@@ -358,6 +358,17 @@ Retorna los equipos disponibles para un laboratorio según estas reglas:
 ```
 
 **Frontend:** `pages/FormPedido/FormPedido.tsx` - Reemplazaría `apiEquipos.getByEdificio()`
+
+**Implementación:**
+- `backend/src/modules/equipo/equipo.controller.ts` - Método `findByEdificio()`
+- `backend/src/modules/equipo/equipo.service.ts` - Método `findByEdificio()`
+
+**Parámetros:**
+- `edificioId` (path): ID del edificio
+- `incluirMovibles` (query): `true` (default) incluye movibles de cualquier edificio, `false` solo no movibles del mismo edificio
+
+**Validaciones:**
+- Solo equipos con estado "disponible"
 
 ---
 

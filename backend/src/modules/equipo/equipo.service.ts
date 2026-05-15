@@ -29,6 +29,43 @@ export class EquipoService {
     return equipos.map(e => this.excludeKeys(e, ['recursoId', 'laboratorioId']));
   }
 
+  async findByEdificio(edificioId: number, incluirMovibles: boolean): Promise<any[]> {
+    const equipos = await this.equipoRepository.find({
+      where: { estado: EstadoEquipo.DISPONIBLE },
+      relations: ['recurso', 'laboratorio', 'laboratorio.edificio'],
+    });
+
+    const filtered = equipos.filter(eq => {
+      const equipoEdificioId = eq.recurso?.edificioId;
+      
+      if (incluirMovibles) {
+        if (eq.esMovible) {
+          return true;
+        }
+        return equipoEdificioId === edificioId;
+      } else {
+        return !eq.esMovible && equipoEdificioId === edificioId;
+      }
+    });
+
+    return filtered.map(e => ({
+      id: e.id,
+      estado: e.estado,
+      esMovible: e.esMovible,
+      recurso: e.recurso ? {
+        id: e.recurso.id,
+        nombre: e.recurso.nombre,
+      } : undefined,
+      laboratorio: e.laboratorio ? {
+        id: e.laboratorio.id,
+        edificio: e.laboratorio.edificio ? {
+          id: e.laboratorio.edificio.id,
+          nombre: e.laboratorio.edificio.nombre,
+        } : undefined,
+      } : undefined,
+    }));
+  }
+
   async findOne(id: number): Promise<Equipo | null> {
     const equipo = await this.equipoRepository.findOne({
       where: { id },
