@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Divider, FormControlLabel, MenuItem, Paper, Stack, Switch, TextField, Typography, useMediaQuery, useTheme } from "@mui/material";
 import type { Equipo, Recurso, Laboratorio, Edificio } from "../../utils/transformaciones";
 
@@ -22,37 +22,41 @@ export function EquipoDialog({ open, equipo, recursos, laboratorios, edificios, 
 
   const [modoNuevo, setModoNuevo] = useState(false);
 
-  const emptyInst = {
+  const emptyInst = useMemo(() => ({
     recurso_id: recursos[0]?.id ?? 0,
     estado: "disponible" as Equipo["estado"],
     laboratorio_id: 0,
     es_movible: false,
-  };
+  }), [recursos]);
   const [inst, setInst] = useState(emptyInst);
 
-  const emptyRec = { nombre: "", unidad: "unidad", edificio_id: 0, requiere_preparacion: false };
+  const emptyRec = useMemo(() => ({ nombre: "", unidad: "unidad", edificio_id: 0, requiere_preparacion: false }), []);
   const [rec, setRec] = useState(emptyRec);
 
   const [touched, setTouched] = useState({ recurso_id: false, laboratorio_id: false, nombre: false, unidad: false });
   const wasOpen = useRef(false);
 
   useEffect(() => {
+    let t: ReturnType<typeof setTimeout> | null = null;
     if (open && !wasOpen.current) {
-      setTouched({ recurso_id: false, laboratorio_id: false, nombre: false, unidad: false });
-      setModoNuevo(false);
-      setRec(emptyRec);
-      if (equipo) {
-        setInst({
-          recurso_id: equipo.recurso_id,
-          estado: equipo.estado,
-          laboratorio_id: equipo.laboratorio_id,
-          es_movible: equipo.es_movible,
-        });
-      } else {
-        setInst(emptyInst);
-      }
+      t = setTimeout(() => {
+        setTouched({ recurso_id: false, laboratorio_id: false, nombre: false, unidad: false });
+        setModoNuevo(false);
+        setRec(emptyRec);
+        if (equipo) {
+          setInst({
+            recurso_id: equipo.recurso_id,
+            estado: equipo.estado,
+            laboratorio_id: equipo.laboratorio_id,
+            es_movible: equipo.es_movible,
+          });
+        } else {
+          setInst(emptyInst);
+        }
+      }, 0);
     }
     wasOpen.current = open;
+    return () => { if (t) clearTimeout(t); };
   }, [open, equipo, emptyInst, emptyRec]);
 
   const errorsInst = {

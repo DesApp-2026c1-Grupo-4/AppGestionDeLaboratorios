@@ -46,7 +46,6 @@ export function RecursosEditables({
   onActualizarCantidadOriginal,
   onHayCambiosSinGuardar,
 }: RecursosEditablesProps) {
-  console.log('RecursosEditables - editable:', editable);
   const theme = useTheme();
 
   const [equipos, setEquipos] = useState(equiposIniciales);

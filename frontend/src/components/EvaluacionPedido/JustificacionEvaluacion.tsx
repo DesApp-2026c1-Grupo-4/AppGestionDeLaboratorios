@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Paper, TextField, Typography } from "@mui/material";
 
 interface JustificacionEvaluacionProps {
@@ -10,14 +9,11 @@ interface JustificacionEvaluacionProps {
 }
 
 export function JustificacionEvaluacion({ justificacionInicial, accionPendiente, editable = true, errorSinJustificacion = false, onJustificacionChange }: JustificacionEvaluacionProps) {
-  const [justificacion, setJustificacion] = useState(justificacionInicial);
-
   const handleChange = (value: string) => {
-    setJustificacion(value);
     onJustificacionChange(value);
   };
 
-  const showError = (accionPendiente === "rechazado" && !justificacion.trim()) || errorSinJustificacion;
+  const showError = (accionPendiente === "rechazado" && !justificacionInicial.trim()) || errorSinJustificacion;
 
   return (
     <Paper variant="outlined" sx={{ p: 3, mb: 4, borderRadius: 2 }}>
@@ -33,7 +29,7 @@ export function JustificacionEvaluacion({ justificacionInicial, accionPendiente,
         multiline
         fullWidth
         minRows={3}
-        value={justificacion}
+        value={justificacionInicial}
         onChange={(event) => handleChange(event.target.value)}
         disabled={!editable}
         error={showError}

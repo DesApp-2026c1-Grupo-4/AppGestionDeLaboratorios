@@ -36,10 +36,14 @@ export function SelectorLaboratorio({
   const [guardando, setGuardando] = useState(false);
 
   useEffect(() => {
-    setLaboratorio(laboratorioInicial);
-    setSinGuardar(false);
-    onHayCambiosSinGuardar(false);
-  }, [laboratorioInicial]);
+    let t: ReturnType<typeof setTimeout> | null = null;
+    t = setTimeout(() => {
+      setLaboratorio(laboratorioInicial);
+      setSinGuardar(false);
+      onHayCambiosSinGuardar(false);
+    }, 0);
+    return () => { if (t) clearTimeout(t); };
+  }, [laboratorioInicial, onHayCambiosSinGuardar]);
 
   const laboratorioSeleccionado = laboratorios.find(l => l.nombre === laboratorio);
   const tieneCapacidadInsuficiente = laboratorioSeleccionado && laboratorioSeleccionado.capacidad < capacidadRequerida;

@@ -58,7 +58,7 @@ export function GestionRecursos() {
 
   useEffect(() => {
     void inicializar();
-  }, []);
+  }, [inicializar]);
 
   const counts = [
     recursos.filter(r => r.tipo_nombre === "material").length,

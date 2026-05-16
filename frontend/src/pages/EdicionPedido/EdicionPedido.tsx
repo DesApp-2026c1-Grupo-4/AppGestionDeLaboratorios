@@ -251,7 +251,7 @@ export function EdicionPedido() {
           Editar Pedido
         </Typography>
 
-        <form onSubmit={handleSubmit(onSubmit)}>
+        <form onSubmit={(e) => { e.preventDefault(); void handleSubmit(onSubmit)(e); }}>
           <InformacionPedido
             control={control}
             errors={errors}

@@ -48,6 +48,7 @@ export function ListaPedidos() {
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [limit] = useState(10);
+  const [updatingPedidoId, setUpdatingPedidoId] = useState<number | null>(null);
 
   const [modalAbierto, setModalAbierto] = useState(false);
   const [modalFechaAbierto, setModalFechaAbierto] = useState(false);
@@ -56,28 +57,45 @@ export function ListaPedidos() {
   const [filtroFecha, setFiltroFecha] = useState<string>("");
   const [filtroEstado, setFiltroEstado] = useState<string>("");
 
-  const fetchPedidos = async () => {
+  const handleEvaluarPedido = async (pedido: PedidoResponse) => {
     try {
-      setLoading(true);
-      const estadoBackend = filtroEstado ? mapEstadoToBackend(filtroEstado) : undefined;
-      const response = await apiPedidos.getAll({ 
-        page, 
-        limit, 
-        estado: estadoBackend,
-        fecha: filtroFecha || undefined
-      });
-      setPedidos(response.data);
-      setTotal(response.meta.total);
+      setUpdatingPedidoId(pedido.id);
+      if (pedido.estado === "Pendiente") {
+        await apiPedidos.updateEstado(pedido.id, "En Curso");
+      }
+      navigate(`/pedidos/${pedido.id}/evaluacion`);
     } catch (error) {
-      console.error("Error fetching pedidos:", error);
+      console.error("Error updating pedido state:", error);
     } finally {
-      setLoading(false);
+      setUpdatingPedidoId(null);
     }
   };
 
   useEffect(() => {
+    let mounted = true;
+    const fetchPedidos = async () => {
+      try {
+        setLoading(true);
+        const estadoBackend = filtroEstado ? mapEstadoToBackend(filtroEstado) : undefined;
+        const response = await apiPedidos.getAll({ 
+          page, 
+          limit, 
+          estado: estadoBackend,
+          fecha: filtroFecha || undefined
+        });
+        if (!mounted) return;
+        setPedidos(response.data);
+        setTotal(response.meta.total);
+      } catch (error) {
+        console.error("Error fetching pedidos:", error);
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    };
+
     fetchPedidos();
-  }, [page, filtroFecha, filtroEstado]);
+    return () => { mounted = false; };
+  }, [page, filtroFecha, filtroEstado, limit]);
 
   const handleAplicar = () => {
     if (fechaInput) {
@@ -262,10 +280,15 @@ export function ListaPedidos() {
                                 <IconButton
                                   size="small"
                                   color="warning"
-                                  onClick={() => navigate(`/pedidos/${pedido.id}/evaluacion`)}
+                                  onClick={() => handleEvaluarPedido(pedido)}
+                                  disabled={updatingPedidoId === pedido.id}
                                   sx={{ ml: 1 }}
                                 >
-                                  <RateReviewIcon fontSize="small" />
+                                  {updatingPedidoId === pedido.id ? (
+                                    <CircularProgress size={20} />
+                                  ) : (
+                                    <RateReviewIcon fontSize="small" />
+                                  )}
                                 </IconButton>
                               </Tooltip>
                               {pedido.estado === "Aceptado" && (
@@ -332,9 +355,14 @@ export function ListaPedidos() {
                                 <IconButton
                                   size="small"
                                   color="warning"
-                                  onClick={() => navigate(`/pedidos/${pedido.id}/evaluacion`)}
+                                  onClick={() => handleEvaluarPedido(pedido)}
+                                  disabled={updatingPedidoId === pedido.id}
                                 >
-                                  <RateReviewIcon fontSize="small" />
+                                  {updatingPedidoId === pedido.id ? (
+                                    <CircularProgress size={20} />
+                                  ) : (
+                                    <RateReviewIcon fontSize="small" />
+                                  )}
                                 </IconButton>
                               </Tooltip>
                               {pedido.estado === "Aceptado" && (

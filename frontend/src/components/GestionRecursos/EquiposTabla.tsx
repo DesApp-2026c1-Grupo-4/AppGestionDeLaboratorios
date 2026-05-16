@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useCallback } from "react";
 import { Add, DeleteOutlined, Edit } from "@mui/icons-material";
 import { Box, Button, Chip, IconButton, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tooltip, Typography } from "@mui/material";
 import type { Equipo, Recurso, Laboratorio, Edificio } from "../../utils/transformaciones";
@@ -36,7 +36,7 @@ export function EquiposTabla({ equipos, recursos, laboratorios, edificios, onCre
   const [editTarget, setEditTarget] = useState<Equipo | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Equipo | null>(null);
 
-  const getRecurso = (id: number) => recursos.find(r => r.id === id);
+  const getRecurso = useCallback((id: number) => recursos.find(r => r.id === id), [recursos]);
   const getLaboratorio = (id: number) => laboratorios.find(l => l.id === id)?.nombre ?? `Lab. ${id}`;
 
   const filtrosEstadoOpciones = [
@@ -63,7 +63,7 @@ export function EquiposTabla({ equipos, recursos, laboratorios, edificios, onCre
       }
       return true;
     });
-  }, [equipos, busqueda, filtrosEstado, filtrosLaboratorio, filtroMovible]);
+  }, [equipos, busqueda, filtrosEstado, filtrosLaboratorio, filtroMovible, getRecurso]);
 
   const handleEditar = (e: Equipo) => { setEditTarget(e); setDialogOpen(true); };
   const handleNuevo = () => { setEditTarget(null); setDialogOpen(true); };

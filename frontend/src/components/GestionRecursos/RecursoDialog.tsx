@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import {
   Button,
   Dialog,
@@ -29,26 +29,30 @@ export function RecursoDialog({ open, tipoId, recurso, edificios, onClose, onGua
   const tipoLabel = tipoId === "material" ? "Material" : "Reactivo";
   const isMobile = useMediaQuery(useTheme().breakpoints.down("sm"));
 
-  const emptyForm = { nombre: "", edificio_id: 0, requiere_preparacion: false, unidad: "" };
-  const [form, setForm] = useState(isEdit ? { nombre: recurso.nombre, edificio_id: recurso.edificio_id, requiere_preparacion: recurso.requiere_preparacion, unidad: recurso.unidad } : emptyForm);
+  const emptyForm = useMemo(() => ({ nombre: "", edificio_id: 0, requiere_preparacion: false, unidad: "" }), []);
+  const [form, setForm] = useState(isEdit ? { nombre: recurso!.nombre, edificio_id: recurso!.edificio_id, requiere_preparacion: recurso!.requiere_preparacion, unidad: recurso!.unidad } : emptyForm);
   const [touched, setTouched] = useState({ nombre: false, unidad: false, edificio_id: false });
   const wasOpen = useRef(false);
 
   useEffect(() => {
+    let t: ReturnType<typeof setTimeout> | null = null;
     if (open && !wasOpen.current) {
-      if (recurso) {
-        setForm({
-          nombre: recurso.nombre,
-          edificio_id: recurso.edificio_id,
-          requiere_preparacion: recurso.requiere_preparacion,
-          unidad: recurso.unidad,
-        });
-      } else {
-        setForm(emptyForm);
-      }
-      setTouched({ nombre: false, unidad: false, edificio_id: false });
+      t = setTimeout(() => {
+        if (recurso) {
+          setForm({
+            nombre: recurso.nombre,
+            edificio_id: recurso.edificio_id,
+            requiere_preparacion: recurso.requiere_preparacion,
+            unidad: recurso.unidad,
+          });
+        } else {
+          setForm(emptyForm);
+        }
+        setTouched({ nombre: false, unidad: false, edificio_id: false });
+      }, 0);
     }
     wasOpen.current = open;
+    return () => { if (t) clearTimeout(t); };
   }, [open, recurso, emptyForm]);
 
   const errors = {

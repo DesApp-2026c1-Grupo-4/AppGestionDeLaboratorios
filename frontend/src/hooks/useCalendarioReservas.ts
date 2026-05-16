@@ -65,8 +65,9 @@ export function useCalendarioReservas() {
 
   useEffect(() => {
     if (!selectedDate) {
-      setReservasDelDia([]);
-      return;
+      let t: ReturnType<typeof setTimeout> | null = null;
+      t = setTimeout(() => setReservasDelDia([]), 0);
+      return () => { if (t) clearTimeout(t); };
     }
 
     const fetchReservas = async () => {

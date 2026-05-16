@@ -180,7 +180,7 @@ export function useRecursosForm({
       clearErrors([nombreCampo, cantidadCampo, recursoIdCampo]);
       return true;
     },
-    [clearErrors, getValues, setValue, setError, trigger]
+    [clearErrors, getValues, setValue, setError, trigger, stockPorRecurso, validarStock]
   );
 
   const removeRecurso = useCallback(
