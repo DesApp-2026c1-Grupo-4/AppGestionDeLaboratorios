@@ -258,18 +258,16 @@ export function ListaPedidos() {
                                   </IconButton>
                                 </Tooltip>
                               )}
-                              {pedido.estado === "En Curso" && (
-                                <Tooltip title="Evaluar pedido">
-                                  <IconButton
-                                    size="small"
-                                    color="warning"
-                                    onClick={() => navigate(`/pedidos/${pedido.id}/evaluacion`)}
-                                    sx={{ ml: 1 }}
-                                  >
-                                    <RateReviewIcon fontSize="small" />
-                                  </IconButton>
-                                </Tooltip>
-                              )}
+                              <Tooltip title="Evaluar pedido">
+                                <IconButton
+                                  size="small"
+                                  color="warning"
+                                  onClick={() => navigate(`/pedidos/${pedido.id}/evaluacion`)}
+                                  sx={{ ml: 1 }}
+                                >
+                                  <RateReviewIcon fontSize="small" />
+                                </IconButton>
+                              </Tooltip>
                               {pedido.estado === "Aceptado" && (
                                 <Tooltip title="Ver tareas">
                                   <IconButton
@@ -330,17 +328,15 @@ export function ListaPedidos() {
                                   </IconButton>
                                 </Tooltip>
                               )}
-                              {pedido.estado === "En Curso" && (
-                                <Tooltip title="Evaluar pedido">
-                                  <IconButton
-                                    size="small"
-                                    color="warning"
-                                    onClick={() => navigate(`/pedidos/${pedido.id}/evaluacion`)}
-                                  >
-                                    <RateReviewIcon fontSize="small" />
-                                  </IconButton>
-                                </Tooltip>
-                              )}
+                              <Tooltip title="Evaluar pedido">
+                                <IconButton
+                                  size="small"
+                                  color="warning"
+                                  onClick={() => navigate(`/pedidos/${pedido.id}/evaluacion`)}
+                                >
+                                  <RateReviewIcon fontSize="small" />
+                                </IconButton>
+                              </Tooltip>
                               {pedido.estado === "Aceptado" && (
                                 <Tooltip title="Ver tareas">
                                   <IconButton
