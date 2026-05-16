@@ -582,4 +582,55 @@ export class PedidoService {
 
     return { pedidoId, recursos };
   }
+
+  async getPrevistaStock(pedidoId: number): Promise<{
+    pedidoId: number;
+    movimientos: { recurso: string; cantidad: number; tipo: string; accion: string }[];
+    resumen: { totalEquipos: number; totalMateriales: number; totalReactivos: number };
+  }> {
+    const pedido = await this.findOne(pedidoId);
+    if (!pedido) {
+      throw new NotFoundException({
+        statusCode: 404,
+        message: `Pedido con ID ${pedidoId} no encontrado`,
+        error: 'Not Found',
+      });
+    }
+
+    const movimientos: { recurso: string; cantidad: number; tipo: string; accion: string }[] = [];
+    let totalEquipos = 0;
+    let totalMateriales = 0;
+    let totalReactivos = 0;
+
+    for (const pr of pedido.pedidoRecursos || []) {
+      const tipoRecurso = pr.recurso?.tipo?.nombre?.toLowerCase() || 'descarte';
+      let accion: string;
+
+      if (tipoRecurso === 'equipo') {
+        accion = 'uso';
+        totalEquipos += pr.cantidad;
+      } else if (tipoRecurso === 'material') {
+        accion = 'descarte';
+        totalMateriales += pr.cantidad;
+      } else if (tipoRecurso === 'reactivo') {
+        accion = 'descarte';
+        totalReactivos += pr.cantidad;
+      } else {
+        accion = 'descarte';
+      }
+
+      movimientos.push({
+        recurso: pr.recurso?.nombre || `Recurso ${pr.recursoId}`,
+        cantidad: pr.cantidad,
+        tipo: tipoRecurso,
+        accion,
+      });
+    }
+
+    return {
+      pedidoId,
+      movimientos,
+      resumen: { totalEquipos, totalMateriales, totalReactivos },
+    };
+  }
 }

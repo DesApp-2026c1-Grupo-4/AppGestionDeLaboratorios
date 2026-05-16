@@ -82,7 +82,7 @@ Aprobar el pedido y automáticamente descuenta el stock de todos los recursos.
 
 ---
 
-### Endpoint 4: Vista previa de movimientos de stock
+### Endpoint 4: Vista previa de movimientos de stock ✅ IMPLEMENTADO
 
 **GET /pedidos/:id/prevista-stock**
 
@@ -97,6 +97,16 @@ Aprobar el pedido y automáticamente descuenta el stock de todos los recursos.
 ```
 
 **Frontend:** `pages/EvaluacionPedido.tsx` - Preview antes de aprobar
+
+**Implementación:**
+- `backend/src/modules/pedido/pedido.controller.ts` - Método `getPrevistaStock()`
+- `backend/src/modules/pedido/pedido.service.ts` - Método `getPrevistaStock()`
+
+**Características:**
+- Muestra preview de los movimientos que se harían al aprobar
+- Usa los recursos editados (valores actuales)
+- Incluye resumen por tipo: totalEquipos, totalMateriales, totalReactivos
+- Equipos → accion "uso", Materiales/Reactivos → accion "descarte"
 
 ---
 

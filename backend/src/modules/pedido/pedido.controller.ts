@@ -139,6 +139,27 @@ export class PedidoController {
     return this.pedidoService.getRecursosConStock(+id);
   }
 
+  @Get(':id/prevista-stock')
+  @ApiOperation({ summary: 'Obtener vista previa de movimientos de stock al aprobar' })
+  @ApiResponse({ 
+    status: 200, 
+    description: 'Vista previa de movimientos de stock',
+    schema: {
+      type: 'object',
+      example: {
+        pedidoId: 1,
+        movimientos: [
+          { recurso: 'Tubos de ensayo', cantidad: 20, tipo: 'material', accion: 'descarte' }
+        ],
+        resumen: { totalEquipos: 0, totalMateriales: 20, totalReactivos: 5 }
+      }
+    }
+  })
+  @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
+  getPrevistaStock(@Param('id') id: string) {
+    return this.pedidoService.getPrevistaStock(+id);
+  }
+
   @Put(':id')
   @ApiOperation({ summary: 'Actualizar un pedido' })
   @ApiResponse({ 
