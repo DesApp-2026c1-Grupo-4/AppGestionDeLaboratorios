@@ -7,6 +7,7 @@ import { ReservaEquipo } from './entities/reserva-equipo.entity';
 import { Pedido } from '../pedido/pedido.entity';
 import { Equipo } from '../equipo/equipo.entity';
 import { Recurso } from '../recurso/recurso.entity';
+import { Stock } from '../stock/stock.entity';
 import { NotFoundException } from '@nestjs/common';
 
 describe('ReservaService', () => {
@@ -82,6 +83,10 @@ describe('ReservaService', () => {
     }),
   };
 
+  const mockStockRepository = {
+    find: jest.fn().mockResolvedValue([]),
+  };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -92,6 +97,7 @@ describe('ReservaService', () => {
         { provide: getRepositoryToken(Pedido), useValue: mockPedidoRepository },
         { provide: getRepositoryToken(Equipo), useValue: mockEquipoRepository },
         { provide: getRepositoryToken(Recurso), useValue: mockRecursoRepository },
+        { provide: getRepositoryToken(Stock), useValue: mockStockRepository },
       ],
     }).compile();
 

@@ -15,6 +15,7 @@ import {
 import { Pedido } from '../pedido/pedido.entity';
 import { Equipo, EstadoEquipo } from '../equipo/equipo.entity';
 import { Recurso } from '../recurso/recurso.entity';
+import { Stock } from '../stock/stock.entity';
 
 @Injectable()
 export class ReservaService {
@@ -37,6 +38,8 @@ export class ReservaService {
     private equipoRepository: Repository<Equipo>,
     @InjectRepository(Recurso)
     private recursoRepository: Repository<Recurso>,
+    @InjectRepository(Stock)
+    private stockRepository: Repository<Stock>,
   ) {}
 
   private getHorario(jornada: string): { inicio: string; fin: string } {
@@ -530,6 +533,75 @@ export class ReservaService {
       fecha,
       jornada,
       equipos: result,
+    };
+  }
+
+  async getMaterialesDisponibles(fecha: string, jornada: string) {
+    const jornadasValidas = ['Mañana', 'Tarde', 'Noche'];
+    if (!jornadasValidas.includes(jornada)) {
+      throw new Error(`Jornada inválida: ${jornada}. Debe ser Mañana, Tarde o Noche`);
+    }
+
+    const recursosComprometidos = await this.reservaRecursoRepo
+      .createQueryBuilder('rr')
+      .innerJoin('rr.recurso', 'recurso')
+      .innerJoin('rr.pedido', 'pedido')
+      .innerJoin('recurso.tipo', 'tipo')
+      .where('tipo.nombre = :tipo', { tipo: 'material' })
+      .andWhere('pedido.fecha = :fecha', { fecha })
+      .andWhere('pedido.jornada = :jornada', { jornada })
+      .getMany();
+
+    const comprometidosPorRecurso = new Map<number, number>();
+    for (const rc of recursosComprometidos) {
+      const recursoId = rc.recursoId;
+      if (recursoId) {
+        comprometidosPorRecurso.set(
+          recursoId,
+          (comprometidosPorRecurso.get(recursoId) || 0) + rc.cantidad
+        );
+      }
+    }
+
+    const recursosMateriales = await this.recursoRepository
+      .createQueryBuilder('recurso')
+      .innerJoin('recurso.tipo', 'tipo')
+      .where('tipo.nombre = :tipo', { tipo: 'material' })
+      .getMany();
+
+    const stocks = await this.stockRepository.find();
+
+    const stockPorRecurso = new Map<number, number>();
+    for (const s of stocks) {
+      stockPorRecurso.set(s.recursoId, s.cantidadActual);
+    }
+
+    const result: {
+      recursoId: number;
+      nombre: string;
+      stockActual: number;
+      comprometido: number;
+      disponible: number;
+    }[] = [];
+
+    for (const recurso of recursosMateriales) {
+      const stockActual = stockPorRecurso.get(recurso.id) || 0;
+      const comprometido = comprometidosPorRecurso.get(recurso.id) || 0;
+      const disponible = stockActual - comprometido;
+
+      result.push({
+        recursoId: recurso.id,
+        nombre: recurso.nombre,
+        stockActual,
+        comprometido,
+        disponible: Math.max(0, disponible),
+      });
+    }
+
+    return {
+      fecha,
+      jornada,
+      materiales: result,
     };
   }
 }

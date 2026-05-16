@@ -158,9 +158,9 @@ El frontend actualmente filtra equipos por edificio en memoria. Se necesitan end
 
 ---
 
-### Endpoint 6: Materiales disponibles por fecha y jornada
+### Endpoint 6: Materiales disponibles por fecha y jornada ✅ IMPLEMENTADO
 
-**GET /disponibilidad/materiales?fecha=YYYY-MM-DD&jornada=Mañana**
+**GET /reservas/disponibilidad/materiales?fecha=YYYY-MM-DD&jornada=Mañana**
 
 ```json
 {
@@ -175,6 +175,14 @@ El frontend actualmente filtra equipos por edificio en memoria. Se necesitan end
 **Frontend:**
 - `pages/FormPedido/FormPedido.tsx` - Dropdown de materiales
 - `pages/EvaluacionPedido.tsx` - Mostrar disponibilidad en evaluación
+
+**Implementación:**
+- `backend/src/modules/reserva/reserva.controller.ts` - Método `getMaterialesDisponibles()`
+- `backend/src/modules/reserva/reserva.service.ts` - Método `getMaterialesDisponibles()`
+
+**Validaciones:**
+- Fecha en formato YYYY-MM-DD
+- Jornada: Mañana, Tarde o Noche
 
 ---
 
