@@ -1,49 +1,127 @@
-import { type KeyboardEvent, useEffect, useState } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   Box,
+  Button,
   CircularProgress,
   Container,
   Paper,
   Typography,
-  Button,
+  Alert,
+  Snackbar,
+  useTheme,
 } from "@mui/material";
+import { ArrowBack, Save } from "@mui/icons-material";
 import { useForm } from "react-hook-form";
-import { FormInformacionGeneral } from "../../components/FormInformacionGeneral";
-import { SeccionRecursosForm } from "../../components/SeccionRecursosForm";
+import { apiDocentes, apiLaboratorios, apiRecursos, apiStock, apiPedidos, type Recurso } from "../../services/api";
+import type { Docente } from "../../types";
 import { useRecursosForm } from "../../hooks/useRecursosForm";
-import {
-  FORM_DEFAULT_VALUES,
-  SECCIONES_RECURSOS,
-  type FormPedidoFormValues,
-} from "./formPedidoConfig";
-import { useNavigate } from "react-router-dom";
-import { apiDocentes, apiLaboratorios, apiRecursos, apiPedidos, type PedidoCreacionPayload } from "../../services/api";
+import { SECCIONES_RECURSOS, type FormPedidoFormValues } from "./formPedidoConfig";
+import { InformacionPedido } from "../../components/FormPedidoYEditarPedido/InformacionPedido";
+import { SeccionRecursosForm } from "../../components/FormPedidoYEditarPedido/SeccionRecursosForm";
+
+const DEFAULT_VALUES: FormPedidoFormValues = {
+  fecha: "",
+  actividad: "",
+  laboratorioId: 0,
+  jornada: "",
+  cantidadAlumnos: "",
+  docenteId: 0,
+  comentarios: "",
+  equipos: [],
+  materiales: [],
+  reactivos: [],
+  equipoDraft: { recursoId: 0, nombre: "", cantidad: "" },
+  materialDraft: { recursoId: 0, nombre: "", cantidad: "" },
+  reactivoDraft: { recursoId: 0, nombre: "", cantidad: "" },
+};
 
 export function FormPedido() {
   const navigate = useNavigate();
-  const hoy = new Date();
-  const fechaMinima = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, "0")}-${String(hoy.getDate()).padStart(2, "0")}`;
-  const minTextoLargo = 3;
+  const theme = useTheme();
+  const submitRef = useRef(false);
 
   const [loading, setLoading] = useState(true);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [docentes, setDocentes] = useState<import('../../services/api').Docente[]>([]);
-  const [laboratorios, setLaboratorios] = useState<import('../../services/api').Laboratorio[]>([]);
-  const [recursosData, setRecursosData] = useState<import('../../services/api').Recurso[]>([]);
+  const [guardando, setGuardando] = useState(false);
+  const [docentes, setDocentes] = useState<Docente[]>([]);
+  const [laboratorios, setLaboratorios] = useState<{ id: number; nombre: string; capacidad: number; edificio: { id: number; nombre: string; ubicacion: string } }[]>([]);
+  const [recursosData, setRecursosData] = useState<Recurso[]>([]);
+  const [stockPorRecurso, setStockPorRecurso] = useState<Record<number, number>>({});
+  const [error, setError] = useState<string | null>(null);
+  const [snackbar, setSnackbar] = useState<{ open: boolean; message: string; severity: "success" | "error" }>({
+    open: false,
+    message: "",
+    severity: "success",
+  });
+
+  const [modalAbierto, setModalAbierto] = useState<{ equipos: boolean; materiales: boolean; reactivos: boolean }>({
+    equipos: false,
+    materiales: false,
+    reactivos: false,
+  });
+
+  const {
+    control,
+    handleSubmit,
+    formState: { errors, touchedFields, isSubmitted, isSubmitting },
+    getValues,
+    setValue,
+    trigger,
+    setError: setFormError,
+    clearErrors,
+  } = useForm<FormPedidoFormValues>({
+    defaultValues: DEFAULT_VALUES,
+    mode: "onChange",
+  });
+
+  const {
+    recursosPorSeccion,
+    getMensajeErrorLista,
+    validarRecursosObligatorios,
+  } = useRecursosForm({
+    control,
+    getValues,
+    setValue,
+    trigger,
+    setError: setFormError,
+    clearErrors,
+    errors,
+    touchedFields,
+    isSubmitted,
+    stockPorRecurso,
+    validarStock: true,
+  });
+
+  const recursosEquipos = useMemo(() => recursosData.filter((r) => r.tipo.nombre === "equipo"), [recursosData]);
+  const recursosMateriales = useMemo(() => recursosData.filter((r) => r.tipo.nombre === "material"), [recursosData]);
+  const recursosReactivos = useMemo(() => recursosData.filter((r) => r.tipo.nombre === "reactivo"), [recursosData]);
 
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [docentesData, laboratoriosData, recursosData] = await Promise.all([
+        const [docentesData, laboratoriosData, recursosDataResult] = await Promise.all([
           apiDocentes.getAll(),
           apiLaboratorios.getAll(),
           apiRecursos.getAll(),
         ]);
         setDocentes(docentesData);
         setLaboratorios(laboratoriosData);
-        setRecursosData(recursosData);
+        setRecursosData(recursosDataResult);
+
+        const stockMap: Record<number, number> = {};
+        await Promise.all(
+          recursosDataResult.map(async (r) => {
+            try {
+              const stock = await apiStock.getByRecursoId(r.id);
+              stockMap[r.id] = stock?.cantidadActual ?? 0;
+            } catch {
+              stockMap[r.id] = 0;
+            }
+          })
+        );
+        setStockPorRecurso(stockMap);
       } catch (err) {
-        setErrorMsg("Error al cargar los datos. Por favor intente de nuevo.");
+        setError("Error al cargar los datos. Por favor intente de nuevo.");
         console.error(err);
       } finally {
         setLoading(false);
@@ -53,182 +131,172 @@ export function FormPedido() {
     fetchData();
   }, []);
 
-  const {
-    control,
-    register,
-    handleSubmit,
-    reset,
-    getValues,
-    setValue,
-    trigger,
-    setError,
-    clearErrors,
-    watch,
-    formState: { errors, touchedFields, isSubmitted },
-  } = useForm<FormPedidoFormValues>({
-    defaultValues: FORM_DEFAULT_VALUES,
-    mode: "onBlur",
-  });
-
-  const {
-    recursosPorSeccion,
-    getErrorRecurso,
-    getMensajeErrorLista,
-    getValidacionRecurso,
-    validarRecursosObligatorios,
-  } = useRecursosForm({
-    control,
-    getValues,
-    setValue,
-    trigger,
-    setError,
-    clearErrors,
-    errors,
-    touchedFields,
-    isSubmitted,
-  });
-
-  const blockMinusKey = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "-") e.preventDefault();
+  const handleOpenModal = (tipo: "equipos" | "materiales" | "reactivos") => {
+    setModalAbierto({ ...modalAbierto, [tipo]: true });
   };
 
-  const getErrorFormulario = (campo: keyof FormPedidoFormValues) => {
-    if (!isSubmitted && !touchedFields[campo]) {
-      return "";
+  const handleCloseModal = (tipo: "equipos" | "materiales" | "reactivos") => {
+    setModalAbierto({ ...modalAbierto, [tipo]: false });
+  };
+
+  const handleAgregarRecurso = async (tipo: "equipos" | "materiales" | "reactivos", recurso: Recurso, cantidad: number) => {
+    const appendFn = tipo === "equipos" ? recursosPorSeccion.equipo.append : tipo === "materiales" ? recursosPorSeccion.material.append : recursosPorSeccion.reactivo.append;
+    const result = await appendFn({ recursoId: recurso.id, nombre: recurso.nombre, cantidad });
+    if (!result) {
+      setSnackbar({ open: true, message: "No se pudo agregar el recurso. Verifique que no esté duplicado y tenga stock disponible.", severity: "error" });
     }
-
-    return errors[campo]?.message ?? "";
+    handleCloseModal(tipo);
   };
 
-  const errorFecha = getErrorFormulario("fecha");
-  const errorCantidadAlumnos = getErrorFormulario("cantidadAlumnos");
-  const errorDocenteId = getErrorFormulario("docenteId");
-  const errorActividad = getErrorFormulario("actividad");
-  const errorLaboratorioId = getErrorFormulario("laboratorioId");
-  const errorJornada = getErrorFormulario("jornada");
-
-  const manejarEnvio = async (data: FormPedidoFormValues) => {
-    if (!validarRecursosObligatorios()) {
+  const onSubmit = async (data: FormPedidoFormValues) => {
+    if (submitRef.current) return;
+    
+    const recursosValidos = validarRecursosObligatorios();
+    if (!recursosValidos) {
       return;
     }
 
-    if (!data.jornada || !data.cantidadAlumnos || !data.docenteId || data.docenteId === 0 || !data.laboratorioId || data.laboratorioId === 0) {
-      alert("Por favor complete todos los campos obligatorios");
+    if (!data.docenteId || data.docenteId === 0) {
+      setSnackbar({ open: true, message: "Debe seleccionar un docente", severity: "error" });
       return;
     }
 
+    if (!data.jornada || !data.cantidadAlumnos || !data.laboratorioId || data.laboratorioId === 0) {
+      setSnackbar({ open: true, message: "Por favor complete todos los campos obligatorios", severity: "error" });
+      return;
+    }
+
+    const comentariosValue = data.comentarios?.trim() === "" ? undefined : data.comentarios?.trim();
+
+    submitRef.current = true;
+    setGuardando(true);
     try {
-      const payload: PedidoCreacionPayload = {
+      await apiPedidos.create({
         fecha: data.fecha,
         jornada: data.jornada,
         actividad: data.actividad,
         cantidadAlumnos: Number(data.cantidadAlumnos),
         docenteId: data.docenteId,
         laboratorioId: data.laboratorioId,
-        comentarios: data.comentarios,
-        equipos: data.equipos.map(r => ({ recursoId: r.recursoId, cantidad: r.cantidad })),
-        materiales: data.materiales.map(r => ({ recursoId: r.recursoId, cantidad: r.cantidad })),
-        reactivos: data.reactivos.map(r => ({ recursoId: r.recursoId, cantidad: r.cantidad })),
-      };
+        comentarios: comentariosValue,
+        equipos: data.equipos.map((e) => ({ recursoId: e.recursoId, cantidad: e.cantidad })),
+        materiales: data.materiales.map((m) => ({ recursoId: m.recursoId, cantidad: m.cantidad })),
+        reactivos: data.reactivos.map((r) => ({ recursoId: r.recursoId, cantidad: r.cantidad })),
+      });
 
-      await apiPedidos.create(payload);
-
-      alert("Pedido creado exitosamente");
-      reset(FORM_DEFAULT_VALUES);
-      navigate("/pedidos");
+      setSnackbar({ open: true, message: "Pedido creado exitosamente", severity: "success" });
+      setTimeout(() => navigate("/pedidos"), 3000);
     } catch (err) {
-      alert("Error al crear el pedido. Por favor intente de nuevo.");
+      setSnackbar({ open: true, message: "Error al crear el pedido. Por favor intente de nuevo.", severity: "error" });
       console.error(err);
+      setGuardando(false);
+      submitRef.current = false;
     }
   };
 
-  if (loading || !docentes.length || !laboratorios.length) {
+  if (loading) {
     return (
-      <Box sx={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: "50vh" }}>        <CircularProgress />
-      </Box>
-    );
-  }
-
-  if (errorMsg) {
-    return (
-      <Container maxWidth="md" sx={{ py: 4 }}>
-        <Typography color="error" align="center">
-          {errorMsg}
-        </Typography>
+      <Container sx={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: "50vh" }}>
+        <CircularProgress />
       </Container>
     );
   }
 
+  if (error) {
+    return (
+      <Container maxWidth="md" sx={{ py: 4 }}>
+        <Typography color="error" align="center">{error}</Typography>
+      </Container>
+    );
+  }
+
+  const equiposIdsEnUso = getValues("equipos").map((e) => e.recursoId);
+  const materialesIdsEnUso = getValues("materiales").map((m) => m.recursoId);
+  const reactivosIdsEnUso = getValues("reactivos").map((r) => r.recursoId);
+
   return (
     <Container maxWidth="md" sx={{ py: 4 }}>
-      <Typography
-        variant="h4"
-        component="h2"
-        gutterBottom
-        align="center"
-        sx={{ mb: 4 }}
-      >
-        Nuevo Pedido de Laboratorio
-      </Typography>
+      <Button startIcon={<ArrowBack />} onClick={() => navigate("/")} sx={{ mb: 2 }}>
+        Volver al inicio
+      </Button>
 
-      <Paper elevation={20} sx={{ p: 4 }}>
-        <form onSubmit={handleSubmit(manejarEnvio)}>
-          <FormInformacionGeneral
+      <Paper sx={{ p: 3, mb: 3 }}>
+        <Typography variant="h5" sx={{ mb: 3, fontWeight: 700 }}>
+          Nuevo Pedido de Laboratorio
+        </Typography>
+
+        <form onSubmit={handleSubmit(onSubmit)}>
+          <InformacionPedido
             control={control}
-            register={register}
-            errorMessages={{
-              fecha: errorFecha,
-              cantidadAlumnos: errorCantidadAlumnos,
-              docenteId: errorDocenteId,
-              actividad: errorActividad,
-              laboratorioId: errorLaboratorioId,
-              jornada: errorJornada,
-            }}
-            fechaMinima={fechaMinima}
-            minTextoLargo={minTextoLargo}
-            blockMinusKey={blockMinusKey}
-            docentes={docentes}
+            errors={errors}
             laboratorios={laboratorios}
+            docentes={docentes}
+            modo="crear"
           />
 
-          {recursosData.length > 0 && SECCIONES_RECURSOS.map((seccion) => {
+          {SECCIONES_RECURSOS.map((seccion) => {
+            const recursos = recursosPorSeccion[seccion.id];
             const listaError = getMensajeErrorLista(seccion.id);
-            const nombreError = getErrorRecurso(seccion.id, "nombre");
-            const cantidadError = getErrorRecurso(seccion.id, "cantidad");
-            const recursos = recursosPorSeccion[seccion.id] as any;
+
+            const disponibles = seccion.id === "equipo" 
+              ? recursosEquipos.filter((r) => !equiposIdsEnUso.includes(r.id))
+              : seccion.id === "material"
+              ? recursosMateriales.filter((r) => !materialesIdsEnUso.includes(r.id))
+              : recursosReactivos.filter((r) => !reactivosIdsEnUso.includes(r.id));
+
+            const color = seccion.id === "equipo" 
+              ? theme.palette.equipos.main 
+              : seccion.id === "material" 
+              ? theme.palette.materiales.main 
+              : theme.palette.reactivos.main;
+
+            const tipoKey = seccion.id === "equipo" ? "equipos" : seccion.id === "material" ? "materiales" : "reactivos";
 
             return (
               <SeccionRecursosForm
                 key={seccion.id}
-                seccion={seccion.id}
+                seccion={seccion}
                 titulo={seccion.titulo}
                 items={recursos.items}
-                append={recursos.append}
                 remove={recursos.remove}
-                register={register}
-                setValue={setValue}
-                watch={watch}
+                updateCantidad={recursos.update}
+                recursosDisponibles={disponibles}
+                stockPorRecurso={stockPorRecurso}
                 errorLista={listaError}
-                errorNombre={nombreError}
-                errorCantidad={cantidadError}
-                blockMinusKey={blockMinusKey}
-                getValidacionRecurso={getValidacionRecurso}
-                recursos={recursosData}
+                color={color}
+                modalOpen={modalAbierto[tipoKey]}
+                onOpenModal={() => handleOpenModal(tipoKey)}
+                onCloseModal={() => handleCloseModal(tipoKey)}
+                onConfirmAdd={(recurso, cantidad) => handleAgregarRecurso(tipoKey, recurso, cantidad)}
               />
             );
           })}
 
-          <Button
-            type="submit"
-            variant="contained"
-            size="large"
-            fullWidth
-            sx={{ mt: 3 }}
-          >
-            Crear Pedido
-          </Button>
+          <Box sx={{ mt: 4, display: "flex", justifyContent: "flex-end", gap: 2 }}>
+            <Button variant="outlined" onClick={() => navigate("/pedidos")}>
+              Cancelar
+            </Button>
+            <Button
+              type="submit"
+              variant="contained"
+              startIcon={guardando ? <CircularProgress size={20} color="inherit" /> : <Save />}
+              disabled={guardando || isSubmitting}
+            >
+              {guardando ? "Creando..." : "Crear Pedido"}
+            </Button>
+          </Box>
         </form>
       </Paper>
+
+      <Snackbar
+        open={snackbar.open}
+        autoHideDuration={6000}
+        onClose={() => setSnackbar({ ...snackbar, open: false })}
+      >
+        <Alert severity={snackbar.severity} onClose={() => setSnackbar({ ...snackbar, open: false })}>
+          {snackbar.message}
+        </Alert>
+      </Snackbar>
     </Container>
   );
 }

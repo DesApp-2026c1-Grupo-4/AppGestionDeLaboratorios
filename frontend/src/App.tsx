@@ -10,6 +10,7 @@ import { EvaluacionPedido } from "./pages/EvaluacionPedido";
 import { CalendarioReservas } from "./pages/CalendarioReservas";
 import { TareasPedido } from "./pages/TareasPedido";
 import { GestionRecursos } from "./pages/GestionRecursos";
+import { EdicionPedido } from "./pages/EdicionPedido";
 
 function App() {
   return (
@@ -22,6 +23,7 @@ function App() {
           <Route path="/nuevo-pedido" element={<FormPedido />} />
           <Route path="/pedidos" element={<ListaPedidos />} />
           <Route path="/pedidos/:id/evaluacion" element={<EvaluacionPedido />} />
+          <Route path="/pedidos/:id/editar" element={<EdicionPedido />} />
           <Route path="/pedidos/:id" element={<DetallePedido />} />
           <Route path="/pedidos/:id/tareas" element={<TareasPedido />} />
           <Route path="/reservas" element={<CalendarioReservas />} />

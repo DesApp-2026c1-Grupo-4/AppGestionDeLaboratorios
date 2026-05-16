@@ -1,7 +1,6 @@
 import {
   Box,
   Breadcrumbs,
-  Button,
   Chip,
   CircularProgress,
   Divider,
@@ -196,34 +195,6 @@ export function DetallePedido() {
               size="small"
               sx={{ fontWeight: 600 }}
             />
-          </Box>
-          <Box sx={{ mt: 1, display: "flex", gap: 1, flexWrap: "wrap" }}>
-            <Button
-              variant="outlined"
-              size="small"
-              startIcon={<AssignmentTurnedIn />}
-              onClick={async () => {
-                if (pedido?.estado === "Pendiente") {
-                  try {
-                    await apiPedidos.updateEstado(pedido.id, "En Curso");
-                    setPedido({ ...pedido, estado: "En Curso" });
-                  } catch (err) {
-                    console.error("Error al actualizar estado:", err);
-                  }
-                }
-                navigate(`/pedidos/${id}/evaluacion`);
-              }}
-            >
-              Evaluar pedido
-            </Button>
-            <Button
-              variant="outlined"
-              size="small"
-              startIcon={<AssignmentTurnedIn />}
-              onClick={() => navigate(`/pedidos/${id}/tareas`)}
-            >
-              Tareas de preparación
-            </Button>
           </Box>
 
           <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, mt: 0.5 }}>

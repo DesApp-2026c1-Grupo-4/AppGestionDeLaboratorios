@@ -107,6 +107,17 @@ export function RecursosEditables({
   };
 
   const handleRemoveItem = async (section: "equipos" | "materiales" | "reactivos", itemId: string) => {
+    const esUltimoRecursoOblicatorio = 
+      (section === "equipos" && equipos.length === 1) || 
+      (section === "materiales" && materiales.length === 1);
+
+    if (esUltimoRecursoOblicatorio) {
+      return { 
+        éxito: false, 
+        mensaje: `No se puede eliminar el último ${section === "equipos" ? "equipo" : "material"}. El pedido debe tener al menos uno.` 
+      };
+    }
+
     try {
       const resultado = await onEliminarRecurso(section, itemId);
       if (resultado.éxito) {
@@ -298,54 +309,61 @@ export function RecursosEditables({
                         Guardar cambio
                       </Button>
 
-                      <Button
-                        size="small"
-                        variant="outlined"
-                        color="error"
-                        startIcon={<DeleteIcon />}
-                        disabled={!editable}
-                        onClick={async () => {
-                          if (!editable) return;
-                          try {
-                            const resultado = await handleRemoveItem(
-                              recurso.label.toLowerCase() as "equipos" | "materiales" | "reactivos",
-                              item.id
-                            );
-                            setMensajePorItem(prev => ({
-                              ...prev,
-                              [item.id]: {
-                                tipo: resultado.éxito ? "success" : "error",
-                                mensaje: resultado.mensaje
+                      {(() => {
+                          const esUltimoRecursoOblicatorio = 
+                            (recurso.label === "Equipos" && equipos.length === 1) || 
+                            (recurso.label === "Materiales" && materiales.length === 1);
+                          return (
+                          <Button
+                            size="small"
+                            variant="outlined"
+                            color="error"
+                            startIcon={<DeleteIcon />}
+                            disabled={!editable || esUltimoRecursoOblicatorio}
+                            onClick={async () => {
+                              if (!editable) return;
+                              try {
+                                const resultado = await handleRemoveItem(
+                                  recurso.label.toLowerCase() as "equipos" | "materiales" | "reactivos",
+                                  item.id
+                                );
+                                setMensajePorItem(prev => ({
+                                  ...prev,
+                                  [item.id]: {
+                                    tipo: resultado.éxito ? "success" : "error",
+                                    mensaje: resultado.mensaje
+                                  }
+                                }));
+                                setTimeout(() => {
+                                  setMensajePorItem(prev => {
+                                    const updated = { ...prev };
+                                    delete updated[item.id];
+                                    return updated;
+                                  });
+                                }, 4000);
+                              } catch (err) {
+                                setMensajePorItem(prev => ({
+                                  ...prev,
+                                  [item.id]: {
+                                    tipo: "error",
+                                    mensaje: err instanceof Error ? err.message : "Error al eliminar"
+                                  }
+                                }));
+                                setTimeout(() => {
+                                  setMensajePorItem(prev => {
+                                    const updated = { ...prev };
+                                    delete updated[item.id];
+                                    return updated;
+                                  });
+                                }, 5000);
                               }
-                            }));
-                            setTimeout(() => {
-                              setMensajePorItem(prev => {
-                                const updated = { ...prev };
-                                delete updated[item.id];
-                                return updated;
-                              });
-                            }, 4000);
-                          } catch (err) {
-                            setMensajePorItem(prev => ({
-                              ...prev,
-                              [item.id]: {
-                                tipo: "error",
-                                mensaje: err instanceof Error ? err.message : "Error al eliminar"
-                              }
-                            }));
-                            setTimeout(() => {
-                              setMensajePorItem(prev => {
-                                const updated = { ...prev };
-                                delete updated[item.id];
-                                return updated;
-                              });
-                            }, 5000);
-                          }
-                        }}
-                        sx={{ textTransform: "none" }}
-                      >
-                        Eliminar
-                      </Button>
+                            }}
+                            sx={{ textTransform: "none" }}
+                          >
+                            Eliminar
+                          </Button>
+                          );
+                        })()}
                     </Box>
                     {mensajePorItem[item.id] && (
                       <Alert severity={mensajePorItem[item.id].tipo} sx={{ mt: 1 }}>

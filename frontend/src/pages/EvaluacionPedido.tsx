@@ -20,7 +20,7 @@ import { ArrowBack } from "@mui/icons-material";
 import { apiPedidos, apiLaboratorios, apiStock, type PedidoResponse } from "../services/api";
 import type { Jornada, RecursoItem } from "../types";
 import { useDisponibilidad } from "../hooks/useDisponibilidad";
-import { PanelDisponibilidad } from "../components/PanelDisponibilidad";
+import { PanelDisponibilidad } from "../components/EvaluacionPedido/PanelDisponibilidad";
 import { DetallesGenerales } from "../components/DetallesGenerales";
 import { SelectorLaboratorio } from "../components/EvaluacionPedido/SelectorLaboratorio";
 import { RecursosEditables } from "../components/EvaluacionPedido/RecursosEditables";
