@@ -104,6 +104,32 @@ export class ReservaController {
     return this.reservaService.getMaterialesDisponibles(fecha, jornada);
   }
 
+  @Get('disponibilidad/reactivos')
+  @ApiOperation({ summary: 'Obtener reactivos disponibles por fecha y jornada' })
+  @ApiQuery({ name: 'fecha', description: 'Fecha en formato YYYY-MM-DD', example: '2026-05-15' })
+  @ApiQuery({ name: 'jornada', description: 'Jornada: Mañana, Tarde, Noche', example: 'Mañana' })
+  @ApiResponse({ 
+    status: 200, 
+    description: 'Reactivos disponibles',
+    schema: {
+      type: 'object',
+      example: {
+        fecha: '2024-03-15',
+        jornada: 'Mañana',
+        reactivos: [
+          { recursoId: 15, nombre: 'Reactivo A', stockActual: 10, comprometido: 5, disponible: 5, requierePreparacion: true }
+        ]
+      }
+    }
+  })
+  @ApiResponse({ status: 400, description: 'Formato de fecha o jornada inválida' })
+  async getReactivosDisponibles(
+    @Query('fecha') fecha: string,
+    @Query('jornada') jornada: string
+  ) {
+    return this.reservaService.getReactivosDisponibles(fecha, jornada);
+  }
+
   @Get('laboratorio/disponibilidad')
   @ApiOperation({ summary: 'Verificar disponibilidad de laboratorio para fecha y jornada' })
   @ApiQuery({ name: 'laboratorioId', description: 'ID del laboratorio', example: 1, type: Number })

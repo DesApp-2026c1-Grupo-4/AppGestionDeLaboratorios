@@ -604,4 +604,75 @@ export class ReservaService {
       materiales: result,
     };
   }
+
+  async getReactivosDisponibles(fecha: string, jornada: string) {
+    const jornadasValidas = ['Mañana', 'Tarde', 'Noche'];
+    if (!jornadasValidas.includes(jornada)) {
+      throw new Error(`Jornada inválida: ${jornada}. Debe ser Mañana, Tarde o Noche`);
+    }
+
+    const recursosComprometidos = await this.reservaRecursoRepo
+      .createQueryBuilder('rr')
+      .innerJoin('rr.recurso', 'recurso')
+      .innerJoin('rr.pedido', 'pedido')
+      .innerJoin('recurso.tipo', 'tipo')
+      .where('tipo.nombre = :tipo', { tipo: 'reactivo' })
+      .andWhere('pedido.fecha = :fecha', { fecha })
+      .andWhere('pedido.jornada = :jornada', { jornada })
+      .getMany();
+
+    const comprometidosPorRecurso = new Map<number, number>();
+    for (const rc of recursosComprometidos) {
+      const recursoId = rc.recursoId;
+      if (recursoId) {
+        comprometidosPorRecurso.set(
+          recursoId,
+          (comprometidosPorRecurso.get(recursoId) || 0) + rc.cantidad
+        );
+      }
+    }
+
+    const recursosReactivos = await this.recursoRepository
+      .createQueryBuilder('recurso')
+      .innerJoin('recurso.tipo', 'tipo')
+      .where('tipo.nombre = :tipo', { tipo: 'reactivo' })
+      .getMany();
+
+    const stocks = await this.stockRepository.find();
+
+    const stockPorRecurso = new Map<number, number>();
+    for (const s of stocks) {
+      stockPorRecurso.set(s.recursoId, s.cantidadActual);
+    }
+
+    const result: {
+      recursoId: number;
+      nombre: string;
+      stockActual: number;
+      comprometido: number;
+      disponible: number;
+      requierePreparacion: boolean;
+    }[] = [];
+
+    for (const recurso of recursosReactivos) {
+      const stockActual = stockPorRecurso.get(recurso.id) || 0;
+      const comprometido = comprometidosPorRecurso.get(recurso.id) || 0;
+      const disponible = stockActual - comprometido;
+
+      result.push({
+        recursoId: recurso.id,
+        nombre: recurso.nombre,
+        stockActual,
+        comprometido,
+        disponible: Math.max(0, disponible),
+        requierePreparacion: false,
+      });
+    }
+
+    return {
+      fecha,
+      jornada,
+      reactivos: result,
+    };
+  }
 }

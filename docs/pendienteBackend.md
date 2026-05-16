@@ -186,9 +186,9 @@ El frontend actualmente filtra equipos por edificio en memoria. Se necesitan end
 
 ---
 
-### Endpoint 7: Reactivos disponibles por fecha y jornada
+### Endpoint 7: Reactivos disponibles por fecha y jornada ✅ IMPLEMENTADO
 
-**GET /disponibilidad/reactivos?fecha=YYYY-MM-DD&jornada=Mañana**
+**GET /reservas/disponibilidad/reactivos?fecha=YYYY-MM-DD&jornada=Mañana**
 
 ```json
 {
@@ -203,6 +203,15 @@ El frontend actualmente filtra equipos por edificio en memoria. Se necesitan end
 **Frontend:**
 - `pages/FormPedido/FormPedido.tsx` - Dropdown de reactivos
 - `pages/EvaluacionPedido.tsx` - Mostrar disponibilidad en evaluación
+
+**Implementación:**
+- `backend/src/modules/reserva/reserva.controller.ts` - Método `getReactivosDisponibles()`
+- `backend/src/modules/reserva/reserva.service.ts` - Método `getReactivosDisponibles()`
+
+**Validaciones:**
+- Fecha en formato YYYY-MM-DD
+- Jornada: Mañana, Tarde o Noche
+- `requierePreparacion`: campo reservado para futura expansión (actualmente false)
 
 ---
 
@@ -437,8 +446,8 @@ Retorna el stock de todos los recursos de un pedido en una sola llamada (evita e
 | 3 | GET /pedidos/:id/recursos-stock | pedido | EvaluacionPedido.tsx |
 | 4 | GET /pedidos/:id/prevista-stock | pedido | EvaluacionPedido.tsx |
 | 5 | GET /disponibilidad/equipos | reserva | FormPedido.tsx, EvaluacionPedido.tsx |
-| 6 | GET /disponibilidad/materiales | stock | FormPedido.tsx, EvaluacionPedido.tsx |
-| 7 | GET /disponibilidad/reactivos | stock | FormPedido.tsx, EvaluacionPedido.tsx |
+| 6 | GET /reservas/disponibilidad/materiales | reserva | FormPedido.tsx, EvaluacionPedido.tsx |
+| 7 | GET /reservas/disponibilidad/reactivos | reserva | FormPedido.tsx, EvaluacionPedido.tsx |
 | 8 | GET /disponibilidad/laboratorios | reserva | FormPedido.tsx |
 | 9 | POST /pedidos/:id/validar-disponibilidad | pedido | EvaluacionPedido.tsx |
 | 10 | GET /pedidos/fecha/:fecha/agrupados | pedido | ListaPedidos.tsx |
