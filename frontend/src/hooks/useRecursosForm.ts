@@ -32,15 +32,19 @@ type UseRecursosFormParams = {
   errors: FieldErrors<FormPedidoFormValues>;
   touchedFields: FieldNamesMarkedBoolean<FormPedidoFormValues>;
   isSubmitted: boolean;
+  stockPorRecurso?: Record<number, number>;
+  validarStock?: boolean;
 };
 
-type AppendRecursoFn = () => Promise<void>;
+type AppendRecursoFn = (recurso?: RecursoItemForm) => Promise<boolean>;
 type RemoveRecursoFn = (index: number) => void;
+type UpdateRecursoFn = (index: number, cantidad: number) => void;
 
 type RecursosSeccion = {
   items: FieldArrayWithId<FormPedidoFormValues, NombreArrayRecurso, "id">[];
   append: AppendRecursoFn;
   remove: RemoveRecursoFn;
+  update: UpdateRecursoFn;
 };
 
 type RecursosPorSeccion = Record<SeccionRecurso, RecursosSeccion>;
@@ -62,6 +66,8 @@ export function useRecursosForm({
   errors,
   touchedFields,
   isSubmitted,
+  stockPorRecurso = {},
+  validarStock = false,
 }: UseRecursosFormParams) {
   const seccionValidando = useRef<SeccionRecurso | null>(null);
   const errorsRef = useRef(errors);
@@ -74,6 +80,7 @@ export function useRecursosForm({
     fields: equipos,
     append: appendEquipoBase,
     remove: removeEquipoBase,
+    update: updateEquipoBase,
   } = useFieldArray({
     control,
     name: "equipos",
@@ -82,6 +89,7 @@ export function useRecursosForm({
     fields: materiales,
     append: appendMaterialBase,
     remove: removeMaterialBase,
+    update: updateMaterialBase,
   } = useFieldArray({
     control,
     name: "materiales",
@@ -90,6 +98,7 @@ export function useRecursosForm({
     fields: reactivos,
     append: appendReactivoBase,
     remove: removeReactivoBase,
+    update: updateReactivoBase,
   } = useFieldArray({
     control,
     name: "reactivos",
@@ -113,25 +122,40 @@ export function useRecursosForm({
   );
 
   const appendRecurso = useCallback(
-    async (seccion: SeccionRecurso, appendFn: (value: RecursoItemForm) => void) => {
+    async (seccion: SeccionRecurso, appendFn: (value: RecursoItemForm) => void, recursoRecibido?: RecursoItemForm) => {
       const campoBorrador = CAMPO_BORRADOR_POR_SECCION[seccion];
       const nombreCampo = `${campoBorrador}.nombre` as const;
       const cantidadCampo = `${campoBorrador}.cantidad` as const;
       const recursoIdCampo = `${campoBorrador}.recursoId` as const;
 
-      seccionValidando.current = seccion;
-      const esValido = await trigger([nombreCampo, cantidadCampo, recursoIdCampo]);
-      if (!esValido) {
-        seccionValidando.current = null;
-        return;
-      }
-      seccionValidando.current = null;
+      let nuevo: RecursoItemForm;
 
-      const nuevo = getValues(campoBorrador);
+      if (recursoRecibido) {
+        nuevo = recursoRecibido;
+      } else {
+        seccionValidando.current = seccion;
+        const esValido = await trigger([nombreCampo, cantidadCampo, recursoIdCampo]);
+        if (!esValido) {
+          seccionValidando.current = null;
+          return false;
+        }
+        seccionValidando.current = null;
+
+        const draft = getValues(campoBorrador);
+        if (!draft.recursoId) {
+          setError(campoBorrador, { type: "manual", message: "Debe seleccionar un recurso" });
+          return false;
+        }
+        nuevo = {
+          recursoId: draft.recursoId,
+          nombre: draft.nombre.trim(),
+          cantidad: Number(draft.cantidad),
+        };
+      }
 
       if (!nuevo.recursoId) {
         setError(campoBorrador, { type: "manual", message: "Debe seleccionar un recurso" });
-        return;
+        return false;
       }
 
       const campoArray = CAMPO_ARRAY_POR_SECCION[seccion];
@@ -139,21 +163,24 @@ export function useRecursosForm({
       const duplicado = recursosExistentes.find((r) => r.recursoId === nuevo.recursoId);
       if (duplicado) {
         setError(`${campoBorrador}.nombre` as const, { type: "manual", message: "El recurso ya fue agregado" });
-        return;
+        return false;
       }
 
-      const recurso: RecursoItemForm = {
-        recursoId: nuevo.recursoId,
-        nombre: nuevo.nombre.trim(),
-        cantidad: Number(nuevo.cantidad),
-      };
+      if (validarStock && stockPorRecurso) {
+        const stock = stockPorRecurso[nuevo.recursoId];
+        if (stock !== undefined && nuevo.cantidad > stock) {
+          setError(campoBorrador, { type: "manual", message: `Stock insuficiente. Stock disponible: ${stock}` });
+          return false;
+        }
+      }
 
-      appendFn(recurso);
-      clearErrors(CAMPO_ARRAY_POR_SECCION[seccion]);
+      appendFn(nuevo);
+      clearErrors(campoArray);
       setValue(campoBorrador, { recursoId: 0, nombre: "", cantidad: "" }, { shouldDirty: false, shouldValidate: false });
       clearErrors([nombreCampo, cantidadCampo, recursoIdCampo]);
+      return true;
     },
-    [clearErrors, getValues, setValue, setError, trigger]
+    [clearErrors, getValues, setValue, setError, trigger, stockPorRecurso, validarStock]
   );
 
   const removeRecurso = useCallback(
@@ -169,18 +196,21 @@ export function useRecursosForm({
   const recursosPorSeccion: RecursosPorSeccion = {
     equipo: {
       items: equipos,
-      append: () => appendRecurso("equipo", appendEquipoBase),
+      append: (recurso?: RecursoItemForm) => appendRecurso("equipo", appendEquipoBase, recurso),
       remove: removeRecurso("equipo", removeEquipoBase),
+      update: (index: number, cantidad: number) => updateEquipoBase(index, { ...equipos[index], cantidad }),
     },
     material: {
       items: materiales,
-      append: () => appendRecurso("material", appendMaterialBase),
+      append: (recurso?: RecursoItemForm) => appendRecurso("material", appendMaterialBase, recurso),
       remove: removeRecurso("material", removeMaterialBase),
+      update: (index: number, cantidad: number) => updateMaterialBase(index, { ...materiales[index], cantidad }),
     },
     reactivo: {
       items: reactivos,
-      append: () => appendRecurso("reactivo", appendReactivoBase),
+      append: (recurso?: RecursoItemForm) => appendRecurso("reactivo", appendReactivoBase, recurso),
       remove: removeRecurso("reactivo", removeReactivoBase),
+      update: (index: number, cantidad: number) => updateReactivoBase(index, { ...reactivos[index], cantidad }),
     },
   };
 

@@ -1,0 +1,207 @@
+import { useState } from "react";
+import {
+  Box,
+  Button,
+  Card,
+  CardContent,
+  Divider,
+  IconButton,
+  Stack,
+  TextField,
+  Typography,
+  FormHelperText,
+  type SxProps,
+  type Theme,
+} from "@mui/material";
+import { Delete as DeleteIcon, Add as AddIcon, Edit as EditIcon, Check as CheckIcon, Close as CloseIcon } from "@mui/icons-material";
+import type { Recurso } from "../../services/api";
+import { type SeccionRecurso } from "../../pages/FormPedido/formPedidoConfig";
+import { ModalAgregarRecurso } from "./ModalAgregarRecurso";
+
+interface RecursoItem {
+  id: string;
+  recursoId?: number;
+  nombre: string;
+  cantidad: number;
+}
+
+export interface SeccionRecursosFormProps {
+  seccion: { id: SeccionRecurso; titulo: string; obligatorio: boolean };
+  titulo: string;
+  items: RecursoItem[];
+  remove?: (index: number) => void;
+  updateCantidad?: (index: number, cantidad: number) => void;
+  recursosDisponibles?: Recurso[];
+  stockPorRecurso?: Record<number, number>;
+  errorLista?: string;
+  color: string;
+  modalOpen?: boolean;
+  onOpenModal?: () => void;
+  onCloseModal?: () => void;
+  onConfirmAdd?: (recurso: Recurso, cantidad: number) => void;
+  icon?: React.ReactNode;
+  bgColor?: string;
+  chipColor?: "primary" | "success" | "secondary" | "error" | "info" | "default";
+  sx?: SxProps<Theme>;
+  cantidadMinima?: number;
+}
+
+export function SeccionRecursosForm({
+  seccion,
+  titulo,
+  items,
+  remove,
+  updateCantidad,
+  recursosDisponibles = [],
+  stockPorRecurso = {},
+  errorLista = "",
+  color,
+  modalOpen,
+  onOpenModal,
+  onCloseModal,
+  onConfirmAdd,
+  icon,
+  bgColor,
+  chipColor,
+  sx,
+  cantidadMinima = 0,
+}: SeccionRecursosFormProps) {
+  const tieneModal = modalOpen !== undefined && onOpenModal && onCloseModal && onConfirmAdd;
+  const esSoloLectura = remove === undefined;
+  const [editandoIndex, setEditandoIndex] = useState<number | null>(null);
+  const [cantidadEditada, setCantidadEditada] = useState("");
+
+  const handleEditar = (index: number, cantidadActual: number) => {
+    setEditandoIndex(index);
+    setCantidadEditada(cantidadActual.toString());
+  };
+
+  const handleGuardarEdicion = (index: number) => {
+    const nuevaCantidad = parseInt(cantidadEditada, 10);
+    if (nuevaCantidad >= 1 && updateCantidad) {
+      updateCantidad(index, nuevaCantidad);
+      setEditandoIndex(null);
+    }
+  };
+
+  const handleCancelarEdicion = () => {
+    setEditandoIndex(null);
+    setCantidadEditada("");
+  };
+
+  return (
+    <Box sx={sx}>
+      <Divider sx={{ mt: 3, mb:2 }} />
+      <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1 }}>
+        {icon}
+        <Typography variant="subtitle1" sx={{ fontWeight: 700, color }}>
+          {titulo}
+          {seccion?.obligatorio && !esSoloLectura && (
+            <Typography component="span" variant="caption" color="text.secondary"> (obligatorio)</Typography>
+          )}
+        </Typography>
+        {chipColor && !esSoloLectura && (
+          <Typography variant="caption" sx={{ bgcolor: bgColor, px: 1, py: 0.25, borderRadius: 1 }}>
+            {items.length} items
+          </Typography>
+        )}
+      </Box>
+      {errorLista && <FormHelperText error sx={{ mb: 1 }}>{errorLista}</FormHelperText>}
+
+      <Stack spacing={1} sx={{ mb: 2 }}>
+        {items.map((item, index) => {
+          const recursoId = item.recursoId ?? 0;
+          const stock = stockPorRecurso[recursoId] ?? 0;
+          const cantidadValida = item.cantidad <= stock;
+
+          return (
+            <Card key={item.id} variant="outlined" sx={{ 
+              borderColor: cantidadValida ? "divider" : "error.main",
+              bgcolor: cantidadValida ? "transparent" : "error.lighter"
+            }}>
+              <CardContent sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", py: 1.5, "&:last-child": { pb: 1.5 } }}>
+                <Box sx={{ flex: 1 }}>
+                  <Typography variant="body1">{item.nombre}</Typography>
+                  {editandoIndex === index ? (
+                    <Box sx={{ display: "flex", alignItems: "center", gap: 1, mt: 0.5 }}>
+                      <TextField
+                        size="small"
+                        type="number"
+                        value={cantidadEditada}
+                        onChange={(e) => setCantidadEditada(e.target.value)}
+                        slotProps={{ htmlInput: { min: 1, style: { width: 60 } } }}
+                        error={parseInt(cantidadEditada, 10) < 1 || parseInt(cantidadEditada, 10) > stock}
+                        helperText={parseInt(cantidadEditada, 10) > stock ? `Stock: ${stock}` : ""}
+                      />
+                      <IconButton size="small" color="success" onClick={() => handleGuardarEdicion(index)}>
+                        <CheckIcon />
+                      </IconButton>
+                      <IconButton size="small" color="error" onClick={handleCancelarEdicion}>
+                        <CloseIcon />
+                      </IconButton>
+                    </Box>
+                  ) : (
+                    <Typography variant="body2" color="text.secondary">
+                      Cantidad: {item.cantidad}
+                      {!cantidadValida && (
+                        <Typography component="span" variant="caption" color="error" sx={{ ml: 1 }}>
+                          (Stock insuficiente: {stock})
+                        </Typography>
+                      )}
+                    </Typography>
+                  )}
+                </Box>
+                {!esSoloLectura && editandoIndex !== index && (
+                  <Box>
+                    {updateCantidad && (
+                      <IconButton
+                        size="small"
+                        color="primary"
+                        onClick={() => handleEditar(index, item.cantidad)}
+                        sx={{ mr: 0.5 }}
+                      >
+                        <EditIcon fontSize="small" />
+                      </IconButton>
+                    )}
+                    {remove && (
+                      <IconButton
+                        color="error"
+                        size="small"
+                        onClick={() => remove(index)}
+                        disabled={items.length <= cantidadMinima}
+                      >
+                        <DeleteIcon />
+                      </IconButton>
+                    )}
+                  </Box>
+                )}
+              </CardContent>
+            </Card>
+          );
+        })}
+      </Stack>
+
+      {tieneModal && (
+        <>
+          <Button
+            variant="outlined"
+            startIcon={<AddIcon />}
+            onClick={onOpenModal}
+            sx={{ textTransform: "none", mt: 1, pb: 1 }}
+          >
+            Agregar {titulo.toLowerCase()}
+          </Button>
+
+          <ModalAgregarRecurso
+            open={modalOpen}
+            onClose={onCloseModal!}
+            onConfirm={onConfirmAdd!}
+            titulo={titulo}
+            recursosDisponibles={recursosDisponibles}
+            stockPorRecurso={stockPorRecurso}
+          />
+        </>
+      )}
+    </Box>
+  );
+}

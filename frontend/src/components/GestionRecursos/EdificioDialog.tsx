@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TextField, useMediaQuery, useTheme } from "@mui/material";
 import type { Edificio } from "../../utils/transformaciones";
 
@@ -12,21 +12,25 @@ interface EdificioDialogProps {
 export function EdificioDialog({ open, edificio, onClose, onGuardar }: EdificioDialogProps) {
   const isEdit = !!edificio;
   const isMobile = useMediaQuery(useTheme().breakpoints.down("sm"));
-  const emptyForm = { nombre: "", ubicacion: "" };
-  const [form, setForm] = useState(isEdit ? { nombre: edificio.nombre, ubicacion: edificio.ubicacion } : emptyForm);
+  const emptyForm = useMemo(() => ({ nombre: "", ubicacion: "" }), []);
+  const [form, setForm] = useState(isEdit ? { nombre: edificio!.nombre, ubicacion: edificio!.ubicacion } : emptyForm);
   const [touched, setTouched] = useState({ nombre: false, ubicacion: false });
   const wasOpen = useRef(false);
 
   useEffect(() => {
+    let t: ReturnType<typeof setTimeout> | null = null;
     if (open && !wasOpen.current) {
-      if (edificio) {
-        setForm({ nombre: edificio.nombre, ubicacion: edificio.ubicacion });
-      } else {
-        setForm(emptyForm);
-      }
-      setTouched({ nombre: false, ubicacion: false });
+      t = setTimeout(() => {
+        if (edificio) {
+          setForm({ nombre: edificio.nombre, ubicacion: edificio.ubicacion });
+        } else {
+          setForm(emptyForm);
+        }
+        setTouched({ nombre: false, ubicacion: false });
+      }, 0);
     }
     wasOpen.current = open;
+    return () => { if (t) clearTimeout(t); };
   }, [open, edificio, emptyForm]);
 
   const errors = { nombre: !form.nombre.trim(), ubicacion: !form.ubicacion.trim() };

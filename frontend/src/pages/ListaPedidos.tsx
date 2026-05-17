@@ -33,6 +33,9 @@ import { useRef, useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import FilterListIcon from "@mui/icons-material/FilterList";
 import VisibilityIcon from "@mui/icons-material/Visibility";
+import EditIcon from "@mui/icons-material/Edit";
+import AssignmentIcon from "@mui/icons-material/Assignment";
+import RateReviewIcon from "@mui/icons-material/RateReview";
 import { estados, mapEstadoToBackend } from "../types";
 import { apiPedidos, type PedidoResponse } from "../services/api";
 
@@ -45,6 +48,7 @@ export function ListaPedidos() {
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [limit] = useState(10);
+  const [updatingPedidoId, setUpdatingPedidoId] = useState<number | null>(null);
 
   const [modalAbierto, setModalAbierto] = useState(false);
   const [modalFechaAbierto, setModalFechaAbierto] = useState(false);
@@ -53,28 +57,45 @@ export function ListaPedidos() {
   const [filtroFecha, setFiltroFecha] = useState<string>("");
   const [filtroEstado, setFiltroEstado] = useState<string>("");
 
-  const fetchPedidos = async () => {
+  const handleEvaluarPedido = async (pedido: PedidoResponse) => {
     try {
-      setLoading(true);
-      const estadoBackend = filtroEstado ? mapEstadoToBackend(filtroEstado) : undefined;
-      const response = await apiPedidos.getAll({ 
-        page, 
-        limit, 
-        estado: estadoBackend,
-        fecha: filtroFecha || undefined
-      });
-      setPedidos(response.data);
-      setTotal(response.meta.total);
+      setUpdatingPedidoId(pedido.id);
+      if (pedido.estado === "Pendiente") {
+        await apiPedidos.updateEstado(pedido.id, "En Curso");
+      }
+      navigate(`/pedidos/${pedido.id}/evaluacion`);
     } catch (error) {
-      console.error("Error fetching pedidos:", error);
+      console.error("Error updating pedido state:", error);
     } finally {
-      setLoading(false);
+      setUpdatingPedidoId(null);
     }
   };
 
   useEffect(() => {
+    let mounted = true;
+    const fetchPedidos = async () => {
+      try {
+        setLoading(true);
+        const estadoBackend = filtroEstado ? mapEstadoToBackend(filtroEstado) : undefined;
+        const response = await apiPedidos.getAll({ 
+          page, 
+          limit, 
+          estado: estadoBackend,
+          fecha: filtroFecha || undefined
+        });
+        if (!mounted) return;
+        setPedidos(response.data);
+        setTotal(response.meta.total);
+      } catch (error) {
+        console.error("Error fetching pedidos:", error);
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    };
+
     fetchPedidos();
-  }, [page, filtroFecha, filtroEstado]);
+    return () => { mounted = false; };
+  }, [page, filtroFecha, filtroEstado, limit]);
 
   const handleAplicar = () => {
     if (fechaInput) {
@@ -243,6 +264,45 @@ export function ListaPedidos() {
                                   <VisibilityIcon fontSize="small" />
                                 </IconButton>
                               </Tooltip>
+                              {pedido.estado === "Pendiente" && (
+                                <Tooltip title="Editar pedido">
+                                  <IconButton
+                                    size="small"
+                                    color="secondary"
+                                    onClick={() => navigate(`/pedidos/${pedido.id}/editar`)}
+                                    sx={{ ml: 1 }}
+                                  >
+                                    <EditIcon fontSize="small" />
+                                  </IconButton>
+                                </Tooltip>
+                              )}
+                              <Tooltip title="Evaluar pedido">
+                                <IconButton
+                                  size="small"
+                                  color="warning"
+                                  onClick={() => handleEvaluarPedido(pedido)}
+                                  disabled={updatingPedidoId === pedido.id}
+                                  sx={{ ml: 1 }}
+                                >
+                                  {updatingPedidoId === pedido.id ? (
+                                    <CircularProgress size={20} />
+                                  ) : (
+                                    <RateReviewIcon fontSize="small" />
+                                  )}
+                                </IconButton>
+                              </Tooltip>
+                              {pedido.estado === "Aceptado" && (
+                                <Tooltip title="Ver tareas">
+                                  <IconButton
+                                    size="small"
+                                    color="success"
+                                    onClick={() => navigate(`/pedidos/${pedido.id}/tareas`)}
+                                    sx={{ ml: 1 }}
+                                  >
+                                    <AssignmentIcon fontSize="small" />
+                                  </IconButton>
+                                </Tooltip>
+                              )}
                             </TableCell>
                           </TableRow>
                         ))
@@ -270,15 +330,53 @@ export function ListaPedidos() {
                             <Typography variant="body2" color="text.secondary" sx={{ fontWeight: "bold" }}>
                               ID: {pedido.id}
                             </Typography>
-                            <Tooltip title="Ver detalle">
-                              <IconButton
-                                size="small"
-                                color="primary"
-                                onClick={() => navigate(`/pedidos/${pedido.id}`)}
-                              >
-                                <VisibilityIcon fontSize="small" />
-                              </IconButton>
-                            </Tooltip>
+                            <Box sx={{ display: "flex", gap: 0.5 }}>
+                              <Tooltip title="Ver detalle">
+                                <IconButton
+                                  size="small"
+                                  color="primary"
+                                  onClick={() => navigate(`/pedidos/${pedido.id}`)}
+                                >
+                                  <VisibilityIcon fontSize="small" />
+                                </IconButton>
+                              </Tooltip>
+                              {pedido.estado === "Pendiente" && (
+                                <Tooltip title="Editar pedido">
+                                  <IconButton
+                                    size="small"
+                                    color="secondary"
+                                    onClick={() => navigate(`/pedidos/${pedido.id}/editar`)}
+                                  >
+                                    <EditIcon fontSize="small" />
+                                  </IconButton>
+                                </Tooltip>
+                              )}
+                              <Tooltip title="Evaluar pedido">
+                                <IconButton
+                                  size="small"
+                                  color="warning"
+                                  onClick={() => handleEvaluarPedido(pedido)}
+                                  disabled={updatingPedidoId === pedido.id}
+                                >
+                                  {updatingPedidoId === pedido.id ? (
+                                    <CircularProgress size={20} />
+                                  ) : (
+                                    <RateReviewIcon fontSize="small" />
+                                  )}
+                                </IconButton>
+                              </Tooltip>
+                              {pedido.estado === "Aceptado" && (
+                                <Tooltip title="Ver tareas">
+                                  <IconButton
+                                    size="small"
+                                    color="success"
+                                    onClick={() => navigate(`/pedidos/${pedido.id}/tareas`)}
+                                  >
+                                    <AssignmentIcon fontSize="small" />
+                                  </IconButton>
+                                </Tooltip>
+                              )}
+                            </Box>
                           </Box>
 
                           <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1 }}>

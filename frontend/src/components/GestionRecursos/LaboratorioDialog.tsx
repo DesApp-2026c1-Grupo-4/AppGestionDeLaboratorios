@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { Button, Dialog, DialogActions, DialogContent, DialogTitle, InputAdornment, MenuItem, Stack, TextField, useMediaQuery, useTheme } from "@mui/material";
 import type { Laboratorio, Edificio } from "../../utils/transformaciones";
 
@@ -13,21 +13,25 @@ interface LaboratorioDialogProps {
 export function LaboratorioDialog({ open, laboratorio, edificios, onClose, onGuardar }: LaboratorioDialogProps) {
   const isEdit = !!laboratorio;
   const isMobile = useMediaQuery(useTheme().breakpoints.down("sm"));
-  const emptyForm = { nombre: "", capacidad: 0, edificio_id: 0 };
-  const [form, setForm] = useState(isEdit ? { nombre: laboratorio.nombre, capacidad: laboratorio.capacidad, edificio_id: laboratorio.edificio_id } : emptyForm);
+  const emptyForm = useMemo(() => ({ nombre: "", capacidad: 0, edificio_id: 0 }), []);
+  const [form, setForm] = useState(isEdit ? { nombre: laboratorio!.nombre, capacidad: laboratorio!.capacidad, edificio_id: laboratorio!.edificio_id } : emptyForm);
   const [touched, setTouched] = useState({ nombre: false, capacidad: false, edificio_id: false });
   const wasOpen = useRef(false);
 
   useEffect(() => {
+    let t: ReturnType<typeof setTimeout> | null = null;
     if (open && !wasOpen.current) {
-      if (laboratorio) {
-        setForm({ nombre: laboratorio.nombre, capacidad: laboratorio.capacidad, edificio_id: laboratorio.edificio_id });
-      } else {
-        setForm(emptyForm);
-      }
-      setTouched({ nombre: false, capacidad: false, edificio_id: false });
+      t = setTimeout(() => {
+        if (laboratorio) {
+          setForm({ nombre: laboratorio.nombre, capacidad: laboratorio.capacidad, edificio_id: laboratorio.edificio_id });
+        } else {
+          setForm(emptyForm);
+        }
+        setTouched({ nombre: false, capacidad: false, edificio_id: false });
+      }, 0);
     }
     wasOpen.current = open;
+    return () => { if (t) clearTimeout(t); };
   }, [open, laboratorio, emptyForm]);
 
   const errors = { nombre: !form.nombre.trim(), capacidad: form.capacidad <= 0, edificio_id: form.edificio_id === 0 };

@@ -17,10 +17,14 @@ export function StockDialog({ open, recurso, stockActual, initialOperacion = "su
   const [cantidad, setCantidad] = useState("");
 
   useEffect(() => {
+    let t: ReturnType<typeof setTimeout> | null = null;
     if (open) {
-      setOperacion(initialOperacion);
-      setCantidad("");
+      t = setTimeout(() => {
+        setOperacion(initialOperacion);
+        setCantidad("");
+      }, 0);
     }
+    return () => { if (t) clearTimeout(t); };
   }, [open, initialOperacion]);
 
   const cantNum = parseInt(cantidad) || 0;
