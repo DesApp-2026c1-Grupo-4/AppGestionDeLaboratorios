@@ -325,9 +325,9 @@ El frontend actualmente filtra equipos por edificio en memoria. Se necesitan end
 
 ---
 
-### Endpoint 13: Stock agrupado por tipo
+### Endpoint 13: Stock agrupado por tipo ✅ IMPLEMENTADO
 
-**GET /stock/agrupado**
+**GET /stock/agrupados**
 
 ```json
 {
@@ -337,6 +337,10 @@ El frontend actualmente filtra equipos por edificio en memoria. Se necesitan end
 ```
 
 **Frontend:** `pages/GestionRecursos.tsx` - Panel de stock (evita filter por tipo)
+
+**Implementación:**
+- `backend/src/modules/stock/stock.controller.ts` - Método `getAgrupadosPorTipo()`
+- `backend/src/modules/stock/stock.service.ts` - Método `getAgrupadosPorTipo()`
 
 ---
 
@@ -481,7 +485,6 @@ Retorna el stock de todos los recursos de un pedido en una sola llamada (evita e
 
 | # | Endpoint | Módulo | Frontend |
 |---|----------|--------|----------|
-| 13 | GET /stock/agrupado | stock | GestionRecursos.tsx |
 | 14 | GET /equipos/detallado | equipo | EquiposTabla.tsx |
 | 15 | GET /pedidos/:id/recursos-agrupados | pedido | DetallePedido.tsx, EvaluacionPedido.tsx |
 | 16 | GET /reservas/fecha/:fecha/detallada | reserva | CalendarioReservas.tsx |

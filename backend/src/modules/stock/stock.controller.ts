@@ -31,6 +31,23 @@ export class StockController {
     return this.stockService.getStockWithRelations();
   }
 
+  @Get('agrupados')
+  @ApiOperation({ summary: 'Obtener stock agrupado por tipo (materiales y reactivos)' })
+  @ApiResponse({ 
+    status: 200, 
+    description: 'Stock agrupado por tipo',
+    schema: {
+      type: 'object',
+      example: {
+        materiales: [{ recursoId: 1, recurso: { nombre: 'Tubos de ensayo' }, cantidadActual: 100 }],
+        reactivos: [{ recursoId: 5, recurso: { nombre: 'Cloruro de sodio' }, cantidadActual: 10 }]
+      }
+    }
+  })
+  getAgrupadosPorTipo() {
+    return this.stockService.getAgrupadosPorTipo();
+  }
+
   @Get(':recursoId')
   @ApiOperation({ summary: 'Obtener stock de un recurso específico' })
   @ApiParam({ name: 'recursoId', description: 'ID del recurso', type: Number })
