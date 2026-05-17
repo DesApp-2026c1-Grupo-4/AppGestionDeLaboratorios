@@ -23,8 +23,8 @@ async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
   return response.json();
 }
 
-import { type Docente, type Laboratorio, type Recurso, type StockRecurso, type MovimientoStock, type HistorialPedido, type Tarea, type ProgresoTareas, type CreateTareaPayload, type CreateTareaBatchPayload, type UpdateTareaPayload, type ReservaResponse, type ReservaPorPedido, type AgendaResponse, type CreateReservaPayload, type RecursoInput, type EquipoInput, type LaboratorioInput, type EdificioInput } from '../types';
-export type { Docente, Laboratorio, Recurso, RecursoInput, EquipoInput, LaboratorioInput, EdificioInput };
+import { type Docente, type Laboratorio, type Recurso, type StockRecurso, type MovimientoStock, type HistorialPedido, type Tarea, type ProgresoTareas, type CreateTareaPayload, type CreateTareaBatchPayload, type UpdateTareaPayload, type ReservaResponse, type ReservaPorPedido, type AgendaResponse, type CreateReservaPayload, type RecursoInput, type EquipoInput, type LaboratorioInput, type EdificioInput, type DisponibilidadLaboratorio } from '../types';
+export type { Docente, Laboratorio, Recurso, RecursoInput, EquipoInput, LaboratorioInput, EdificioInput, DisponibilidadLaboratorio };
 
 export interface Edificio {
   id: number;
@@ -169,6 +169,8 @@ export const apiRecursos = {
 export const apiEquipos = {
   getAll: () => fetchJson<Equipo[]>('/equipos'),
   getById: (id: number) => fetchJson<Equipo>(`/equipos/${id}`),
+  getByEdificio: (edificioId: number) =>
+    fetchJson<Equipo[]>(`/equipos/edificio/${edificioId}`),
   create: (data: EquipoInput) =>
     fetchJson<Equipo>('/equipos', {
       method: 'POST',
@@ -261,6 +263,21 @@ export const apiPedidos = {
         body: JSON.stringify({ justificacion }),
       }
     ),
+
+  aprobar: (id: number) =>
+    fetchJson<PedidoResponse>(`/pedidos/${id}/aprobar`, { method: 'POST' }),
+
+  rechazar: (id: number, justificacion: string) =>
+    fetchJson<PedidoResponse>(`/pedidos/${id}/rechazar`, {
+      method: 'POST',
+      body: JSON.stringify({ justificacion }),
+    }),
+
+  getRecursosStock: (id: number) =>
+    fetchJson<{ pedidoId: number; recursos: Array<{ recursoId: number; nombre: string; tipo: string; cantidadSolicitada: number; stockActual: number; tipoMovimiento: string }> }>(`/pedidos/${id}/recursos-stock`),
+
+  getPrevistaStock: (id: number) =>
+    fetchJson<{ pedidoId: number; movimientos: Array<{ recurso: string; cantidad: number; tipo: string; accion: string }>; resumen: { totalEquipos: number; totalMateriales: number; totalReactivos: number } }>(`/pedidos/${id}/prevista-stock`),
 };
 
 // --- Stock ---
@@ -362,4 +379,13 @@ export const apiReservas = {
     fetchJson<{ success: boolean; mensaje: string }>(`/reservas/pedido/${pedidoId}`, {
       method: 'DELETE',
     }),
+};
+
+// --- Disponibilidad ---
+
+export const apiDisponibilidad = {
+  getLaboratorios: (fecha: string, jornada: string) =>
+    fetchJson<{ fecha: string; jornada: string; laboratorios: DisponibilidadLaboratorio[] }>(
+      `/reservas/disponibilidad/laboratorios?fecha=${fecha}&jornada=${jornada}`
+    ),
 };

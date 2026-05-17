@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
-import { apiPedidos, apiLaboratorios, apiStock, type PedidoResponse } from "../services/api";
+import { apiPedidos, apiLaboratorios, type PedidoResponse } from "../services/api";
 import type { RecursoItem } from "../types";
 
 export interface EvaluacionPedidoState {
@@ -110,17 +110,15 @@ export function useEvaluacionPedido({ pedidoId }: UseEvaluacionPedidoParams) {
             cantidadOriginal: pr.cantidad,
           }));
 
-        // Cargar stock para cada recurso
-        const todosRecursos = [...equipos, ...materiales, ...reactivos];
+        // Cargar stock para cada recurso usando el endpoint agrupado
         const stockMap: Record<string, number> = {};
-
-        for (const recurso of todosRecursos) {
-          try {
-            const stock = await apiStock.getByRecursoId(Number(recurso.id));
-            stockMap[recurso.id] = stock ? stock.cantidadActual : 0;
-          } catch {
-            stockMap[recurso.id] = 0;
+        try {
+          const recursosStock = await apiPedidos.getRecursosStock(pedidoId);
+          for (const recurso of recursosStock.recursos) {
+            stockMap[recurso.recursoId] = recurso.stockActual;
           }
+        } catch {
+          // Si falla, inicializar en 0
         }
 
         setState(prev => ({
@@ -303,55 +301,18 @@ export function useEvaluacionPedido({ pedidoId }: UseEvaluacionPedidoParams) {
       }));
     }, []);
 
-  const aceptarPedido = useCallback(async () => {
+const aceptarPedido = useCallback(async () => {
       const currentState = stateRef.current;
       if (!currentState.pedido) return { éxito: false, mensaje: "Pedido no encontrado" };
 
       try {
         setState(prev => ({ ...prev, saving: true }));
 
-        const equipos = currentState.equiposEditados;
-        const materiales = currentState.materialesEditados;
-        const reactivos = currentState.reactivosEditados;
-
-        const movimientos: Promise<unknown>[] = [];
-
-        for (const eq of equipos) {
-          movimientos.push(
-            apiStock.createMovimiento({
-              recursoId: Number(eq.id),
-              cantidad: eq.cantidad,
-              tipo: "uso",
-            })
-          );
-        }
-
-        for (const mat of materiales) {
-          movimientos.push(
-            apiStock.createMovimiento({
-              recursoId: Number(mat.id),
-              cantidad: mat.cantidad,
-              tipo: "descarte",
-            })
-          );
-        }
-
-        for (const react of reactivos) {
-          movimientos.push(
-            apiStock.createMovimiento({
-              recursoId: Number(react.id),
-              cantidad: react.cantidad,
-              tipo: "descarte",
-            })
-          );
-        }
-
-        await Promise.all(movimientos);
-  await apiPedidos.updateEstado(currentState.pedido.id, "Aceptado");
+        const pedidoAprobado = await apiPedidos.aprobar(currentState.pedido.id);
 
         setState(prev => ({
           ...prev,
-          pedido: prev.pedido ? { ...prev.pedido, estado: "Aceptado" } : null,
+          pedido: pedidoAprobado,
           hayCambiosSinGuardar: false,
         }));
 
@@ -368,13 +329,14 @@ export function useEvaluacionPedido({ pedidoId }: UseEvaluacionPedidoParams) {
       const currentState = stateRef.current;
       if (!currentState.pedido) return { éxito: false, mensaje: "Pedido no encontrado" };
 
+      const justificacion = currentState.justificacion || "Sin justificación";
       try {
         setState(prev => ({ ...prev, saving: true }));
-        await apiPedidos.updateEstado(currentState.pedido.id, "Rechazado");
+        const pedidoRechazado = await apiPedidos.rechazar(currentState.pedido.id, justificacion);
 
         setState(prev => ({
           ...prev,
-          pedido: prev.pedido ? { ...prev.pedido, estado: "Rechazado" } : null,
+          pedido: pedidoRechazado,
         }));
 
         return { éxito: true, mensaje: "Pedido rechazado." };

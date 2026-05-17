@@ -13,7 +13,7 @@ import {
 } from "@mui/material";
 import { ArrowBack, Save } from "@mui/icons-material";
 import { useForm } from "react-hook-form";
-import { apiPedidos, apiRecursos, apiLaboratorios, apiStock, type Recurso } from "../../services/api";
+import { apiPedidos, apiRecursos, apiLaboratorios, apiStock, apiDisponibilidad, type Recurso } from "../../services/api";
 import type { PedidoDetalle } from "../../types";
 import { useRecursosForm } from "../../hooks/useRecursosForm";
 import { SECCIONES_RECURSOS, type FormPedidoFormValues } from "../FormPedido/formPedidoConfig";
@@ -53,6 +53,11 @@ export function EdicionPedido() {
     materiales: false,
     reactivos: false,
   });
+  const [laboratorioDisabled, setLaboratorioDisabled] = useState(true);
+  const [laboratorioDisabledMessage, setLaboratorioDisabledMessage] = useState("Seleccione fecha y jornada para ver laboratorios disponibles");
+  const [laboratorioError, setLaboratorioError] = useState<string | undefined>();
+  const [equiposDisabled, setEquiposDisabled] = useState(true);
+  const [equiposDisabledMessage, setEquiposDisabledMessage] = useState("Seleccione un laboratorio para agregar equipos");
   const [error, setError] = useState<string | null>(null);
   const [snackbar, setSnackbar] = useState<{ open: boolean; message: string; severity: "success" | "error" }>({
     open: false,
@@ -166,6 +171,54 @@ export function EdicionPedido() {
     fetchData();
   }, [id, reset]);
 
+  useEffect(() => {
+    const fetchLaboratoriosDisponibles = async () => {
+      const fecha = getValues("fecha");
+      const jornada = getValues("jornada");
+
+      if (!fecha || !jornada) {
+        setLaboratorioDisabled(true);
+        setLaboratorioDisabledMessage("Seleccione fecha y jornada para ver laboratorios disponibles");
+        setLaboratorioError(undefined);
+        return;
+      }
+
+      try {
+        const response = await apiDisponibilidad.getLaboratorios(fecha, jornada);
+        setLaboratorioDisabled(false);
+        setLaboratorioDisabledMessage("");
+
+        const laboratorioId = getValues("laboratorioId");
+        if (laboratorioId && laboratorioId !== 0) {
+          const labDisponible = response.laboratorios.find(l => l.id === laboratorioId && l.disponible);
+          if (!labDisponible) {
+            setLaboratorioError(`El laboratorio ya está reservado para el ${fecha} en la jornada ${jornada}. Seleccione otro laboratorio.`);
+            setValue("laboratorioId", 0);
+          } else {
+            setLaboratorioError(undefined);
+          }
+        }
+      } catch (err) {
+        console.error("Error al cargar laboratorios disponibles:", err);
+        setLaboratorioDisabled(true);
+        setLaboratorioDisabledMessage("Error al cargar laboratorios. Intente de nuevo.");
+      }
+    };
+
+    fetchLaboratoriosDisponibles();
+  }, [getValues("fecha"), getValues("jornada"), setValue]);
+
+  useEffect(() => {
+    const laboratorioId = getValues("laboratorioId");
+    if (!laboratorioId || laboratorioId === 0) {
+      setEquiposDisabled(true);
+      setEquiposDisabledMessage("Seleccione un laboratorio para agregar equipos");
+    } else {
+      setEquiposDisabled(false);
+      setEquiposDisabledMessage("");
+    }
+  }, [getValues("laboratorioId")]);
+
   const handleOpenModal = (tipo: "equipos" | "materiales" | "reactivos") => {
     setModalAbierto({ ...modalAbierto, [tipo]: true });
   };
@@ -258,6 +311,9 @@ export function EdicionPedido() {
             laboratorios={laboratorios}
             modo="editar"
             nombreDocente={pedido?.docente.nombre || ""}
+            laboratorioDisabled={laboratorioDisabled}
+            laboratorioDisabledMessage={laboratorioDisabledMessage}
+            laboratorioError={laboratorioError}
           />
 
           {SECCIONES_RECURSOS.map((seccion) => {
@@ -296,6 +352,8 @@ export function EdicionPedido() {
                 onOpenModal={() => handleOpenModal(tipoKey)}
                 onCloseModal={() => handleCloseModal(tipoKey)}
                 onConfirmAdd={(recurso, cantidad) => handleAgregarRecurso(tipoKey, recurso, cantidad)}
+                agregarDisabled={seccion.id === "equipo" ? equiposDisabled : false}
+                agregarDisabledMessage={seccion.id === "equipo" ? equiposDisabledMessage : undefined}
               />
             );
           })}

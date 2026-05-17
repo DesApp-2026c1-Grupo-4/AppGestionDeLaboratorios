@@ -384,3 +384,11 @@ export interface Stock {
   recursoId: number;
   cantidadActual: number;
 }
+
+export interface DisponibilidadLaboratorio {
+  id: number;
+  nombre: string;
+  capacidad: number;
+  edificio: string;
+  disponible: boolean;
+}

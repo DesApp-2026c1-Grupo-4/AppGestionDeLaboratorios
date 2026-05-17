@@ -25,6 +25,9 @@ interface InformacionPedidoProps {
   docentes?: Docente[];
   modo: "crear" | "editar";
   nombreDocente?: string;
+  laboratorioDisabled?: boolean;
+  laboratorioDisabledMessage?: string;
+  laboratorioError?: string;
 }
 
 export function InformacionPedido({
@@ -34,6 +37,9 @@ export function InformacionPedido({
   docentes = [],
   modo,
   nombreDocente,
+  laboratorioDisabled = false,
+  laboratorioDisabledMessage,
+  laboratorioError,
 }: InformacionPedidoProps) {
   return (
     <LocalizationProvider dateAdapter={AdapterDateFns} adapterLocale={es}>
@@ -169,18 +175,25 @@ export function InformacionPedido({
               validate: (value) => !value || value === 0 ? "Debe seleccionar un laboratorio" : true
             }}
             render={({ field }) => (
-              <FormControl fullWidth error={!!errors.laboratorioId}>
+              <FormControl fullWidth error={!!errors.laboratorioId || !!laboratorioError}>
                 <InputLabel id="laboratorio-label">Laboratorio</InputLabel>
                 <Select
                   {...field}
                   labelId="laboratorio-label"
                   label="Laboratorio"
                   value={field.value || ""}
+                  disabled={laboratorioDisabled}
                 >
                   {laboratorios.map((lab) => (
                     <MenuItem key={lab.id} value={lab.id}>{lab.nombre}</MenuItem>
                   ))}
                 </Select>
+                {laboratorioDisabled && laboratorioDisabledMessage && (
+                  <FormHelperText>{laboratorioDisabledMessage}</FormHelperText>
+                )}
+                {laboratorioError && !laboratorioDisabled && (
+                  <FormHelperText>{laboratorioError}</FormHelperText>
+                )}
                 {errors.laboratorioId && <FormHelperText>{errors.laboratorioId.message as string}</FormHelperText>}
               </FormControl>
             )}
