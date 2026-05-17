@@ -130,6 +130,33 @@ export class ReservaController {
     return this.reservaService.getReactivosDisponibles(fecha, jornada);
   }
 
+  @Get('disponibilidad/laboratorios')
+  @ApiOperation({ summary: 'Obtener laboratorios disponibles por fecha y jornada' })
+  @ApiQuery({ name: 'fecha', description: 'Fecha en formato YYYY-MM-DD', example: '2026-05-15' })
+  @ApiQuery({ name: 'jornada', description: 'Jornada: Mañana, Tarde, Noche', example: 'Mañana' })
+  @ApiResponse({ 
+    status: 200, 
+    description: 'Laboratorios disponibles',
+    schema: {
+      type: 'object',
+      example: {
+        fecha: '2024-03-15',
+        jornada: 'Mañana',
+        laboratorios: [
+          { id: 1, nombre: 'Lab 101', capacidad: 30, edificio: { id: 1, nombre: 'Edificio A' }, disponible: true },
+          { id: 2, nombre: 'Lab 102', capacidad: 25, edificio: { id: 1, nombre: 'Edificio A' }, disponible: false }
+        ]
+      }
+    }
+  })
+  @ApiResponse({ status: 400, description: 'Formato de fecha o jornada inválida' })
+  async getLaboratoriosDisponibles(
+    @Query('fecha') fecha: string,
+    @Query('jornada') jornada: string
+  ) {
+    return this.reservaService.getLaboratoriosDisponibles(fecha, jornada);
+  }
+
   @Get('laboratorio/disponibilidad')
   @ApiOperation({ summary: 'Verificar disponibilidad de laboratorio para fecha y jornada' })
   @ApiQuery({ name: 'laboratorioId', description: 'ID del laboratorio', example: 1, type: Number })

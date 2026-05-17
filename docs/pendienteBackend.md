@@ -215,9 +215,9 @@ El frontend actualmente filtra equipos por edificio en memoria. Se necesitan end
 
 ---
 
-### Endpoint 8: Laboratorios disponibles por fecha y jornada
+### Endpoint 8: Laboratorios disponibles por fecha y jornada ✅ IMPLEMENTADO
 
-**GET /disponibilidad/laboratorios?fecha=YYYY-MM-DD&jornada=Mañana**
+**GET /reservas/disponibilidad/laboratorios?fecha=YYYY-MM-DD&jornada=Mañana**
 
 ```json
 {
@@ -233,6 +233,15 @@ El frontend actualmente filtra equipos por edificio en memoria. Se necesitan end
 **Frontend:**
 - `pages/FormPedido/FormPedido.tsx` - Dropdown de laboratorios
 - `components/FormInformacionGeneral.tsx` - Mostrar solo disponibles
+
+**Implementación:**
+- `backend/src/modules/reserva/reserva.controller.ts` - Método `getLaboratoriosDisponibles()`
+- `backend/src/modules/reserva/reserva.service.ts` - Método `getLaboratoriosDisponibles()`
+
+**Validaciones:**
+- Fecha en formato YYYY-MM-DD
+- Jornada: Mañana, Tarde o Noche
+- Un laboratorio se considera "ocupado" solo si tiene reserva con pedido en estado "Aceptado"
 
 ---
 
@@ -448,7 +457,7 @@ Retorna el stock de todos los recursos de un pedido en una sola llamada (evita e
 | 5 | GET /disponibilidad/equipos | reserva | FormPedido.tsx, EvaluacionPedido.tsx |
 | 6 | GET /reservas/disponibilidad/materiales | reserva | FormPedido.tsx, EvaluacionPedido.tsx |
 | 7 | GET /reservas/disponibilidad/reactivos | reserva | FormPedido.tsx, EvaluacionPedido.tsx |
-| 8 | GET /disponibilidad/laboratorios | reserva | FormPedido.tsx |
+| 8 | GET /reservas/disponibilidad/laboratorios | reserva | FormPedido.tsx |
 | 9 | POST /pedidos/:id/validar-disponibilidad | pedido | EvaluacionPedido.tsx |
 | 10 | GET /pedidos/fecha/:fecha/agrupados | pedido | ListaPedidos.tsx |
 | 11 | GET /laboratorios/disponibles | laboratorio | FormPedido.tsx |

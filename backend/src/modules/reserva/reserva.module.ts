@@ -9,6 +9,7 @@ import { Pedido } from '../pedido/pedido.entity';
 import { Equipo } from '../equipo/equipo.entity';
 import { Recurso } from '../recurso/recurso.entity';
 import { Stock } from '../stock/stock.entity';
+import { Laboratorio } from '../laboratorio/laboratorio.entity';
 
 @Module({
   imports: [
@@ -20,6 +21,7 @@ import { Stock } from '../stock/stock.entity';
       Equipo,
       Recurso,
       Stock,
+      Laboratorio,
     ]),
   ],
   providers: [ReservaService],
