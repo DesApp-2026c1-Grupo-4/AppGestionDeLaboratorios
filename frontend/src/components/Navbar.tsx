@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import {
   AppBar,
   Toolbar,
@@ -15,7 +15,7 @@ import {
   useMediaQuery
 } from '@mui/material';
 import MenuIcon from '@mui/icons-material/Menu';
-import { useNavigate, useLocation, Link as RouterLink } from 'react-router-dom';
+import { useNavigate, Link as RouterLink } from 'react-router-dom';
 import { getCurrentUser } from '../utils/auth';
 
 export function Navbar() {
@@ -24,8 +24,8 @@ export function Navbar() {
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   const navigate = useNavigate();
 
-  const location = useLocation();
-  const currentUser = useMemo(() => getCurrentUser(), [location.pathname]);
+  // Re-evaluate current user on render
+  const currentUser = getCurrentUser();
 
   type NavItem = { text: string; href?: string; onClick?: () => void };
 

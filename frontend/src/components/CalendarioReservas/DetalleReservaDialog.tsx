@@ -19,6 +19,7 @@ import {
 import type { PedidoResponse } from "../../services/api";
 import type { ReservaResponse } from "../../types";
 import type { CalendarioReservaItem, EstadoColor } from "./types";
+import { useEffect, useRef } from "react";
 
 interface DetalleReservaDialogProps {
   open: boolean;
@@ -95,6 +96,11 @@ export function DetalleReservaDialog({
   onGoToEvaluacion,
   onUpdatePendienteAEvaluacion,
 }: DetalleReservaDialogProps) {
+  const lastActiveRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (open) lastActiveRef.current = document.activeElement as HTMLElement | null;
+  }, [open]);
   const handleGoToDetalle = () => {
     if (!selectedReserva) return;
     onClose();
@@ -112,7 +118,20 @@ export function DetalleReservaDialog({
   };
 
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
+    <Dialog
+      open={open}
+      onClose={onClose}
+      maxWidth="sm"
+      fullWidth
+      slotProps={{
+        transition: {
+          onExited: () => {
+            const lastActive = lastActiveRef.current;
+            if (lastActive && document.contains(lastActive)) lastActive.focus();
+          },
+        },
+      }}
+    >
       {selectedReserva ? (
         <>
           <DialogTitle sx={{ pb: 1 }}>

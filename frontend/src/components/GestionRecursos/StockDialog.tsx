@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { AddCircleOutlined, RemoveCircleOutlined, TuneOutlined } from "@mui/icons-material";
 import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography } from "@mui/material";
 import type { Recurso } from "../../utils/transformaciones";
@@ -15,6 +15,11 @@ interface StockDialogProps {
 export function StockDialog({ open, recurso, stockActual, initialOperacion = "sumar", onClose, onGuardar }: StockDialogProps) {
   const [operacion, setOperacion] = useState<"sumar" | "restar">("sumar");
   const [cantidad, setCantidad] = useState("");
+  const lastActiveRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (open) lastActiveRef.current = document.activeElement as HTMLElement | null;
+  }, [open]);
 
   useEffect(() => {
     let t: ReturnType<typeof setTimeout> | null = null;
@@ -49,7 +54,13 @@ export function StockDialog({ open, recurso, stockActual, initialOperacion = "su
   };
 
   return (
-    <Dialog open={open} onClose={handleClose} maxWidth="xs" fullWidth>
+    <Dialog
+      open={open}
+      onClose={handleClose}
+      maxWidth="xs"
+      fullWidth
+      slotProps={{ transition: { onExited: () => { const lastActive = lastActiveRef.current; if (lastActive && document.contains(lastActive)) lastActive.focus(); } } }}
+    >
       <DialogTitle sx={{ display: "flex", alignItems: "center", gap: 1 }}>
         <TuneOutlined color="primary" />
         Actualizar stock

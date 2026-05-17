@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useRef, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
   Box,
@@ -39,6 +39,13 @@ export function EvaluacionPedido() {
   const [accionPendiente, setAccionPendiente] = useState<"aprobado" | "rechazado" | null>(null);
   const [errorSinJustificacion, setErrorSinJustificacion] = useState(false);
   const [mensajeGuardado, setMensajeGuardado] = useState("");
+  const lastActiveRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (modalRestriccionAbierto || dialogAbierto) {
+      lastActiveRef.current = document.activeElement as HTMLElement | null;
+    }
+  }, [modalRestriccionAbierto, dialogAbierto]);
 
   const jornadaActual = (state.pedido?.jornada ?? "") as Jornada;
 
@@ -235,7 +242,11 @@ export function EvaluacionPedido() {
       />
 
       {/* Dialog de restricción */}
-      <Dialog open={modalRestriccionAbierto} onClose={() => setModalRestriccionAbierto(false)}>
+      <Dialog
+        open={modalRestriccionAbierto}
+        onClose={() => setModalRestriccionAbierto(false)}
+        slotProps={{ transition: { onExited: () => { const lastActive = lastActiveRef.current; if (lastActive && document.contains(lastActive)) lastActive.focus(); } } }}
+      >
         <DialogTitle color="warning">Acción no permitida</DialogTitle>
         <DialogContent>
           <DialogContentText>{mensajeRestriccion}</DialogContentText>
@@ -248,7 +259,11 @@ export function EvaluacionPedido() {
       </Dialog>
 
       {/* Dialog de confirmación */}
-      <Dialog open={dialogAbierto} onClose={handleCancelarDialog}>
+      <Dialog
+        open={dialogAbierto}
+        onClose={handleCancelarDialog}
+        slotProps={{ transition: { onExited: () => { const lastActive = lastActiveRef.current; if (lastActive && document.contains(lastActive)) lastActive.focus(); } } }}
+      >
         <DialogTitle>{accionPendiente === "aprobado" ? "Aprobar Pedido" : "Rechazar Pedido"}</DialogTitle>
         <DialogContent>
           <DialogContentText>

@@ -44,6 +44,8 @@ export interface SeccionRecursosFormProps {
   chipColor?: "primary" | "success" | "secondary" | "error" | "info" | "default";
   sx?: SxProps<Theme>;
   cantidadMinima?: number;
+  agregarDisabled?: boolean;
+  agregarDisabledMessage?: string;
 }
 
 export function SeccionRecursosForm({
@@ -65,6 +67,8 @@ export function SeccionRecursosForm({
   chipColor,
   sx,
   cantidadMinima = 0,
+  agregarDisabled = false,
+  agregarDisabledMessage,
 }: SeccionRecursosFormProps) {
   const tieneModal = modalOpen !== undefined && onOpenModal && onCloseModal && onConfirmAdd;
   const esSoloLectura = remove === undefined;
@@ -187,10 +191,14 @@ export function SeccionRecursosForm({
             variant="outlined"
             startIcon={<AddIcon />}
             onClick={onOpenModal}
+            disabled={agregarDisabled}
             sx={{ textTransform: "none", mt: 1, pb: 1 }}
           >
             Agregar {titulo.toLowerCase()}
           </Button>
+          {agregarDisabled && agregarDisabledMessage && (
+            <FormHelperText sx={{ mt: 0.5 }}>{agregarDisabledMessage}</FormHelperText>
+          )}
 
           <ModalAgregarRecurso
             open={modalOpen}

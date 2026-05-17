@@ -1,6 +1,7 @@
 import { Navigate } from "react-router-dom";
 import type { ReactNode } from "react";
 import type { AppUserRole } from "../utils/auth";
+import { getCurrentUser } from "../utils/auth";
 
 interface ProtectedRouteProps {
   children: ReactNode;
@@ -8,14 +9,7 @@ interface ProtectedRouteProps {
 }
 
 export function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) {
-  let user = null;
-
-  try {
-    const stored = localStorage.getItem("user");
-    user = stored ? JSON.parse(stored) : null;
-  } catch {
-    user = null;
-  }
+  const user = getCurrentUser();
 
   if (!user) {
     return <Navigate to="/login" replace />;

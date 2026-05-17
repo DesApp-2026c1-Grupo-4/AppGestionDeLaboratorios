@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Box,
@@ -12,11 +12,12 @@ import {
   useTheme,
 } from "@mui/material";
 import { ArrowBack, Save } from "@mui/icons-material";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { getRoleHome } from "../../utils/auth";
 import { apiDocentes, apiLaboratorios, apiRecursos, apiStock, apiPedidos, type Recurso } from "../../services/api";
 import type { Docente } from "../../types";
 import { useRecursosForm } from "../../hooks/useRecursosForm";
+import { useInformacionPedido } from "../../hooks/useInformacionPedido";
 import { SECCIONES_RECURSOS, type FormPedidoFormValues } from "./formPedidoConfig";
 import { InformacionPedido } from "../../components/FormPedidoYEditarPedido/InformacionPedido";
 import { SeccionRecursosForm } from "../../components/FormPedidoYEditarPedido/SeccionRecursosForm";
@@ -93,7 +94,45 @@ export function FormPedido() {
     validarStock: true,
   });
 
-  const recursosEquipos = useMemo(() => recursosData.filter((r) => r.tipo.nombre === "equipo"), [recursosData]);
+  const handleEquiposNoDisponiblesRemovidos = useCallback(() => {
+    setSnackbar({
+      open: true,
+      message: "Se eliminaron equipos no disponibles para ese edificio.",
+      severity: "error",
+    });
+  }, []);
+
+  const handleLaboratorioNoDisponibleRemovido = useCallback(() => {
+    setSnackbar({
+      open: true,
+      message: "Se eliminó el laboratorio seleccionado porque no está disponible para la nueva fecha o jornada.",
+      severity: "error",
+    });
+  }, []);
+
+  const watchedFecha = useWatch({ control, name: "fecha" }) as string;
+  const watchedJornada = useWatch({ control, name: "jornada" }) as string;
+  const watchedLaboratorioId = (useWatch({ control, name: "laboratorioId" }) as number) || 0;
+
+  const {
+    laboratorioDisabled,
+    laboratorioDisabledMessage,
+    laboratorioError,
+    laboratoriosDisponibles,
+    equiposDisabled,
+    equiposDisabledMessage,
+    equiposDisponibles,
+  } = useInformacionPedido({
+    fecha: watchedFecha,
+    jornada: watchedJornada,
+    laboratorioId: watchedLaboratorioId,
+    getValues,
+    setValue,
+    laboratorios,
+    onEquiposNoDisponiblesRemovidos: handleEquiposNoDisponiblesRemovidos,
+    onLaboratorioNoDisponibleRemovido: handleLaboratorioNoDisponibleRemovido,
+  });
+
   const recursosMateriales = useMemo(() => recursosData.filter((r) => r.tipo.nombre === "material"), [recursosData]);
   const recursosReactivos = useMemo(() => recursosData.filter((r) => r.tipo.nombre === "reactivo"), [recursosData]);
 
@@ -131,6 +170,8 @@ export function FormPedido() {
 
     fetchData();
   }, []);
+
+
 
   const handleOpenModal = (tipo: "equipos" | "materiales" | "reactivos") => {
     setModalAbierto({ ...modalAbierto, [tipo]: true });
@@ -233,9 +274,12 @@ export function FormPedido() {
           <InformacionPedido
             control={control}
             errors={errors}
-            laboratorios={laboratorios}
+            laboratorios={laboratoriosDisponibles}
             docentes={docentes}
             modo="crear"
+            laboratorioDisabled={laboratorioDisabled}
+            laboratorioDisabledMessage={laboratorioDisabledMessage}
+            laboratorioError={laboratorioError}
           />
 
           {SECCIONES_RECURSOS.map((seccion) => {
@@ -243,7 +287,7 @@ export function FormPedido() {
             const listaError = getMensajeErrorLista(seccion.id);
 
             const disponibles = seccion.id === "equipo" 
-              ? recursosEquipos.filter((r) => !equiposIdsEnUso.includes(r.id))
+              ? equiposDisponibles.filter((r) => !equiposIdsEnUso.includes(r.id))
               : seccion.id === "material"
               ? recursosMateriales.filter((r) => !materialesIdsEnUso.includes(r.id))
               : recursosReactivos.filter((r) => !reactivosIdsEnUso.includes(r.id));
@@ -272,6 +316,8 @@ export function FormPedido() {
                 onOpenModal={() => handleOpenModal(tipoKey)}
                 onCloseModal={() => handleCloseModal(tipoKey)}
                 onConfirmAdd={(recurso, cantidad) => handleAgregarRecurso(tipoKey, recurso, cantidad)}
+                agregarDisabled={seccion.id === "equipo" ? equiposDisabled : false}
+                agregarDisabledMessage={seccion.id === "equipo" ? equiposDisabledMessage : undefined}
               />
             );
           })}
@@ -294,7 +340,6 @@ export function FormPedido() {
 
       <Snackbar
         open={snackbar.open}
-        autoHideDuration={6000}
         onClose={() => setSnackbar({ ...snackbar, open: false })}
       >
         <Alert severity={snackbar.severity} onClose={() => setSnackbar({ ...snackbar, open: false })}>

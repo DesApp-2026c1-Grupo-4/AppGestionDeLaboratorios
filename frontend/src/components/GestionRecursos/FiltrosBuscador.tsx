@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef, useEffect } from "react";
 import { Search, FilterList, Close } from "@mui/icons-material";
 import { Box, Button, TextField, InputAdornment, Dialog, DialogTitle, DialogContent, DialogActions, Checkbox, FormControlLabel, FormLabel, Radio, RadioGroup, Paper, Grid, Divider, Typography, IconButton } from "@mui/material";
 
@@ -62,6 +62,12 @@ export function FiltrosBuscador({
 
   const tieneFiltrosActivos = valoresFiltros.length > 0;
 
+  const lastActiveRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (dialogOpen) lastActiveRef.current = document.activeElement as HTMLElement | null;
+  }, [dialogOpen]);
+
   const filtrosBooleanos = useMemo(() => {
     return filtros?.filter(f => f.value === "si" || f.value === "no") ?? [];
   }, [filtros]);
@@ -105,9 +111,8 @@ export function FiltrosBuscador({
         maxWidth="sm"
         fullWidth
         slotProps={{
-          paper: {
-            sx: { borderRadius: 2 }
-          }
+          paper: { sx: { borderRadius: 2 } },
+          transition: { onExited: () => { const lastActive = lastActiveRef.current; if (lastActive && document.contains(lastActive)) lastActive.focus(); } }
         }}
       >
         <DialogTitle sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", pb: 1 }}>

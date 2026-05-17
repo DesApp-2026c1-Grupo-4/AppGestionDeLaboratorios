@@ -111,17 +111,30 @@ export function useEvaluacionPedido({ pedidoId }: UseEvaluacionPedidoParams) {
           }));
 
         // Cargar stock para cada recurso
-        const todosRecursos = [...equipos, ...materiales, ...reactivos];
         const stockMap: Record<string, number> = {};
-
-        for (const recurso of todosRecursos) {
+        
+        // Obtener todos los IDs de recursos
+        const todosRecursos = [
+          ...equipos.map(e => Number(e.id)),
+          ...materiales.map(m => Number(m.id)),
+          ...reactivos.map(r => Number(r.id)),
+        ];
+        
+        console.log('Recursos a cargar stock:', todosRecursos);
+        
+        // Cargar stock para cada recurso
+        for (const recursoId of todosRecursos) {
           try {
-            const stock = await apiStock.getByRecursoId(Number(recurso.id));
-            stockMap[recurso.id] = stock ? stock.cantidadActual : 0;
-          } catch {
-            stockMap[recurso.id] = 0;
+            const stock = await apiStock.getByRecursoId(recursoId);
+            stockMap[String(recursoId)] = stock?.cantidadActual ?? 0;
+            console.log(`Stock para recurso ${recursoId}:`, stock?.cantidadActual ?? 0);
+          } catch (err) {
+            console.error(`Error cargando stock para recurso ${recursoId}:`, err);
+            stockMap[String(recursoId)] = 0;
           }
         }
+        
+        console.log('Stock Map final:', stockMap);
 
         setState(prev => ({
           ...prev,
@@ -303,55 +316,18 @@ export function useEvaluacionPedido({ pedidoId }: UseEvaluacionPedidoParams) {
       }));
     }, []);
 
-  const aceptarPedido = useCallback(async () => {
+const aceptarPedido = useCallback(async () => {
       const currentState = stateRef.current;
       if (!currentState.pedido) return { éxito: false, mensaje: "Pedido no encontrado" };
 
       try {
         setState(prev => ({ ...prev, saving: true }));
 
-        const equipos = currentState.equiposEditados;
-        const materiales = currentState.materialesEditados;
-        const reactivos = currentState.reactivosEditados;
-
-        const movimientos: Promise<unknown>[] = [];
-
-        for (const eq of equipos) {
-          movimientos.push(
-            apiStock.createMovimiento({
-              recursoId: Number(eq.id),
-              cantidad: eq.cantidad,
-              tipo: "uso",
-            })
-          );
-        }
-
-        for (const mat of materiales) {
-          movimientos.push(
-            apiStock.createMovimiento({
-              recursoId: Number(mat.id),
-              cantidad: mat.cantidad,
-              tipo: "descarte",
-            })
-          );
-        }
-
-        for (const react of reactivos) {
-          movimientos.push(
-            apiStock.createMovimiento({
-              recursoId: Number(react.id),
-              cantidad: react.cantidad,
-              tipo: "descarte",
-            })
-          );
-        }
-
-        await Promise.all(movimientos);
-  await apiPedidos.updateEstado(currentState.pedido.id, "Aceptado");
+        const pedidoAprobado = await apiPedidos.aprobar(currentState.pedido.id);
 
         setState(prev => ({
           ...prev,
-          pedido: prev.pedido ? { ...prev.pedido, estado: "Aceptado" } : null,
+          pedido: pedidoAprobado,
           hayCambiosSinGuardar: false,
         }));
 
@@ -368,13 +344,14 @@ export function useEvaluacionPedido({ pedidoId }: UseEvaluacionPedidoParams) {
       const currentState = stateRef.current;
       if (!currentState.pedido) return { éxito: false, mensaje: "Pedido no encontrado" };
 
+      const justificacion = currentState.justificacion || "Sin justificación";
       try {
         setState(prev => ({ ...prev, saving: true }));
-        await apiPedidos.updateEstado(currentState.pedido.id, "Rechazado");
+        const pedidoRechazado = await apiPedidos.rechazar(currentState.pedido.id, justificacion);
 
         setState(prev => ({
           ...prev,
-          pedido: prev.pedido ? { ...prev.pedido, estado: "Rechazado" } : null,
+          pedido: pedidoRechazado,
         }));
 
         return { éxito: true, mensaje: "Pedido rechazado." };

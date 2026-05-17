@@ -25,6 +25,9 @@ interface InformacionPedidoProps {
   docentes?: Docente[];
   modo: "crear" | "editar";
   nombreDocente?: string;
+  laboratorioDisabled?: boolean;
+  laboratorioDisabledMessage?: string;
+  laboratorioError?: string;
 }
 
 export function InformacionPedido({
@@ -34,6 +37,8 @@ export function InformacionPedido({
   docentes = [],
   modo,
   nombreDocente,
+  laboratorioDisabled = false,
+  laboratorioDisabledMessage
 }: InformacionPedidoProps) {
   return (
     <LocalizationProvider dateAdapter={AdapterDateFns} adapterLocale={es}>
@@ -176,11 +181,15 @@ export function InformacionPedido({
                   labelId="laboratorio-label"
                   label="Laboratorio"
                   value={field.value || ""}
+                  disabled={laboratorioDisabled}
                 >
                   {laboratorios.map((lab) => (
                     <MenuItem key={lab.id} value={lab.id}>{lab.nombre}</MenuItem>
                   ))}
                 </Select>
+                {laboratorioDisabled && laboratorioDisabledMessage && (
+                  <FormHelperText>{laboratorioDisabledMessage}</FormHelperText>
+                )}
                 {errors.laboratorioId && <FormHelperText>{errors.laboratorioId.message as string}</FormHelperText>}
               </FormControl>
             )}

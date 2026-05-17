@@ -38,6 +38,12 @@ export function EquiposTabla({ equipos, recursos, laboratorios, edificios, onCre
 
   const getRecurso = useCallback((id: number) => recursos.find(r => r.id === id), [recursos]);
   const getLaboratorio = (id: number) => laboratorios.find(l => l.id === id)?.nombre ?? `Lab. ${id}`;
+  const getEdificio = (recursoId: number) => {
+    const recurso = getRecurso(recursoId);
+    if (!recurso) return `Edificio ${recursoId}`;
+
+    return edificios.find(e => e.id === recurso.edificio_id)?.nombre ?? `Edificio ${recurso.edificio_id}`;
+  };
 
   const filtrosEstadoOpciones = [
     { label: "Disponible", value: "disponible" },
@@ -120,6 +126,7 @@ export function EquiposTabla({ equipos, recursos, laboratorios, edificios, onCre
               <TableCell sx={{ fontWeight: 600 }}>Tipo</TableCell>
               <TableCell sx={{ fontWeight: 600 }}>Estado</TableCell>
               <TableCell sx={{ fontWeight: 600 }}>Laboratorio</TableCell>
+              <TableCell sx={{ fontWeight: 600 }}>Edificio</TableCell>
               <TableCell sx={{ fontWeight: 600 }} align="center">Movible</TableCell>
               <TableCell sx={{ fontWeight: 600 }} align="right">Acciones</TableCell>
             </TableRow>
@@ -127,7 +134,7 @@ export function EquiposTabla({ equipos, recursos, laboratorios, edificios, onCre
           <TableBody>
             {filtrados.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={5} sx={{ textAlign: "center", py: 4, color: "text.secondary" }}>
+                <TableCell colSpan={6} sx={{ textAlign: "center", py: 4, color: "text.secondary" }}>
                   Sin equipos registrados.
                 </TableCell>
               </TableRow>
@@ -148,6 +155,9 @@ export function EquiposTabla({ equipos, recursos, laboratorios, edificios, onCre
                     </TableCell>
                     <TableCell>
                       <Typography variant="body2" color="text.secondary">{getLaboratorio(eq.laboratorio_id)}</Typography>
+                    </TableCell>
+                    <TableCell>
+                      <Typography variant="body2" color="text.secondary">{getEdificio(eq.recurso_id)}</Typography>
                     </TableCell>
                     <TableCell align="center">
                       {eq.es_movible
@@ -181,7 +191,6 @@ export function EquiposTabla({ equipos, recursos, laboratorios, edificios, onCre
         equipo={editTarget}
         recursos={recursosCatalogo}
         laboratorios={laboratorios}
-        edificios={edificios}
         onClose={() => setDialogOpen(false)}
         onGuardar={handleGuardar}
       />
