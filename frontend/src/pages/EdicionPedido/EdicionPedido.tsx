@@ -229,8 +229,8 @@ export function EdicionPedido() {
     return (
       <Container maxWidth="md" sx={{ py: 4 }}>
         <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>
-        <Button startIcon={<ArrowBack />} onClick={() => navigate("/pedidos")}>
-          Volver a la lista de pedidos
+        <Button startIcon={<ArrowBack />} onClick={() => navigate(-1)}>
+          Volver
         </Button>
       </Container>
     );

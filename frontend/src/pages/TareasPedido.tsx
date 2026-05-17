@@ -35,6 +35,7 @@ import {
 import { useState, useMemo, useEffect } from "react";
 import { useNavigate, useParams } from "react-router";
 import { CircularProgress } from "@mui/material";
+import { getCurrentUser, getRoleHome } from "../utils/auth";
 import { DetallesGenerales } from "../components/DetallesGenerales";
 import { TareaItem } from "../components/TareaItem";
 import { apiPedidos, apiTareas, type PedidoResponse } from "../services/api";
@@ -54,6 +55,12 @@ const estadoPedidoConfig: Record<string, { color: "warning" | "success" | "error
 export function TareasPedido() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const currentUser = getCurrentUser();
+  const tareasVolverUrl = currentUser?.role === "Docente"
+    ? "/docente/mis-pedidos"
+    : currentUser?.role === "Mantenimiento"
+    ? "/mantenimiento"
+    : "/pedidos";
 
   const [loading, setLoading] = useState(true);
   const [pedido, setPedido] = useState<PedidoResponse | null>(null);
@@ -90,8 +97,28 @@ export function TareasPedido() {
           apiTareas.getByPedido(Number(id)),
           apiTareas.getProgreso(Number(id)),
         ]);
-        setTareas(tareasData);
-        setProgreso(progresoData);
+
+        const recursosReactivos = pedidoData.pedidoRecursos.filter(
+          (item) =>
+            item.recurso.tipo?.nombre?.toLowerCase() === "reactivo" ||
+            item.recurso.requierePreparacion
+        );
+
+        if (tareasData.length === 0 && recursosReactivos.length > 0) {
+          const tareasAuto = recursosReactivos.map((item) => ({
+            descripcion: `Preparar ${item.cantidad} ${item.recurso.unidad ?? "unidades"} de ${item.recurso.nombre}`,
+          }));
+          const createdTasks = await apiTareas.createBatch({
+            pedidoId: Number(id),
+            tareas: tareasAuto,
+          });
+          setTareas(createdTasks);
+          const progresoActualizado = await apiTareas.getProgreso(Number(id));
+          setProgreso(progresoActualizado);
+        } else {
+          setTareas(tareasData);
+          setProgreso(progresoData);
+        }
       } catch (err) {
         setError("Error al cargar los datos");
         console.error(err);
@@ -118,7 +145,7 @@ export function TareasPedido() {
         <Typography variant="h5">Error al cargar el pedido</Typography>
         <Link
           component="button"
-          onClick={() => navigate("/pedidos")}
+          onClick={() => navigate(getRoleHome())}
           sx={{ mt: 2 }}
         >
           Volver a la lista
@@ -136,7 +163,7 @@ export function TareasPedido() {
         </Typography>
         <Link
           component="button"
-          onClick={() => navigate(`/pedidos/${pedido.id}`)}
+          onClick={() => navigate(tareasVolverUrl)}
           sx={{ mt: 2 }}
         >
           Volver
@@ -213,13 +240,31 @@ export function TareasPedido() {
 
       {/* ── Breadcrumbs ──────────────────────────────────────────────────── */}
       <Breadcrumbs sx={{ mb: 2 }}>
-        <Link underline="hover" color="inherit" component="button" sx={{ cursor: "pointer" }} onClick={() => navigate("/")}>
+        <Link
+          underline="hover"
+          color="inherit"
+          component="button"
+          sx={{ cursor: "pointer" }}
+          onClick={() => navigate(getRoleHome())}
+        >
           Inicio
         </Link>
-        <Link underline="hover" color="inherit" component="button" sx={{ cursor: "pointer" }} onClick={() => navigate("/pedidos")}>
+        <Link
+          underline="hover"
+          color="inherit"
+          component="button"
+          sx={{ cursor: "pointer" }}
+          onClick={() => navigate(tareasVolverUrl)}
+        >
           Pedidos
         </Link>
-        <Link underline="hover" color="inherit" component="button" sx={{ cursor: "pointer" }} onClick={() => navigate(`/pedidos/${pedido.id}`)}>
+        <Link
+          underline="hover"
+          color="inherit"
+          component="button"
+          sx={{ cursor: "pointer" }}
+          onClick={() => navigate(`/pedidos/${pedido.id}`)}
+        >
           Pedido #{pedido.id}
         </Link>
         <Typography color="text.primary">Tareas</Typography>
@@ -227,8 +272,8 @@ export function TareasPedido() {
 
       {/* ── Encabezado ───────────────────────────────────────────────────── */}
       <Box sx={{ display: "flex", alignItems: "flex-start", gap: 1.5, mb: 3 }}>
-        <Tooltip title="Volver al detalle">
-          <IconButton size="small" sx={{ mt: 0.5 }} onClick={() => navigate(`/pedidos/${pedido.id}`)}>
+        <Tooltip title="Volver a Pedidos">
+          <IconButton size="small" sx={{ mt: 0.5 }} onClick={() => navigate(tareasVolverUrl)}>
             <ArrowBack fontSize="small" />
           </IconButton>
         </Tooltip>

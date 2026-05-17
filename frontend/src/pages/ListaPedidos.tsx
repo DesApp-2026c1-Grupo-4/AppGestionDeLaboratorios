@@ -39,7 +39,12 @@ import RateReviewIcon from "@mui/icons-material/RateReview";
 import { estados, mapEstadoToBackend } from "../types";
 import { apiPedidos, type PedidoResponse } from "../services/api";
 
-export function ListaPedidos() {
+interface ListaPedidosProps {
+  docenteId?: number;
+  title?: string;
+}
+
+export function ListaPedidos({ docenteId, title }: ListaPedidosProps) {
   const navigate = useNavigate();
   const lastActiveElementRef = useRef<HTMLElement | null>(null);
 
@@ -77,15 +82,20 @@ export function ListaPedidos() {
       try {
         setLoading(true);
         const estadoBackend = filtroEstado ? mapEstadoToBackend(filtroEstado) : undefined;
+        const requestPage = docenteId ? 1 : page;
+        const requestLimit = docenteId ? 1000 : limit;
         const response = await apiPedidos.getAll({ 
-          page, 
-          limit, 
+          page: requestPage, 
+          limit: requestLimit, 
           estado: estadoBackend,
-          fecha: filtroFecha || undefined
+          fecha: filtroFecha || undefined,
         });
         if (!mounted) return;
-        setPedidos(response.data);
-        setTotal(response.meta.total);
+        const listaFiltrada = docenteId
+          ? response.data.filter((pedido) => pedido.docente.id === docenteId)
+          : response.data;
+        setPedidos(listaFiltrada);
+        setTotal(listaFiltrada.length);
       } catch (error) {
         console.error("Error fetching pedidos:", error);
       } finally {
@@ -95,7 +105,7 @@ export function ListaPedidos() {
 
     fetchPedidos();
     return () => { mounted = false; };
-  }, [page, filtroFecha, filtroEstado, limit]);
+  }, [page, filtroFecha, filtroEstado, limit, docenteId]);
 
   const handleAplicar = () => {
     if (fechaInput) {
@@ -159,7 +169,7 @@ export function ListaPedidos() {
         <Container maxWidth="lg">
           <Box sx={{ mb: 4, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
             <Typography variant="h4" component="h1">
-              Listado de pedidos
+              {title ?? "Listado de pedidos"}
             </Typography>
             <Box sx={{ display: "flex", gap: 1 }}>
               <Button
@@ -276,21 +286,23 @@ export function ListaPedidos() {
                                   </IconButton>
                                 </Tooltip>
                               )}
-                              <Tooltip title="Evaluar pedido">
-                                <IconButton
-                                  size="small"
-                                  color="warning"
-                                  onClick={() => handleEvaluarPedido(pedido)}
-                                  disabled={updatingPedidoId === pedido.id}
-                                  sx={{ ml: 1 }}
-                                >
-                                  {updatingPedidoId === pedido.id ? (
-                                    <CircularProgress size={20} />
-                                  ) : (
-                                    <RateReviewIcon fontSize="small" />
-                                  )}
-                                </IconButton>
-                              </Tooltip>
+                              {!docenteId && (
+                                <Tooltip title="Evaluar pedido">
+                                  <IconButton
+                                    size="small"
+                                    color="warning"
+                                    onClick={() => handleEvaluarPedido(pedido)}
+                                    disabled={updatingPedidoId === pedido.id}
+                                    sx={{ ml: 1 }}
+                                  >
+                                    {updatingPedidoId === pedido.id ? (
+                                      <CircularProgress size={20} />
+                                    ) : (
+                                      <RateReviewIcon fontSize="small" />
+                                    )}
+                                  </IconButton>
+                                </Tooltip>
+                              )}
                               {pedido.estado === "Aceptado" && (
                                 <Tooltip title="Ver tareas">
                                   <IconButton
@@ -351,20 +363,22 @@ export function ListaPedidos() {
                                   </IconButton>
                                 </Tooltip>
                               )}
-                              <Tooltip title="Evaluar pedido">
-                                <IconButton
-                                  size="small"
-                                  color="warning"
-                                  onClick={() => handleEvaluarPedido(pedido)}
-                                  disabled={updatingPedidoId === pedido.id}
-                                >
-                                  {updatingPedidoId === pedido.id ? (
-                                    <CircularProgress size={20} />
-                                  ) : (
-                                    <RateReviewIcon fontSize="small" />
-                                  )}
-                                </IconButton>
-                              </Tooltip>
+                              {!docenteId && (
+                                <Tooltip title="Evaluar pedido">
+                                  <IconButton
+                                    size="small"
+                                    color="warning"
+                                    onClick={() => handleEvaluarPedido(pedido)}
+                                    disabled={updatingPedidoId === pedido.id}
+                                  >
+                                    {updatingPedidoId === pedido.id ? (
+                                      <CircularProgress size={20} />
+                                    ) : (
+                                      <RateReviewIcon fontSize="small" />
+                                    )}
+                                  </IconButton>
+                                </Tooltip>
+                              )}
                               {pedido.estado === "Aceptado" && (
                                 <Tooltip title="Ver tareas">
                                   <IconButton

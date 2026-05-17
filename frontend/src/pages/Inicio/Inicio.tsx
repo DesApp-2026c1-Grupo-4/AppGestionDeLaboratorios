@@ -72,14 +72,26 @@ export function Inicio() {
         </Grid>
 
         <Grid size={{ xs: 12, md: 4 }}>
-          <Card sx={{ p: 2, textAlign: "center" }}>
+          <Card 
+            sx={{ 
+              p: 2, 
+              textAlign: "center", 
+              cursor: "pointer",
+              transition: "transform 0.2s, box-shadow 0.2s",
+              "&:hover": { 
+                transform: "translateY(-4px)",
+                boxShadow: 4 
+              }
+            }}
+            onClick={() => navigate("/login")}
+          >
             <CardContent>
               <BuildIcon sx={{ fontSize: 60, color: "secondary.main", mb: 2 }} />
               <Typography variant="h5" gutterBottom>
-                Mantenimiento (Proximamente)
+                Seleccionar Perfil
               </Typography>
               <Typography variant="body2" color="text.secondary">
-                Solicitar mantenimiento y reparaciones de equipos
+                Acceder como Docente o Mantenimiento para ver su panel específico.
               </Typography>
             </CardContent>
           </Card>

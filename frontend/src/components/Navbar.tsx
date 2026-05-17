@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   AppBar,
   Toolbar,
@@ -15,7 +15,8 @@ import {
   useMediaQuery
 } from '@mui/material';
 import MenuIcon from '@mui/icons-material/Menu';
-import { useNavigate, Link as RouterLink } from 'react-router-dom';
+import { useNavigate, useLocation, Link as RouterLink } from 'react-router-dom';
+import { getCurrentUser } from '../utils/auth';
 
 export function Navbar() {
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -23,13 +24,51 @@ export function Navbar() {
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   const navigate = useNavigate();
 
-  const menuItems = [
-    { text: 'Inicio', href: '/' },
-    { text: 'Pedidos', href: '/pedidos' },
-    { text: 'Nuevo Pedido', href: '/nuevo-pedido' },
-    { text: 'Calendario', href: '/reservas' },
-    { text: 'Gestión de Recursos', href: '/gestion-recursos' }
+  const location = useLocation();
+  const currentUser = useMemo(() => getCurrentUser(), [location.pathname]);
+
+  type NavItem = { text: string; href?: string; onClick?: () => void };
+
+  const handleLogout = () => {
+    localStorage.removeItem('user');
+    navigate('/');
+  };
+
+  const menuItems: NavItem[] = [
+    {
+      text: 'Inicio',
+      onClick: () => {
+        if (!currentUser) {
+          navigate('/');
+          return;
+        }
+
+        if (currentUser.role === 'Docente') navigate('/docente');
+        else if (currentUser.role === 'Mantenimiento') navigate('/mantenimiento');
+        else if (currentUser.role === 'Gestor') navigate('/gestor');
+      },
+    },
   ];
+
+  if (currentUser) {
+    if (currentUser.role === 'Docente') {
+      menuItems.push(
+        { text: 'Nuevo Pedido', href: '/docente/nuevo' },
+        { text: 'Pedidos', href: '/docente/mis-pedidos' }
+      );
+    } else if (currentUser.role === 'Mantenimiento') {
+      menuItems.push({ text: 'Pedidos', href: '/mantenimiento' });
+    } else if (currentUser.role === 'Gestor') {
+      menuItems.push(
+        { text: 'Nuevo Pedido', href: '/nuevo-pedido' },
+        { text: 'Pedidos', href: '/pedidos' },
+        { text: 'Calendario', href: '/reservas' },
+        { text: 'Gestión de Recursos', href: '/gestion-recursos' }
+      );
+    }
+
+    menuItems.push({ text: 'Cerrar sesión', onClick: handleLogout });
+  }
 
   const toggleDrawer = (open: boolean) => () => {
     setDrawerOpen(open);
@@ -43,7 +82,15 @@ export function Navbar() {
             variant="h6" 
             component="div" 
             sx={{ flexGrow: 1, cursor: 'pointer' }}
-            onClick={() => navigate('/')}
+            onClick={() => {
+              if (!currentUser) {
+                navigate('/');
+                return;
+              }
+              if (currentUser.role === 'Docente') navigate('/docente');
+              else if (currentUser.role === 'Mantenimiento') navigate('/mantenimiento');
+              else if (currentUser.role === 'Gestor') navigate('/gestor');
+            }}
           >
             Sistema de Pedidos de Laboratorio
           </Typography>
@@ -62,8 +109,9 @@ export function Navbar() {
                 <Button
                   key={item.text}
                   color="inherit"
-                  component={RouterLink}
-                  to={item.href}
+                  component={item.href ? RouterLink : 'button'}
+                  to={item.href ?? undefined}
+                  onClick={item.onClick}
                 >
                   {item.text}
                 </Button>
@@ -86,7 +134,11 @@ export function Navbar() {
           <List>
             {menuItems.map((item) => (
               <ListItem key={item.text} disablePadding>
-                <ListItemButton component={RouterLink} to={item.href}>
+                <ListItemButton
+                  component={item.href ? RouterLink : 'button'}
+                  to={item.href ?? undefined}
+                  onClick={item.onClick}
+                >
                   <ListItemText primary={item.text} />
                 </ListItemButton>
               </ListItem>

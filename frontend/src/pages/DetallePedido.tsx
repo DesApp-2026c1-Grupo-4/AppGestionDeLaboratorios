@@ -25,6 +25,7 @@ import {
 } from "@mui/icons-material";
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import { getCurrentUser } from "../utils/auth";
 import { DetallesGenerales } from "../components/DetallesGenerales";
 import { SeccionRecursos, type SeccionRecursosProps } from "../components/SeccionRecursos";
 import { HistorialCambios } from "../components/HistorialCambios";
@@ -44,6 +45,8 @@ export function DetallePedido() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const theme = useTheme();
+  const currentUser = getCurrentUser();
+  const detalleVolverUrl = currentUser?.role === "Docente" ? "/docente/mis-pedidos" : currentUser?.role === "Mantenimiento" ? "/mantenimiento" : "/pedidos";
   
   const [loading, setLoading] = useState(true);
   const [pedido, setPedido] = useState<PedidoResponse | null>(null);
@@ -71,7 +74,7 @@ export function DetallePedido() {
     window.scrollTo(0, 0);
   }, [id]);
 
-  const handleVolver = () => navigate(-1);
+  const handleVolver = () => navigate(detalleVolverUrl);
 
   if (loading) {
     return (

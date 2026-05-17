@@ -14,10 +14,10 @@ export function useCalendarioReservas() {
 
   const currentMonthName = useMemo(() => format(currentWeek, "MMMM yyyy", { locale: es }), [currentWeek]);
 
-  const startDate = useMemo(() => startOfWeek(currentWeek, { weekStartsOn: 0 }), [currentWeek]);
+  const startDate = useMemo(() => startOfWeek(currentWeek, { weekStartsOn: 1 }), [currentWeek]);
 
   const weekDays = useMemo(
-    () => Array.from({ length: 7 }, (_, index) => addDays(startDate, index)),
+    () => Array.from({ length: 6 }, (_, index) => addDays(startDate, index)),
     [startDate]
   );
 

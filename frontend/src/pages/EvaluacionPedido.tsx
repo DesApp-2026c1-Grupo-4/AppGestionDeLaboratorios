@@ -104,7 +104,7 @@ export function EvaluacionPedido() {
       setMensajeGuardado(resultado.mensaje);
 
       setTimeout(() => {
-        navigate(-1);
+        navigate('/pedidos');
       }, 1500);
     } catch (err) {
       console.error("Error al actualizar estado:", err);
@@ -119,7 +119,7 @@ export function EvaluacionPedido() {
     setTimeout(() => setAccionPendiente(null), 300);
   };
 
-  const handleVolver = () => navigate(-1);
+  const handleVolver = () => navigate('/pedidos');
 
   const hayConflictosCriticos = !verificacion.esAprobable;
   const puedeAprobar = !hayConflictosCriticos && state.laboratorio !== "";
@@ -146,7 +146,7 @@ export function EvaluacionPedido() {
         <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
           {state.error || "El pedido no existe o no se encontró."}
         </Typography>
-        <Button sx={{ mt: 2 }} onClick={() => navigate(-1)}>
+        <Button sx={{ mt: 2 }} onClick={() => navigate('/pedidos')}>
           Volver
         </Button>
       </Container>

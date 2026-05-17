@@ -51,6 +51,9 @@ export function InformacionPedido({
                   const fechaSeleccionada = new Date(year, month - 1, day);
                   const hoy = new Date();
                   const fechaHoy = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
+                  if (fechaSeleccionada.getDay() === 0) {
+                    return "Los domingos no están habilitados para pedidos";
+                  }
                   return fechaSeleccionada >= fechaHoy || "La fecha debe ser hoy o posterior";
                 },
               }}
@@ -67,6 +70,7 @@ export function InformacionPedido({
                       field.onChange("");
                     }
                   }}
+                  shouldDisableDate={(date) => date?.getDay() === 0}
                   slotProps={{
                     textField: {
                       fullWidth: true,
