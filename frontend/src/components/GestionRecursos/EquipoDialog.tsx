@@ -1,13 +1,12 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Divider, FormControlLabel, MenuItem, Paper, Stack, Switch, TextField, Typography, useMediaQuery, useTheme } from "@mui/material";
-import type { Equipo, Recurso, Laboratorio, Edificio } from "../../utils/transformaciones";
+import type { Equipo, Recurso, Laboratorio } from "../../utils/transformaciones";
 
 interface EquipoDialogProps {
   open: boolean;
   equipo: Equipo | null;
   recursos: Recurso[];
   laboratorios: Laboratorio[];
-  edificios: Edificio[];
   onClose: () => void;
   onGuardar: (
     equipoData: Omit<Equipo, "id">,
@@ -16,7 +15,7 @@ interface EquipoDialogProps {
   ) => void;
 }
 
-export function EquipoDialog({ open, equipo, recursos, laboratorios, edificios, onClose, onGuardar }: EquipoDialogProps) {
+export function EquipoDialog({ open, equipo, recursos, laboratorios, onClose, onGuardar }: EquipoDialogProps) {
   const isEdit = !!equipo;
   const isMobile = useMediaQuery(useTheme().breakpoints.down("sm"));
 
@@ -30,10 +29,10 @@ export function EquipoDialog({ open, equipo, recursos, laboratorios, edificios, 
   }), [recursos]);
   const [inst, setInst] = useState(emptyInst);
 
-  const emptyRec = useMemo(() => ({ nombre: "", unidad: "unidad", edificio_id: 0, requiere_preparacion: false }), []);
+  const emptyRec = useMemo(() => ({ nombre: "", requiere_preparacion: false }), []);
   const [rec, setRec] = useState(emptyRec);
 
-  const [touched, setTouched] = useState({ recurso_id: false, laboratorio_id: false, nombre: false, unidad: false });
+  const [touched, setTouched] = useState({ recurso_id: false, laboratorio_id: false, nombre: false });
   const wasOpen = useRef(false);
   const lastActiveRef = useRef<HTMLElement | null>(null);
 
@@ -45,7 +44,7 @@ export function EquipoDialog({ open, equipo, recursos, laboratorios, edificios, 
     let t: ReturnType<typeof setTimeout> | null = null;
     if (open && !wasOpen.current) {
       t = setTimeout(() => {
-        setTouched({ recurso_id: false, laboratorio_id: false, nombre: false, unidad: false });
+        setTouched({ recurso_id: false, laboratorio_id: false, nombre: false });
         setModoNuevo(false);
         setRec(emptyRec);
         if (equipo) {
@@ -70,15 +69,28 @@ export function EquipoDialog({ open, equipo, recursos, laboratorios, edificios, 
   };
   const errorsRec = {
     nombre: modoNuevo && !rec.nombre.trim(),
-    unidad: modoNuevo && !rec.unidad.trim(),
   };
   const hasErrors = Object.values({ ...errorsInst, ...errorsRec }).some(Boolean);
 
+  const laboratorioAsignado = laboratorios.find(l => l.id === inst.laboratorio_id);
+
   const handleGuardar = () => {
-    setTouched({ recurso_id: true, laboratorio_id: true, nombre: true, unidad: true });
+    setTouched({ recurso_id: true, laboratorio_id: true, nombre: true });
     if (hasErrors) return;
     if (modoNuevo) {
-      onGuardar({ ...inst, recurso_id: 0 }, equipo?.id, { ...rec, tipo_nombre: "equipo" });
+      if (!laboratorioAsignado) return;
+
+      onGuardar(
+        { ...inst, recurso_id: 0 },
+        equipo?.id,
+        {
+          nombre: rec.nombre,
+          unidad: "unidades",
+          requiere_preparacion: rec.requiere_preparacion,
+          edificio_id: laboratorioAsignado.edificio_id,
+          tipo_nombre: "equipo",
+        }
+      );
     } else {
       onGuardar(inst, equipo?.id);
     }
@@ -156,26 +168,6 @@ export function EquipoDialog({ open, equipo, recursos, laboratorios, edificios, 
                   error={touched.nombre && errorsRec.nombre}
                   helperText={touched.nombre && errorsRec.nombre ? "Requerido" : ""}
                 />
-                <TextField
-                  label="Unidad de medida"
-                  fullWidth size="small"
-                  placeholder="ej: unidad, set, kit…"
-                  value={rec.unidad}
-                  onChange={e => setRec(r => ({ ...r, unidad: e.target.value }))}
-                  onBlur={() => handleBlur('unidad')}
-                  error={touched.unidad && errorsRec.unidad}
-                  helperText={touched.unidad && errorsRec.unidad ? "Requerido" : ""}
-                />
-                <TextField
-                  select label="Edificio" fullWidth size="small"
-                  value={rec.edificio_id || ""}
-                  onChange={e => setRec(r => ({ ...r, edificio_id: Number(e.target.value) }))}
-                >
-                  <MenuItem value={0}>Seleccionar edificio...</MenuItem>
-                  {edificios.map(e => (
-                    <MenuItem key={e.id} value={e.id}>{e.nombre}</MenuItem>
-                  ))}
-                </TextField>
               </Stack>
             </Paper>
           )}
