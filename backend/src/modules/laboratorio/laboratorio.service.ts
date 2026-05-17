@@ -44,4 +44,15 @@ export class LaboratorioService {
   async delete(id: number): Promise<void> {
     await this.laboratorioRepository.delete(id);
   }
+
+  async getDisponiblesPorCapacidad(cantidadAlumnos: number): Promise<Laboratorio[]> {
+    const cantidad = Number(cantidadAlumnos) || 0;
+    const labs = await this.laboratorioRepository
+      .createQueryBuilder('laboratorio')
+      .leftJoinAndSelect('laboratorio.edificio', 'edificio')
+      .where('laboratorio.capacidad >= :cantidad', { cantidad })
+      .getMany();
+
+    return labs.map(l => this.excludeKeys(l, ['edificioId']));
+  }
 }

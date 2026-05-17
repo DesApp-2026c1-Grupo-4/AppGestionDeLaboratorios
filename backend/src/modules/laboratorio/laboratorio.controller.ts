@@ -1,5 +1,5 @@
-import { Controller, Get, Post, Put, Delete, Body, Param, HttpCode, HttpStatus } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBody } from '@nestjs/swagger';
+import { Controller, Get, Post, Put, Delete, Body, Param, HttpCode, HttpStatus, Query, ParseIntPipe } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiBody, ApiQuery } from '@nestjs/swagger';
 import { LaboratorioService } from './laboratorio.service';
 import { CreateLaboratorioDto, UpdateLaboratorioDto } from './dto/laboratorio.dto';
 
@@ -25,6 +25,26 @@ export class LaboratorioController {
   })
   findAll() {
     return this.laboratorioService.findAll();
+  }
+
+  @Get('disponibles')
+  @ApiOperation({ summary: 'Obtener laboratorios con capacidad suficiente para cantidad de alumnos' })
+  @ApiQuery({ name: 'cantidadAlumnos', description: 'Cantidad mínima de alumnos', example: 30, type: Number })
+  @ApiResponse({ 
+    status: 200, 
+    description: 'Lista de laboratorios disponibles',
+    schema: {
+      type: 'array',
+      example: [{
+        id: 1,
+        nombre: 'Laboratorio de Química',
+        capacidad: 30,
+        edificio: { id: 1, nombre: 'Edificio A' }
+      }]
+    }
+  })
+  getDisponiblesPorCapacidad(@Query('cantidadAlumnos', ParseIntPipe) cantidadAlumnos: number) {
+    return this.laboratorioService.getDisponiblesPorCapacidad(cantidadAlumnos);
   }
 
   @Get(':id')

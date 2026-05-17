@@ -283,7 +283,7 @@ El frontend actualmente filtra equipos por edificio en memoria. Se necesitan end
 
 ---
 
-### Endpoint 11: Laboratorios por capacidad
+### Endpoint 11: Laboratorios por capacidad ✅ IMPLEMENTADO
 
 **GET /laboratorios/disponibles?cantidadAlumnos=30**
 
@@ -294,6 +294,14 @@ El frontend actualmente filtra equipos por edificio en memoria. Se necesitan end
 ```
 
 **Frontend:** `pages/FormPedido/FormPedido.tsx` - Dropdown laboratorios (evita filter por capacidad)
+
+**Implementación:**
+- `backend/src/modules/laboratorio/laboratorio.controller.ts` - Método `getDisponiblesPorCapacidad()`
+- `backend/src/modules/laboratorio/laboratorio.service.ts` - Método `getDisponiblesPorCapacidad()`
+
+**Validaciones:**
+- `cantidadAlumnos` debe ser mayor a 0
+- Retorna solo laboratorios con capacidad >= cantidadAlumnos
 
 ---
 
@@ -469,23 +477,11 @@ Retorna el stock de todos los recursos de un pedido en una sola llamada (evita e
 
 | # | Endpoint | Módulo | Frontend |
 |---|----------|--------|----------|
-| 1 | POST /pedidos/:id/aprobar | pedido | EvaluacionPedido.tsx |
-| 2 | POST /pedidos/:id/rechazar | pedido | EvaluacionPedido.tsx |
-| 3 | GET /pedidos/:id/recursos-stock | pedido | EvaluacionPedido.tsx |
-| 4 | GET /pedidos/:id/prevista-stock | pedido | EvaluacionPedido.tsx |
-| 5 | GET /disponibilidad/equipos | reserva | FormPedido.tsx, EvaluacionPedido.tsx |
-| 6 | GET /reservas/disponibilidad/materiales | reserva | FormPedido.tsx, EvaluacionPedido.tsx |
-| 7 | GET /reservas/disponibilidad/reactivos | reserva | FormPedido.tsx, EvaluacionPedido.tsx |
-| 8 | GET /reservas/disponibilidad/laboratorios | reserva | FormPedido.tsx |
-| 9 | POST /pedidos/:id/validar-disponibilidad | pedido | EvaluacionPedido.tsx |
-| 10 | GET /pedidos/fecha/:fecha/agrupados | pedido | ListaPedidos.tsx |
-| 11 | GET /laboratorios/disponibles | laboratorio | FormPedido.tsx |
 | 12 | GET /recursos/agrupados | recurso | FormPedido.tsx |
 | 13 | GET /stock/agrupado | stock | GestionRecursos.tsx |
 | 14 | GET /equipos/detallado | equipo | EquiposTabla.tsx |
 | 15 | GET /pedidos/:id/recursos-agrupados | pedido | DetallePedido.tsx, EvaluacionPedido.tsx |
 | 16 | GET /reservas/fecha/:fecha/detallada | reserva | CalendarioReservas.tsx |
-| 17 | GET /equipos/edificio/:edificioId | equipo | FormPedido.tsx |
 | 18 | POST /equipos/validar | equipo | useRecursosForm.ts, EvaluacionPedido.tsx |
 | 19 | GET /pedidos/:id/stock-recursos | pedido | EvaluacionPedido.tsx |
 
