@@ -257,7 +257,7 @@ El frontend actualmente filtra equipos por edificio en memoria. Se necesitan end
 
 ## Endpoints para Evitar Procesamiento en Frontend
 
-### Endpoint 10: Pedidos agrupados por estado
+### Endpoint 10: Pedidos agrupados por estado ✅ IMPLEMENTADO
 
 **GET /pedidos/fecha/:fecha/agrupados**
 
@@ -271,6 +271,15 @@ El frontend actualmente filtra equipos por edificio en memoria. Se necesitan end
 ```
 
 **Frontend:** `pages/ListaPedidos.tsx` - Listado de pedidos por fecha (evita filter)
+
+**Implementación:**
+- `backend/src/modules/pedido/pedido.controller.ts` - Método `getPedidosAgrupadosPorEstado()`
+- `backend/src/modules/pedido/pedido.service.ts` - Método `getPedidosAgrupadosPorEstado()`
+
+**Validaciones:**
+- Fecha en formato YYYY-MM-DD
+- Agrupa por: Aceptado, En Curso, Pendiente, Rechazado
+- Retorna arrays vacíos si no hay pedidos en ese estado
 
 ---
 

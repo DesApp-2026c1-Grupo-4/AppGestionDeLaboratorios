@@ -91,6 +91,26 @@ export class PedidoController {
     return this.pedidoService.findAll(query);
   }
 
+  @Get('fecha/:fecha/agrupados')
+  @ApiOperation({ summary: 'Obtener pedidos agrupados por estado para una fecha' })
+  @ApiParam({ name: 'fecha', description: 'Fecha en formato YYYY-MM-DD', example: '2026-05-15' })
+  @ApiResponse({ 
+    status: 200, 
+    description: 'Pedidos agrupados por estado',
+    schema: {
+      type: 'object',
+      example: {
+        aceptados: [{ id: 1, actividad: 'Práctica', jornada: 'Mañana', laboratorio: { nombre: 'Lab 101' } }],
+        enCurso: [],
+        pendientes: [],
+        rechazados: []
+      }
+    }
+  })
+  getPedidosAgrupadosPorEstado(@Param('fecha') fecha: string) {
+    return this.pedidoService.getPedidosAgrupadosPorEstado(fecha);
+  }
+
   @Get(':id')
   @ApiOperation({ summary: 'Obtener un pedido por ID con todos sus recursos' })
   @ApiResponse({ 
