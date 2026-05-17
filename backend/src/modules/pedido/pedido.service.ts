@@ -633,4 +633,88 @@ export class PedidoService {
       resumen: { totalEquipos, totalMateriales, totalReactivos },
     };
   }
+
+  async validarDisponibilidad(
+    pedidoId: number,
+    laboratorioId: number,
+    fecha: string,
+    jornada: string
+  ): Promise<{ valido: boolean; conflictos: string[]; recursosInsuficientes: any[] }> {
+    const conflictos: string[] = [];
+    const recursosInsuficientes: any[] = [];
+
+    const pedido = await this.pedidoRepository.findOne({
+      where: { id: pedidoId },
+      relations: ['pedidoRecursos', 'pedidoRecursos.recurso', 'pedidoRecursos.recurso.tipo'],
+    });
+
+    if (!pedido) {
+      throw new NotFoundException(`Pedido con ID ${pedidoId} no encontrado`);
+    }
+
+    if (pedido.estado !== EstadoPedido.EN_CURSO) {
+      conflictos.push('El pedido debe estar en estado "En Curso" para validar disponibilidad');
+    }
+
+    const hayConflictoLaboratorio = await this.reservaService.verificarDisponibilidadLaboratorio(
+      laboratorioId, fecha, jornada
+    );
+    if (hayConflictoLaboratorio) {
+      conflictos.push(`El laboratorio está ocupado en la fecha y jornada especificadas`);
+    }
+
+    const equiposDisp = await this.reservaService.getEquiposDisponibles(fecha, jornada);
+    const materialesDisp = await this.reservaService.getMaterialesDisponibles(fecha, jornada);
+    const reactivosDisp = await this.reservaService.getReactivosDisponibles(fecha, jornada);
+
+    const equiposMap = new Map(equiposDisp.equipos.map(e => [e.recursoId, e.cantidadDisponible]));
+    const materialesMap = new Map(materialesDisp.materiales.map(m => [m.recursoId, m.disponible]));
+    const reactivosMap = new Map(reactivosDisp.reactivos.map(r => [r.recursoId, r.disponible]));
+
+    for (const pr of pedido.pedidoRecursos || []) {
+      const tipoRecurso = pr.recurso?.tipo?.nombre;
+      const recursoId = pr.recursoId;
+      const cantidadSolicitada = pr.cantidad;
+      const nombreRecurso = pr.recurso?.nombre || `Recurso ${recursoId}`;
+
+      if (tipoRecurso === 'equipo') {
+        const disponible = equiposMap.get(recursoId) || 0;
+        if (cantidadSolicitada > disponible) {
+          recursosInsuficientes.push({
+            recursoId,
+            nombre: nombreRecurso,
+            tipo: 'equipo',
+            solicitado: cantidadSolicitada,
+            disponible,
+          });
+        }
+      } else if (tipoRecurso === 'material') {
+        const disponible = materialesMap.get(recursoId) || 0;
+        if (cantidadSolicitada > disponible) {
+          recursosInsuficientes.push({
+            recursoId,
+            nombre: nombreRecurso,
+            tipo: 'material',
+            solicitado: cantidadSolicitada,
+            disponible,
+          });
+        }
+      } else if (tipoRecurso === 'reactivo') {
+        const disponible = reactivosMap.get(recursoId) || 0;
+        if (cantidadSolicitada > disponible) {
+          recursosInsuficientes.push({
+            recursoId,
+            nombre: nombreRecurso,
+            tipo: 'reactivo',
+            solicitado: cantidadSolicitada,
+            disponible,
+          });
+        }
+      }
+    }
+
+    const valido = conflictos.length === 0 && recursosInsuficientes.length === 0;
+
+    return { valido, conflictos, recursosInsuficientes };
+  }
 }

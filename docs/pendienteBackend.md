@@ -110,7 +110,7 @@ Aprobar el pedido y automáticamente descuenta el stock de todos los recursos.
 
 ---
 
-### Endpoint 9: Validar disponibilidad antes de aprobar
+### Endpoint 9: Validar disponibilidad antes de aprobar ✅ IMPLEMENTADO
 
 **POST /pedidos/:id/validar-disponibilidad**
 
@@ -123,6 +123,16 @@ Aprobar el pedido y automáticamente descuenta el stock de todos los recursos.
 ```
 
 **Frontend:** `pages/EvaluacionPedido.tsx` - Validar antes de aprobar
+
+**Implementación:**
+- `backend/src/modules/pedido/pedido.controller.ts` - Método `validarDisponibilidad()`
+- `backend/src/modules/pedido/pedido.service.ts` - Método `validarDisponibilidad()`
+- `backend/src/modules/pedido/dto/pedido.dto.ts` - DTO `ValidarDisponibilidadDto`
+
+**Validaciones:**
+- Solo pedidos en estado "En Curso" pueden validarse
+- Verifica disponibilidad del laboratorio (reserva con estado Aceptado)
+- Compara cantidad solicitada vs disponible para equipos, materiales y reactivos
 
 ---
 

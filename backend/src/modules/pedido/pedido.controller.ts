@@ -1,7 +1,7 @@
 import { Controller, Get, Post, Put, Delete, Body, Param, Query, HttpCode, HttpStatus, Patch } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBody, ApiParam } from '@nestjs/swagger';
 import { PedidoService } from './pedido.service';
-import { CreatePedidoDto, UpdatePedidoDto, QueryPedidoDto, UpdateEstadoPedidoDto, UpdateLaboratorioEvaluacionDto, UpdateCantidadRecursoDto, UpdateJustificacionDto, EvaluacionResponseDto } from './dto/pedido.dto';
+import { CreatePedidoDto, UpdatePedidoDto, QueryPedidoDto, UpdateEstadoPedidoDto, UpdateLaboratorioEvaluacionDto, UpdateCantidadRecursoDto, UpdateJustificacionDto, EvaluacionResponseDto, ValidarDisponibilidadDto } from './dto/pedido.dto';
 
 @ApiTags('Pedidos')
 @Controller('pedidos')
@@ -400,5 +400,36 @@ export class PedidoController {
   })
   rechazar(@Param('id') id: string, @Body() body: { justificacion: string }) {
     return this.pedidoService.rechazar(+id, body.justificacion);
+  }
+
+  @Post(':id/validar-disponibilidad')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Validar disponibilidad de recursos antes de aprobar el pedido' })
+  @ApiResponse({ 
+    status: 200, 
+    description: 'Validación de disponibilidad',
+    schema: {
+      type: 'object',
+      example: {
+        valido: true,
+        conflictos: [],
+        recursosInsuficientes: []
+      }
+    }
+  })
+  @ApiResponse({ status: 400, description: 'Pedido no está en estado "En Curso"' })
+  @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
+  @ApiBody({
+    schema: {
+      type: 'object',
+      example: {
+        laboratorioId: 1,
+        fecha: '2026-05-15',
+        jornada: 'Mañana'
+      }
+    }
+  })
+  validarDisponibilidad(@Param('id') id: string, @Body() dto: ValidarDisponibilidadDto) {
+    return this.pedidoService.validarDisponibilidad(+id, dto.laboratorioId, dto.fecha, dto.jornada);
   }
 }
