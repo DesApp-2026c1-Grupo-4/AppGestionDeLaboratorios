@@ -21,7 +21,7 @@ export function AccionesEvaluacion({
   onVolver,
 }: AccionesEvaluacionProps) {
   const puedeAccionar = estadoPedido === "En Curso";
-  const canApprobar = puedeAprobar && !hayCambiosSinGuardar;
+  const canApprobar = puedeAccionar && puedeAprobar && !hayCambiosSinGuardar && !hayConflictosCriticos;
   const canRechazar = puedeAccionar;
 
   return (
