@@ -38,8 +38,7 @@ export function InformacionPedido({
   modo,
   nombreDocente,
   laboratorioDisabled = false,
-  laboratorioDisabledMessage,
-  laboratorioError,
+  laboratorioDisabledMessage
 }: InformacionPedidoProps) {
   return (
     <LocalizationProvider dateAdapter={AdapterDateFns} adapterLocale={es}>
@@ -175,7 +174,7 @@ export function InformacionPedido({
               validate: (value) => !value || value === 0 ? "Debe seleccionar un laboratorio" : true
             }}
             render={({ field }) => (
-              <FormControl fullWidth error={!!errors.laboratorioId || !!laboratorioError}>
+              <FormControl fullWidth error={!!errors.laboratorioId}>
                 <InputLabel id="laboratorio-label">Laboratorio</InputLabel>
                 <Select
                   {...field}
@@ -190,9 +189,6 @@ export function InformacionPedido({
                 </Select>
                 {laboratorioDisabled && laboratorioDisabledMessage && (
                   <FormHelperText>{laboratorioDisabledMessage}</FormHelperText>
-                )}
-                {laboratorioError && !laboratorioDisabled && (
-                  <FormHelperText>{laboratorioError}</FormHelperText>
                 )}
                 {errors.laboratorioId && <FormHelperText>{errors.laboratorioId.message as string}</FormHelperText>}
               </FormControl>

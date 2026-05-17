@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
-import { apiPedidos, apiLaboratorios, type PedidoResponse } from "../services/api";
+import { apiPedidos, apiLaboratorios, apiStock, type PedidoResponse } from "../services/api";
 import type { RecursoItem } from "../types";
 
 export interface EvaluacionPedidoState {
@@ -110,16 +110,31 @@ export function useEvaluacionPedido({ pedidoId }: UseEvaluacionPedidoParams) {
             cantidadOriginal: pr.cantidad,
           }));
 
-        // Cargar stock para cada recurso usando el endpoint agrupado
+        // Cargar stock para cada recurso
         const stockMap: Record<string, number> = {};
-        try {
-          const recursosStock = await apiPedidos.getRecursosStock(pedidoId);
-          for (const recurso of recursosStock.recursos) {
-            stockMap[recurso.recursoId] = recurso.stockActual;
+        
+        // Obtener todos los IDs de recursos
+        const todosRecursos = [
+          ...equipos.map(e => Number(e.id)),
+          ...materiales.map(m => Number(m.id)),
+          ...reactivos.map(r => Number(r.id)),
+        ];
+        
+        console.log('Recursos a cargar stock:', todosRecursos);
+        
+        // Cargar stock para cada recurso
+        for (const recursoId of todosRecursos) {
+          try {
+            const stock = await apiStock.getByRecursoId(recursoId);
+            stockMap[String(recursoId)] = stock?.cantidadActual ?? 0;
+            console.log(`Stock para recurso ${recursoId}:`, stock?.cantidadActual ?? 0);
+          } catch (err) {
+            console.error(`Error cargando stock para recurso ${recursoId}:`, err);
+            stockMap[String(recursoId)] = 0;
           }
-        } catch {
-          // Si falla, inicializar en 0
         }
+        
+        console.log('Stock Map final:', stockMap);
 
         setState(prev => ({
           ...prev,
