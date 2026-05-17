@@ -16,6 +16,11 @@ export function EdificioDialog({ open, edificio, onClose, onGuardar }: EdificioD
   const [form, setForm] = useState(isEdit ? { nombre: edificio!.nombre, ubicacion: edificio!.ubicacion } : emptyForm);
   const [touched, setTouched] = useState({ nombre: false, ubicacion: false });
   const wasOpen = useRef(false);
+  const lastActiveRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (open && !wasOpen.current) lastActiveRef.current = document.activeElement as HTMLElement | null;
+  }, [open]);
 
   useEffect(() => {
     let t: ReturnType<typeof setTimeout> | null = null;
@@ -48,7 +53,14 @@ export function EdificioDialog({ open, edificio, onClose, onGuardar }: EdificioD
   };
 
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth fullScreen={isMobile}>
+    <Dialog
+      open={open}
+      onClose={onClose}
+      maxWidth="sm"
+      fullWidth
+      fullScreen={isMobile}
+      slotProps={{ transition: { onExited: () => { const lastActive = lastActiveRef.current; if (lastActive && document.contains(lastActive)) lastActive.focus(); } } }}
+    >
       <DialogTitle>{isEdit ? "Editar Edificio" : "Nuevo Edificio"}</DialogTitle>
       <DialogContent>
         <Stack spacing={2.5} sx={{ mt: 1 }}>

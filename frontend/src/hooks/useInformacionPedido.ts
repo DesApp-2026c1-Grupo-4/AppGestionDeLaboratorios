@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/set-state-in-effect */
 import { useEffect, useRef, useState } from "react";
 import type { UseFormGetValues, UseFormSetValue } from "react-hook-form";
 import { apiDisponibilidad, apiEquipos, type Recurso } from "../services/api";
@@ -74,6 +75,7 @@ export function useInformacionPedido({
   useEffect(() => {
     const fetchLaboratoriosDisponibles = async () => {
       if (!fecha || !jornada) {
+        // updating local state based on props change is intended here
         setLaboratorioDisabled(true);
         setLaboratorioDisabledMessage(
           "Seleccione fecha y jornada para ver laboratorios disponibles"
@@ -117,7 +119,7 @@ export function useInformacionPedido({
     };
 
     fetchLaboratoriosDisponibles();
-  }, [fecha, jornada, getValues, setValue, onLaboratorioNoDisponibleRemovido]);
+  }, [fecha, jornada, getValues, setValue, onLaboratorioNoDisponibleRemovido, laboratorios]);
 
   // Efecto: Cargar equipos del edificio del laboratorio seleccionado
   useEffect(() => {

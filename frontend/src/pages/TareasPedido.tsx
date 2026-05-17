@@ -32,7 +32,7 @@ import {
   FilterList,
   Search,
 } from "@mui/icons-material";
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { useNavigate, useParams } from "react-router";
 import { CircularProgress } from "@mui/material";
 import { getCurrentUser, getRoleHome } from "../utils/auth";
@@ -73,6 +73,12 @@ export function TareasPedido() {
   const [busqueda, setBusqueda] = useState("");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [nuevaDesc, setNuevaDesc] = useState("");
+
+  const lastActiveRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (dialogOpen) lastActiveRef.current = document.activeElement as HTMLElement | null;
+  }, [dialogOpen]);
 
   // ── Lista filtrada (useMemo siempre llamado) ──────────────────────────────
   const tareasFiltradas = useMemo(() => {
@@ -222,6 +228,8 @@ export function TareasPedido() {
       console.error("Error al crear tarea:", err);
     }
   };
+
+
 
   // ── Helpers visuales ──────────────────────────────────────────────────────
   const estadoPedidoInfo =
@@ -473,7 +481,8 @@ export function TareasPedido() {
         fullWidth
         maxWidth="sm"
         slotProps={{
-          paper: { sx: { borderRadius: 3 } }
+          paper: { sx: { borderRadius: 3 } },
+          transition: { onExited: () => { const lastActive = lastActiveRef.current; if (lastActive && document.contains(lastActive)) lastActive.focus(); } }
         }}
       >
         <DialogTitle sx={{ pb: 1 }}>

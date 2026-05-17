@@ -17,6 +17,11 @@ export function LaboratorioDialog({ open, laboratorio, edificios, onClose, onGua
   const [form, setForm] = useState(isEdit ? { nombre: laboratorio!.nombre, capacidad: laboratorio!.capacidad, edificio_id: laboratorio!.edificio_id } : emptyForm);
   const [touched, setTouched] = useState({ nombre: false, capacidad: false, edificio_id: false });
   const wasOpen = useRef(false);
+  const lastActiveRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (open && !wasOpen.current) lastActiveRef.current = document.activeElement as HTMLElement | null;
+  }, [open]);
 
   useEffect(() => {
     let t: ReturnType<typeof setTimeout> | null = null;
@@ -49,7 +54,14 @@ export function LaboratorioDialog({ open, laboratorio, edificios, onClose, onGua
   };
 
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth fullScreen={isMobile}>
+    <Dialog
+      open={open}
+      onClose={onClose}
+      maxWidth="sm"
+      fullWidth
+      fullScreen={isMobile}
+      slotProps={{ transition: { onExited: () => { const lastActive = lastActiveRef.current; if (lastActive && document.contains(lastActive)) lastActive.focus(); } } }}
+    >
       <DialogTitle>{isEdit ? "Editar Laboratorio" : "Nuevo Laboratorio"}</DialogTitle>
       <DialogContent>
         <Stack spacing={2.5} sx={{ mt: 1 }}>

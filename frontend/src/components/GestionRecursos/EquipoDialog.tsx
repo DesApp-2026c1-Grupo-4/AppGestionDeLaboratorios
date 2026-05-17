@@ -35,6 +35,11 @@ export function EquipoDialog({ open, equipo, recursos, laboratorios, edificios, 
 
   const [touched, setTouched] = useState({ recurso_id: false, laboratorio_id: false, nombre: false, unidad: false });
   const wasOpen = useRef(false);
+  const lastActiveRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (open && !wasOpen.current) lastActiveRef.current = document.activeElement as HTMLElement | null;
+  }, [open]);
 
   useEffect(() => {
     let t: ReturnType<typeof setTimeout> | null = null;
@@ -85,7 +90,14 @@ export function EquipoDialog({ open, equipo, recursos, laboratorios, edificios, 
   };
 
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth fullScreen={isMobile}>
+    <Dialog
+      open={open}
+      onClose={onClose}
+      maxWidth="sm"
+      fullWidth
+      fullScreen={isMobile}
+      slotProps={{ transition: { onExited: () => { const lastActive = lastActiveRef.current; if (lastActive && document.contains(lastActive)) lastActive.focus(); } } }}
+    >
       <DialogTitle>{isEdit ? "Editar Equipo" : "Nuevo Equipo"}</DialogTitle>
       <DialogContent>
         <Stack spacing={2.5} sx={{ mt: 1 }}>

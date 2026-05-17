@@ -3,32 +3,22 @@ import {
   Button,
   Chip,
   Container,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  Divider,
-  FormControl,
-  FormControlLabel,
   IconButton,
   Paper,
-  Radio,
-  RadioGroup,
   Table,
   TableBody,
   TableCell,
   TableContainer,
   TableHead,
   TableRow,
-  TextField,
+  TablePagination,
   Tooltip,
   Typography,
   CircularProgress,
 } from "@mui/material";
-import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { AdapterDateFns } from "@mui/x-date-pickers/AdapterDateFns";
-import { format } from "date-fns";
+import FiltroPedidosDialog from "../components/FiltroPedidosDialog";
 import { useRef, useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import FilterListIcon from "@mui/icons-material/FilterList";
@@ -36,15 +26,19 @@ import VisibilityIcon from "@mui/icons-material/Visibility";
 import EditIcon from "@mui/icons-material/Edit";
 import AssignmentIcon from "@mui/icons-material/Assignment";
 import RateReviewIcon from "@mui/icons-material/RateReview";
-import { estados, mapEstadoToBackend } from "../types";
-import { apiPedidos, type PedidoResponse } from "../services/api";
+import { mapEstadoToBackend } from "../types";
+import { apiPedidos, type PedidoResponse, type PedidosResponse } from "../services/api";
 
 interface ListaPedidosProps {
   docenteId?: number;
   title?: string;
+  initialEstado?: string;
+  hideFilters?: boolean;
+  hideEstadoControl?: boolean;
+  hiddenEstadoOption?: string;
 }
 
-export function ListaPedidos({ docenteId, title }: ListaPedidosProps) {
+export function ListaPedidos({ docenteId, title, initialEstado, hideFilters, hideEstadoControl, hiddenEstadoOption }: ListaPedidosProps) {
   const navigate = useNavigate();
   const lastActiveElementRef = useRef<HTMLElement | null>(null);
 
@@ -52,15 +46,12 @@ export function ListaPedidos({ docenteId, title }: ListaPedidosProps) {
   const [pedidos, setPedidos] = useState<PedidoResponse[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
-  const [limit] = useState(10);
+  const [limit, setLimit] = useState(10);
   const [updatingPedidoId, setUpdatingPedidoId] = useState<number | null>(null);
 
   const [modalAbierto, setModalAbierto] = useState(false);
-  const [modalFechaAbierto, setModalFechaAbierto] = useState(false);
-  const [fechaInput, setFechaInput] = useState<Date | null>(null);
-  const [estadoInput, setEstadoInput] = useState<string>("");
   const [filtroFecha, setFiltroFecha] = useState<string>("");
-  const [filtroEstado, setFiltroEstado] = useState<string>("");
+  const [filtroEstado, setFiltroEstado] = useState<string>(initialEstado ?? "");
 
   const handleEvaluarPedido = async (pedido: PedidoResponse) => {
     try {
@@ -81,7 +72,8 @@ export function ListaPedidos({ docenteId, title }: ListaPedidosProps) {
     const fetchPedidos = async () => {
       try {
         setLoading(true);
-        const estadoBackend = filtroEstado ? mapEstadoToBackend(filtroEstado) : undefined;
+        const estadoToUse = initialEstado ?? filtroEstado;
+        const estadoBackend = estadoToUse ? mapEstadoToBackend(estadoToUse) : undefined;
         const requestPage = docenteId ? 1 : page;
         const requestLimit = docenteId ? 1000 : limit;
         const response = await apiPedidos.getAll({ 
@@ -95,7 +87,9 @@ export function ListaPedidos({ docenteId, title }: ListaPedidosProps) {
           ? response.data.filter((pedido) => pedido.docente.id === docenteId)
           : response.data;
         setPedidos(listaFiltrada);
-        setTotal(listaFiltrada.length);
+        // Use server total when available so pagination reflects full dataset
+        const serverTotal = (response as PedidosResponse)?.meta?.total;
+        setTotal(docenteId ? listaFiltrada.length : (serverTotal ?? listaFiltrada.length));
       } catch (error) {
         console.error("Error fetching pedidos:", error);
       } finally {
@@ -105,28 +99,26 @@ export function ListaPedidos({ docenteId, title }: ListaPedidosProps) {
 
     fetchPedidos();
     return () => { mounted = false; };
-  }, [page, filtroFecha, filtroEstado, limit, docenteId]);
+  }, [page, filtroFecha, filtroEstado, limit, docenteId, initialEstado]);
 
-  const handleAplicar = () => {
-    if (fechaInput) {
-      setFiltroFecha(format(fechaInput, "yyyy-MM-dd"));
-    }
-    if (estadoInput) {
-      setFiltroEstado(estadoInput);
-    }
+  const handleAplicar = (fecha?: string | undefined, estado?: string | undefined) => {
+    setFiltroFecha(fecha ?? "");
+    setFiltroEstado(estado ?? "");
     setModalAbierto(false);
     setPage(1);
   };
 
   const handleLimpiarFiltro = () => {
     setFiltroFecha("");
-    setFiltroEstado("");
-    setFechaInput(null);
-    setEstadoInput("");
+    // Only clear estado if the estado control is visible (i.e. user can change it)
+    if (!hideEstadoControl) {
+      setFiltroEstado("");
+    }
     setPage(1);
   };
 
-  const hayFiltrosActivos = filtroFecha || filtroEstado;
+  // Consider only visible filters as active (if estado control is hidden, don't count estado)
+  const hayFiltrosActivos = Boolean(filtroFecha) || (Boolean(filtroEstado) && !hideEstadoControl);
 
   const handleAbrirModal = () => {
     lastActiveElementRef.current = document.activeElement as HTMLElement | null;
@@ -161,8 +153,6 @@ export function ListaPedidos({ docenteId, title }: ListaPedidosProps) {
     return `${day}-${month}-${year}`;
   };
 
-  const totalPages = Math.ceil(total / limit);
-
   return (
     <LocalizationProvider dateAdapter={AdapterDateFns}>
       <Box sx={{ minHeight: "100vh", backgroundColor: "background.default", py: 5 }}>
@@ -171,19 +161,21 @@ export function ListaPedidos({ docenteId, title }: ListaPedidosProps) {
             <Typography variant="h4" component="h1">
               {title ?? "Listado de pedidos"}
             </Typography>
-            <Box sx={{ display: "flex", gap: 1 }}>
-              <Button
-                variant="outlined"
-                startIcon={<FilterListIcon />}
-                onClick={handleAbrirModal}
-                sx={{ textTransform: "none" }}
-              >
-                Filtrar
-              </Button>
-            </Box>
+            {!hideFilters && (
+              <Box sx={{ display: "flex", gap: 1 }}>
+                <Button
+                  variant="outlined"
+                  startIcon={<FilterListIcon />}
+                  onClick={handleAbrirModal}
+                  sx={{ textTransform: "none" }}
+                >
+                  Filtrar
+                </Button>
+              </Box>
+            )}
           </Box>
 
-          {hayFiltrosActivos && (
+          {!hideFilters && hayFiltrosActivos && (
             <Box sx={{ mb: 2, display: "flex", gap: 1 }}>
               {filtroFecha && (
                 <Chip
@@ -194,7 +186,7 @@ export function ListaPedidos({ docenteId, title }: ListaPedidosProps) {
                   size="small"
                 />
               )}
-              {filtroEstado && (
+              {!hideEstadoControl && filtroEstado && (
                 <Chip
                   label={`Estado: ${filtroEstado}`}
                   color="primary"
@@ -231,8 +223,9 @@ export function ListaPedidos({ docenteId, title }: ListaPedidosProps) {
                       </TableRow>
                     </TableHead>
                     <TableBody>
-                      {pedidos.length > 0 ? (
-                        pedidos.map((pedido, index) => (
+                      { (pedidos.length > 0) ? (
+                        // If showing for a docente, paginate client-side over the fetched list
+                        (docenteId ? pedidos.slice((page - 1) * limit, page * limit) : pedidos).map((pedido, index) => (
                           <TableRow 
                             key={pedido.id} 
                             sx={{ 
@@ -441,25 +434,23 @@ export function ListaPedidos({ docenteId, title }: ListaPedidosProps) {
                 )}
               </Box>
 
-              {totalPages > 1 && (
-                <Box sx={{ display: "flex", justifyContent: "center", mt: 3, gap: 1 }}>
-                  <Button
-                    variant="outlined"
-                    disabled={page === 1}
-                    onClick={() => setPage(p => p - 1)}
-                  >
-                    Anterior
-                  </Button>
-                  <Typography sx={{ display: "flex", alignItems: "center" }}>
-                    Página {page} de {totalPages}
-                  </Typography>
-                  <Button
-                    variant="outlined"
-                    disabled={page >= totalPages}
-                    onClick={() => setPage(p => p + 1)}
-                  >
-                    Siguiente
-                  </Button>
+              {total > 0 && (
+                <Box sx={{ display: "flex", justifyContent: "center", mt: 3 }}>
+                  <TablePagination
+                    component="div"
+                    count={total}
+                    page={Math.max(0, page - 1)}
+                    onPageChange={(_, newPage) => setPage(newPage + 1)}
+                    rowsPerPage={limit}
+                    onRowsPerPageChange={(e) => {
+                      const newLimit = parseInt((e.target as HTMLInputElement).value, 10);
+                      setLimit(newLimit);
+                      setPage(1);
+                    }}
+                    rowsPerPageOptions={[5, 10, 25, 50]}
+                    labelRowsPerPage="Pedidos por página"
+                    labelDisplayedRows={({ from, to, count }) => `${from}–${to} de ${count !== -1 ? count : `más de ${to}`}`}
+                  />
                 </Box>
               )}
             </>
@@ -472,88 +463,18 @@ export function ListaPedidos({ docenteId, title }: ListaPedidosProps) {
           </Box>
         </Container>
 
-        <Dialog
+        <FiltroPedidosDialog
+          key={`${modalAbierto ? "1" : "0"}-${filtroFecha}-${filtroEstado}-${initialEstado ?? ""}`}
           open={modalAbierto}
           onClose={handleCerrarModal}
-          fullWidth
-          maxWidth="xs"
-          disableAutoFocus
-          disableEnforceFocus
-          slotProps={{
-            transition: {
-              onExited: () => {
-                const lastActive = lastActiveElementRef.current;
-                if (lastActive && document.contains(lastActive)) {
-                  lastActive.focus();
-                }
-              },
-            },
-          }}
-        >
-          <DialogTitle>Filtrar pedidos</DialogTitle>
-          <Divider />
-          <DialogContent sx={{ pt: 3 }}>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-              Seleccione los filtros a aplicar
-            </Typography>
-
-            <TextField
-              size="small"
-              fullWidth
-              label="Filtrar por fecha"
-              value={fechaInput ? format(fechaInput, "dd/MM/yyyy") : ""}
-              onClick={() => setModalFechaAbierto(true)}
-              slotProps={{ input: { readOnly: true } }}
-              sx={{ width: "100%", mb: 2 }}
-            />
-
-            <Dialog open={modalFechaAbierto} onClose={() => setModalFechaAbierto(false)}>
-              <DialogTitle>Seleccionar fecha</DialogTitle>
-              <DialogContent>
-                <DatePicker
-                  value={fechaInput}
-                  onChange={(newValue) => setFechaInput(newValue)}
-                  format="dd/MM/yyyy"
-                  slotProps={{ textField: { size: "small" } }}
-                />
-              </DialogContent>
-              <DialogActions>
-                <Button onClick={() => setModalFechaAbierto(false)}>Aceptar</Button>
-              </DialogActions>
-            </Dialog>
-
-            <Divider sx={{ mb: 2 }} />
-
-            <FormControl component="fieldset" fullWidth>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-                Filtrar por estado
-              </Typography>
-              <RadioGroup
-                row
-                value={estadoInput}
-                onChange={(e) => setEstadoInput(e.target.value)}
-              >
-                {estados.map((estado) => (
-                  <FormControlLabel key={estado} value={estado} control={<Radio />} label={estado} />
-                ))}
-              </RadioGroup>
-            </FormControl>
-          </DialogContent>
-          <Divider />
-          <DialogActions sx={{ px: 3, py: 2 }}>
-            <Button onClick={handleCerrarModal} color="inherit" sx={{ textTransform: "none" }}>
-              Cancelar
-            </Button>
-            <Button
-              onClick={handleAplicar}
-              variant="contained"
-              sx={{ textTransform: "none" }}
-              disabled={!fechaInput && !estadoInput}
-            >
-              Aplicar
-            </Button>
-          </DialogActions>
-        </Dialog>
+          onApply={handleAplicar}
+          onClear={handleLimpiarFiltro}
+          initialFecha={filtroFecha || undefined}
+          initialEstado={filtroEstado || undefined}
+          lastActiveElementRef={lastActiveElementRef}
+          hideEstadoControl={hideEstadoControl}
+          hiddenEstadoOption={hiddenEstadoOption}
+        />
       </Box>
     </LocalizationProvider>
   );

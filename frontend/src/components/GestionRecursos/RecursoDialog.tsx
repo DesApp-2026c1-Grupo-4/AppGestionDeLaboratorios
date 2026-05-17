@@ -33,6 +33,11 @@ export function RecursoDialog({ open, tipoId, recurso, edificios, onClose, onGua
   const [form, setForm] = useState(isEdit ? { nombre: recurso!.nombre, edificio_id: recurso!.edificio_id, requiere_preparacion: recurso!.requiere_preparacion, unidad: recurso!.unidad } : emptyForm);
   const [touched, setTouched] = useState({ nombre: false, unidad: false, edificio_id: false });
   const wasOpen = useRef(false);
+  const lastActiveRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (open && !wasOpen.current) lastActiveRef.current = document.activeElement as HTMLElement | null;
+  }, [open]);
 
   useEffect(() => {
     let t: ReturnType<typeof setTimeout> | null = null;
@@ -74,7 +79,14 @@ export function RecursoDialog({ open, tipoId, recurso, edificios, onClose, onGua
   };
 
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth fullScreen={isMobile}>
+    <Dialog
+      open={open}
+      onClose={onClose}
+      maxWidth="sm"
+      fullWidth
+      fullScreen={isMobile}
+      slotProps={{ transition: { onExited: () => { const lastActive = lastActiveRef.current; if (lastActive && document.contains(lastActive)) lastActive.focus(); } } }}
+    >
       <DialogTitle>
         {isEdit ? `Editar ${tipoLabel}` : `Nuevo ${tipoLabel}`}
       </DialogTitle>

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   Dialog,
   DialogTitle,
@@ -31,6 +31,11 @@ export function ModalAgregarRecurso({
   recursosDisponibles,
   stockPorRecurso,
 }: ModalAgregarRecursoProps) {
+  const lastActiveRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (open) lastActiveRef.current = document.activeElement as HTMLElement | null;
+  }, [open]);
   const [recursoSeleccionado, setRecursoSeleccionado] = useState<Recurso | null>(null);
   const [cantidad, setCantidad] = useState<number | "">("");
   const [error, setError] = useState<string>("");
@@ -65,7 +70,20 @@ export function ModalAgregarRecurso({
   };
 
   return (
-    <Dialog open={open} onClose={handleClose} maxWidth="sm" fullWidth>
+    <Dialog
+      open={open}
+      onClose={handleClose}
+      maxWidth="sm"
+      fullWidth
+      slotProps={{
+        transition: {
+          onExited: () => {
+            const lastActive = lastActiveRef.current;
+            if (lastActive && document.contains(lastActive)) lastActive.focus();
+          },
+        },
+      }}
+    >
       <DialogTitle>Agregar {titulo}</DialogTitle>
       <DialogContent>
         <Box sx={{ display: "flex", flexDirection: "column", gap: 3, mt: 1 }}>

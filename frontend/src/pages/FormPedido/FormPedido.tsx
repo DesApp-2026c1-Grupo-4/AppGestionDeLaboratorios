@@ -12,7 +12,7 @@ import {
   useTheme,
 } from "@mui/material";
 import { ArrowBack, Save } from "@mui/icons-material";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { getRoleHome } from "../../utils/auth";
 import { apiDocentes, apiLaboratorios, apiRecursos, apiStock, apiPedidos, type Recurso } from "../../services/api";
 import type { Docente } from "../../types";
@@ -66,7 +66,6 @@ export function FormPedido() {
     control,
     handleSubmit,
     formState: { errors, touchedFields, isSubmitted, isSubmitting },
-    watch,
     getValues,
     setValue,
     trigger,
@@ -111,6 +110,10 @@ export function FormPedido() {
     });
   }, []);
 
+  const watchedFecha = useWatch({ control, name: "fecha" }) as string;
+  const watchedJornada = useWatch({ control, name: "jornada" }) as string;
+  const watchedLaboratorioId = (useWatch({ control, name: "laboratorioId" }) as number) || 0;
+
   const {
     laboratorioDisabled,
     laboratorioDisabledMessage,
@@ -120,9 +123,9 @@ export function FormPedido() {
     equiposDisabledMessage,
     equiposDisponibles,
   } = useInformacionPedido({
-    fecha: watch("fecha"),
-    jornada: watch("jornada"),
-    laboratorioId: watch("laboratorioId") || 0,
+    fecha: watchedFecha,
+    jornada: watchedJornada,
+    laboratorioId: watchedLaboratorioId,
     getValues,
     setValue,
     laboratorios,
