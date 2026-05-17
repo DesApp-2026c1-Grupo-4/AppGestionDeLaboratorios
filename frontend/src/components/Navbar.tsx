@@ -57,7 +57,7 @@ export function Navbar() {
         { text: 'Pedidos', href: '/docente/mis-pedidos' }
       );
     } else if (currentUser.role === 'Mantenimiento') {
-      menuItems.push({ text: 'Pedidos', href: '/mantenimiento' });
+      menuItems.push({ text: 'Pedidos', href: '/mantenimiento/pedidos' });
     } else if (currentUser.role === 'Gestor') {
       menuItems.push(
         { text: 'Nuevo Pedido', href: '/nuevo-pedido' },

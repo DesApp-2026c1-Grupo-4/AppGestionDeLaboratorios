@@ -13,6 +13,7 @@ import {
 } from "@mui/material";
 import { ArrowBack, Save } from "@mui/icons-material";
 import { useForm } from "react-hook-form";
+import { getRoleHome } from "../../utils/auth";
 import { apiDocentes, apiLaboratorios, apiRecursos, apiStock, apiPedidos, type Recurso } from "../../services/api";
 import type { Docente } from "../../types";
 import { useRecursosForm } from "../../hooks/useRecursosForm";
@@ -185,7 +186,10 @@ export function FormPedido() {
       });
 
       setSnackbar({ open: true, message: "Pedido creado exitosamente", severity: "success" });
-      setTimeout(() => navigate("/pedidos"), 3000);
+      setTimeout(() => {
+        const roleHome = getRoleHome();
+        navigate(roleHome === "/docente" ? "/docente/mis-pedidos" : "/pedidos");
+      }, 3000);
     } catch (err) {
       setSnackbar({ open: true, message: "Error al crear el pedido. Por favor intente de nuevo.", severity: "error" });
       console.error(err);
@@ -216,7 +220,7 @@ export function FormPedido() {
 
   return (
     <Container maxWidth="md" sx={{ py: 4 }}>
-      <Button startIcon={<ArrowBack />} onClick={() => navigate("/")} sx={{ mb: 2 }}>
+      <Button startIcon={<ArrowBack />} onClick={() => navigate(getRoleHome())} sx={{ mb: 2 }}>
         Volver al inicio
       </Button>
 

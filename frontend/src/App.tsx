@@ -13,6 +13,7 @@ import { EdicionPedido } from "./pages/EdicionPedido/EdicionPedido";
 import { Login } from "./pages/Login";
 import { DocenteHome } from "./pages/DocenteHome";
 import { MantenimientoHome } from "./pages/MantenimientoHome";
+import { MantenimientoPedidos } from "./pages/MantenimientoPedidos";
 import { GestorHome } from "./pages/GestorHome";
 import { MisPedidos } from "./pages/MisPedidos";
 import { ProtectedRoute } from "./components/ProtectedRoute";
@@ -55,6 +56,14 @@ function App() {
             element={
               <ProtectedRoute allowedRoles="Mantenimiento">
                 <MantenimientoHome />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/mantenimiento/pedidos"
+            element={
+              <ProtectedRoute allowedRoles="Mantenimiento">
+                <MantenimientoPedidos />
               </ProtectedRoute>
             }
           />

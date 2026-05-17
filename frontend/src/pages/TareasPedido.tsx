@@ -56,7 +56,9 @@ export function TareasPedido() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const currentUser = getCurrentUser();
-  const tareasVolverUrl = currentUser?.role === "Docente"
+  const tareasVolverUrl = id
+    ? `/pedidos/${id}`
+    : currentUser?.role === "Docente"
     ? "/docente/mis-pedidos"
     : currentUser?.role === "Mantenimiento"
     ? "/mantenimiento"
@@ -145,10 +147,10 @@ export function TareasPedido() {
         <Typography variant="h5">Error al cargar el pedido</Typography>
         <Link
           component="button"
-          onClick={() => navigate(getRoleHome())}
+          onClick={() => navigate(id ? `/pedidos/${id}` : getRoleHome())}
           sx={{ mt: 2 }}
         >
-          Volver a la lista
+          Volver al detalle
         </Link>
       </Box>
     );
@@ -272,7 +274,7 @@ export function TareasPedido() {
 
       {/* ── Encabezado ───────────────────────────────────────────────────── */}
       <Box sx={{ display: "flex", alignItems: "flex-start", gap: 1.5, mb: 3 }}>
-        <Tooltip title="Volver a Pedidos">
+        <Tooltip title="Volver al pedido">
           <IconButton size="small" sx={{ mt: 0.5 }} onClick={() => navigate(tareasVolverUrl)}>
             <ArrowBack fontSize="small" />
           </IconButton>

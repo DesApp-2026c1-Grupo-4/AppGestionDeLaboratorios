@@ -303,7 +303,7 @@ export function ListaPedidos({ docenteId, title }: ListaPedidosProps) {
                                   </IconButton>
                                 </Tooltip>
                               )}
-                              {pedido.estado === "Aceptado" && (
+                              {pedido.estado === "Aceptado" && !docenteId && (
                                 <Tooltip title="Ver tareas">
                                   <IconButton
                                     size="small"
@@ -379,7 +379,7 @@ export function ListaPedidos({ docenteId, title }: ListaPedidosProps) {
                                   </IconButton>
                                 </Tooltip>
                               )}
-                              {pedido.estado === "Aceptado" && (
+                              {pedido.estado === "Aceptado" && !docenteId && (
                                 <Tooltip title="Ver tareas">
                                   <IconButton
                                     size="small"
