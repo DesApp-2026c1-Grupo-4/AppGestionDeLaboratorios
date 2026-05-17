@@ -16,6 +16,7 @@ import { Pedido } from '../pedido/pedido.entity';
 import { Equipo, EstadoEquipo } from '../equipo/equipo.entity';
 import { Recurso } from '../recurso/recurso.entity';
 import { Stock } from '../stock/stock.entity';
+import { Laboratorio } from '../laboratorio/laboratorio.entity';
 
 @Injectable()
 export class ReservaService {
@@ -40,6 +41,8 @@ export class ReservaService {
     private recursoRepository: Repository<Recurso>,
     @InjectRepository(Stock)
     private stockRepository: Repository<Stock>,
+    @InjectRepository(Laboratorio)
+    private laboratorioRepository: Repository<Laboratorio>,
   ) {}
 
   private getHorario(jornada: string): { inicio: string; fin: string } {
@@ -673,6 +676,45 @@ export class ReservaService {
       fecha,
       jornada,
       reactivos: result,
+    };
+  }
+
+  async getLaboratoriosDisponibles(fecha: string, jornada: string) {
+    const jornadasValidas = ['Mañana', 'Tarde', 'Noche'];
+    if (!jornadasValidas.includes(jornada)) {
+      throw new Error(`Jornada inválida: ${jornada}. Debe ser Mañana, Tarde o Noche`);
+    }
+
+    const laboratorios = await this.laboratorioRepository.find({
+      relations: ['edificio'],
+    });
+
+    const reservasOcupadas = await this.reservaLaboratorioRepo
+      .createQueryBuilder('rl')
+      .innerJoin('rl.pedido', 'pedido')
+      .where('rl.fecha = :fecha', { fecha })
+      .andWhere('rl.jornada = :jornada', { jornada })
+      .andWhere('pedido.estado = :estado', { estado: 'Aceptado' })
+      .select('rl.laboratorioId')
+      .getMany();
+
+    const laboratoriosOcupados = new Set(reservasOcupadas.map(r => r.laboratorioId));
+
+    const result = laboratorios.map(lab => ({
+      id: lab.id,
+      nombre: lab.nombre,
+      capacidad: lab.capacidad,
+      edificio: {
+        id: lab.edificio?.id || 0,
+        nombre: lab.edificio?.nombre || '',
+      },
+      disponible: !laboratoriosOcupados.has(lab.id),
+    }));
+
+    return {
+      fecha,
+      jornada,
+      laboratorios: result,
     };
   }
 }
