@@ -119,29 +119,30 @@ export function RecursosEditables({
 
     try {
       const resultado = await onEliminarRecurso(section, itemId);
-      if (resultado.éxito) {
-        const newSinGuardar = new Set(sinGuardar);
-        newSinGuardar.delete(itemId);
-        setSinGuardar(newSinGuardar);
-        onHayCambiosSinGuardar(newSinGuardar.size > 0);
-
-        if (section === "equipos") {
-          const newEquipos = equipos.filter((item) => item.id !== itemId);
-          notifyChange(newEquipos, materiales, reactivos);
-        }
-        if (section === "materiales") {
-          const newMateriales = materiales.filter((item) => item.id !== itemId);
-          notifyChange(equipos, newMateriales, reactivos);
-        }
-        if (section === "reactivos") {
-          const newReactivos = reactivos.filter((item) => item.id !== itemId);
-          notifyChange(equipos, materiales, newReactivos);
-        }
-      }
       return resultado;
     } catch (err) {
       const mensaje = err instanceof Error ? err.message : "Error al eliminar recurso";
       return { éxito: false, mensaje };
+    }
+  };
+
+  const removeItemFromSection = (section: "equipos" | "materiales" | "reactivos", itemId: string) => {
+    const newSinGuardar = new Set(sinGuardar);
+    newSinGuardar.delete(itemId);
+    setSinGuardar(newSinGuardar);
+    onHayCambiosSinGuardar(newSinGuardar.size > 0);
+
+    if (section === "equipos") {
+      const newEquipos = equipos.filter((item) => item.id !== itemId);
+      notifyChange(newEquipos, materiales, reactivos);
+    }
+    if (section === "materiales") {
+      const newMateriales = materiales.filter((item) => item.id !== itemId);
+      notifyChange(equipos, newMateriales, reactivos);
+    }
+    if (section === "reactivos") {
+      const newReactivos = reactivos.filter((item) => item.id !== itemId);
+      notifyChange(equipos, materiales, newReactivos);
     }
   };
 
@@ -322,8 +323,9 @@ export function RecursosEditables({
                             onClick={async () => {
                               if (!editable) return;
                               try {
+                                const section = recurso.label.toLowerCase() as "equipos" | "materiales" | "reactivos";
                                 const resultado = await handleRemoveItem(
-                                  recurso.label.toLowerCase() as "equipos" | "materiales" | "reactivos",
+                                  section,
                                   item.id
                                 );
                                 setMensajePorItem(prev => ({
@@ -333,12 +335,17 @@ export function RecursosEditables({
                                     mensaje: resultado.mensaje
                                   }
                                 }));
+
                                 setTimeout(() => {
                                   setMensajePorItem(prev => {
                                     const updated = { ...prev };
                                     delete updated[item.id];
                                     return updated;
                                   });
+
+                                  if (resultado.éxito) {
+                                    removeItemFromSection(section, item.id);
+                                  }
                                 }, 4000);
                               } catch (err) {
                                 setMensajePorItem(prev => ({

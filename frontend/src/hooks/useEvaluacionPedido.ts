@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { apiPedidos, apiLaboratorios, apiStock, type PedidoResponse } from "../services/api";
 import type { RecursoItem } from "../types";
 
@@ -44,16 +44,16 @@ interface UseEvaluacionPedidoParams {
   pedidoId: number | undefined;
 }
 
-export function useEvaluacionPedido({ pedidoId }: UseEvaluacionPedidoParams) {
-  const calcularCambiosEnRecursos = (
-    equipos: RecursoItem[],
-    materiales: RecursoItem[],
-    reactivos: RecursoItem[]
-  ) => {
-    const todos = [...equipos, ...materiales, ...reactivos];
-    return todos.some(item => item.cantidadOriginal !== undefined && item.cantidad !== item.cantidadOriginal);
-  };
+function calcularCambiosEnRecursos(
+  equipos: RecursoItem[],
+  materiales: RecursoItem[],
+  reactivos: RecursoItem[]
+) {
+  const todos = [...equipos, ...materiales, ...reactivos];
+  return todos.some(item => item.cantidadOriginal !== undefined && item.cantidad !== item.cantidadOriginal);
+}
 
+export function useEvaluacionPedido({ pedidoId }: UseEvaluacionPedidoParams) {
   const [state, setState] = useState<EvaluacionPedidoState>({
     loading: true,
     saving: false,
@@ -68,6 +68,11 @@ export function useEvaluacionPedido({ pedidoId }: UseEvaluacionPedidoParams) {
     stockPorRecurso: {},
     hayCambiosSinGuardar: false,
   });
+  const stateRef = useRef(state);
+
+  useEffect(() => {
+    stateRef.current = state;
+  }, [state]);
 
   // Fetch inicial
   useEffect(() => {
@@ -142,14 +147,14 @@ export function useEvaluacionPedido({ pedidoId }: UseEvaluacionPedidoParams) {
     fetchData();
   }, [pedidoId]);
 
-  const actions: EvaluacionPedidoActions = {
-    guardarLaboratorio: async (laboratorio: string) => {
-      if (!state.pedido) return { éxito: false, mensaje: "Pedido no encontrado" };
+  const guardarLaboratorio = useCallback(async (laboratorio: string) => {
+      const currentState = stateRef.current;
+      if (!currentState.pedido) return { éxito: false, mensaje: "Pedido no encontrado" };
       try {
         setState(prev => ({ ...prev, saving: true }));
-        const laboratorioObj = state.laboratorios.find(l => l.nombre === laboratorio);
+        const laboratorioObj = currentState.laboratorios.find(l => l.nombre === laboratorio);
         if (laboratorioObj) {
-          await apiPedidos.updateLaboratorioEvaluacion(state.pedido.id, laboratorioObj.id);
+          await apiPedidos.updateLaboratorioEvaluacion(currentState.pedido.id, laboratorioObj.id);
           setState(prev => ({
             ...prev,
             laboratorio,
@@ -164,17 +169,18 @@ export function useEvaluacionPedido({ pedidoId }: UseEvaluacionPedidoParams) {
       } finally {
         setState(prev => ({ ...prev, saving: false }));
       }
-    },
+    }, []);
 
-    guardarCantidad: async (
+  const guardarCantidad = useCallback(async (
       section: "equipos" | "materiales" | "reactivos",
       itemId: string,
       cantidad: number
     ) => {
-      if (!state.pedido) return { éxito: false, mensaje: "Pedido no encontrado" };
+      const currentState = stateRef.current;
+      if (!currentState.pedido) return { éxito: false, mensaje: "Pedido no encontrado" };
       try {
         setState(prev => ({ ...prev, saving: true }));
-        await apiPedidos.updateCantidadRecurso(state.pedido.id, Number(itemId), cantidad, section);
+        await apiPedidos.updateCantidadRecurso(currentState.pedido.id, Number(itemId), cantidad, section);
         return { éxito: true, mensaje: "Cantidad actualizada correctamente" };
       } catch (err) {
         const mensaje = err instanceof Error ? err.message : "Error al guardar cantidad";
@@ -182,17 +188,18 @@ export function useEvaluacionPedido({ pedidoId }: UseEvaluacionPedidoParams) {
       } finally {
         setState(prev => ({ ...prev, saving: false }));
       }
-    },
+    }, []);
 
-    eliminarRecurso: async (
+  const eliminarRecurso = useCallback(async (
       section: "equipos" | "materiales" | "reactivos",
       itemId: string
     ) => {
-      if (!state.pedido) return { éxito: false, mensaje: "Pedido no encontrado" };
+      const currentState = stateRef.current;
+      if (!currentState.pedido) return { éxito: false, mensaje: "Pedido no encontrado" };
 
       const esUltimoRecursoOblicatorio =
-        (section === "equipos" && state.equiposEditados.length === 1) ||
-        (section === "materiales" && state.materialesEditados.length === 1);
+        (section === "equipos" && currentState.equiposEditados.length === 1) ||
+        (section === "materiales" && currentState.materialesEditados.length === 1);
 
       if (esUltimoRecursoOblicatorio) {
         return {
@@ -203,7 +210,7 @@ export function useEvaluacionPedido({ pedidoId }: UseEvaluacionPedidoParams) {
 
       try {
         setState(prev => ({ ...prev, saving: true }));
-        await apiPedidos.eliminarRecursoEvaluacion(state.pedido.id, Number(itemId), section);
+        await apiPedidos.eliminarRecursoEvaluacion(currentState.pedido.id, Number(itemId), section);
         return { éxito: true, mensaje: "Recurso eliminado del pedido correctamente" };
       } catch (err) {
         const mensaje = err instanceof Error ? err.message : "Error al eliminar recurso";
@@ -211,25 +218,26 @@ export function useEvaluacionPedido({ pedidoId }: UseEvaluacionPedidoParams) {
       } finally {
         setState(prev => ({ ...prev, saving: false }));
       }
-    },
+    }, []);
 
-    guardarJustificacion: async (value: string) => {
+  const guardarJustificacion = useCallback(async (value: string) => {
       setState(prev => ({
         ...prev,
         justificacion: value,
       }));
-      if (!state.pedido) return;
+      const currentState = stateRef.current;
+      if (!currentState.pedido) return;
       try {
         setState(prev => ({ ...prev, saving: true }));
-        await apiPedidos.updateJustificacionEvaluacion(state.pedido.id, value);
+        await apiPedidos.updateJustificacionEvaluacion(currentState.pedido.id, value);
       } catch (err) {
         console.error("Error al guardar justificación:", err);
       } finally {
         setState(prev => ({ ...prev, saving: false }));
       }
-    },
+    }, []);
 
-    actualizarRecursos: (equipos: RecursoItem[], materiales: RecursoItem[], reactivos: RecursoItem[]) => {
+  const actualizarRecursos = useCallback((equipos: RecursoItem[], materiales: RecursoItem[], reactivos: RecursoItem[]) => {
       const hayCambios = calcularCambiosEnRecursos(equipos, materiales, reactivos);
       setState(prev => ({
         ...prev,
@@ -238,9 +246,9 @@ export function useEvaluacionPedido({ pedidoId }: UseEvaluacionPedidoParams) {
         reactivosEditados: reactivos,
         hayCambiosSinGuardar: hayCambios,
       }));
-    },
+    }, []);
 
-    actualizarCantidadOriginal: (
+  const actualizarCantidadOriginal = useCallback((
       section: "equipos" | "materiales" | "reactivos",
       itemId: string,
       cantidad: number
@@ -286,24 +294,25 @@ export function useEvaluacionPedido({ pedidoId }: UseEvaluacionPedidoParams) {
         }
         return prev;
       });
-    },
+    }, []);
 
-    actualizarHayCambiosSinGuardar: (hayCambios: boolean) => {
+  const actualizarHayCambiosSinGuardar = useCallback((hayCambios: boolean) => {
       setState(prev => ({
         ...prev,
         hayCambiosSinGuardar: hayCambios,
       }));
-    },
+    }, []);
 
-    aceptarPedido: async () => {
-      if (!state.pedido) return { éxito: false, mensaje: "Pedido no encontrado" };
+  const aceptarPedido = useCallback(async () => {
+      const currentState = stateRef.current;
+      if (!currentState.pedido) return { éxito: false, mensaje: "Pedido no encontrado" };
 
       try {
         setState(prev => ({ ...prev, saving: true }));
 
-        const equipos = state.equiposEditados;
-        const materiales = state.materialesEditados;
-        const reactivos = state.reactivosEditados;
+        const equipos = currentState.equiposEditados;
+        const materiales = currentState.materialesEditados;
+        const reactivos = currentState.reactivosEditados;
 
         const movimientos: Promise<unknown>[] = [];
 
@@ -338,7 +347,7 @@ export function useEvaluacionPedido({ pedidoId }: UseEvaluacionPedidoParams) {
         }
 
         await Promise.all(movimientos);
-        await apiPedidos.updateEstado(state.pedido.id, "Aceptado");
+  await apiPedidos.updateEstado(currentState.pedido.id, "Aceptado");
 
         setState(prev => ({
           ...prev,
@@ -353,14 +362,15 @@ export function useEvaluacionPedido({ pedidoId }: UseEvaluacionPedidoParams) {
       } finally {
         setState(prev => ({ ...prev, saving: false }));
       }
-    },
+    }, []);
 
-    rechazarPedido: async () => {
-      if (!state.pedido) return { éxito: false, mensaje: "Pedido no encontrado" };
+  const rechazarPedido = useCallback(async () => {
+      const currentState = stateRef.current;
+      if (!currentState.pedido) return { éxito: false, mensaje: "Pedido no encontrado" };
 
       try {
         setState(prev => ({ ...prev, saving: true }));
-        await apiPedidos.updateEstado(state.pedido.id, "Rechazado");
+        await apiPedidos.updateEstado(currentState.pedido.id, "Rechazado");
 
         setState(prev => ({
           ...prev,
@@ -374,8 +384,29 @@ export function useEvaluacionPedido({ pedidoId }: UseEvaluacionPedidoParams) {
       } finally {
         setState(prev => ({ ...prev, saving: false }));
       }
-    },
-  };
+    }, []);
+
+  const actions = useMemo<EvaluacionPedidoActions>(() => ({
+    guardarLaboratorio,
+    guardarCantidad,
+    eliminarRecurso,
+    guardarJustificacion,
+    actualizarRecursos,
+    actualizarCantidadOriginal,
+    actualizarHayCambiosSinGuardar,
+    aceptarPedido,
+    rechazarPedido,
+  }), [
+    guardarLaboratorio,
+    guardarCantidad,
+    eliminarRecurso,
+    guardarJustificacion,
+    actualizarRecursos,
+    actualizarCantidadOriginal,
+    actualizarHayCambiosSinGuardar,
+    aceptarPedido,
+    rechazarPedido,
+  ]);
 
   return { state, actions };
 }

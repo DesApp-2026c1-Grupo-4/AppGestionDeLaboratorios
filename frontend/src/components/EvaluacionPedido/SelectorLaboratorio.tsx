@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Alert, Button, CircularProgress, FormControl, InputLabel, MenuItem, Paper, Select, Box, Typography, useTheme } from "@mui/material";
 import { Apartment, Save } from "@mui/icons-material";
 import type { SelectChangeEvent } from "@mui/material";
@@ -16,7 +16,7 @@ interface SelectorLaboratorioProps {
   capacidadRequerida: number;
   editable?: boolean;
   mensajeGuardado?: string;
-  onGuardarLaboratorio: (laboratorio: string) => void;
+  onGuardarLaboratorio: (laboratorio: string) => Promise<void> | void;
   onHayCambiosSinGuardar: (hayCambios: boolean) => void;
 }
 
@@ -31,37 +31,37 @@ export function SelectorLaboratorio({
   onHayCambiosSinGuardar,
 }: SelectorLaboratorioProps) {
   const theme = useTheme();
-  const [laboratorio, setLaboratorio] = useState(laboratorioInicial);
+  const [laboratorioBorrador, setLaboratorioBorrador] = useState<string | null>(null);
   const [sinGuardar, setSinGuardar] = useState(false);
   const [guardando, setGuardando] = useState(false);
+  const onHayCambiosSinGuardarRef = useRef(onHayCambiosSinGuardar);
+  const laboratorio = laboratorioBorrador ?? laboratorioInicial;
 
   useEffect(() => {
-    let t: ReturnType<typeof setTimeout> | null = null;
-    t = setTimeout(() => {
-      setLaboratorio(laboratorioInicial);
-      setSinGuardar(false);
-      onHayCambiosSinGuardar(false);
-    }, 0);
-    return () => { if (t) clearTimeout(t); };
-  }, [laboratorioInicial, onHayCambiosSinGuardar]);
+    onHayCambiosSinGuardarRef.current = onHayCambiosSinGuardar;
+  }, [onHayCambiosSinGuardar]);
 
   const laboratorioSeleccionado = laboratorios.find(l => l.nombre === laboratorio);
   const tieneCapacidadInsuficiente = laboratorioSeleccionado && laboratorioSeleccionado.capacidad < capacidadRequerida;
 
   const handleChange = (event: SelectChangeEvent<string>) => {
     const newValue = event.target.value;
-    setLaboratorio(newValue);
+    setLaboratorioBorrador(newValue);
     const hayCambios = newValue !== laboratorioInicial;
     setSinGuardar(hayCambios);
     onHayCambiosSinGuardar(hayCambios);
   };
 
-  const handleGuardar = () => {
+  const handleGuardar = async () => {
     setGuardando(true);
-    onGuardarLaboratorio(laboratorio);
-    setSinGuardar(false);
-    onHayCambiosSinGuardar(false);
-    setTimeout(() => setGuardando(false), 500);
+    try {
+      await onGuardarLaboratorio(laboratorio);
+      setLaboratorioBorrador(null);
+      setSinGuardar(false);
+      onHayCambiosSinGuardar(false);
+    } finally {
+      setGuardando(false);
+    }
   };
 
   return (
