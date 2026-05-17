@@ -47,6 +47,10 @@ frontend/src/
 │   ├── SeccionRecursosForm.tsx
 │   ├── FormInformacionGeneral.tsx
 │   ├── DetallesGenerales.tsx
+│   ├── HistorialCambios.tsx
+│   ├── FormPedidoYEditarPedido/   # Componentes compartido entre crear/editar
+│   │   ├── InformacionPedido.tsx
+│   │   └── SeccionRecursosForm.tsx
 │   └── EvaluacionPedido/         # Sub-componentes de evaluación
 │       ├── SelectorLaboratorio.tsx
 │       ├── RecursosEditables.tsx
@@ -59,6 +63,8 @@ frontend/src/
 │   ├── FormPedido/
 │   │   ├── FormPedido.tsx
 │   │   └── formPedidoConfig.ts
+│   ├── EdicionPedido/
+│   │   └── EdicionPedido.tsx
 │   ├── EvaluacionPedido.tsx
 │   ├── DetallePedido.tsx
 │   ├── ListaPedidos.tsx
@@ -123,10 +129,26 @@ backend/src/
 - **Estructura**: `FormPedido.tsx` orquesta sub-componentes
 - **Config**: `formPedidoConfig.ts` exporta tipos, valores por defecto y definiciones
 - **Custom hooks**: Lógica separada en hooks (ej. `useRecursosForm`)
+- **Reutilización**: `FormPedidoYEditarPedido/` contiene componentes compartidos entre crear y editar pedidos
 
-### Verificación de Disponibilidad
+### Validación de Formularios
+- Errores de validación se muestran mediante **Snackbar** (no Dialog)
+- Mensajes de error siguen formato: "No se pudo [crear/guardar]. [Motivo]"
+- Validaciones obligatorias en `onSubmit`: docente, jornada, cantidadAlumnos, laboratorioId, recursos obligatorios por sección
+
+### Botones de Acción en EvaluacionPedido
+- **Aprobar**: Solo habilitado cuando estado = "En Curso", sin conflictos de disponibilidad y sin cambios sin guardar
+- **Rechazar**: Siempre habilitado cuando estado = "En Curso"
+
+### Botones en ListaPedidos
+- **Ver detalle**: Disponible para todos los pedidos
+- **Editar**: Solo disponible para pedidos en estado "Pendiente"
+- **Evaluar**: Disponible para todos los pedidos (independientemente del estado)
+- **Ver tareas**: Solo disponible para pedidos en estado "Aceptado"
+
+### Validación de Formularios (useRecursosForm)
 - **Mock**: `mocks/disponibilidad.ts` - funciones de verificación local (en desuso)
-- **Hook**: `useDisponibilidad.ts` - integración con backend (en progreso)
+- **Hook**: `useDisponibilidad.ts` - integración con backend
 - **Panel**: `PanelDisponibilidad.tsx` - muestra resultados
 
 ---
@@ -230,13 +252,36 @@ Transiciones válidas:
 
 ---
 
-## Pendientes
+## Middlewares del Backend
+
+### Validación de Entidades
+- `validate-entity-exists.middleware.ts` - Verifica que la entidad existe antes de procesar
+- `validate-foreign-key.middleware.ts` - Valida claves foráneas en operaciones
+
+### Stock Middleware
+- Controla el flujo de stock al crear/actualizar pedidos
+- Verifica disponibilidad antes de asignar recursos
+
+---
+
+## Tests
 
 ### Backend
-- [ ] Módulo disponibilidad (verificación en tiempo real)
-- [ ] Endpoint para mostrar disponibilidad en evaluación de pedidos
+- Tests unitarios en cada módulo (`*.spec.ts`)
+- Tests de servicio (`*.service.spec.ts`)
+- Coverage disponible con `npm run test:cov`
+- Tests e2e disponibles con `npm run test:e2e`
 
-### Frontend
-- [ ] Integrar endpoints de stock para mostrar disponibilidad en evaluación
-- [ ] Mostrar historial de tareas en detalle de pedido
-- [ ] Panel de administración deStock en frontend
+### Ejecución de Tests
+```bash
+npm run test           # tests unitarios
+npm run test:watch    # tests con watch mode
+npm run test:cov      # coverage
+npm run test:e2e      # tests end-to-end
+```
+
+---
+
+## Pendientes
+
+No hay tareas pendientes.
