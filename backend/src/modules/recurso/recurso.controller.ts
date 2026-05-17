@@ -27,6 +27,24 @@ export class RecursoController {
     return this.recursoService.findAll();
   }
 
+  @Get('agrupados')
+  @ApiOperation({ summary: 'Obtener recursos agrupados por tipo (equipos, materiales, reactivos)' })
+  @ApiResponse({ 
+    status: 200, 
+    description: 'Recursos agrupados por tipo',
+    schema: {
+      type: 'object',
+      example: {
+        equipos: [{ id: 1, nombre: 'Microscopio', tipo: { id: 1, nombre: 'equipo' }, edificio: { id: 1, nombre: 'Edificio A' } }],
+        materiales: [{ id: 3, nombre: 'Tubos de ensayo', tipo: { id: 2, nombre: 'material' } }],
+        reactivos: [{ id: 5, nombre: 'Cloruro de sodio', tipo: { id: 3, nombre: 'reactivo' } }]
+      }
+    }
+  })
+  getAgrupadosPorTipo() {
+    return this.recursoService.getAgrupadosPorTipo();
+  }
+
   @Get(':id')
   @ApiOperation({ summary: 'Obtener un recurso por ID' })
   @ApiResponse({ 

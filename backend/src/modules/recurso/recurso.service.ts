@@ -47,4 +47,31 @@ export class RecursoService {
   async delete(id: number): Promise<void> {
     await this.recursoRepository.delete(id);
   }
+
+  async getAgrupadosPorTipo(): Promise<{
+    equipos: Recurso[];
+    materiales: Recurso[];
+    reactivos: Recurso[];
+  }> {
+    const recursos = await this.recursoRepository.find({
+      relations: ['tipo', 'edificio'],
+    });
+
+    const equipos: Recurso[] = [];
+    const materiales: Recurso[] = [];
+    const reactivos: Recurso[] = [];
+
+    for (const recurso of recursos) {
+      const mapped = this.excludeKeys(recurso, ['tipoId', 'edificioId']);
+      if (recurso.tipo?.nombre === 'equipo') {
+        equipos.push(mapped);
+      } else if (recurso.tipo?.nombre === 'material') {
+        materiales.push(mapped);
+      } else if (recurso.tipo?.nombre === 'reactivo') {
+        reactivos.push(mapped);
+      }
+    }
+
+    return { equipos, materiales, reactivos };
+  }
 }

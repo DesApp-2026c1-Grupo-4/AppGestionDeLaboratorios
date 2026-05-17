@@ -305,7 +305,7 @@ El frontend actualmente filtra equipos por edificio en memoria. Se necesitan end
 
 ---
 
-### Endpoint 12: Recursos agrupados por tipo
+### Endpoint 12: Recursos agrupados por tipo ✅ IMPLEMENTADO
 
 **GET /recursos/agrupados**
 
@@ -318,6 +318,10 @@ El frontend actualmente filtra equipos por edificio en memoria. Se necesitan end
 ```
 
 **Frontend:** `pages/FormPedido/FormPedido.tsx` - Carga inicial de recursos (evita filter por tipo)
+
+**Implementación:**
+- `backend/src/modules/recurso/recurso.controller.ts` - Método `getAgrupadosPorTipo()`
+- `backend/src/modules/recurso/recurso.service.ts` - Método `getAgrupadosPorTipo()`
 
 ---
 
@@ -477,7 +481,6 @@ Retorna el stock de todos los recursos de un pedido en una sola llamada (evita e
 
 | # | Endpoint | Módulo | Frontend |
 |---|----------|--------|----------|
-| 12 | GET /recursos/agrupados | recurso | FormPedido.tsx |
 | 13 | GET /stock/agrupado | stock | GestionRecursos.tsx |
 | 14 | GET /equipos/detallado | equipo | EquiposTabla.tsx |
 | 15 | GET /pedidos/:id/recursos-agrupados | pedido | DetallePedido.tsx, EvaluacionPedido.tsx |
