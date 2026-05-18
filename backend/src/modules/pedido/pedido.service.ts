@@ -765,4 +765,54 @@ export class PedidoService {
 
     return result;
   }
+
+  async getRecursosAgrupados(pedidoId: number): Promise<{
+    id: number;
+    estado: string;
+    equipos: any[];
+    materiales: any[];
+    reactivos: any[];
+  }> {
+    const pedido = await this.pedidoRepository.findOne({
+      where: { id: pedidoId },
+      relations: [
+        'pedidoRecursos',
+        'pedidoRecursos.recurso',
+        'pedidoRecursos.recurso.tipo',
+      ],
+    });
+
+    if (!pedido) {
+      throw new NotFoundException(`Pedido con ID ${pedidoId} no encontrado`);
+    }
+
+    const equipos: any[] = [];
+    const materiales: any[] = [];
+    const reactivos: any[] = [];
+
+    for (const pr of pedido.pedidoRecursos || []) {
+      const item = {
+        recursoId: pr.recursoId,
+        nombre: pr.recurso?.nombre || '',
+        cantidad: pr.cantidad,
+      };
+
+      const tipoRecurso = pr.recurso?.tipo?.nombre;
+      if (tipoRecurso === 'equipo') {
+        equipos.push(item);
+      } else if (tipoRecurso === 'material') {
+        materiales.push(item);
+      } else if (tipoRecurso === 'reactivo') {
+        reactivos.push(item);
+      }
+    }
+
+    return {
+      id: pedido.id,
+      estado: pedido.estado,
+      equipos,
+      materiales,
+      reactivos,
+    };
+  }
 }

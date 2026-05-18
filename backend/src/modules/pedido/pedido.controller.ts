@@ -139,6 +139,28 @@ export class PedidoController {
     return this.pedidoService.findOne(+id);
   }
 
+  @Get(':id/recursos-agrupados')
+  @ApiOperation({ summary: 'Obtener pedido con recursos agrupados por tipo' })
+  @ApiParam({ name: 'id', description: 'ID del pedido', type: Number })
+  @ApiResponse({ 
+    status: 200, 
+    description: 'Pedido con recursos agrupados',
+    schema: {
+      type: 'object',
+      example: {
+        id: 1,
+        estado: 'En Curso',
+        equipos: [{ recursoId: 1, nombre: 'Microscopio', cantidad: 2 }],
+        materiales: [{ recursoId: 3, nombre: 'Tubos de ensayo', cantidad: 20 }],
+        reactivos: [{ recursoId: 5, nombre: 'Cloruro de sodio', cantidad: 5 }]
+      }
+    }
+  })
+  @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
+  getRecursosAgrupados(@Param('id') id: string) {
+    return this.pedidoService.getRecursosAgrupados(+id);
+  }
+
   @Get(':id/recursos-stock')
   @ApiOperation({ summary: 'Obtener recursos del pedido con información de stock' })
   @ApiResponse({ 

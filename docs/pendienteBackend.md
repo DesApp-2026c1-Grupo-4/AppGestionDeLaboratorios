@@ -368,7 +368,7 @@ El frontend actualmente filtra equipos por edificio en memoria. Se necesitan end
 
 ---
 
-### Endpoint 15: Pedido con recursos agrupados
+### Endpoint 15: Pedido con recursos agrupados ✅ IMPLEMENTADO
 
 **GET /pedidos/:id/recursos-agrupados**
 
@@ -385,6 +385,10 @@ El frontend actualmente filtra equipos por edificio en memoria. Se necesitan end
 **Frontend:**
 - `pages/DetallePedido.tsx` - Ver detalle del pedido (evita filter)
 - `pages/EvaluacionPedido.tsx` - Evaluación de recursos
+
+**Implementación:**
+- `backend/src/modules/pedido/pedido.controller.ts` - Método `getRecursosAgrupados()`
+- `backend/src/modules/pedido/pedido.service.ts` - Método `getRecursosAgrupados()`
 
 ---
 
@@ -489,7 +493,6 @@ Retorna el stock de todos los recursos de un pedido en una sola llamada (evita e
 
 | # | Endpoint | Módulo | Frontend |
 |---|----------|--------|----------|
-| 15 | GET /pedidos/:id/recursos-agrupados | pedido | DetallePedido.tsx, EvaluacionPedido.tsx |
 | 16 | GET /reservas/fecha/:fecha/detallada | reserva | CalendarioReservas.tsx |
 | 18 | POST /equipos/validar | equipo | useRecursosForm.ts, EvaluacionPedido.tsx |
 | 19 | GET /pedidos/:id/stock-recursos | pedido | EvaluacionPedido.tsx |
