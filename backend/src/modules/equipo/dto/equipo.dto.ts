@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsNumber, IsOptional, IsEnum, IsBoolean } from 'class-validator';
+import { IsNumber, IsOptional, IsEnum, IsBoolean, IsString } from 'class-validator';
 import { EstadoEquipo } from '../equipo.entity';
 
 export class CreateEquipoDto {
@@ -16,10 +16,32 @@ export class CreateEquipoDto {
   @IsNumber()
   laboratorioId?: number;
 
-  @ApiProperty({ description: 'Indica si el equipo es movible', required: false, example: false })
+@ApiProperty({ description: 'Indica si el equipo es movible', required: false, example: false })
   @IsOptional()
   @IsBoolean()
   esMovible?: boolean;
+}
+
+export class ValidarEquipoDto {
+  @ApiProperty({ description: 'ID del laboratorio', example: 1 })
+  @IsNumber()
+  laboratorioId!: number;
+
+  @ApiProperty({ description: 'ID del recurso (tipo de equipo)', example: 5 })
+  @IsNumber()
+  recursoId!: number;
+
+  @ApiProperty({ description: 'Cantidad solicitada', example: 2 })
+  @IsNumber()
+  cantidad!: number;
+
+  @ApiProperty({ description: 'Fecha en formato YYYY-MM-DD', example: '2026-05-15' })
+  @IsString()
+  fecha!: string;
+
+  @ApiProperty({ description: 'Jornada: Mañana, Tarde o Noche', example: 'Mañana' })
+  @IsString()
+  jornada!: string;
 }
 
 export class UpdateEquipoDto {

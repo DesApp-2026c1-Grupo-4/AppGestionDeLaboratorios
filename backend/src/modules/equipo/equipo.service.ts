@@ -4,6 +4,7 @@ import { Repository } from 'typeorm';
 import { Equipo, EstadoEquipo } from './equipo.entity';
 import { Recurso } from '../recurso/recurso.entity';
 import { Laboratorio } from '../laboratorio/laboratorio.entity';
+import { ReservaService } from '../reserva/reserva.service';
 
 @Injectable()
 export class EquipoService {
@@ -14,6 +15,7 @@ export class EquipoService {
     private recursoRepository: Repository<Recurso>,
     @InjectRepository(Laboratorio)
     private laboratorioRepository: Repository<Laboratorio>,
+    private reservaService: ReservaService,
   ) {}
 
   private excludeKeys(obj: any, keys: string[]): any {
@@ -67,6 +69,9 @@ export class EquipoService {
   }
 
   async findOne(id: number): Promise<Equipo | null> {
+    if (!id || isNaN(id)) {
+      return null;
+    }
     const equipo = await this.equipoRepository.findOne({
       where: { id },
       relations: ['recurso', 'laboratorio'],
@@ -168,14 +173,48 @@ export class EquipoService {
           nombre: e.recurso.tipo.nombre,
         } : undefined,
       } : undefined,
-      laboratorio: e.laboratorio ? {
-        id: e.laboratorio.id,
-        nombre: e.laboratorio.nombre,
-        edificio: e.laboratorio.edificio ? {
-          id: e.laboratorio.edificio.id,
-          nombre: e.laboratorio.edificio.nombre,
+laboratorio: e.laboratorio ? {
+          id: e.laboratorio.id,
+          nombre: e.laboratorio.nombre,
+          edificio: e.laboratorio.edificio ? {
+            id: e.laboratorio.edificio.id,
+            nombre: e.laboratorio.edificio.nombre,
+          } : undefined,
         } : undefined,
-      } : undefined,
     }));
+  }
+
+  async validarEquipoEnFecha(
+    laboratorioId: number,
+    recursoId: number,
+    cantidad: number,
+    fecha: string,
+    jornada: string
+  ): Promise<{ valido: boolean; disponible: number; mensaje: string | null }> {
+    const laboratorio = await this.laboratorioRepository.findOne({
+      where: { id: laboratorioId },
+      relations: ['edificio'],
+    });
+
+    if (!laboratorio) {
+      throw new NotFoundException(`Laboratorio con ID ${laboratorioId} no encontrado`);
+    }
+
+    const equiposDisp = await this.reservaService.getEquiposDisponibles(fecha, jornada);
+    const equipoInfo = equiposDisp.equipos.find(e => e.recursoId === recursoId);
+
+    if (!equipoInfo) {
+      return { valido: false, disponible: 0, mensaje: 'No existen equipos disponibles para el recurso solicitado' };
+    }
+
+    const disponible = equipoInfo.cantidadDisponible;
+    const valido = disponible >= cantidad;
+
+    let mensaje: string | null = null;
+    if (!valido) {
+      mensaje = `Solo hay ${disponible} equipos disponibles, pero se solicitaron ${cantidad}`;
+    }
+
+    return { valido, disponible, mensaje };
   }
 }

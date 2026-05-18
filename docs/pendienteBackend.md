@@ -455,7 +455,7 @@ Retorna los equipos disponibles para un laboratorio según estas reglas:
 
 ---
 
-### Endpoint 18: Validar equipos por edificio y fecha
+### Endpoint 18: Validar equipos por edificio y fecha ✅ IMPLEMENTADO
 
 **POST /equipos/validar**
 
@@ -470,6 +470,11 @@ Retorna los equipos disponibles para un laboratorio según estas reglas:
 **Frontend:**
 - `hooks/useRecursosForm.ts` - Validar al agregar equipo
 - `pages/EvaluacionPedido.tsx` - Validar modificación de cantidad
+
+**Implementación:**
+- `backend/src/modules/equipo/equipo.controller.ts` - Método `validarEquipo()`
+- `backend/src/modules/equipo/equipo.service.ts` - Método `validarEquipoEnFecha()`
+- `backend/src/modules/equipo/dto/equipo.dto.ts` - DTO `ValidarEquipoDto`
 
 ---
 
@@ -497,7 +502,6 @@ Retorna el stock de todos los recursos de un pedido en una sola llamada (evita e
 
 | # | Endpoint | Módulo | Frontend |
 |---|----------|--------|----------|
-| 18 | POST /equipos/validar | equipo | useRecursosForm.ts, EvaluacionPedido.tsx |
 | 19 | GET /pedidos/:id/stock-recursos | pedido | EvaluacionPedido.tsx |
 
 ---
