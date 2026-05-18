@@ -150,4 +150,32 @@ export class EquipoService {
       edificios,
     };
   }
+
+  async getDetallado(): Promise<any[]> {
+    const equipos = await this.equipoRepository.find({
+      relations: ['recurso', 'recurso.tipo', 'laboratorio', 'laboratorio.edificio'],
+    });
+
+    return equipos.map(e => ({
+      id: e.id,
+      estado: e.estado,
+      esMovible: e.esMovible,
+      recurso: e.recurso ? {
+        id: e.recurso.id,
+        nombre: e.recurso.nombre,
+        tipo: e.recurso.tipo ? {
+          id: e.recurso.tipo.id,
+          nombre: e.recurso.tipo.nombre,
+        } : undefined,
+      } : undefined,
+      laboratorio: e.laboratorio ? {
+        id: e.laboratorio.id,
+        nombre: e.laboratorio.nombre,
+        edificio: e.laboratorio.edificio ? {
+          id: e.laboratorio.edificio.id,
+          nombre: e.laboratorio.edificio.nombre,
+        } : undefined,
+      } : undefined,
+    }));
+  }
 }

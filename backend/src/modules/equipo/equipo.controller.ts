@@ -28,6 +28,26 @@ export class EquipoController {
     return this.equipoService.findAll();
   }
 
+  @Get('detallado')
+  @ApiOperation({ summary: 'Obtener todos los equipos con detalle completo' })
+  @ApiResponse({ 
+    status: 200, 
+    description: 'Lista de equipos con detalle',
+    schema: {
+      type: 'array',
+      example: [{
+        id: 1,
+        estado: 'disponible',
+        esMovible: true,
+        recurso: { id: 1, nombre: 'Microscopio', tipo: { id: 1, nombre: 'equipo' } },
+        laboratorio: { id: 1, nombre: 'Laboratorio de Química', edificio: { id: 1, nombre: 'Edificio A' } }
+      }]
+    }
+  })
+  getDetallado() {
+    return this.equipoService.getDetallado();
+  }
+
   @Get('edificio/:edificioId')
   @ApiOperation({ summary: 'Obtener equipos disponibles por edificio del laboratorio' })
   @ApiParam({ name: 'edificioId', description: 'ID del edificio', type: Number })
