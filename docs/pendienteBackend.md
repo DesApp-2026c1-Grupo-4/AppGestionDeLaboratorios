@@ -392,7 +392,7 @@ El frontend actualmente filtra equipos por edificio en memoria. Se necesitan end
 
 ---
 
-### Endpoint 16: Reservas detalladas por fecha
+### Endpoint 16: Reservas detalladas por fecha ✅ IMPLEMENTADO
 
 **GET /reservas/fecha/:fecha/detallada**
 
@@ -414,6 +414,10 @@ El frontend actualmente filtra equipos por edificio en memoria. Se necesitan end
 ```
 
 **Frontend:** `pages/CalendarioReservas.tsx` - Calendario de reservas (evita procesamiento)
+
+**Implementación:**
+- `backend/src/modules/reserva/reserva.controller.ts` - Método `findByFechaDetallada()`
+- `backend/src/modules/reserva/reserva.service.ts` - Método `findByFechaDetallada()`
 
 ---
 
@@ -493,7 +497,6 @@ Retorna el stock de todos los recursos de un pedido en una sola llamada (evita e
 
 | # | Endpoint | Módulo | Frontend |
 |---|----------|--------|----------|
-| 16 | GET /reservas/fecha/:fecha/detallada | reserva | CalendarioReservas.tsx |
 | 18 | POST /equipos/validar | equipo | useRecursosForm.ts, EvaluacionPedido.tsx |
 | 19 | GET /pedidos/:id/stock-recursos | pedido | EvaluacionPedido.tsx |
 

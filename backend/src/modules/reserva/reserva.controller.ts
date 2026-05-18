@@ -25,6 +25,33 @@ export class ReservaController {
     return this.reservaService.findByFecha(fecha);
   }
 
+  @Get('fecha/:fecha/detallada')
+  @ApiOperation({ summary: 'Obtener reservas detalladas por fecha' })
+  @ApiParam({ name: 'fecha', description: 'Fecha en formato YYYY-MM-DD', example: '2026-05-15' })
+  @ApiResponse({ 
+    status: 200, 
+    description: 'Reservas detalladas obtenidas',
+    schema: {
+      type: 'array',
+      example: [{
+        id: 1,
+        pedidoId: 1,
+        fecha: '2026-05-01',
+        jornada: 'Mañana',
+        laboratorio: { id: 1, nombre: 'Laboratorio de Química', edificio: 'Edificio A' },
+        docente: { id: 1, nombre: 'Dr. Juan Pérez' },
+        actividad: 'Práctica de Química',
+        cantidadAlumnos: 30,
+        recursos: [{ nombre: 'Tubos de ensayo', tipo: 'material', cantidad: 20 }],
+        equipos: [{ nombre: 'Microscopio', cantidad: 2, estado: 'disponible' }]
+      }]
+    }
+  })
+  @ApiResponse({ status: 400, description: 'Formato de fecha inválido' })
+  async findByFechaDetallada(@Param('fecha') fecha: string) {
+    return this.reservaService.findByFechaDetallada(fecha);
+  }
+
   @Get('rango')
   @ApiOperation({ summary: 'Obtener reservas por rango de fechas' })
   @ApiQuery({ name: 'fechaInicio', description: 'Fecha inicio YYYY-MM-DD', example: '2026-05-01' })
