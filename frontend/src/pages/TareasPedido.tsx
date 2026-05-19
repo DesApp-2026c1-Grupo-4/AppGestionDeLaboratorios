@@ -21,6 +21,8 @@ import {
   Tab,
   Fade,
   alpha,
+  Snackbar,
+  Alert
 } from "@mui/material";
 import {
   ArrowBack,
@@ -73,12 +75,21 @@ export function TareasPedido() {
   const [busqueda, setBusqueda] = useState("");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [nuevaDesc, setNuevaDesc] = useState("");
+  const [snackbar, setSnackbar] = useState<{ open: boolean; message: string; severity: "success" | "error" }>({
+    open: false,
+    message: "",
+    severity: "success",
+  });
 
   const lastActiveRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (dialogOpen) lastActiveRef.current = document.activeElement as HTMLElement | null;
   }, [dialogOpen]);
+
+  const mostrarSnackbar = (message: string, severity: "success" | "error") => {
+    setSnackbar({ open: true, message, severity });
+  };
 
   // ── Lista filtrada (useMemo siempre llamado) ──────────────────────────────
   const tareasFiltradas = useMemo(() => {
@@ -187,6 +198,11 @@ export function TareasPedido() {
     try {
       const nuevoEstado = tarea.estado === "completada" ? "pendiente" : "completada";
       await apiTareas.updateEstado(tareaId, nuevoEstado);
+      if (nuevoEstado === "completada") {
+        mostrarSnackbar("Tarea marcadada como completada exitosamente.", "success");
+      } else {
+        mostrarSnackbar("Tarea marcada como pendiente exitosamente.", "success");
+      }
       const [tareasData, progresoData] = await Promise.all([
         apiTareas.getByPedido(Number(id)),
         apiTareas.getProgreso(Number(id)),
@@ -201,6 +217,7 @@ export function TareasPedido() {
   const eliminarTarea = async (tareaId: number) => {
     try {
       await apiTareas.delete(tareaId);
+      mostrarSnackbar("Tarea eliminada exitosamente.", "success");
       const [tareasData, progresoData] = await Promise.all([
         apiTareas.getByPedido(Number(id)),
         apiTareas.getProgreso(Number(id)),
@@ -216,6 +233,7 @@ export function TareasPedido() {
     if (!nuevaDesc.trim()) return;
     try {
       await apiTareas.create({ pedidoId: Number(id), descripcion: nuevaDesc.trim() });
+      mostrarSnackbar("Tarea creada exitosamente.", "success");
       const [tareasData, progresoData] = await Promise.all([
         apiTareas.getByPedido(Number(id!)),
         apiTareas.getProgreso(Number(id!)),
@@ -225,6 +243,7 @@ export function TareasPedido() {
       setNuevaDesc("");
       setDialogOpen(false);
     } catch (err) {
+      mostrarSnackbar(err instanceof Error ? err.message : "Error al crear la tarea.", "error");
       console.error("Error al crear tarea:", err);
     }
   };
@@ -523,6 +542,20 @@ export function TareasPedido() {
           </Button>
         </DialogActions>
       </Dialog>
+
+      <Snackbar
+        open={snackbar.open}
+        autoHideDuration={3000}
+        onClose={() => setSnackbar({ ...snackbar, open: false })}
+      >
+        <Alert
+          severity={snackbar.severity}
+          onClose={() => setSnackbar({ ...snackbar, open: false })}
+          sx={{ width: "100%" }}
+        >
+          {snackbar.message}
+        </Alert>
+      </Snackbar>
     </Box>
   );
 }
