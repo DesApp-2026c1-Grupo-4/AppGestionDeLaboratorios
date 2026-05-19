@@ -182,7 +182,7 @@ export function FormPedido() {
     };
 
     fetchData();
-  }, []);
+  }, [setValue]);
 
 
 

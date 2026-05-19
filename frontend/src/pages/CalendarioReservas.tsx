@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, type MouseEvent, type TouchEvent, type WheelEvent } from "react";
 import { format, isSameDay } from "date-fns";
 import { useNavigate } from "react-router-dom";
 import { Box, Container, LinearProgress, Stack } from "@mui/material";
@@ -35,7 +35,7 @@ export function CalendarioReservas() {
   const startX = useRef(0);
   const scrollLeft = useRef(0);
 
-  const handleMouseDown = (e: any) => {
+  const handleMouseDown = (e: MouseEvent<HTMLDivElement>) => {
     const el = scrollRef.current;
     if (!el) return;
     // only left button
@@ -47,7 +47,7 @@ export function CalendarioReservas() {
     e.preventDefault();
   };
 
-  const handleMouseMove = (e: any) => {
+  const handleMouseMove = (e: MouseEvent<HTMLDivElement>) => {
     const el = scrollRef.current;
     if (!el || !isDown.current) return;
     e.preventDefault();
@@ -63,7 +63,7 @@ export function CalendarioReservas() {
     el.style.cursor = "grab";
   };
 
-  const handleTouchStart = (e: any) => {
+  const handleTouchStart = (e: TouchEvent<HTMLDivElement>) => {
     const touch = e.touches?.[0];
     const el = scrollRef.current;
     if (!el || !touch) return;
@@ -72,7 +72,7 @@ export function CalendarioReservas() {
     scrollLeft.current = el.scrollLeft;
   };
 
-  const handleTouchMove = (e: any) => {
+  const handleTouchMove = (e: TouchEvent<HTMLDivElement>) => {
     const touch = e.touches?.[0];
     const el = scrollRef.current;
     if (!el || !touch || !isDown.current) return;
@@ -152,7 +152,7 @@ export function CalendarioReservas() {
           onTouchStart={handleTouchStart}
           onTouchMove={handleTouchMove}
           onTouchEnd={handleTouchEnd}
-          onWheel={(e) => { e.preventDefault(); }}
+          onWheel={(e: WheelEvent<HTMLDivElement>) => { e.preventDefault(); }}
           sx={{ overflowX: "auto", overflowY: "hidden", pb: 2 }}
           style={{ cursor: "grab" }}
         >
