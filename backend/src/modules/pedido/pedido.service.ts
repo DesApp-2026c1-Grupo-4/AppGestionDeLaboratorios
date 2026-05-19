@@ -5,6 +5,7 @@ import { Pedido } from './pedido.entity';
 import { PedidoRecurso } from '../pedido-recurso/pedido-recurso.entity';
 import { Recurso } from '../recurso/recurso.entity';
 import { Laboratorio } from '../laboratorio/laboratorio.entity';
+import { Stock } from '../stock/stock.entity';
 import { StockService } from '../stock/stock.service';
 import { HistorialService } from '../historial/historial.service';
 import { ReservaService } from '../reserva/reserva.service';
@@ -24,6 +25,8 @@ export class PedidoService {
     private recursoRepository: Repository<Recurso>,
     @InjectRepository(Laboratorio)
     private laboratorioRepository: Repository<Laboratorio>,
+    @InjectRepository(Stock)
+    private stockRepository: Repository<Stock>,
     private stockService: StockService,
     @Inject(forwardRef(() => HistorialService))
     private historialService: HistorialService,
@@ -814,5 +817,38 @@ export class PedidoService {
       materiales,
       reactivos,
     };
+  }
+
+  async getStockRecursos(pedidoId: number): Promise<{
+    pedidoId: number;
+    stockPorRecurso: { recursoId: number; cantidadActual: number }[];
+  }> {
+    if (isNaN(pedidoId)) {
+      throw new BadRequestException('ID de pedido inválido');
+    }
+
+    const pedido = await this.pedidoRepository.findOne({
+      where: { id: pedidoId },
+      relations: ['pedidoRecursos'],
+    });
+
+    if (!pedido) {
+      throw new NotFoundException(`Pedido con ID ${pedidoId} no encontrado`);
+    }
+
+    const recursoIds = (pedido.pedidoRecursos || []).map(pr => pr.recursoId);
+    const stocks = await this.stockRepository.find();
+
+    const stockPorRecurso: { recursoId: number; cantidadActual: number }[] = [];
+    const stockMap = new Map(stocks.map(s => [s.recursoId, s.cantidadActual]));
+
+    for (const recursoId of recursoIds) {
+      stockPorRecurso.push({
+        recursoId,
+        cantidadActual: stockMap.get(recursoId) || 0,
+      });
+    }
+
+    return { pedidoId, stockPorRecurso };
   }
 }
