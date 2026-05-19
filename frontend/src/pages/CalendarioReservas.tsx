@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { format, isSameDay } from "date-fns";
 import { useNavigate } from "react-router-dom";
 import { Box, Container, LinearProgress, Stack } from "@mui/material";
@@ -28,6 +28,63 @@ export function CalendarioReservas() {
 
   const [selectedReserva, setSelectedReserva] = useState<CalendarioReservaItem | null>(null);
   const [openDetail, setOpenDetail] = useState(false);
+
+  // drag-to-scroll refs
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const isDown = useRef(false);
+  const startX = useRef(0);
+  const scrollLeft = useRef(0);
+
+  const handleMouseDown = (e: any) => {
+    const el = scrollRef.current;
+    if (!el) return;
+    // only left button
+    if (e.button !== 0) return;
+    isDown.current = true;
+    startX.current = e.pageX - el.offsetLeft;
+    scrollLeft.current = el.scrollLeft;
+    el.style.cursor = "grabbing";
+    e.preventDefault();
+  };
+
+  const handleMouseMove = (e: any) => {
+    const el = scrollRef.current;
+    if (!el || !isDown.current) return;
+    e.preventDefault();
+    const x = e.pageX - el.offsetLeft;
+    const walk = x - startX.current;
+    el.scrollLeft = scrollLeft.current - walk;
+  };
+
+  const handleMouseUp = () => {
+    const el = scrollRef.current;
+    if (!el) return;
+    isDown.current = false;
+    el.style.cursor = "grab";
+  };
+
+  const handleTouchStart = (e: any) => {
+    const touch = e.touches?.[0];
+    const el = scrollRef.current;
+    if (!el || !touch) return;
+    isDown.current = true;
+    startX.current = touch.pageX - el.offsetLeft;
+    scrollLeft.current = el.scrollLeft;
+  };
+
+  const handleTouchMove = (e: any) => {
+    const touch = e.touches?.[0];
+    const el = scrollRef.current;
+    if (!el || !touch || !isDown.current) return;
+    e.preventDefault();
+    const x = touch.pageX - el.offsetLeft;
+    const walk = x - startX.current;
+    el.scrollLeft = scrollLeft.current - walk;
+  };
+
+  const handleTouchEnd = () => {
+    isDown.current = false;
+  };
 
   const getDetalleId = (item: CalendarioReservaItem): number => {
     return "pedidoId" in item && !("estado" in item) ? item.pedidoId : item.id;
@@ -86,7 +143,19 @@ export function CalendarioReservas() {
       />
 
       <Container maxWidth="xl" sx={{ py: 4 }}>
-        <Box sx={{ overflowX: "auto", pb: 2 }}>
+        <Box
+          ref={scrollRef}
+          onMouseDown={handleMouseDown}
+          onMouseMove={handleMouseMove}
+          onMouseUp={handleMouseUp}
+          onMouseLeave={handleMouseUp}
+          onTouchStart={handleTouchStart}
+          onTouchMove={handleTouchMove}
+          onTouchEnd={handleTouchEnd}
+          onWheel={(e) => { e.preventDefault(); }}
+          sx={{ overflowX: "auto", overflowY: "hidden", pb: 2 }}
+          style={{ cursor: "grab" }}
+        >
           <Stack direction="row" spacing={2} sx={{ minWidth: { xs: 280, sm: "max-content" } }}>
             {weekDays.map((day) => {
               const fechaFormatted = format(day, "yyyy-MM-dd");
