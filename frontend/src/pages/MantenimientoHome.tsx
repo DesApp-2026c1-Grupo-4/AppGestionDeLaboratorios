@@ -7,7 +7,11 @@ export function MantenimientoHome() {
 
   return (
     <Container maxWidth="lg" sx={{ py: 4 }}>
-      <Button startIcon={<ArrowBack />} onClick={() => navigate("/")} sx={{ mb: 3 }}>
+      <Button
+        startIcon={<ArrowBack />}
+        onClick={() => { localStorage.removeItem('user'); navigate('/'); }}
+        sx={{ mb: 3 }}
+      >
         Volver al login
       </Button>
       <Box sx={{ textAlign: "center", mb: 5 }}>
