@@ -76,6 +76,14 @@ export function FormPedido() {
     mode: "onChange",
   });
 
+  const mostrarSnackbarErrorGeneral = useCallback(() => {
+    setSnackbar({
+      open: true,
+      message: "Error al crear pedido, complete correctamente los campos",
+      severity: "error",
+    });
+  }, []);
+
   const {
     recursosPorSeccion,
     getMensajeErrorLista,
@@ -200,6 +208,7 @@ export function FormPedido() {
     
     const recursosValidos = validarRecursosObligatorios();
     if (!recursosValidos) {
+      mostrarSnackbarErrorGeneral();
       return;
     }
 
@@ -243,6 +252,11 @@ export function FormPedido() {
     }
   };
 
+  const onInvalidSubmit = () => {
+    mostrarSnackbarErrorGeneral();
+    validarRecursosObligatorios();
+  };
+
   if (loading) {
     return (
       <Container sx={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: "50vh" }}>
@@ -274,7 +288,7 @@ export function FormPedido() {
           Nuevo Pedido de Laboratorio
         </Typography>
 
-        <form onSubmit={(e) => { e.preventDefault(); void handleSubmit(onSubmit)(e); }}>
+        <form onSubmit={(e) => { e.preventDefault(); void handleSubmit(onSubmit, onInvalidSubmit)(e); }}>
           <InformacionPedido
             control={control}
             errors={errors}
