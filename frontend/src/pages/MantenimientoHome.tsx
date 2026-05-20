@@ -16,7 +16,7 @@ export function MantenimientoHome() {
       </Button>
       <Box sx={{ textAlign: "center", mb: 5 }}>
         <Typography variant="h3" component="h1" gutterBottom>
-          Sistema de Pedidos de Laboratorio
+          Panel Mantenimiento
         </Typography>
         <Typography variant="h6" color="text.secondary">
           Universidad Nacional de Hurlingham

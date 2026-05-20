@@ -16,7 +16,7 @@ export function GestorHome() {
       </Button>
       <Box sx={{ textAlign: "center", mb: 5 }}>
         <Typography variant="h3" component="h1" gutterBottom>
-          Panel de Gestión
+          Panel Gestión
         </Typography>
         <Typography variant="h6" color="text.secondary">
           Acceda a las funciones principales de administración y control.
