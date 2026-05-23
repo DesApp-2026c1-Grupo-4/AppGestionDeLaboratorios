@@ -131,7 +131,7 @@ export function PanelDisponibilidad({ verificacion }: PanelDisponibilidadProps) 
                     Solicitado: <strong>{eq.solicitado}</strong>
                   </Typography>
                   <Typography variant="caption" sx={{ color: eq.suficiente ? theme.palette.success.main : theme.palette.error.main }}>
-                    Disponible: <strong>{eq.disponible}</strong>
+                    Disponible sin reserva: <strong>{eq.disponible}</strong>
                   </Typography>
                 </Box>
               </Box>
@@ -165,7 +165,7 @@ export function PanelDisponibilidad({ verificacion }: PanelDisponibilidadProps) 
                     Solicitado: <strong>{mat.solicitado}</strong>
                   </Typography>
                   <Typography variant="caption" sx={{ color: mat.suficiente ? theme.palette.success.main : theme.palette.error.main }}>
-                    Stock: <strong>{mat.stockActual}</strong>
+                    Disponible sin reserva: <strong>{mat.stockActual}</strong>
                   </Typography>
                 </Box>
               </Box>
@@ -204,7 +204,7 @@ export function PanelDisponibilidad({ verificacion }: PanelDisponibilidadProps) 
                     Solicitado: <strong>{rea.solicitado}</strong>
                   </Typography>
                   <Typography variant="caption" sx={{ color: rea.suficiente ? theme.palette.success.main : theme.palette.error.main }}>
-                    Stock: <strong>{rea.stockActual}</strong>
+                    Disponible sin reserva: <strong>{rea.stockActual}</strong>
                   </Typography>
                 </Box>
               </Box>

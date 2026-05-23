@@ -43,6 +43,31 @@ export interface RecursoResponse {
   recurso: Recurso;
 }
 
+export interface DisponibilidadEquipo {
+  recursoId: number;
+  nombre: string;
+  cantidadTotal: number;
+  cantidadComprometida: number;
+  cantidadDisponible: number;
+}
+
+export interface DisponibilidadMaterial {
+  recursoId: number;
+  nombre: string;
+  stockActual: number;
+  comprometido: number;
+  disponible: number;
+}
+
+export interface DisponibilidadReactivo {
+  recursoId: number;
+  nombre: string;
+  stockActual: number;
+  comprometido: number;
+  disponible: number;
+  requierePreparacion: boolean;
+}
+
 export interface Equipo {
   id: number;
   estado: 'disponible' | 'mantenimiento' | 'fuera_servicio';
@@ -388,4 +413,10 @@ export const apiDisponibilidad = {
     fetchJson<{ fecha: string; jornada: string; laboratorios: DisponibilidadLaboratorio[] }>(
       `/reservas/disponibilidad/laboratorios?fecha=${fecha}&jornada=${jornada}`
     ),
+  getEquipos: (fecha: string, jornada: string) =>
+    fetchJson<{ fecha: string; jornada: string; equipos: DisponibilidadEquipo[] }>(`/reservas/disponibilidad/equipos?fecha=${fecha}&jornada=${jornada}`),
+  getMateriales: (fecha: string, jornada: string) =>
+    fetchJson<{ fecha: string; jornada: string; materiales: DisponibilidadMaterial[] }>(`/reservas/disponibilidad/materiales?fecha=${fecha}&jornada=${jornada}`),
+  getReactivos: (fecha: string, jornada: string) =>
+    fetchJson<{ fecha: string; jornada: string; reactivos: DisponibilidadReactivo[] }>(`/reservas/disponibilidad/reactivos?fecha=${fecha}&jornada=${jornada}`),
 };

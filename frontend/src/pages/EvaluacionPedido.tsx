@@ -28,6 +28,8 @@ import { SelectorLaboratorio } from "../components/EvaluacionPedido/SelectorLabo
 import { RecursosEditables } from "../components/EvaluacionPedido/RecursosEditables";
 import { JustificacionEvaluacion } from "../components/EvaluacionPedido/JustificacionEvaluacion";
 import { AccionesEvaluacion } from "../components/EvaluacionPedido/AccionesEvaluacion";
+import Snackbar from '@mui/material/Snackbar';
+import Alert from '@mui/material/Alert';
 
 export function EvaluacionPedido() {
   const { id } = useParams<{ id: string }>();
@@ -38,6 +40,8 @@ export function EvaluacionPedido() {
   const [dialogAbierto, setDialogAbierto] = useState(false);
   const [modalRestriccionAbierto, setModalRestriccionAbierto] = useState(false);
   const [mensajeRestriccion, setMensajeRestriccion] = useState("");
+  const [modalValidacionAbierto, setModalValidacionAbierto] = useState(false);
+  const [mensajeValidacion, setMensajeValidacion] = useState("");
   const [accionPendiente, setAccionPendiente] = useState<"aprobado" | "rechazado" | null>(null);
   const [errorSinJustificacion, setErrorSinJustificacion] = useState(false);
   const [mensajeGuardado, setMensajeGuardado] = useState("");
@@ -113,6 +117,14 @@ export function EvaluacionPedido() {
     try {
       const resultado =
         accionPendiente === "aprobado" ? await actions.aceptarPedido() : await actions.rechazarPedido();
+
+      if (!resultado.éxito) {
+        // Mostrar modal de validación con el mensaje y no navegar
+        setDialogAbierto(false);
+        setMensajeValidacion(resultado.mensaje || 'Error en la validación');
+        setModalValidacionAbierto(true);
+        return;
+      }
 
       setDialogAbierto(false);
       setSnackbarEvaluacion({
@@ -267,6 +279,17 @@ export function EvaluacionPedido() {
           </Button>
         </DialogActions>
       </Dialog>
+
+      <Snackbar
+        open={modalValidacionAbierto}
+        autoHideDuration={6000}
+        onClose={() => setModalValidacionAbierto(false)}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+      >
+        <Alert onClose={() => setModalValidacionAbierto(false)} severity="error" sx={{ width: '100%' }}>
+          {mensajeValidacion}
+        </Alert>
+      </Snackbar>
 
       {/* Dialog de confirmación */}
       <Dialog
