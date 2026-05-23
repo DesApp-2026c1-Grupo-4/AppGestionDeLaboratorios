@@ -73,8 +73,6 @@ export default function FiltroPedidosDialog({ open, onClose, onApply, onClear, i
           onChange={(newValue) => setFechaInput(newValue)}
           format="dd/MM/yyyy"
           slotProps={{ textField: { size: "small", fullWidth: true } }}
-          shouldDisableDate={(date) => date?.getDay() === 0}
-          minDate={new Date()}
         />
 
         <Divider sx={{ mb: 2, mt: 2 }} />

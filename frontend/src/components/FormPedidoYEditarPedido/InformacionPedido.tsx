@@ -14,6 +14,7 @@ import { AdapterDateFns } from "@mui/x-date-pickers/AdapterDateFns";
 import { format, parse } from "date-fns";
 import { es } from "date-fns/locale";
 import { Controller, type Control, type FieldErrors } from "react-hook-form";
+import { getCurrentUser } from "../../utils/auth";
 import { type Docente } from "../../types";
 import { type FormPedidoFormValues } from "../../pages/FormPedido/formPedidoConfig";
 import { jornadas } from "../../types";
@@ -40,6 +41,7 @@ export function InformacionPedido({
   laboratorioDisabled = false,
   laboratorioDisabledMessage
 }: InformacionPedidoProps) {
+  const currentUser = getCurrentUser();
   return (
     <LocalizationProvider dateAdapter={AdapterDateFns} adapterLocale={es}>
       <Box sx={{ mb: 4 }}>
@@ -120,30 +122,33 @@ export function InformacionPedido({
             helperText="El docente no puede ser modificado"
           />
         ) : (
-          <Controller
-            name="docenteId"
-            control={control}
-            rules={{
-              required: "Debe seleccionar un docente",
-              validate: (value) => !value || value === 0 ? "Debe seleccionar un docente" : true
-            }}
-            render={({ field }) => (
-              <FormControl fullWidth error={!!errors.docenteId}>
-                <InputLabel id="docente-label">Docente</InputLabel>
-                <Select
-                  {...field}
-                  labelId="docente-label"
-                  label="Docente"
-                  value={field.value || ""}
-                >
-                  {docentes.map((docente) => (
-                    <MenuItem key={docente.id} value={docente.id}>{docente.nombre}</MenuItem>
-                  ))}
-                </Select>
-                {errors.docenteId && <FormHelperText>{errors.docenteId.message as string}</FormHelperText>}
-              </FormControl>
-            )}
-          />
+          // Si el usuario es Docente y estamos en modo crear, no mostramos el selector
+          currentUser?.role === "Docente" ? null : (
+            <Controller
+              name="docenteId"
+              control={control}
+              rules={{
+                required: "Debe seleccionar un docente",
+                validate: (value) => !value || value === 0 ? "Debe seleccionar un docente" : true
+              }}
+              render={({ field }) => (
+                <FormControl fullWidth error={!!errors.docenteId}>
+                  <InputLabel id="docente-label">Docente</InputLabel>
+                  <Select
+                    {...field}
+                    labelId="docente-label"
+                    label="Docente"
+                    value={field.value || ""}
+                  >
+                    {docentes.map((docente) => (
+                      <MenuItem key={docente.id} value={docente.id}>{docente.nombre}</MenuItem>
+                    ))}
+                  </Select>
+                  {errors.docenteId && <FormHelperText>{errors.docenteId.message as string}</FormHelperText>}
+                </FormControl>
+              )}
+            />
+          )
         )}
 
         <Controller

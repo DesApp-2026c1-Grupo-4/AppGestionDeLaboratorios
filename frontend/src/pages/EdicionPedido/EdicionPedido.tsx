@@ -61,6 +61,14 @@ export function EdicionPedido() {
     severity: "success",
   });
 
+  const mostrarSnackbarErrorGeneral = useCallback(() => {
+    setSnackbar({
+      open: true,
+      message: "Error al editar pedido, complete correctamente los campos",
+      severity: "error",
+    });
+  }, []);
+
   const {
     control,
     handleSubmit,
@@ -258,6 +266,10 @@ export function EdicionPedido() {
     }
   };
 
+  const onInvalidSubmit = () => {
+    mostrarSnackbarErrorGeneral();
+  };
+
   if (loading) {
     return (
       <Container sx={{ display: "flex", justifyContent: "center", py: 8 }}>
@@ -292,7 +304,7 @@ export function EdicionPedido() {
           Editar Pedido
         </Typography>
 
-        <form onSubmit={(e) => { e.preventDefault(); void handleSubmit(onSubmit)(e); }}>
+        <form onSubmit={(e) => { e.preventDefault(); void handleSubmit(onSubmit, onInvalidSubmit)(e); }}>
           <InformacionPedido
             control={control}
             errors={errors}

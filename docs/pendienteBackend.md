@@ -478,7 +478,7 @@ Retorna los equipos disponibles para un laboratorio según estas reglas:
 
 ---
 
-### Endpoint 19: Stock de recursos del pedido
+### Endpoint 19: Stock de recursos del pedido ✅ IMPLEMENTADO
 
 **GET /pedidos/:id/stock-recursos**
 
@@ -496,13 +496,15 @@ Retorna el stock de todos los recursos de un pedido en una sola llamada (evita e
 
 **Frontend:** `pages/EvaluacionPedido.tsx` - Reemplaza el loop que llama `apiStock.getByRecursoId` por cada recurso.
 
+**Implementación:**
+- `backend/src/modules/pedido/pedido.controller.ts` - Método `getStockRecursos()`
+- `backend/src/modules/pedido/pedido.service.ts` - Método `getStockRecursos()`
+
 ---
 
 ## Resumen de Endpoints Faltantes
 
-| # | Endpoint | Módulo | Frontend |
-|---|----------|--------|----------|
-| 19 | GET /pedidos/:id/stock-recursos | pedido | EvaluacionPedido.tsx |
+✅ **Todos los endpoints han sido implementados**
 
 ---
 

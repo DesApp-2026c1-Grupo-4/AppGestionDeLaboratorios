@@ -28,6 +28,7 @@ import AssignmentIcon from "@mui/icons-material/Assignment";
 import RateReviewIcon from "@mui/icons-material/RateReview";
 import { mapEstadoToBackend } from "../types";
 import { apiPedidos, type PedidoResponse, type PedidosResponse } from "../services/api";
+import { getCurrentUser } from "../utils/auth";
 
 interface ListaPedidosProps {
   docenteId?: number;
@@ -41,6 +42,9 @@ interface ListaPedidosProps {
 export function ListaPedidos({ docenteId, title, initialEstado, hideFilters, hideEstadoControl, hiddenEstadoOption }: ListaPedidosProps) {
   const navigate = useNavigate();
   const lastActiveElementRef = useRef<HTMLElement | null>(null);
+
+  const currentUser = getCurrentUser();
+  const isMantenimiento = currentUser?.role === "Mantenimiento";
 
   const [loading, setLoading] = useState(true);
   const [pedidos, setPedidos] = useState<PedidoResponse[]>([]);
@@ -279,7 +283,7 @@ export function ListaPedidos({ docenteId, title, initialEstado, hideFilters, hid
                                   </IconButton>
                                 </Tooltip>
                               )}
-                              {!docenteId && (
+                              {!docenteId && !isMantenimiento && (
                                 <Tooltip title="Evaluar pedido">
                                   <IconButton
                                     size="small"
@@ -356,7 +360,7 @@ export function ListaPedidos({ docenteId, title, initialEstado, hideFilters, hid
                                   </IconButton>
                                 </Tooltip>
                               )}
-                              {!docenteId && (
+                              {!docenteId && !isMantenimiento && (
                                 <Tooltip title="Evaluar pedido">
                                   <IconButton
                                     size="small"

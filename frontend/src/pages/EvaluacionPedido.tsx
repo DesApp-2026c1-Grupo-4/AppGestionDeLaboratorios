@@ -13,6 +13,8 @@ import {
   DialogTitle,
   IconButton,
   Paper,
+  Snackbar,
+  Alert,
   Tooltip,
   Typography,
 } from "@mui/material";
@@ -43,6 +45,11 @@ export function EvaluacionPedido() {
   const [accionPendiente, setAccionPendiente] = useState<"aprobado" | "rechazado" | null>(null);
   const [errorSinJustificacion, setErrorSinJustificacion] = useState(false);
   const [mensajeGuardado, setMensajeGuardado] = useState("");
+  const [snackbarEvaluacion, setSnackbarEvaluacion] = useState<{ open: boolean; message: string; severity: "success" | "error" }>({
+    open: false,
+    message: "",
+    severity: "success",
+  });
   const lastActiveRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -120,16 +127,19 @@ export function EvaluacionPedido() {
       }
 
       setDialogAbierto(false);
-      setMensajeGuardado(resultado.mensaje);
+      setSnackbarEvaluacion({
+        open: true,
+        message: resultado.mensaje,
+        severity: resultado.éxito ? "success" : "error",
+      });
 
       setTimeout(() => {
         navigate('/pedidos');
-      }, 1500);
+      }, resultado.éxito ? 1800 : 2500);
     } catch (err) {
       console.error("Error al actualizar estado:", err);
       const mensajeError = err instanceof Error ? err.message : "Error al guardar los cambios.";
-      setMensajeGuardado(mensajeError);
-      setTimeout(() => setMensajeGuardado(""), 5000);
+      setSnackbarEvaluacion({ open: true, message: mensajeError, severity: "error" });
     }
   };
 
@@ -318,6 +328,20 @@ export function EvaluacionPedido() {
           </Button>
         </DialogActions>
       </Dialog>
+
+      <Snackbar
+        open={snackbarEvaluacion.open}
+        autoHideDuration={3000}
+        onClose={() => setSnackbarEvaluacion({ ...snackbarEvaluacion, open: false })}
+      >
+        <Alert
+          severity={snackbarEvaluacion.severity}
+          onClose={() => setSnackbarEvaluacion({ ...snackbarEvaluacion, open: false })}
+          sx={{ width: "100%" }}
+        >
+          {snackbarEvaluacion.message}
+        </Alert>
+      </Snackbar>
     </Container>
   );
 }

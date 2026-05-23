@@ -101,6 +101,8 @@ async function seed() {
     { nombre: 'Dr. Juan Pérez' },
     { nombre: 'Dra. María García' },
     { nombre: 'Dr. Carlos López' },
+    { nombre: 'Dra. Ana Martínez' },
+    { nombre: 'Dr. Roberto Sánchez' },
   ]);
   console.log('Docentes created');
 
@@ -111,9 +113,9 @@ async function seed() {
   console.log('Edificios created');
 
   const laboratorios = await laboratorioRepo.save([
-    { nombre: 'Laboratorio de Química', capacidad: 30, edificioId: edificios[0].id },
-    { nombre: 'Laboratorio de Física', capacidad: 25, edificioId: edificios[0].id },
-    { nombre: 'Laboratorio de Biología', capacidad: 20, edificioId: edificios[1].id },
+    { nombre: 'Laboratorio de Química General', capacidad: 30, edificioId: edificios[0].id },
+    { nombre: 'Laboratorio de Química Orgánica', capacidad: 25, edificioId: edificios[0].id },
+    { nombre: 'Laboratorio de Biología Celular', capacidad: 20, edificioId: edificios[1].id },
   ]);
   console.log('Laboratorios created');
 
@@ -127,23 +129,30 @@ async function seed() {
   const recursos = await recursoRepo.save([
     { nombre: 'Microscopio', tipoId: tipos[0].id, edificioId: edificios[0].id, requierePreparacion: false, unidad: 'unidades' },
     { nombre: 'Balanza analítica', tipoId: tipos[0].id, edificioId: edificios[0].id, requierePreparacion: false, unidad: 'unidades' },
-    { nombre: 'Espectrofotómetro', tipoId: tipos[0].id, edificioId: edificios[1].id, requierePreparacion: false, unidad: 'unidades' },
+    { nombre: 'Espectrofotómetro', tipoId: tipos[0].id, edificioId: edificios[1].id, requierePreparacion: true, unidad: 'unidades' },
+    { nombre: 'Centrífuga', tipoId: tipos[0].id, edificioId: edificios[1].id, requierePreparacion: false, unidad: 'unidades' },
+    { nombre: 'pH-metro', tipoId: tipos[0].id, edificioId: edificios[0].id, requierePreparacion: false, unidad: 'unidades' },
     { nombre: 'Pipetas', tipoId: tipos[1].id, edificioId: edificios[0].id, requierePreparacion: false, unidad: 'unidades' },
     { nombre: 'Tubos de ensayo', tipoId: tipos[1].id, edificioId: edificios[0].id, requierePreparacion: false, unidad: 'unidades' },
     { nombre: 'Placas de Petri', tipoId: tipos[1].id, edificioId: edificios[1].id, requierePreparacion: false, unidad: 'unidades' },
+    { nombre: 'Vasos de precipitado', tipoId: tipos[1].id, edificioId: edificios[0].id, requierePreparacion: false, unidad: 'unidades' },
+    { nombre: 'Matraces Erlenmeyer', tipoId: tipos[1].id, edificioId: edificios[0].id, requierePreparacion: false, unidad: 'unidades' },
     { nombre: 'Cloruro de sodio', tipoId: tipos[2].id, edificioId: edificios[0].id, requierePreparacion: false, unidad: 'kg' },
     { nombre: 'Ácido sulfúrico', tipoId: tipos[2].id, edificioId: edificios[0].id, requierePreparacion: true, unidad: 'litros' },
     { nombre: 'Hidróxido de sodio', tipoId: tipos[2].id, edificioId: edificios[1].id, requierePreparacion: true, unidad: 'kg' },
+    { nombre: 'Etanol', tipoId: tipos[2].id, edificioId: edificios[0].id, requierePreparacion: false, unidad: 'litros' },
   ]);
   console.log('Recursos created');
 
   const recursosEquipos = await recursoRepo.find({ where: { tipoId: tipos[0].id } });
   await equipoRepo.save([
     { recursoId: recursosEquipos[0].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[0].id, esMovible: true },
-    { recursoId: recursosEquipos[0].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[1].id, esMovible: true },
+    { recursoId: recursosEquipos[0].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[2].id, esMovible: true },
     { recursoId: recursosEquipos[1].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[0].id, esMovible: false },
-    { recursoId: recursosEquipos[1].id, estado: EstadoEquipo.MANTENIMIENTO, laboratorioId: laboratorios[0].id, esMovible: false },
-    { recursoId: recursosEquipos[2].id, estado: EstadoEquipo.FUERA_SERVICIO, laboratorioId: laboratorios[0].id, esMovible: false },
+    { recursoId: recursosEquipos[1].id, estado: EstadoEquipo.MANTENIMIENTO, laboratorioId: laboratorios[1].id, esMovible: false },
+    { recursoId: recursosEquipos[2].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[2].id, esMovible: false },
+    { recursoId: recursosEquipos[3].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[2].id, esMovible: false },
+    { recursoId: recursosEquipos[4].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[0].id, esMovible: true },
   ]);
   console.log('Equipos created');
 
@@ -152,17 +161,17 @@ const pedidos = await pedidoRepo.save([
       fecha: '2026-05-01',
       jornada: 'Mañana',
       estado: 'Pendiente',
-      actividad: 'Práctica de Química Orgánica',
+      actividad: 'Práctica de Química Orgánica I',
       cantidadAlumnos: 30,
       comentarios: 'Solicito materiales para experimentos de síntesis',
       docenteId: docentes[0].id,
-      laboratorioId: laboratorios[1].id,
+      laboratorioId: laboratorios[0].id,
     },
     {
       fecha: '2026-05-02',
       jornada: 'Tarde',
       estado: 'En Curso',
-      actividad: 'Práctica de Física Cuántica',
+      actividad: 'Práctica de Química Analítica',
       cantidadAlumnos: 25,
       comentarios: 'Necesito revisar equipos antes',
       docenteId: docentes[1].id,
@@ -182,26 +191,116 @@ const pedidos = await pedidoRepo.save([
       fecha: '2026-04-28',
       jornada: 'Mañana',
       estado: 'Rechazado',
-      actividad: 'Práctica de Electromagnetismo',
+      actividad: 'Práctica de Bioquímica',
       cantidadAlumnos: 35,
       comentarios: 'Excede capacidad del laboratorio',
-      justificacion: 'El laboratorio seleccionado tiene capacidad para 25 alumnos, pero el pedido requiere 35. No hay laboratorios disponibles con capacidad suficiente.',
+      justificacion: 'El laboratorio seleccionado tiene capacidad para 30 alumnos, pero el pedido requiere 35. No hay laboratorios disponibles con capacidad suficiente.',
+      docenteId: docentes[3].id,
+      laboratorioId: laboratorios[0].id,
+    },
+    {
+      fecha: '2026-05-05',
+      jornada: 'Mañana',
+      estado: 'Aceptado',
+      actividad: 'Práctica de Biología Celular',
+      cantidadAlumnos: 18,
+      comentarios: 'Laboratorio equipado',
+      docenteId: docentes[4].id,
+      laboratorioId: laboratorios[2].id,
+    },
+    {
+      fecha: '2026-05-06',
+      jornada: 'Tarde',
+      estado: 'Pendiente',
+      actividad: 'Práctica de Química Inorgánica',
+      cantidadAlumnos: 22,
+      comentarios: 'Requiere equipos especializados',
       docenteId: docentes[0].id,
       laboratorioId: laboratorios[1].id,
+    },
+    {
+      fecha: '2026-05-07',
+      jornada: 'Noche',
+      estado: 'En Curso',
+      actividad: 'Práctica de Microbiología',
+      cantidadAlumnos: 15,
+      comentarios: 'Requiere esterilización',
+      docenteId: docentes[1].id,
+      laboratorioId: laboratorios[2].id,
+    },
+    {
+      fecha: '2026-05-08',
+      jornada: 'Mañana',
+      estado: 'Aceptado',
+      actividad: 'Práctica de Titulación',
+      cantidadAlumnos: 28,
+      comentarios: 'Confirmado',
+      docenteId: docentes[2].id,
+      laboratorioId: laboratorios[0].id,
+    },
+    {
+      fecha: '2026-05-09',
+      jornada: 'Tarde',
+      estado: 'Rechazado',
+      actividad: 'Práctica de Espectroscopía Avanzada',
+      cantidadAlumnos: 20,
+      comentarios: 'Equipo no disponible',
+      justificacion: 'El espectrofotómetro se encuentra en mantenimiento preventivo. No hay equipos alternativos disponibles.',
+      docenteId: docentes[3].id,
+      laboratorioId: laboratorios[2].id,
+    },
+    {
+      fecha: '2026-05-10',
+      jornada: 'Noche',
+      estado: 'Pendiente',
+      actividad: 'Práctica de Cultivos Celulares',
+      cantidadAlumnos: 16,
+      comentarios: 'Solicita trabajo con células vivas',
+      docenteId: docentes[4].id,
+      laboratorioId: laboratorios[2].id,
     },
   ]);
   console.log('Pedidos created');
 
   await pedidoRecursoRepo.save([
+    // Pedido 0: Química Orgánica I
     { pedidoId: pedidos[0].id, recursoId: recursos[0].id, tipoId: tipos[0].id, cantidad: 2 },
-    { pedidoId: pedidos[0].id, recursoId: recursos[3].id, tipoId: tipos[1].id, cantidad: 10 },
-    { pedidoId: pedidos[0].id, recursoId: recursos[6].id, tipoId: tipos[2].id, cantidad: 5 },
+    { pedidoId: pedidos[0].id, recursoId: recursos[5].id, tipoId: tipos[1].id, cantidad: 10 },
+    { pedidoId: pedidos[0].id, recursoId: recursos[10].id, tipoId: tipos[2].id, cantidad: 5 },
+    // Pedido 1: Química Analítica
     { pedidoId: pedidos[1].id, recursoId: recursos[1].id, tipoId: tipos[0].id, cantidad: 1 },
-    { pedidoId: pedidos[1].id, recursoId: recursos[4].id, tipoId: tipos[1].id, cantidad: 20 },
-    { pedidoId: pedidos[2].id, recursoId: recursos[0].id, tipoId: tipos[0].id, cantidad: 3 },
-    { pedidoId: pedidos[2].id, recursoId: recursos[5].id, tipoId: tipos[1].id, cantidad: 25 },
-    { pedidoId: pedidos[2].id, recursoId: recursos[6].id, tipoId: tipos[2].id, cantidad: 2 },
-    { pedidoId: pedidos[3].id, recursoId: recursos[2].id, tipoId: tipos[0].id, cantidad: 5 },
+    { pedidoId: pedidos[1].id, recursoId: recursos[6].id, tipoId: tipos[1].id, cantidad: 20 },
+    { pedidoId: pedidos[1].id, recursoId: recursos[11].id, tipoId: tipos[2].id, cantidad: 2 },
+    // Pedido 2: Biología Molecular
+    { pedidoId: pedidos[2].id, recursoId: recursos[3].id, tipoId: tipos[0].id, cantidad: 3 },
+    { pedidoId: pedidos[2].id, recursoId: recursos[7].id, tipoId: tipos[1].id, cantidad: 25 },
+    { pedidoId: pedidos[2].id, recursoId: recursos[12].id, tipoId: tipos[2].id, cantidad: 2 },
+    // Pedido 3: Bioquímica (Rechazado)
+    { pedidoId: pedidos[3].id, recursoId: recursos[4].id, tipoId: tipos[0].id, cantidad: 5 },
+    { pedidoId: pedidos[3].id, recursoId: recursos[8].id, tipoId: tipos[1].id, cantidad: 15 },
+    // Pedido 4: Biología Celular
+    { pedidoId: pedidos[4].id, recursoId: recursos[0].id, tipoId: tipos[0].id, cantidad: 4 },
+    { pedidoId: pedidos[4].id, recursoId: recursos[9].id, tipoId: tipos[1].id, cantidad: 12 },
+    { pedidoId: pedidos[4].id, recursoId: recursos[13].id, tipoId: tipos[2].id, cantidad: 3 },
+    // Pedido 5: Química Inorgánica
+    { pedidoId: pedidos[5].id, recursoId: recursos[1].id, tipoId: tipos[0].id, cantidad: 2 },
+    { pedidoId: pedidos[5].id, recursoId: recursos[8].id, tipoId: tipos[1].id, cantidad: 8 },
+    { pedidoId: pedidos[5].id, recursoId: recursos[10].id, tipoId: tipos[2].id, cantidad: 4 },
+    // Pedido 6: Microbiología
+    { pedidoId: pedidos[6].id, recursoId: recursos[3].id, tipoId: tipos[0].id, cantidad: 2 },
+    { pedidoId: pedidos[6].id, recursoId: recursos[7].id, tipoId: tipos[1].id, cantidad: 30 },
+    { pedidoId: pedidos[6].id, recursoId: recursos[12].id, tipoId: tipos[2].id, cantidad: 1 },
+    // Pedido 7: Titulación
+    { pedidoId: pedidos[7].id, recursoId: recursos[4].id, tipoId: tipos[0].id, cantidad: 3 },
+    { pedidoId: pedidos[7].id, recursoId: recursos[5].id, tipoId: tipos[1].id, cantidad: 18 },
+    { pedidoId: pedidos[7].id, recursoId: recursos[11].id, tipoId: tipos[2].id, cantidad: 2 },
+    // Pedido 8: Espectroscopía Avanzada (Rechazado)
+    { pedidoId: pedidos[8].id, recursoId: recursos[2].id, tipoId: tipos[0].id, cantidad: 1 },
+    { pedidoId: pedidos[8].id, recursoId: recursos[6].id, tipoId: tipos[1].id, cantidad: 10 },
+    // Pedido 9: Cultivos Celulares
+    { pedidoId: pedidos[9].id, recursoId: recursos[3].id, tipoId: tipos[0].id, cantidad: 2 },
+    { pedidoId: pedidos[9].id, recursoId: recursos[9].id, tipoId: tipos[1].id, cantidad: 20 },
+    { pedidoId: pedidos[9].id, recursoId: recursos[13].id, tipoId: tipos[2].id, cantidad: 2 },
   ]);
   console.log('PedidoRecursos created');
 
@@ -209,12 +308,17 @@ const pedidos = await pedidoRepo.save([
     { recursoId: recursos[0].id, cantidadActual: 20 },
     { recursoId: recursos[1].id, cantidadActual: 5 },
     { recursoId: recursos[2].id, cantidadActual: 3 },
-    { recursoId: recursos[3].id, cantidadActual: 100 },
-    { recursoId: recursos[4].id, cantidadActual: 200 },
-    { recursoId: recursos[5].id, cantidadActual: 50 },
-    { recursoId: recursos[6].id, cantidadActual: 10 },
-    { recursoId: recursos[7].id, cantidadActual: 5 },
-    { recursoId: recursos[8].id, cantidadActual: 8 },
+    { recursoId: recursos[3].id, cantidadActual: 8 },
+    { recursoId: recursos[4].id, cantidadActual: 10 },
+    { recursoId: recursos[5].id, cantidadActual: 100 },
+    { recursoId: recursos[6].id, cantidadActual: 200 },
+    { recursoId: recursos[7].id, cantidadActual: 50 },
+    { recursoId: recursos[8].id, cantidadActual: 80 },
+    { recursoId: recursos[9].id, cantidadActual: 60 },
+    { recursoId: recursos[10].id, cantidadActual: 10 },
+    { recursoId: recursos[11].id, cantidadActual: 5 },
+    { recursoId: recursos[12].id, cantidadActual: 8 },
+    { recursoId: recursos[13].id, cantidadActual: 12 },
   ]);
   console.log('Stock created');
 
@@ -222,26 +326,33 @@ const pedidos = await pedidoRepo.save([
     { recursoId: recursos[0].id, cantidad: 20, tipo: TipoMovimiento.INGRESO },
     { recursoId: recursos[1].id, cantidad: 5, tipo: TipoMovimiento.INGRESO },
     { recursoId: recursos[2].id, cantidad: 3, tipo: TipoMovimiento.INGRESO },
-    { recursoId: recursos[3].id, cantidad: 100, tipo: TipoMovimiento.INGRESO },
-    { recursoId: recursos[4].id, cantidad: 200, tipo: TipoMovimiento.INGRESO },
-    { recursoId: recursos[5].id, cantidad: 50, tipo: TipoMovimiento.INGRESO },
-    { recursoId: recursos[6].id, cantidad: 10, tipo: TipoMovimiento.INGRESO },
-    { recursoId: recursos[7].id, cantidad: 5, tipo: TipoMovimiento.INGRESO },
-    { recursoId: recursos[8].id, cantidad: 8, tipo: TipoMovimiento.INGRESO },
+    { recursoId: recursos[3].id, cantidad: 8, tipo: TipoMovimiento.INGRESO },
+    { recursoId: recursos[4].id, cantidad: 10, tipo: TipoMovimiento.INGRESO },
+    { recursoId: recursos[5].id, cantidad: 100, tipo: TipoMovimiento.INGRESO },
+    { recursoId: recursos[6].id, cantidad: 200, tipo: TipoMovimiento.INGRESO },
+    { recursoId: recursos[7].id, cantidad: 50, tipo: TipoMovimiento.INGRESO },
+    { recursoId: recursos[8].id, cantidad: 80, tipo: TipoMovimiento.INGRESO },
+    { recursoId: recursos[9].id, cantidad: 60, tipo: TipoMovimiento.INGRESO },
+    { recursoId: recursos[10].id, cantidad: 10, tipo: TipoMovimiento.INGRESO },
+    { recursoId: recursos[11].id, cantidad: 5, tipo: TipoMovimiento.INGRESO },
+    { recursoId: recursos[12].id, cantidad: 8, tipo: TipoMovimiento.INGRESO },
+    { recursoId: recursos[13].id, cantidad: 12, tipo: TipoMovimiento.INGRESO },
   ]);
   console.log('Movimientos de stock created');
 
-const historialData = [
+  const historialData = [
+    // Pedido 0 - Química Orgánica I (Pendiente)
     {
       pedidoId: pedidos[0].id,
       tipoCambio: 'creacion',
       descripcion: `Pedido creado por ${docentes[0].nombre}.\n\nEquipos:\n- Microscopio: 2\nMateriales:\n- Pipetas: 10\nReactivos:\n- Cloruro de sodio: 5`,
       fecha: new Date('2026-05-01T10:00:00'),
     },
+    // Pedido 1 - Química Analítica (En Curso)
     {
       pedidoId: pedidos[1].id,
       tipoCambio: 'creacion',
-      descripcion: `Pedido creado por ${docentes[1].nombre}.\n\nEquipos:\n- Balanza analítica: 1\nMateriales:\n- Tubos de ensayo: 20`,
+      descripcion: `Pedido creado por ${docentes[1].nombre}.\n\nEquipos:\n- Balanza analítica: 1\nMateriales:\n- Tubos de ensayo: 20\nReactivos:\n- Ácido sulfúrico: 2`,
       fecha: new Date('2026-05-02T14:30:00'),
     },
     {
@@ -251,9 +362,22 @@ const historialData = [
       fecha: new Date('2026-05-02T16:30:00'),
     },
     {
+      pedidoId: pedidos[1].id,
+      tipoCambio: 'creacion_tarea',
+      descripcion: 'Tarea creada: Preparar soluciones calibradas.',
+      fecha: new Date('2026-05-02T16:45:00'),
+    },
+    {
+      pedidoId: pedidos[1].id,
+      tipoCambio: 'creacion_tarea',
+      descripcion: 'Tarea creada: Verificar calibración de equipos.',
+      fecha: new Date('2026-05-02T17:00:00'),
+    },
+    // Pedido 2 - Biología Molecular (Aceptado)
+    {
       pedidoId: pedidos[2].id,
       tipoCambio: 'creacion',
-      descripcion: `Pedido creado por ${docentes[2].nombre}.\n\nEquipos:\n- Microscopio: 3\nMateriales:\n- Placas de Petri: 25\nReactivos:\n- Cloruro de sodio: 2`,
+      descripcion: `Pedido creado por ${docentes[2].nombre}.\n\nEquipos:\n- Centrífuga: 3\nMateriales:\n- Placas de Petri: 25\nReactivos:\n- Hidróxido de sodio: 2`,
       fecha: new Date('2026-05-03T09:00:00'),
     },
     {
@@ -265,7 +389,7 @@ const historialData = [
     {
       pedidoId: pedidos[2].id,
       tipoCambio: 'cambio_laboratorio',
-      descripcion: 'Laboratorio asignado: Laboratorio de Biología – Edificio B.',
+      descripcion: 'Laboratorio asignado: Laboratorio de Biología Celular.',
       fecha: new Date('2026-05-03T11:00:00'),
     },
     {
@@ -294,26 +418,15 @@ const historialData = [
     },
     {
       pedidoId: pedidos[2].id,
-      tipoCambio: 'creacion_tarea',
-      descripcion: 'Tarea creada: Preparar soluciones buffer.',
-      fecha: new Date('2026-05-03T14:30:00'),
-    },
-    {
-      pedidoId: pedidos[2].id,
       tipoCambio: 'cambio_estado_tarea',
       descripcion: 'Tarea completada: Preparar medios de cultivo.',
       fecha: new Date('2026-05-03T15:00:00'),
     },
-    {
-      pedidoId: pedidos[2].id,
-      tipoCambio: 'cambio_estado_tarea',
-      descripcion: 'Tarea completada: Verificar stock de placas de Petri.',
-      fecha: new Date('2026-05-03T15:30:00'),
-    },
+    // Pedido 3 - Bioquímica (Rechazado)
     {
       pedidoId: pedidos[3].id,
       tipoCambio: 'creacion',
-      descripcion: `Pedido creado por ${docentes[0].nombre}.\n\nEquipos:\n- Espectrofotómetro: 5`,
+      descripcion: `Pedido creado por ${docentes[3].nombre}.\n\nEquipos:\n- pH-metro: 5\nMateriales:\n- Vasos de precipitado: 15`,
       fecha: new Date('2026-04-28T08:00:00'),
     },
     {
@@ -328,12 +441,156 @@ const historialData = [
       descripcion: 'Estado cambiado de En Curso → Rechazado.',
       fecha: new Date('2026-04-28T11:00:00'),
     },
+    // Pedido 4 - Biología Celular (Aceptado)
+    {
+      pedidoId: pedidos[4].id,
+      tipoCambio: 'creacion',
+      descripcion: `Pedido creado por ${docentes[4].nombre}.\n\nEquipos:\n- Microscopio: 4\nMateriales:\n- Matraces Erlenmeyer: 12\nReactivos:\n- Etanol: 3`,
+      fecha: new Date('2026-05-05T08:00:00'),
+    },
+    {
+      pedidoId: pedidos[4].id,
+      tipoCambio: 'cambio_estado',
+      descripcion: 'Estado cambiado de Pendiente → En Curso.',
+      fecha: new Date('2026-05-05T09:00:00'),
+    },
+    {
+      pedidoId: pedidos[4].id,
+      tipoCambio: 'cambio_laboratorio',
+      descripcion: 'Laboratorio asignado: Laboratorio de Biología Celular.',
+      fecha: new Date('2026-05-05T10:00:00'),
+    },
+    {
+      pedidoId: pedidos[4].id,
+      tipoCambio: 'cambio_estado',
+      descripcion: 'Estado cambiado de En Curso → Aceptado.',
+      fecha: new Date('2026-05-05T11:00:00'),
+    },
+    {
+      pedidoId: pedidos[4].id,
+      tipoCambio: 'creacion_tarea',
+      descripcion: 'Tarea creada: Preparar soluciones de cultivo.',
+      fecha: new Date('2026-05-05T12:00:00'),
+    },
+    {
+      pedidoId: pedidos[4].id,
+      tipoCambio: 'creacion_tarea',
+      descripcion: 'Tarea creada: Verificar esterilidad del ambiente.',
+      fecha: new Date('2026-05-05T12:30:00'),
+    },
+    // Pedido 5 - Química Inorgánica (Pendiente)
+    {
+      pedidoId: pedidos[5].id,
+      tipoCambio: 'creacion',
+      descripcion: `Pedido creado por ${docentes[0].nombre}.\n\nEquipos:\n- Balanza analítica: 2\nMateriales:\n- Vasos de precipitado: 8\nReactivos:\n- Cloruro de sodio: 4`,
+      fecha: new Date('2026-05-06T14:00:00'),
+    },
+    // Pedido 6 - Microbiología (En Curso)
+    {
+      pedidoId: pedidos[6].id,
+      tipoCambio: 'creacion',
+      descripcion: `Pedido creado por ${docentes[1].nombre}.\n\nEquipos:\n- Centrífuga: 2\nMateriales:\n- Placas de Petri: 30\nReactivos:\n- Hidróxido de sodio: 1`,
+      fecha: new Date('2026-05-07T18:00:00'),
+    },
+    {
+      pedidoId: pedidos[6].id,
+      tipoCambio: 'cambio_estado',
+      descripcion: 'Estado cambiado de Pendiente → En Curso.',
+      fecha: new Date('2026-05-07T19:00:00'),
+    },
+    {
+      pedidoId: pedidos[6].id,
+      tipoCambio: 'creacion_tarea',
+      descripcion: 'Tarea creada: Preparar medios selectivos.',
+      fecha: new Date('2026-05-07T19:30:00'),
+    },
+    {
+      pedidoId: pedidos[6].id,
+      tipoCambio: 'creacion_tarea',
+      descripcion: 'Tarea creada: Revisar condiciones de esterilidad.',
+      fecha: new Date('2026-05-07T20:00:00'),
+    },
+    // Pedido 7 - Titulación (Aceptado)
+    {
+      pedidoId: pedidos[7].id,
+      tipoCambio: 'creacion',
+      descripcion: `Pedido creado por ${docentes[2].nombre}.\n\nEquipos:\n- pH-metro: 3\nMateriales:\n- Pipetas: 18\nReactivos:\n- Ácido sulfúrico: 2`,
+      fecha: new Date('2026-05-08T08:00:00'),
+    },
+    {
+      pedidoId: pedidos[7].id,
+      tipoCambio: 'cambio_estado',
+      descripcion: 'Estado cambiado de Pendiente → En Curso.',
+      fecha: new Date('2026-05-08T09:00:00'),
+    },
+    {
+      pedidoId: pedidos[7].id,
+      tipoCambio: 'cambio_laboratorio',
+      descripcion: 'Laboratorio asignado: Laboratorio de Química General.',
+      fecha: new Date('2026-05-08T10:00:00'),
+    },
+    {
+      pedidoId: pedidos[7].id,
+      tipoCambio: 'cambio_estado',
+      descripcion: 'Estado cambiado de En Curso → Aceptado.',
+      fecha: new Date('2026-05-08T11:00:00'),
+    },
+    {
+      pedidoId: pedidos[7].id,
+      tipoCambio: 'creacion_tarea',
+      descripcion: 'Tarea creada: Preparar patrones de titulación.',
+      fecha: new Date('2026-05-08T12:00:00'),
+    },
+    {
+      pedidoId: pedidos[7].id,
+      tipoCambio: 'creacion_tarea',
+      descripcion: 'Tarea creada: Calibrar instrumentos de medida.',
+      fecha: new Date('2026-05-08T12:30:00'),
+    },
+    // Pedido 8 - Espectroscopía Avanzada (Rechazado)
+    {
+      pedidoId: pedidos[8].id,
+      tipoCambio: 'creacion',
+      descripcion: `Pedido creado por ${docentes[3].nombre}.\n\nEquipos:\n- Espectrofotómetro: 1\nMateriales:\n- Tubos de ensayo: 10`,
+      fecha: new Date('2026-05-09T14:00:00'),
+    },
+    {
+      pedidoId: pedidos[8].id,
+      tipoCambio: 'cambio_estado',
+      descripcion: 'Estado cambiado de Pendiente → En Curso.',
+      fecha: new Date('2026-05-09T15:00:00'),
+    },
+    {
+      pedidoId: pedidos[8].id,
+      tipoCambio: 'cambio_estado',
+      descripcion: 'Estado cambiado de En Curso → Rechazado.',
+      fecha: new Date('2026-05-09T16:00:00'),
+    },
+    // Pedido 9 - Cultivos Celulares (Pendiente)
+    {
+      pedidoId: pedidos[9].id,
+      tipoCambio: 'creacion',
+      descripcion: `Pedido creado por ${docentes[4].nombre}.\n\nEquipos:\n- Centrífuga: 2\nMateriales:\n- Matraces Erlenmeyer: 20\nReactivos:\n- Etanol: 2`,
+      fecha: new Date('2026-05-10T18:00:00'),
+    },
   ];
 
   await historialRepo.save(historialData);
   console.log('Historial de pedidos created');
 
   const tareasData = [
+    // Pedido 1 - Química Analítica (En Curso)
+    {
+      pedidoId: pedidos[1].id,
+      descripcion: 'Preparar soluciones calibradas',
+      estado: 'pendiente',
+    },
+    {
+      pedidoId: pedidos[1].id,
+      descripcion: 'Verificar calibración de equipos',
+      estado: 'pendiente',
+    },
+    // Pedido 2 - Biología Molecular (Aceptado)
     {
       pedidoId: pedidos[2].id,
       descripcion: 'Preparar medios de cultivo',
@@ -342,24 +599,53 @@ const historialData = [
     {
       pedidoId: pedidos[2].id,
       descripcion: 'Verificar stock de placas de Petri',
-      estado: 'completada',
+      estado: 'pendiente',
     },
     {
       pedidoId: pedidos[2].id,
       descripcion: 'Esterilizar material de vidrio',
       estado: 'pendiente',
     },
+    // Pedido 4 - Biología Celular (Aceptado)
     {
-      pedidoId: pedidos[2].id,
-      descripcion: 'Preparar soluciones buffer',
+      pedidoId: pedidos[4].id,
+      descripcion: 'Preparar soluciones de cultivo',
       estado: 'pendiente',
+    },
+    {
+      pedidoId: pedidos[4].id,
+      descripcion: 'Verificar esterilidad del ambiente',
+      estado: 'en_progreso',
+    },
+    // Pedido 6 - Microbiología (En Curso)
+    {
+      pedidoId: pedidos[6].id,
+      descripcion: 'Preparar medios selectivos',
+      estado: 'pendiente',
+    },
+    {
+      pedidoId: pedidos[6].id,
+      descripcion: 'Revisar condiciones de esterilidad',
+      estado: 'pendiente',
+    },
+    // Pedido 7 - Titulación (Aceptado)
+    {
+      pedidoId: pedidos[7].id,
+      descripcion: 'Preparar patrones de titulación',
+      estado: 'pendiente',
+    },
+    {
+      pedidoId: pedidos[7].id,
+      descripcion: 'Calibrar instrumentos de medida',
+      estado: 'en_progreso',
     },
   ];
 
   await tareaRepo.save(tareasData);
   console.log('Tareas created');
 
-  const reservasLaboratorio3 = await reservaLaboratorioRepo.save([
+  // Crear reservas para pedidos aceptados (2, 4, 7)
+  const reservasLaboratorio = await reservaLaboratorioRepo.save([
     {
       pedidoId: pedidos[2].id,
       laboratorioId: laboratorios[2].id,
@@ -368,37 +654,72 @@ const historialData = [
       horaInicio: '18:00:00',
       horaFin: '22:00:00',
     },
+    {
+      pedidoId: pedidos[4].id,
+      laboratorioId: laboratorios[2].id,
+      fecha: '2026-05-05',
+      jornada: 'Mañana',
+      horaInicio: '08:00:00',
+      horaFin: '12:00:00',
+    },
+    {
+      pedidoId: pedidos[7].id,
+      laboratorioId: laboratorios[0].id,
+      fecha: '2026-05-08',
+      jornada: 'Mañana',
+      horaInicio: '08:00:00',
+      horaFin: '12:00:00',
+    },
   ]);
-  console.log('Reservas laboratory para pedido 3 created');
+  console.log('Reservas laboratorio created');
 
-  const pedido3Recursos = await pedidoRecursoRepo.find({ where: { pedidoId: pedidos[2].id }, relations: ['recurso'] });
-  for (const pr of pedido3Recursos) {
-    if (pr.tipoId === tipos[1].id || pr.tipoId === tipos[2].id) {
-      await reservaRecursoRepo.save({
-        pedidoId: pedidos[2].id,
-        recursoId: pr.recursoId,
-        cantidad: pr.cantidad,
-      });
+  // Crear reservas de recursos para pedidos aceptados
+  const reservasRecurso: any[] = [];
+  for (const pedidoAceptado of [pedidos[2], pedidos[4], pedidos[7]]) {
+    const pedidoRecursosPedido = await pedidoRecursoRepo.find({ 
+      where: { pedidoId: pedidoAceptado.id }
+    });
+    for (const pr of pedidoRecursosPedido) {
+      if (pr.tipoId === tipos[1].id || pr.tipoId === tipos[2].id) {
+        reservasRecurso.push({
+          pedidoId: pedidoAceptado.id,
+          recursoId: pr.recursoId,
+          cantidad: pr.cantidad,
+        });
+      }
     }
   }
-  console.log('Reservas recurso para pedido 3 created');
+  await reservaRecursoRepo.save(reservasRecurso);
+  console.log('Reservas recurso created');
 
-  const equiposPedido3 = await equipoRepo.find({ 
-    where: { 
-      estado: EstadoEquipo.DISPONIBLE as any,
-      esMovible: true,
-      recursoId: In(pedido3Recursos.filter(pr => pr.tipoId === tipos[0].id).map(pr => pr.recursoId))
-    },
-    take: 2
-  });
-  for (const eq of equiposPedido3) {
-    await reservaEquipoRepo.save({
-      pedidoId: pedidos[2].id,
-      equipoId: eq.id,
+  // Crear reservas de equipos para pedidos aceptados
+  const reservasEquipo: any[] = [];
+  for (const pedidoAceptado of [pedidos[2], pedidos[4], pedidos[7]]) {
+    const pedidoRecursosPedido = await pedidoRecursoRepo.find({ 
+      where: { pedidoId: pedidoAceptado.id }
     });
-    await equipoRepo.update(eq.id, { laboratorioId: laboratorios[2].id });
+    for (const pr of pedidoRecursosPedido) {
+      if (pr.tipoId === tipos[0].id) {
+        const equiposDisponibles = await equipoRepo.find({
+          where: {
+            recursoId: pr.recursoId,
+            estado: EstadoEquipo.DISPONIBLE as any,
+          },
+          take: pr.cantidad,
+        });
+        const laboratorio = laboratorios.find(l => l.id === pedidoAceptado.laboratorioId);
+        for (const eq of equiposDisponibles) {
+          reservasEquipo.push({
+            pedidoId: pedidoAceptado.id,
+            equipoId: eq.id,
+          });
+          await equipoRepo.update(eq.id, { laboratorioId: laboratorio?.id });
+        }
+      }
+    }
   }
-  console.log('Reservas equipo para pedido 3 created');
+  await reservaEquipoRepo.save(reservasEquipo);
+  console.log('Reservas equipo created');
 
   await dataSource.destroy();
   console.log('Seed completed!');

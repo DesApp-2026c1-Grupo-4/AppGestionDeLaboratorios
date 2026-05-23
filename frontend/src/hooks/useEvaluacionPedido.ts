@@ -355,7 +355,7 @@ const aceptarPedido = useCallback(async () => {
           pedido: pedidoRechazado,
         }));
 
-        return { éxito: true, mensaje: "Pedido rechazado." };
+        return { éxito: true, mensaje: "Pedido rechazado exitosamente." };
       } catch (err) {
         const mensaje = err instanceof Error ? err.message : "Error al rechazar el pedido";
         return { éxito: false, mensaje };

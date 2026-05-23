@@ -5,11 +5,11 @@ import {
   Card,
   CardContent,
   Divider,
+  Alert,
   IconButton,
   Stack,
   TextField,
   Typography,
-  FormHelperText,
   type SxProps,
   type Theme,
 } from "@mui/material";
@@ -110,8 +110,6 @@ export function SeccionRecursosForm({
           </Typography>
         )}
       </Box>
-      {errorLista && <FormHelperText error sx={{ mb: 1 }}>{errorLista}</FormHelperText>}
-
       <Stack spacing={1} sx={{ mb: 2 }}>
         {items.map((item, index) => {
           const recursoId = item.recursoId ?? 0;
@@ -197,7 +195,14 @@ export function SeccionRecursosForm({
             Agregar {titulo.toLowerCase()}
           </Button>
           {agregarDisabled && agregarDisabledMessage && (
-            <FormHelperText sx={{ mt: 0.5 }}>{agregarDisabledMessage}</FormHelperText>
+            <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: "block" }}>
+              {agregarDisabledMessage}
+            </Typography>
+          )}
+          {errorLista && (
+            <Alert severity="error" sx={{ mt: 0.5 }}>
+              {errorLista}
+            </Alert>
           )}
 
           <ModalAgregarRecurso

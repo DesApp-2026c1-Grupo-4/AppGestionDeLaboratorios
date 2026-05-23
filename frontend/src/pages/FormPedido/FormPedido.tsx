@@ -13,7 +13,7 @@ import {
 } from "@mui/material";
 import { ArrowBack, Save } from "@mui/icons-material";
 import { useForm, useWatch } from "react-hook-form";
-import { getRoleHome } from "../../utils/auth";
+import { getRoleHome, getCurrentUser } from "../../utils/auth";
 import { apiDocentes, apiLaboratorios, apiRecursos, apiStock, apiPedidos, type Recurso } from "../../services/api";
 import type { Docente } from "../../types";
 import { useRecursosForm } from "../../hooks/useRecursosForm";
@@ -75,6 +75,14 @@ export function FormPedido() {
     defaultValues: DEFAULT_VALUES,
     mode: "onChange",
   });
+
+  const mostrarSnackbarErrorGeneral = useCallback(() => {
+    setSnackbar({
+      open: true,
+      message: "Error al crear pedido, complete correctamente los campos",
+      severity: "error",
+    });
+  }, []);
 
   const {
     recursosPorSeccion,
@@ -148,6 +156,11 @@ export function FormPedido() {
         setLaboratorios(laboratoriosData);
         setRecursosData(recursosDataResult);
 
+        const currentUser = getCurrentUser();
+        if (currentUser?.role === "Docente") {
+          setValue("docenteId", currentUser.docenteId ?? 0, { shouldDirty: false, shouldValidate: false });
+        }
+
         const stockMap: Record<number, number> = {};
         await Promise.all(
           recursosDataResult.map(async (r) => {
@@ -169,7 +182,7 @@ export function FormPedido() {
     };
 
     fetchData();
-  }, []);
+  }, [setValue]);
 
 
 
@@ -195,6 +208,7 @@ export function FormPedido() {
     
     const recursosValidos = validarRecursosObligatorios();
     if (!recursosValidos) {
+      mostrarSnackbarErrorGeneral();
       return;
     }
 
@@ -213,7 +227,7 @@ export function FormPedido() {
     submitRef.current = true;
     setGuardando(true);
     try {
-      await apiPedidos.create({
+      const created = await apiPedidos.create({
         fecha: data.fecha,
         jornada: data.jornada,
         actividad: data.actividad,
@@ -228,8 +242,7 @@ export function FormPedido() {
 
       setSnackbar({ open: true, message: "Pedido creado exitosamente", severity: "success" });
       setTimeout(() => {
-        const roleHome = getRoleHome();
-        navigate(roleHome === "/docente" ? "/docente/mis-pedidos" : "/pedidos");
+        navigate(`/pedidos/${created.id}`);
       }, 3000);
     } catch (err) {
       setSnackbar({ open: true, message: "Error al crear el pedido. Por favor intente de nuevo.", severity: "error" });
@@ -237,6 +250,11 @@ export function FormPedido() {
       setGuardando(false);
       submitRef.current = false;
     }
+  };
+
+  const onInvalidSubmit = () => {
+    mostrarSnackbarErrorGeneral();
+    validarRecursosObligatorios();
   };
 
   if (loading) {
@@ -270,7 +288,7 @@ export function FormPedido() {
           Nuevo Pedido de Laboratorio
         </Typography>
 
-        <form onSubmit={(e) => { e.preventDefault(); void handleSubmit(onSubmit)(e); }}>
+        <form onSubmit={(e) => { e.preventDefault(); void handleSubmit(onSubmit, onInvalidSubmit)(e); }}>
           <InformacionPedido
             control={control}
             errors={errors}
