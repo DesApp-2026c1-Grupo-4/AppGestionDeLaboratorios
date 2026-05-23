@@ -233,7 +233,7 @@ export function RecursosEditables({
 
                       {verifItem && (
                         <Typography variant="caption" sx={{ color: "text.secondary" }}>
-                          {recurso.label === "Equipos" ? "Disp." : "Stock"}:{" "}
+                          Stock: {" "}
                           <strong style={{ color: suficiente ? theme.palette.success.main : theme.palette.error.main }}>
                             {stockPorRecurso && stockPorRecurso[item.id] !== undefined
                               ? stockPorRecurso[item.id]
