@@ -1,4 +1,5 @@
-import { useMemo } from "react";
+import { useMemo, useEffect, useState } from "react";
+import { apiDisponibilidad } from "../services/api";
 import type { Jornada, RecursoItem, VerificacionDisponibilidad } from "../types";
 
 interface UseDisponibilidadParams {
@@ -24,6 +25,54 @@ export function useDisponibilidad({
   laboratorios,
   stockPorRecurso,
 }: UseDisponibilidadParams): VerificacionDisponibilidad {
+  const [apiStockPorRecurso, setApiStockPorRecurso] = useState<Record<string, number> | null>(null);
+  const [apiLaboratoriosDisponibles, setApiLaboratoriosDisponibles] = useState<{ id: number; nombre: string; disponible: boolean }[] | null>(null);
+
+  useEffect(() => {
+    let cancel = false;
+    const fetchDisponibilidad = async () => {
+      const hasAny = (equipos && equipos.length > 0) || (materiales && materiales.length > 0) || (reactivos && reactivos.length > 0);
+      if (!fecha || !jornada || !hasAny) {
+        setApiStockPorRecurso(null);
+        return;
+      }
+
+      try {
+        const equiposResp = equipos && equipos.length > 0 ? await apiDisponibilidad.getEquipos(fecha, jornada) : [];
+        const materialesResp = materiales && materiales.length > 0 ? await apiDisponibilidad.getMateriales(fecha, jornada) : [];
+        const reactivosResp = reactivos && reactivos.length > 0 ? await apiDisponibilidad.getReactivos(fecha, jornada) : [];
+        const laboratoriosResp = await apiDisponibilidad.getLaboratorios(fecha, jornada);
+
+        const map: Record<string, number> = {};
+
+        const pushItem = (item: any) => {
+          const id = item.recursoId ?? item.recurso?.id ?? item.id;
+          const cantidad = item.cantidadDisponible ?? item.disponible ?? item.stockActual ?? item.cantidad ?? 0;
+          if (id != null) map[String(id)] = Number(cantidad ?? 0);
+        };
+
+        if (Array.isArray(equiposResp)) equiposResp.forEach(pushItem);
+        if (Array.isArray(materialesResp)) materialesResp.forEach(pushItem);
+        if (Array.isArray(reactivosResp)) reactivosResp.forEach(pushItem);
+
+        if (!cancel) setApiStockPorRecurso(map);
+        if (!cancel) {
+          const labs = Array.isArray(laboratoriosResp?.laboratorios) ? laboratoriosResp.laboratorios.map((l: any) => ({ id: l.id, nombre: l.nombre, disponible: Boolean(l.disponible) })) : [];
+          setApiLaboratoriosDisponibles(labs.length > 0 ? labs : null);
+        }
+      } catch (err) {
+        console.error("Error al obtener disponibilidad de recursos:", err);
+        if (!cancel) setApiStockPorRecurso(null);
+      }
+    };
+
+    void fetchDisponibilidad();
+
+    return () => {
+      cancel = true;
+    };
+  }, [fecha, jornada, equipos, materiales, reactivos]);
+
   const verificacion = useMemo(() => {
     const erroresCriticos: string[] = [];
     const advertencias: string[] = [];
@@ -47,10 +96,21 @@ export function useDisponibilidad({
 
     // Verificar laboratorio
     const laboratorioInfo = laboratorios?.find(l => l.nombre === laboratorio);
-    
-    if (!laboratorioInfo && laboratorio) {
+    const laboratorioApiInfo = apiLaboratoriosDisponibles?.find(l => l.nombre === laboratorio || String(l.id) === laboratorio);
+
+    if (laboratorioApiInfo) {
+      if (!laboratorioApiInfo.disponible) {
+        erroresCriticos.push(
+          `El laboratorio ${laboratorioApiInfo.nombre} no esta disponible en la jornada ${jornada} el dia ${fecha}`
+        );
+      }
+    }
+
+    if (!laboratorioInfo && laboratorio && !laboratorioApiInfo) {
       advertencias.push(`Laboratorio "${laboratorio}" no encontrado. Verifique la selección.`);
-    } else if (laboratorioInfo) {
+    }
+
+    if (laboratorioInfo) {
       if (laboratorioInfo.capacidad < cantidadAlumnos) {
         erroresCriticos.push(
           `Capacidad insuficiente: "${laboratorio}" tiene ${laboratorioInfo.capacidad} lugares, pero el pedido requiere ${cantidadAlumnos} alumnos.`
@@ -58,9 +118,11 @@ export function useDisponibilidad({
       }
     }
 
-    // Verificar equipos (usar stockPorRecurso si está disponible)
+    // Verificar equipos (usar stockPorRecurso o la consulta API si está disponible)
     const equiposVerificados = equipos.map(eq => {
-      const stock = stockPorRecurso ? stockPorRecurso[eq.id] : 0;
+      const key = String(eq.id);
+      const stockFromApi = apiStockPorRecurso ? apiStockPorRecurso[key] : undefined;
+      const stock = stockFromApi !== undefined ? stockFromApi : stockPorRecurso ? stockPorRecurso[eq.id] : 0;
       const suficiente = stock >= eq.cantidad;
       if (!suficiente) {
         erroresCriticos.push(
@@ -130,7 +192,7 @@ export function useDisponibilidad({
       erroresCriticos,
       advertencias,
     };
-  }, [fecha, jornada, laboratorio, cantidadAlumnos, equipos, materiales, reactivos, laboratorios, stockPorRecurso]);
+  }, [fecha, jornada, laboratorio, cantidadAlumnos, equipos, materiales, reactivos, laboratorios, stockPorRecurso, apiStockPorRecurso, apiLaboratoriosDisponibles]);
 
   return verificacion;
 }

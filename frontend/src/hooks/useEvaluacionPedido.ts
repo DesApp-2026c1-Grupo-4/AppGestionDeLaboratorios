@@ -317,28 +317,29 @@ export function useEvaluacionPedido({ pedidoId }: UseEvaluacionPedidoParams) {
     }, []);
 
 const aceptarPedido = useCallback(async () => {
-      const currentState = stateRef.current;
-      if (!currentState.pedido) return { éxito: false, mensaje: "Pedido no encontrado" };
+  const currentState = stateRef.current;
+  if (!currentState.pedido) return { éxito: false, mensaje: "Pedido no encontrado" };
 
-      try {
-        setState(prev => ({ ...prev, saving: true }));
+  try {
+    setState(prev => ({ ...prev, saving: true }));
 
-        const pedidoAprobado = await apiPedidos.aprobar(currentState.pedido.id);
-
-        setState(prev => ({
-          ...prev,
-          pedido: pedidoAprobado,
-          hayCambiosSinGuardar: false,
-        }));
-
-        return { éxito: true, mensaje: "Pedido aprobado exitosamente." };
-      } catch (err) {
-        const mensaje = err instanceof Error ? err.message : "Error al aprobar el pedido";
-        return { éxito: false, mensaje };
-      } finally {
-        setState(prev => ({ ...prev, saving: false }));
-      }
-    }, []);
+    const pedidoAprobado = await apiPedidos.aprobar(currentState.pedido.id);
+    setState(prev => ({
+      ...prev,
+      pedido: pedidoAprobado,
+      hayCambiosSinGuardar: false,
+    }));
+    return { éxito: true, mensaje: 'Pedido aprobado exitosamente.' };
+  } catch (err) {
+    console.error('Error al aprobar el pedido:', err);
+    return {
+      éxito: false,
+      mensaje: 'Error al aprobar pedido, ya existe una reserva asociada a ese laboratorio en la jornada y fecha correspondiente.',
+    };
+  } finally {
+    setState(prev => ({ ...prev, saving: false }));
+  }
+}, []);
 
   const rechazarPedido = useCallback(async () => {
       const currentState = stateRef.current;

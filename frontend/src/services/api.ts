@@ -388,4 +388,10 @@ export const apiDisponibilidad = {
     fetchJson<{ fecha: string; jornada: string; laboratorios: DisponibilidadLaboratorio[] }>(
       `/reservas/disponibilidad/laboratorios?fecha=${fecha}&jornada=${jornada}`
     ),
+  getEquipos: (fecha: string, jornada: string) =>
+    fetchJson<any[]>(`/reservas/disponibilidad/equipos?fecha=${fecha}&jornada=${jornada}`),
+  getMateriales: (fecha: string, jornada: string) =>
+    fetchJson<any[]>(`/reservas/disponibilidad/materiales?fecha=${fecha}&jornada=${jornada}`),
+  getReactivos: (fecha: string, jornada: string) =>
+    fetchJson<any[]>(`/reservas/disponibilidad/reactivos?fecha=${fecha}&jornada=${jornada}`),
 };
