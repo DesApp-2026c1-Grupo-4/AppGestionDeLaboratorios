@@ -392,3 +392,54 @@ export interface DisponibilidadLaboratorio {
   edificio: string;
   disponible: boolean;
 }
+
+// --- Interfaces de Disponibilidad (desde services/api.ts) ---
+export interface DisponibilidadEquipo {
+  recursoId: number;
+  nombre: string;
+  cantidadTotal: number;
+  cantidadComprometida: number;
+  cantidadDisponible: number;
+}
+
+export interface DisponibilidadMaterial {
+  recursoId: number;
+  nombre: string;
+  stockActual: number;
+  comprometido: number;
+  disponible: number;
+}
+
+export interface DisponibilidadReactivo {
+  recursoId: number;
+  nombre: string;
+  stockActual: number;
+  comprometido: number;
+  disponible: number;
+  requierePreparacion: boolean;
+}
+
+// --- Tipos para respuestas de pedidos agrupados ---
+export interface PedidoResponse {
+  id: number;
+  fecha: string;
+  jornada: string;
+  actividad: string;
+  cantidadAlumnos: number;
+  comentarios?: string;
+  estado: string;
+  justificacion?: string;
+  docente: Docente;
+  laboratorio: Laboratorio;
+  pedidoRecursos: RecursoResponse[];
+}
+
+export interface PedidosResponse {
+  data: PedidoResponse[];
+  meta: {
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+  };
+}

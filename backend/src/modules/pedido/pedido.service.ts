@@ -721,54 +721,6 @@ export class PedidoService {
     return { valido, conflictos, recursosInsuficientes };
   }
 
-  async getPedidosAgrupadosPorEstado(fecha: string): Promise<{
-    aceptados: any[];
-    enCurso: any[];
-    pendientes: any[];
-    rechazados: any[];
-  }> {
-    const pedidos = await this.pedidoRepository
-      .createQueryBuilder('pedido')
-      .leftJoinAndSelect('pedido.laboratorio', 'laboratorio')
-      .where('pedido.fecha = :fecha', { fecha })
-      .getMany();
-
-    const result = {
-      aceptados: [] as any[],
-      enCurso: [] as any[],
-      pendientes: [] as any[],
-      rechazados: [] as any[],
-    };
-
-    for (const pedido of pedidos) {
-      const item = {
-        id: pedido.id,
-        actividad: pedido.actividad,
-        jornada: pedido.jornada,
-        laboratorio: {
-          nombre: pedido.laboratorio?.nombre || '',
-        },
-      };
-
-      switch (pedido.estado) {
-        case EstadoPedido.ACEPTADO:
-          result.aceptados.push(item);
-          break;
-        case EstadoPedido.EN_CURSO:
-          result.enCurso.push(item);
-          break;
-        case EstadoPedido.PENDIENTE:
-          result.pendientes.push(item);
-          break;
-        case EstadoPedido.RECHAZADO:
-          result.rechazados.push(item);
-          break;
-      }
-    }
-
-    return result;
-  }
-
   async getRecursosAgrupados(pedidoId: number): Promise<{
     id: number;
     estado: string;

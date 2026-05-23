@@ -1,5 +1,5 @@
 import { useMemo, useEffect, useState } from "react";
-import { apiDisponibilidad } from "../services/api";
+import { apiDisponibilidad, type DisponibilidadLaboratorio } from "../services/api";
 import type { Jornada, RecursoItem, VerificacionDisponibilidad } from "../types";
 
 type ItemDisponibilidad = {
@@ -67,7 +67,13 @@ export function useDisponibilidad({
 
         if (!cancel) setApiStockPorRecurso(map);
         if (!cancel) {
-          const labs = Array.isArray(laboratoriosResp?.laboratorios) ? laboratoriosResp.laboratorios.map((l: any) => ({ id: l.id, nombre: l.nombre, disponible: Boolean(l.disponible) })) : [];
+          const labs = Array.isArray(laboratoriosResp?.laboratorios)
+            ? laboratoriosResp.laboratorios.map((l: DisponibilidadLaboratorio) => ({
+                id: l.id,
+                nombre: l.nombre,
+                disponible: Boolean(l.disponible),
+              }))
+            : [];
           setApiLaboratoriosDisponibles(labs.length > 0 ? labs : null);
         }
       } catch (err) {

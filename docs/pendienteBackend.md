@@ -257,33 +257,7 @@ El frontend actualmente filtra equipos por edificio en memoria. Se necesitan end
 
 ## Endpoints para Evitar Procesamiento en Frontend
 
-### Endpoint 10: Pedidos agrupados por estado ✅ IMPLEMENTADO
-
-**GET /pedidos/fecha/:fecha/agrupados**
-
-```json
-{
-  "aceptados": [{ "id": 1, "actividad": "Práctica", "jornada": "Mañana", "laboratorio": { "nombre": "Lab 101" } }],
-  "enCurso": [],
-  "pendientes": [],
-  "rechazados": []
-}
-```
-
-**Frontend:** `pages/ListaPedidos.tsx` - Listado de pedidos por fecha (evita filter)
-
-**Implementación:**
-- `backend/src/modules/pedido/pedido.controller.ts` - Método `getPedidosAgrupadosPorEstado()`
-- `backend/src/modules/pedido/pedido.service.ts` - Método `getPedidosAgrupadosPorEstado()`
-
-**Validaciones:**
-- Fecha en formato YYYY-MM-DD
-- Agrupa por: Aceptado, En Curso, Pendiente, Rechazado
-- Retorna arrays vacíos si no hay pedidos en ese estado
-
----
-
-### Endpoint 11: Laboratorios por capacidad ✅ IMPLEMENTADO
+### Endpoint 10: Laboratorios por capacidad ✅ IMPLEMENTADO
 
 **GET /laboratorios/disponibles?cantidadAlumnos=30**
 
@@ -305,7 +279,7 @@ El frontend actualmente filtra equipos por edificio en memoria. Se necesitan end
 
 ---
 
-### Endpoint 12: Recursos agrupados por tipo ✅ IMPLEMENTADO
+### Endpoint 11: Recursos agrupados por tipo ✅ IMPLEMENTADO
 
 **GET /recursos/agrupados**
 
@@ -325,7 +299,7 @@ El frontend actualmente filtra equipos por edificio en memoria. Se necesitan end
 
 ---
 
-### Endpoint 13: Stock agrupado por tipo ✅ IMPLEMENTADO
+### Endpoint 12: Stock agrupado por tipo ✅ IMPLEMENTADO
 
 **GET /stock/agrupados**
 
@@ -344,7 +318,7 @@ El frontend actualmente filtra equipos por edificio en memoria. Se necesitan end
 
 ---
 
-### Endpoint 14: Equipos con detalle ✅ IMPLEMENTADO
+### Endpoint 13: Equipos con detalle ✅ IMPLEMENTADO
 
 **GET /equipos/detallado**
 
@@ -368,7 +342,7 @@ El frontend actualmente filtra equipos por edificio en memoria. Se necesitan end
 
 ---
 
-### Endpoint 15: Pedido con recursos agrupados ✅ IMPLEMENTADO
+### Endpoint 14: Pedido con recursos agrupados ✅ IMPLEMENTADO
 
 **GET /pedidos/:id/recursos-agrupados**
 
@@ -392,7 +366,7 @@ El frontend actualmente filtra equipos por edificio en memoria. Se necesitan end
 
 ---
 
-### Endpoint 16: Reservas detalladas por fecha ✅ IMPLEMENTADO
+### Endpoint 15: Reservas detalladas por fecha ✅ IMPLEMENTADO
 
 **GET /reservas/fecha/:fecha/detallada**
 
@@ -423,7 +397,7 @@ El frontend actualmente filtra equipos por edificio en memoria. Se necesitan end
 
 ## Endpoints Adicionales
 
-### Endpoint 17: Equipos disponibles por edificio del laboratorio ✅ IMPLEMENTADO
+### Endpoint 16: Equipos disponibles por edificio del laboratorio ✅ IMPLEMENTADO
 
 **GET /equipos/edificio/:edificioId?incluirMovibles=true**
 
@@ -455,7 +429,7 @@ Retorna los equipos disponibles para un laboratorio según estas reglas:
 
 ---
 
-### Endpoint 18: Validar equipos por edificio y fecha ✅ IMPLEMENTADO
+### Endpoint 17: Validar equipos por edificio y fecha ✅ IMPLEMENTADO
 
 **POST /equipos/validar**
 
@@ -478,7 +452,7 @@ Retorna los equipos disponibles para un laboratorio según estas reglas:
 
 ---
 
-### Endpoint 19: Stock de recursos del pedido ✅ IMPLEMENTADO
+### Endpoint 18: Stock de recursos del pedido ✅ IMPLEMENTADO
 
 **GET /pedidos/:id/stock-recursos**
 

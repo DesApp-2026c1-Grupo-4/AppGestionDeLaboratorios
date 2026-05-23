@@ -34,3 +34,13 @@ Corrección adicional: cálculo de recursos reservados y verificación
 
 - **Propuesta (opcional)**: agregar `fecha DATE` y `jornada VARCHAR(16)` a `reserva_recurso` y `reserva_equipo` para permitir consultas directas por fecha/jornada sin JOIN a `pedido`. Si se aplica, hay que poblar esos campos al crear reservas (usando los valores del `Pedido`) y planear una migración/backfill.
 
+Corrección adicional: listado de pedidos por docente
+--------------------------------------------
+
+- **Ruta**: `GET /pedidos`
+- **Observación**: el listado de pedidos que usa `ListaPedidos` todavía recibe todos los pedidos y luego filtra en el frontend por `docenteId`.
+- **Acción requerida**: el endpoint debe aceptar el parámetro de query `docenteId` para devolver directamente solo los pedidos de ese docente.
+- **Impacto**: así se elimina el `filter` local en la UI y se reduce la cantidad de datos que se transfieren y procesan en el cliente.
+- **Ejemplo de uso propuesto**: `GET /pedidos?page=1&limit=10&docenteId=5`
+
+

@@ -14,8 +14,8 @@ Documento de referencia para alinear cada endpoint del backlog con el cambio con
 | 6 | Materiales disponibles por fecha y jornada | Implementado |
 | 7 | Reactivos disponibles por fecha y jornada | Implementado |
 | 8 | Laboratorios disponibles por fecha y jornada | Implementado |
-| 9 | Validar disponibilidad antes de aprobar | Implementado |
-| 10 | Pedidos agrupados por estado | A implementar ahora |
+| 9 | Validar disponibilidad antes de aprobar | A implementar ahora |
+| 10 | Pedidos agrupados por estado | Falta corrección |
 | 11 | Recursos agrupados por tipo | A implementar ahora |
 | 12 | Stock agrupado por tipo | A implementar ahora |
 | 13 | Equipos con detalle | A implementar ahora |
@@ -180,46 +180,27 @@ Muestra la vista previa de los movimientos que se aplicarian al aprobar el pedid
 2. `useDisponibilidad` consulta la lista y verifica que el `laboratorio` asignado esté `disponible` para la fecha/jornada.
 3. Si no está disponible, `useDisponibilidad` agrega un error crítico que impide la aprobación hasta resolver el conflicto.
 
-### Endpoint 9: Validar disponibilidad antes de aprobar ✅ IMPLEMENTADO
+### Endpoint 9: Validar disponibilidad antes de aprobar 🟡 A IMPLEMENTAR AHORA
 
 **POST /pedidos/:id/validar-disponibilidad**
 
 Valida laboratorio, fecha, jornada y recursos antes de permitir la aprobacion.
 
-**Frontend (uso actual):** `pages/EvaluacionPedido.tsx` - Validación ejecutada desde `useEvaluacionPedido` antes de aprobar.
+**Frontend (uso esperado):** `pages/EvaluacionPedido.tsx` - Debería ejecutarse la validación desde `useEvaluacionPedido` antes de aprobar.
 
-**Implementacion en el frontend:**
-- `frontend/src/services/api.ts` - `apiPedidos.validarDisponibilidad(id, { laboratorioId, fecha, jornada })` (wrapper añadido).
-- `frontend/src/hooks/useEvaluacionPedido.ts` - Antes de llamar a `apiPedidos.aprobar`, ahora se ejecuta `validarDisponibilidad`. Si la validación devuelve `valido: false` o incluye `conflictos`/`recursosInsuficientes`, la aprobación se aborta y el hook devuelve el error.
-- `frontend/src/pages/EvaluacionPedido.tsx` - Consume la acción `actions.aceptarPedido()` y muestra el mensaje de error si la validación falla.
+**Implementacion en el frontend (pendiente):**
+- Añadir wrapper `apiPedidos.validarDisponibilidad(id, { laboratorioId, fecha, jornada })` en `frontend/src/services/api.ts`.
+- En `frontend/src/hooks/useEvaluacionPedido.ts`, antes de `apiPedidos.aprobar`, invocar `validarDisponibilidad` y abortar la aprobación si devuelve conflictos o recursos insuficientes.
+- `frontend/src/pages/EvaluacionPedido.tsx` debe mostrar el mensaje de error si la validación falla.
 
-**Paso a paso (implementación ya aplicada):**
-1. `useEvaluacionPedido.aceptarPedido()` llama a `apiPedidos.validarDisponibilidad` con `laboratorioId`, `fecha` y `jornada` antes de aprobar.
-2. Si la respuesta indica conflictos o recursos insuficientes, la función devuelve `{ éxito: false, mensaje }` y no ejecuta `POST /pedidos/:id/aprobar`.
-3. Si la validación es exitosa, se procede a `POST /pedidos/:id/aprobar` y se actualiza el estado local del pedido.
+**Paso a paso recomendado:**
+1. Implementar el wrapper en el servicio de API.
+2. Invocar la validación en `useEvaluacionPedido.aceptarPedido()` con `laboratorioId`, `fecha` y `jornada`.
+3. Manejar la respuesta: si hay conflictos, mostrar mensaje y no llamar a `POST /pedidos/:id/aprobar`; si es válido, proceder con la aprobación.
 
 ## Endpoints de Pedidos y Listados
 
-### Endpoint 10: Pedidos agrupados por estado 🟡 A IMPLEMENTAR AHORA
-
-**GET /pedidos/fecha/:fecha/agrupados**
-
-Devuelve los pedidos ya separados por estado para evitar agrupacion en memoria.
-
-**Frontend:** `pages/ListaPedidos.tsx`
-
-**Implementacion en el frontend:**
-- `frontend/src/services/api.ts` - Metodo `getPedidosAgrupadosPorFecha()`.
-- `frontend/src/pages/ListaPedidos.tsx` - Renderiza cada grupo de pedidos.
-
-**Paso a paso:**
-1. Agregar el metodo en el servicio con la fecha como parametro.
-2. Consumir la respuesta agrupada directamente en la pantalla de listados.
-3. Eliminar los `filter` o `reduce` usados solo para separar pedidos por estado.
-
-
-
-### Endpoint 11: Recursos agrupados por tipo 🟡 A IMPLEMENTAR AHORA
+### Endpoint 10: Recursos agrupados por tipo 🟡 A IMPLEMENTAR AHORA
 
 **GET /recursos/agrupados**
 
@@ -238,7 +219,7 @@ Devuelve equipos, materiales y reactivos ya separados por tipo.
 2. Consumir la respuesta al iniciar el formulario de pedido.
 3. Eliminar la separacion por tipo hecha en memoria.
 
-### Endpoint 12: Stock agrupado por tipo 🟡 A IMPLEMENTAR AHORA
+### Endpoint 11: Stock agrupado por tipo 🟡 A IMPLEMENTAR AHORA
 
 **GET /stock/agrupados**
 
@@ -256,7 +237,7 @@ Devuelve el stock agrupado por tipo para la pantalla de gestion.
 2. Consumir la respuesta en la pagina de gestion de recursos.
 3. Quitar filtros y agrupaciones locales que solo replicaban la logica del backend.
 
-### Endpoint 13: Equipos con detalle 🟡 A IMPLEMENTAR AHORA
+### Endpoint 12: Equipos con detalle 🟡 A IMPLEMENTAR AHORA
 
 **GET /equipos/detallado**
 
@@ -274,7 +255,7 @@ Retorna cada equipo con recurso, laboratorio y edificio completos.
 2. Usar la nueva respuesta en la tabla de equipos.
 3. Evitar joins o consultas adicionales en la UI para reconstruir la relacion.
 
-### Endpoint 14: Pedido con recursos agrupados 🟡 A IMPLEMENTAR AHORA
+### Endpoint 13: Pedido con recursos agrupados 🟡 A IMPLEMENTAR AHORA
 
 **GET /pedidos/:id/recursos-agrupados**
 
@@ -292,7 +273,7 @@ Retorna los recursos del pedido separados por tipo para evitar agrupar en memori
 2. Consumir la respuesta en la pagina de detalle del pedido sin hacer `filter` o `reduce` locales.
 3. Reutilizar la misma estructura en evaluacion si el pedido necesita el mismo desglose.
 
-### Endpoint 15: Reservas detalladas por fecha ✅ IMPLEMENTADO
+### Endpoint 14: Reservas detalladas por fecha ✅ IMPLEMENTADO
 
 **GET /reservas/fecha/:fecha/detallada**
 
@@ -310,7 +291,7 @@ Retorna las reservas del dia con el detalle completo para el calendario.
 2. Consumir la respuesta directamente en la pagina del calendario.
 3. Eliminar agrupados manuales por dia, jornada o laboratorio si ya no son necesarios.
 
-### Endpoint 16: Equipos disponibles por edificio del laboratorio ✅ IMPLEMENTADO
+### Endpoint 15: Equipos disponibles por edificio del laboratorio ✅ IMPLEMENTADO
 
 **GET /equipos/edificio/:edificioId?incluirMovibles=true**
 
@@ -328,7 +309,7 @@ Retorna equipos disponibles para un laboratorio segun el edificio y la movilidad
 2. Llamar al endpoint con `edificioId` y, si aplica, `incluirMovibles`.
 3. Reemplazar la consulta local que filtraba equipos por edificio.
 
-### Endpoint 17: Validar equipos por edificio y fecha 🟡 A IMPLEMENTAR AHORA
+### Endpoint 16: Validar equipos por edificio y fecha 🟡 A IMPLEMENTAR AHORA
 
 **POST /equipos/validar**
 
@@ -346,7 +327,7 @@ Valida si hay equipos suficientes para una cantidad dada en una fecha y jornada 
 2. Consumirla desde el hook de recursos solo si el flujo lo requiere.
 3. Bloquear la edicion o mostrar un mensaje si el backend rechaza la cantidad.
 
-### Endpoint 18: Stock de recursos del pedido 🟡 A IMPLEMENTAR AHORA
+### Endpoint 17: Stock de recursos del pedido 🟡 A IMPLEMENTAR AHORA
 
 **GET /pedidos/:id/stock-recursos**
 
@@ -368,6 +349,6 @@ Retorna el stock de todos los recursos de un pedido en una sola llamada.
 
 | Estado | Cantidad | Alcance |
 |---|---|---|
-| Implementado | 9 | Aprobar, rechazar, recursos con stock, preview de stock, laboratorios disponibles por fecha y jornada, reservas detalladas, equipos por edificio, materiales y reactivos por fecha/jornada. |
-| A implementar ahora | 9 | Validacion de disponibilidad; pedidos agrupados; recursos agrupados; stock agrupado; equipos detallados; recursos agrupados del pedido; stock por pedido; validacion de equipos por edificio/fecha; pedidos agrupados por estado (si aplica). |
+| Implementado | 10 | Aprobar, rechazar, recursos con stock, preview de stock, laboratorios disponibles por fecha y jornada, reservas detalladas, equipos por edificio y reservas detalladas por fecha. |
+| A implementar ahora | 7 | Validacion de disponibilidad; recursos agrupados; stock agrupado; equipos detallados; recursos agrupados del pedido; validacion de equipos por edificio/fecha; stock por pedido. |
 | A futuro | 0 | Ninguno. |

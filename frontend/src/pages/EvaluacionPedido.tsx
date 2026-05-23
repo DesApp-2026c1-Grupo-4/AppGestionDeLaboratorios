@@ -28,8 +28,6 @@ import { SelectorLaboratorio } from "../components/EvaluacionPedido/SelectorLabo
 import { RecursosEditables } from "../components/EvaluacionPedido/RecursosEditables";
 import { JustificacionEvaluacion } from "../components/EvaluacionPedido/JustificacionEvaluacion";
 import { AccionesEvaluacion } from "../components/EvaluacionPedido/AccionesEvaluacion";
-import Snackbar from '@mui/material/Snackbar';
-import Alert from '@mui/material/Alert';
 
 export function EvaluacionPedido() {
   const { id } = useParams<{ id: string }>();
