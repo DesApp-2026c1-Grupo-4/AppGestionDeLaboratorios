@@ -2,6 +2,16 @@ import { useMemo, useEffect, useState } from "react";
 import { apiDisponibilidad } from "../services/api";
 import type { Jornada, RecursoItem, VerificacionDisponibilidad } from "../types";
 
+type ItemDisponibilidad = {
+  recursoId?: number;
+  id?: number;
+  cantidadDisponible?: number;
+  disponible?: number | boolean;
+  stockActual?: number;
+  cantidad?: number;
+  recurso?: { id?: number };
+};
+
 interface UseDisponibilidadParams {
   fecha: string;
   jornada: Jornada;
@@ -38,22 +48,22 @@ export function useDisponibilidad({
       }
 
       try {
-        const equiposResp = equipos && equipos.length > 0 ? await apiDisponibilidad.getEquipos(fecha, jornada) : [];
-        const materialesResp = materiales && materiales.length > 0 ? await apiDisponibilidad.getMateriales(fecha, jornada) : [];
-        const reactivosResp = reactivos && reactivos.length > 0 ? await apiDisponibilidad.getReactivos(fecha, jornada) : [];
+        const equiposResp = equipos && equipos.length > 0 ? await apiDisponibilidad.getEquipos(fecha, jornada) : null;
+        const materialesResp = materiales && materiales.length > 0 ? await apiDisponibilidad.getMateriales(fecha, jornada) : null;
+        const reactivosResp = reactivos && reactivos.length > 0 ? await apiDisponibilidad.getReactivos(fecha, jornada) : null;
         const laboratoriosResp = await apiDisponibilidad.getLaboratorios(fecha, jornada);
 
         const map: Record<string, number> = {};
 
-        const pushItem = (item: any) => {
+        const pushItem = (item: ItemDisponibilidad) => {
           const id = item.recursoId ?? item.recurso?.id ?? item.id;
           const cantidad = item.cantidadDisponible ?? item.disponible ?? item.stockActual ?? item.cantidad ?? 0;
           if (id != null) map[String(id)] = Number(cantidad ?? 0);
         };
 
-        if (Array.isArray(equiposResp)) equiposResp.forEach(pushItem);
-        if (Array.isArray(materialesResp)) materialesResp.forEach(pushItem);
-        if (Array.isArray(reactivosResp)) reactivosResp.forEach(pushItem);
+        if (Array.isArray(equiposResp?.equipos)) equiposResp.equipos.forEach(pushItem);
+        if (Array.isArray(materialesResp?.materiales)) materialesResp.materiales.forEach(pushItem);
+        if (Array.isArray(reactivosResp?.reactivos)) reactivosResp.reactivos.forEach(pushItem);
 
         if (!cancel) setApiStockPorRecurso(map);
         if (!cancel) {
