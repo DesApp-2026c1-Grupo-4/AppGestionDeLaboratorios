@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { apiRecursos, apiEquipos, apiLaboratorios, apiEdificios, apiStock, apiTiposRecurso, type TipoRecurso } from "../services/api";
+import { apiRecursos, apiEquipos, apiLaboratorios, apiEdificios, apiStock, apiTiposRecurso, type TipoRecurso, type EquipoDetallado } from "../services/api";
 import {
   toLocalRecurso,
   toLocalStock,
@@ -31,6 +31,10 @@ const initEquipos = async (): Promise<Equipo[]> => {
   return res.map(toLocalEquipo);
 };
 
+const initEquiposDetallados = async (): Promise<EquipoDetallado[]> => {
+  return apiEquipos.getDetallados();
+};
+
 const initLaboratorios = async (): Promise<Laboratorio[]> => {
   const res = await apiLaboratorios.getAll();
   return res.map(toLocalLaboratorio);
@@ -44,6 +48,7 @@ export function useGestionRecursos() {
   const [recursos, setRecursos] = useState<Recurso[]>([]);
   const [stock, setStock] = useState<Stock[]>([]);
   const [equipos, setEquipos] = useState<Equipo[]>([]);
+  const [equiposDetallados, setEquiposDetallados] = useState<EquipoDetallado[]>([]);
   const [laboratorios, setLaboratorios] = useState<Laboratorio[]>([]);
   const [edificios, setEdificios] = useState<Edificio[]>([]);
   const [tiposRecurso, setTiposRecurso] = useState<TipoRecurso[]>([]);
@@ -52,10 +57,11 @@ export function useGestionRecursos() {
   const inicializar = useCallback(async () => {
     try {
       setLoading(true);
-      const [recursosRes, stockRes, equiposRes, labsRes, edificRes, tiposRes] = await Promise.all([
+      const [recursosRes, stockRes, equiposRes, equiposDetalladosRes, labsRes, edificRes, tiposRes] = await Promise.all([
         initRecursos(),
         initStock(),
         initEquipos(),
+        initEquiposDetallados(),
         initLaboratorios(),
         initEdificios(),
         apiTiposRecurso.getAll(),
@@ -63,6 +69,7 @@ export function useGestionRecursos() {
       setRecursos(recursosRes);
       setStock(stockRes);
       setEquipos(equiposRes);
+      setEquiposDetallados(equiposDetalladosRes);
       setLaboratorios(labsRes);
       setEdificios(edificRes);
       setTiposRecurso(tiposRes);
@@ -323,6 +330,7 @@ export function useGestionRecursos() {
     recursos,
     stock,
     equipos,
+    equiposDetallados,
     laboratorios,
     edificios,
     tiposRecurso,

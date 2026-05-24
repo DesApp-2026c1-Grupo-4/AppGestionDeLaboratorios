@@ -112,7 +112,6 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios, onCrear, onE
             <TableRow sx={{ bgcolor: "grey.50" }}>
               <TableCell sx={{ fontWeight: 600 }}>Nombre</TableCell>
               <TableCell sx={{ fontWeight: 600 }}>Edificio</TableCell>
-              <TableCell sx={{ fontWeight: 600 }}>Unidad</TableCell>
               <TableCell sx={{ fontWeight: 600 }}>Prep. previa</TableCell>
               <TableCell sx={{ fontWeight: 600 }} align="center">Stock</TableCell>
               <TableCell sx={{ fontWeight: 600 }} align="right">Acciones</TableCell>
@@ -121,7 +120,7 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios, onCrear, onE
           <TableBody>
             {filtrados.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6} sx={{ textAlign: "center", py: 4, color: "text.secondary" }}>
+                <TableCell colSpan={5} sx={{ textAlign: "center", py: 4, color: "text.secondary" }}>
                   Sin {tipoLabel.toLowerCase()}s registrados.
                 </TableCell>
               </TableRow>
@@ -135,9 +134,6 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios, onCrear, onE
                     </TableCell>
                     <TableCell>
                       <Typography variant="body2" color="text.secondary">{getEdificio(r.edificio_id)}</Typography>
-                    </TableCell>
-                    <TableCell>
-                      <Chip label={r.unidad} size="small" variant="outlined" />
                     </TableCell>
                     <TableCell>
                       {r.requiere_preparacion

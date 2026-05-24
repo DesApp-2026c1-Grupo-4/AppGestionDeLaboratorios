@@ -362,6 +362,22 @@ export interface Equipo {
   esMovible?: boolean;
 }
 
+export interface EquipoDetallado {
+  id: number;
+  estado: string;
+  esMovible: boolean;
+  recurso: {
+    id: number;
+    nombre: string;
+    tipo: { id: number; nombre: string };
+  };
+  laboratorio: {
+    id: number;
+    nombre: string;
+    edificio: { id: number; nombre: string };
+  };
+}
+
 export interface EquipoInput {
   recursoId: number;
   estado: 'disponible' | 'mantenimiento' | 'fuera_servicio';

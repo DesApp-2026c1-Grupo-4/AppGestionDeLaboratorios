@@ -17,7 +17,7 @@ Documento de referencia para alinear cada endpoint del backlog con el cambio con
 | 9 | Validar disponibilidad antes de aprobar | A implementar ahora |
 | 10 | Recursos agrupados por tipo | Implementado |
 | 11 | Stock agrupado por tipo | Implementado |
-| 12 | Equipos con detalle | A implementar ahora |
+| 12 | Equipos con detalle | Implementado |
 | 13 | Pedido con recursos agrupados | A implementar ahora |
 | 14 | Reservas detalladas por fecha | Implementado |
 | 15 | Equipos disponibles por edificio del laboratorio | Implementado |
@@ -237,7 +237,7 @@ Devuelve el stock agrupado por tipo para la pantalla de gestion.
 2. `useGestionRecursos.ts` ahora llama a `apiStock.getAgrupados()` en lugar de `apiStock.getAll()`, aplanando los arrays de `materiales` y `reactivos` para mantener compatibilidad con el formato local `Stock[]`.
 3. Se eliminó la dependencia del endpoint genérico `/stock` que requería filtrar en memoria.
 
-### Endpoint 12: Equipos con detalle 🟡 A IMPLEMENTAR AHORA
+### Endpoint 12: Equipos con detalle ✅ IMPLEMENTADO
 
 **GET /equipos/detallado**
 
@@ -250,10 +250,10 @@ Retorna cada equipo con recurso, laboratorio y edificio completos.
 - `frontend/src/hooks/useGestionRecursos.ts` - Consume la respuesta detallada.
 - `frontend/src/components/GestionRecursos/EquiposTabla.tsx` - Muestra el detalle completo.
 
-**Paso a paso:**
-1. Agregar el metodo al servicio de API.
-2. Usar la nueva respuesta en la tabla de equipos.
-3. Evitar joins o consultas adicionales en la UI para reconstruir la relacion.
+**Paso a paso (implementacion ya aplicada):**
+1. Se agregó `apiEquipos.getDetallados()` en `frontend/src/services/api.ts` que consume `GET /equipos/detallado`.
+2. `useGestionRecursos.ts` ahora carga `equiposDetallados` desde el endpoint detallado y lo expone al componente.
+3. `EquiposTabla.tsx` recibe `EquipoDetallado[]` con datos anidados completos (`recurso.nombre`, `laboratorio.nombre`, `laboratorio.edificio.nombre`), eliminando las funciones `getRecurso()`, `getLaboratorio()` y `getEdificio()` que hacían joins en memoria entre 4 arrays separados.
 
 ### Endpoint 13: Pedido con recursos agrupados 🟡 A IMPLEMENTAR AHORA
 
@@ -349,6 +349,6 @@ Retorna el stock de todos los recursos de un pedido en una sola llamada.
 
 | Estado | Cantidad | Alcance |
 |---|---|---|
-| Implementado | 12 | Aprobar, rechazar, recursos con stock, preview de stock, laboratorios disponibles por fecha y jornada, reservas detalladas, equipos por edificio, reservas detalladas por fecha, recursos agrupados y stock agrupado. |
-| A implementar ahora | 5 | Validacion de disponibilidad; equipos detallados; recursos agrupados del pedido; validacion de equipos por edificio/fecha; stock por pedido. |
+| Implementado | 13 | Aprobar, rechazar, recursos con stock, preview de stock, laboratorios disponibles por fecha y jornada, reservas detalladas, equipos por edificio, reservas detalladas por fecha, recursos agrupados, stock agrupado y equipos con detalle. |
+| A implementar ahora | 4 | Validacion de disponibilidad; recursos agrupados del pedido; validacion de equipos por edificio/fecha; stock por pedido. |
 | A futuro | 0 | Ninguno. |

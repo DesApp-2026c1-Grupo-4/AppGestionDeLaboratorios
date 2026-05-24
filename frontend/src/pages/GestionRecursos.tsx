@@ -37,7 +37,7 @@ export function GestionRecursos() {
     inicializar,
     recursos,
     stock,
-    equipos,
+    equiposDetallados,
     laboratorios,
     edificios,
     crearRecurso,
@@ -63,7 +63,7 @@ export function GestionRecursos() {
   const counts = [
     recursos.filter(r => r.tipo_nombre === "material").length,
     recursos.filter(r => r.tipo_nombre === "reactivo").length,
-    equipos.length,
+    equiposDetallados.length,
     laboratorios.length,
     edificios.length,
   ];
@@ -152,10 +152,9 @@ export function GestionRecursos() {
           )}
           {tab === 2 && (
             <EquiposTablaComp
-              equipos={equipos}
+              equiposDetallados={equiposDetallados}
               recursos={recursos}
               laboratorios={laboratorios}
-              edificios={edificios}
               onCrear={crearEquipo}
               onEditar={editarEquipo}
               onEliminar={eliminarEquipo}
