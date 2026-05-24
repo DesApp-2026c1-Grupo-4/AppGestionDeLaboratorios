@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Box,
@@ -14,7 +14,7 @@ import {
 import { ArrowBack, Save } from "@mui/icons-material";
 import { useForm, useWatch } from "react-hook-form";
 import { getRoleHome, getCurrentUser } from "../../utils/auth";
-import { apiDocentes, apiLaboratorios, apiRecursos, apiStock, apiPedidos, type Recurso } from "../../services/api";
+import { apiDocentes, apiLaboratorios, apiRecursos, apiStock, apiPedidos, type Recurso, type RecursosAgrupados } from "../../services/api";
 import type { Docente } from "../../types";
 import { useRecursosForm } from "../../hooks/useRecursosForm";
 import { useInformacionPedido } from "../../hooks/useInformacionPedido";
@@ -47,7 +47,7 @@ export function FormPedido() {
   const [guardando, setGuardando] = useState(false);
   const [docentes, setDocentes] = useState<Docente[]>([]);
   const [laboratorios, setLaboratorios] = useState<{ id: number; nombre: string; capacidad: number; edificio: { id: number; nombre: string; ubicacion: string } }[]>([]);
-  const [recursosData, setRecursosData] = useState<Recurso[]>([]);
+  const [recursosAgrupados, setRecursosAgrupados] = useState<RecursosAgrupados | null>(null);
   const [stockPorRecurso, setStockPorRecurso] = useState<Record<number, number>>({});
   const [error, setError] = useState<string | null>(null);
   const [snackbar, setSnackbar] = useState<{ open: boolean; message: string; severity: "success" | "error" }>({
@@ -130,6 +130,7 @@ export function FormPedido() {
     equiposDisabled,
     equiposDisabledMessage,
     equiposDisponibles,
+    equiposStockPorRecurso,
   } = useInformacionPedido({
     fecha: watchedFecha,
     jornada: watchedJornada,
@@ -141,29 +142,33 @@ export function FormPedido() {
     onLaboratorioNoDisponibleRemovido: handleLaboratorioNoDisponibleRemovido,
   });
 
-  const recursosMateriales = useMemo(() => recursosData.filter((r) => r.tipo.nombre === "material"), [recursosData]);
-  const recursosReactivos = useMemo(() => recursosData.filter((r) => r.tipo.nombre === "reactivo"), [recursosData]);
 
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [docentesData, laboratoriosData, recursosDataResult] = await Promise.all([
+        const [docentesData, laboratoriosData, recursosAgrupadosData] = await Promise.all([
           apiDocentes.getAll(),
           apiLaboratorios.getAll(),
-          apiRecursos.getAll(),
+          apiRecursos.getAgrupados(),
         ]);
         setDocentes(docentesData);
         setLaboratorios(laboratoriosData);
-        setRecursosData(recursosDataResult);
+        setRecursosAgrupados(recursosAgrupadosData);
 
         const currentUser = getCurrentUser();
         if (currentUser?.role === "Docente") {
           setValue("docenteId", currentUser.docenteId ?? 0, { shouldDirty: false, shouldValidate: false });
         }
 
+        const todosRecursos = [
+          ...recursosAgrupadosData.equipos,
+          ...recursosAgrupadosData.materiales,
+          ...recursosAgrupadosData.reactivos,
+        ];
+
         const stockMap: Record<number, number> = {};
         await Promise.all(
-          recursosDataResult.map(async (r) => {
+          todosRecursos.map(async (r) => {
             try {
               const stock = await apiStock.getByRecursoId(r.id);
               stockMap[r.id] = stock?.cantidadActual ?? 0;
@@ -307,8 +312,8 @@ export function FormPedido() {
             const disponibles = seccion.id === "equipo" 
               ? equiposDisponibles.filter((r) => !equiposIdsEnUso.includes(r.id))
               : seccion.id === "material"
-              ? recursosMateriales.filter((r) => !materialesIdsEnUso.includes(r.id))
-              : recursosReactivos.filter((r) => !reactivosIdsEnUso.includes(r.id));
+              ? (recursosAgrupados?.materiales ?? []).filter((r) => !materialesIdsEnUso.includes(r.id))
+              : (recursosAgrupados?.reactivos ?? []).filter((r) => !reactivosIdsEnUso.includes(r.id));
 
             const color = seccion.id === "equipo" 
               ? theme.palette.equipos.main 
@@ -327,7 +332,7 @@ export function FormPedido() {
                 remove={recursos.remove}
                 updateCantidad={recursos.update}
                 recursosDisponibles={disponibles}
-                stockPorRecurso={stockPorRecurso}
+                stockPorRecurso={seccion.id === "equipo" ? equiposStockPorRecurso : stockPorRecurso}
                 errorLista={listaError}
                 color={color}
                 modalOpen={modalAbierto[tipoKey]}

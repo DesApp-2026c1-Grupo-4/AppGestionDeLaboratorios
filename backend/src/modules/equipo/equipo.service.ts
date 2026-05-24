@@ -2,20 +2,15 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Equipo, EstadoEquipo } from './equipo.entity';
-import { Recurso } from '../recurso/recurso.entity';
 import { Laboratorio } from '../laboratorio/laboratorio.entity';
-import { ReservaService } from '../reserva/reserva.service';
 
 @Injectable()
 export class EquipoService {
   constructor(
     @InjectRepository(Equipo)
     private equipoRepository: Repository<Equipo>,
-    @InjectRepository(Recurso)
-    private recursoRepository: Repository<Recurso>,
     @InjectRepository(Laboratorio)
     private laboratorioRepository: Repository<Laboratorio>,
-    private reservaService: ReservaService,
   ) {}
 
   private excludeKeys(obj: any, keys: string[]): any {
@@ -182,39 +177,5 @@ laboratorio: e.laboratorio ? {
           } : undefined,
         } : undefined,
     }));
-  }
-
-  async validarEquipoEnFecha(
-    laboratorioId: number,
-    recursoId: number,
-    cantidad: number,
-    fecha: string,
-    jornada: string
-  ): Promise<{ valido: boolean; disponible: number; mensaje: string | null }> {
-    const laboratorio = await this.laboratorioRepository.findOne({
-      where: { id: laboratorioId },
-      relations: ['edificio'],
-    });
-
-    if (!laboratorio) {
-      throw new NotFoundException(`Laboratorio con ID ${laboratorioId} no encontrado`);
-    }
-
-    const equiposDisp = await this.reservaService.getEquiposDisponibles(fecha, jornada);
-    const equipoInfo = equiposDisp.equipos.find(e => e.recursoId === recursoId);
-
-    if (!equipoInfo) {
-      return { valido: false, disponible: 0, mensaje: 'No existen equipos disponibles para el recurso solicitado' };
-    }
-
-    const disponible = equipoInfo.cantidadDisponible;
-    const valido = disponible >= cantidad;
-
-    let mensaje: string | null = null;
-    if (!valido) {
-      mensaje = `Solo hay ${disponible} equipos disponibles, pero se solicitaron ${cantidad}`;
-    }
-
-    return { valido, disponible, mensaje };
   }
 }

@@ -238,10 +238,10 @@ export function ListaPedidos({ docenteId, title, initialEstado, hideFilters, hid
                             }}
                           >
                             <TableCell align="center">
-                              <Typography variant="body2" color="text.primary">{pedido.docente.nombre}</Typography>
+                              <Typography variant="body2" color="text.primary">{pedido.docente?.nombre ?? "—"}</Typography>
                             </TableCell>
                             <TableCell align="center">
-                              <Typography variant="body2">{formatFecha(pedido.fecha)}</Typography>
+                              <Typography variant="body2">{pedido.fecha ? formatFecha(pedido.fecha) : "—"}</Typography>
                             </TableCell>
                             <TableCell align="center">
                               <Chip
@@ -252,7 +252,7 @@ export function ListaPedidos({ docenteId, title, initialEstado, hideFilters, hid
                               />
                             </TableCell>
                             <TableCell align="center">
-                              <Typography variant="body2">{pedido.laboratorio.nombre}</Typography>
+                              <Typography variant="body2">{pedido.laboratorio?.nombre ?? "—"}</Typography>
                             </TableCell>
                             <TableCell align="center">
                               <Chip
@@ -337,7 +337,7 @@ export function ListaPedidos({ docenteId, title, initialEstado, hideFilters, hid
                         <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
                           <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                             <Typography variant="body2" color="text.secondary" sx={{ fontWeight: "bold" }}>
-                              ID: {pedido.id}
+                              {pedido.docente?.nombre ?? "—"}
                             </Typography>
                             <Box sx={{ display: "flex", gap: 0.5 }}>
                               <Tooltip title="Ver detalle">
@@ -395,7 +395,7 @@ export function ListaPedidos({ docenteId, title, initialEstado, hideFilters, hid
                               <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: 0.5 }}>
                                 Fecha
                               </Typography>
-                              <Typography variant="body2">{formatFecha(pedido.fecha)}</Typography>
+                              <Typography variant="body2">{pedido.fecha ? formatFecha(pedido.fecha) : "—"}</Typography>
                             </Box>
                             <Box>
                               <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: 0.5 }}>
@@ -412,7 +412,7 @@ export function ListaPedidos({ docenteId, title, initialEstado, hideFilters, hid
                               <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: 0.5 }}>
                                 Laboratorio
                               </Typography>
-                              <Typography variant="body2">{pedido.laboratorio.nombre}</Typography>
+                              <Typography variant="body2">{pedido.laboratorio?.nombre ?? "—"}</Typography>
                             </Box>
                             <Box>
                               <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: 0.5 }}>
@@ -439,7 +439,7 @@ export function ListaPedidos({ docenteId, title, initialEstado, hideFilters, hid
               </Box>
 
               {total > 0 && (
-                <Box sx={{ display: "flex", justifyContent: "center", mt: 3 }}>
+                <Box sx={{ display: "flex", justifyContent: "center", mt: 3, overflowX: "hidden" }}>
                   <TablePagination
                     component="div"
                     count={total}
@@ -454,6 +454,26 @@ export function ListaPedidos({ docenteId, title, initialEstado, hideFilters, hid
                     rowsPerPageOptions={[5, 10, 25, 50]}
                     labelRowsPerPage="Pedidos por página"
                     labelDisplayedRows={({ from, to, count }) => `${from}–${to} de ${count !== -1 ? count : `más de ${to}`}`}
+                    sx={{
+                      width: "100%",
+                      maxWidth: "100%",
+                      overflowX: "hidden",
+                      "& .MuiTablePagination-toolbar": {
+                        flexWrap: "wrap",
+                        justifyContent: "center",
+                        gap: 1,
+                        px: 1,
+                      },
+                      "& .MuiTablePagination-spacer": {
+                        display: "none",
+                      },
+                      "& .MuiTablePagination-selectLabel, & .MuiTablePagination-displayedRows": {
+                        margin: 0,
+                      },
+                      "& .MuiTablePagination-actions": {
+                        marginLeft: 0,
+                      },
+                    }}
                   />
                 </Box>
               )}

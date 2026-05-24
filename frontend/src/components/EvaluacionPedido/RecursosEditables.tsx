@@ -38,7 +38,6 @@ export function RecursosEditables({
   materialesIniciales,
   reactivosIniciales,
   verificacion,
-  stockPorRecurso,
   editable = true,
   onGuardarCantidad,
   onEliminarRecurso,
@@ -173,6 +172,13 @@ export function RecursosEditables({
               {recurso.items.map((item) => {
                 const verifItem = recurso.verif.find((v) => v && String(v.id) === item.id);
                 const suficiente = verifItem?.suficiente ?? true;
+                const stockDisponible = verifItem
+                  ? ("disponible" in verifItem
+                      ? (verifItem as VerificacionEquipo).disponible
+                      : (verifItem as VerificacionMaterial | VerificacionReactivo).stockActual)
+                  : undefined;
+                const cantidadInvalida =
+                  stockDisponible !== undefined && (item.cantidad <= 0 || item.cantidad > stockDisponible);
 
                 return (
                   <Box
@@ -207,6 +213,7 @@ export function RecursosEditables({
                           size="small"
                           value={item.cantidad}
                           disabled={!editable}
+                          error={cantidadInvalida}
                           onChange={(event) => {
                             if (!editable) return;
                             const value = event.target.value;
@@ -235,11 +242,9 @@ export function RecursosEditables({
                         <Typography variant="caption" sx={{ color: "text.secondary" }}>
                           Stock: {" "}
                           <strong style={{ color: suficiente ? theme.palette.success.main : theme.palette.error.main }}>
-                            {stockPorRecurso && stockPorRecurso[item.id] !== undefined
-                              ? stockPorRecurso[item.id]
-                              : "disponible" in verifItem
-                                ? (verifItem as VerificacionEquipo).disponible
-                                : (verifItem as VerificacionMaterial).stockActual}
+                            {"disponible" in verifItem
+                              ? (verifItem as VerificacionEquipo).disponible
+                              : (verifItem as VerificacionMaterial | VerificacionReactivo).stockActual}
                           </strong>
                         </Typography>
                       )}
@@ -253,6 +258,16 @@ export function RecursosEditables({
                         disabled={!editable || guardandoId === item.id || item.cantidad === item.cantidadOriginal}
                         onClick={async () => {
                           if (!editable) return;
+                          if (stockDisponible !== undefined && item.cantidad > stockDisponible) {
+                            setMensajePorItem(prev => ({
+                              ...prev,
+                              [item.id]: {
+                                tipo: "error",
+                                mensaje: `Cantidad solicitada (${item.cantidad}) excede el stock disponible (${stockDisponible})`,
+                              }
+                            }));
+                            return;
+                          }
                           setGuardandoId(item.id);
                           try {
                             const resultado = await onGuardarCantidad(

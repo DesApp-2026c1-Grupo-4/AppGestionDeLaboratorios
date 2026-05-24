@@ -362,6 +362,22 @@ export interface Equipo {
   esMovible?: boolean;
 }
 
+export interface EquipoDetallado {
+  id: number;
+  estado: string;
+  esMovible: boolean;
+  recurso: {
+    id: number;
+    nombre: string;
+    tipo: { id: number; nombre: string };
+  };
+  laboratorio: {
+    id: number;
+    nombre: string;
+    edificio: { id: number; nombre: string };
+  };
+}
+
 export interface EquipoInput {
   recursoId: number;
   estado: 'disponible' | 'mantenimiento' | 'fuera_servicio';
@@ -385,10 +401,96 @@ export interface Stock {
   cantidadActual: number;
 }
 
+export interface StockAgrupadoResponse {
+  materiales: StockRecurso[];
+  reactivos: StockRecurso[];
+}
+
 export interface DisponibilidadLaboratorio {
   id: number;
   nombre: string;
   capacidad: number;
   edificio: string;
   disponible: boolean;
+}
+
+// --- Interfaces de Disponibilidad (desde services/api.ts) ---
+export interface DisponibilidadEquipo {
+  recursoId: number;
+  nombre: string;
+  cantidadTotal: number;
+  cantidadComprometida: number;
+  cantidadDisponible: number;
+}
+
+export interface DisponibilidadMaterial {
+  recursoId: number;
+  nombre: string;
+  stockActual: number;
+  comprometido: number;
+  disponible: number;
+}
+
+export interface DisponibilidadReactivo {
+  recursoId: number;
+  nombre: string;
+  stockActual: number;
+  comprometido: number;
+  disponible: number;
+  requierePreparacion: boolean;
+}
+
+// --- Recursos agrupados del pedido ---
+export interface RecursoAgrupadoItem {
+  recursoId: number;
+  nombre: string;
+  cantidad: number;
+}
+
+export interface PedidoRecursosAgrupados {
+  id: number;
+  estado: string;
+  equipos: RecursoAgrupadoItem[];
+  materiales: RecursoAgrupadoItem[];
+  reactivos: RecursoAgrupadoItem[];
+}
+
+// --- Recursos agrupados por tipo ---
+export interface StockRecursosPedido {
+  pedidoId: number;
+  stockPorRecurso: Array<{
+    recursoId: number;
+    cantidadActual: number;
+  }>;
+}
+
+export interface RecursosAgrupados {
+  equipos: Recurso[];
+  materiales: Recurso[];
+  reactivos: Recurso[];
+}
+
+// --- Tipos para respuestas de pedidos agrupados ---
+export interface PedidoResponse {
+  id: number;
+  fecha: string;
+  jornada: string;
+  actividad: string;
+  cantidadAlumnos: number;
+  comentarios?: string;
+  estado: string;
+  justificacion?: string;
+  docente: Docente;
+  laboratorio: Laboratorio;
+  pedidoRecursos: RecursoResponse[];
+}
+
+export interface PedidosResponse {
+  data: PedidoResponse[];
+  meta: {
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+  };
 }

@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { apiRecursos, apiEquipos, apiLaboratorios, apiEdificios, apiStock, apiTiposRecurso, type TipoRecurso } from "../services/api";
+import { apiRecursos, apiEquipos, apiLaboratorios, apiEdificios, apiStock, apiTiposRecurso, type TipoRecurso, type EquipoDetallado } from "../services/api";
 import {
   toLocalRecurso,
   toLocalStock,
@@ -21,13 +21,18 @@ const initRecursos = async (): Promise<Recurso[]> => {
 };
 
 const initStock = async (): Promise<Stock[]> => {
-  const res = await apiStock.getAll();
-  return res.map(toLocalStock);
+  const res = await apiStock.getAgrupados();
+  const todos = [...res.materiales, ...res.reactivos];
+  return todos.map(toLocalStock);
 };
 
 const initEquipos = async (): Promise<Equipo[]> => {
   const res = await apiEquipos.getAll();
   return res.map(toLocalEquipo);
+};
+
+const initEquiposDetallados = async (): Promise<EquipoDetallado[]> => {
+  return apiEquipos.getDetallados();
 };
 
 const initLaboratorios = async (): Promise<Laboratorio[]> => {
@@ -43,6 +48,7 @@ export function useGestionRecursos() {
   const [recursos, setRecursos] = useState<Recurso[]>([]);
   const [stock, setStock] = useState<Stock[]>([]);
   const [equipos, setEquipos] = useState<Equipo[]>([]);
+  const [equiposDetallados, setEquiposDetallados] = useState<EquipoDetallado[]>([]);
   const [laboratorios, setLaboratorios] = useState<Laboratorio[]>([]);
   const [edificios, setEdificios] = useState<Edificio[]>([]);
   const [tiposRecurso, setTiposRecurso] = useState<TipoRecurso[]>([]);
@@ -51,10 +57,11 @@ export function useGestionRecursos() {
   const inicializar = useCallback(async () => {
     try {
       setLoading(true);
-      const [recursosRes, stockRes, equiposRes, labsRes, edificRes, tiposRes] = await Promise.all([
+      const [recursosRes, stockRes, equiposRes, equiposDetalladosRes, labsRes, edificRes, tiposRes] = await Promise.all([
         initRecursos(),
         initStock(),
         initEquipos(),
+        initEquiposDetallados(),
         initLaboratorios(),
         initEdificios(),
         apiTiposRecurso.getAll(),
@@ -62,6 +69,7 @@ export function useGestionRecursos() {
       setRecursos(recursosRes);
       setStock(stockRes);
       setEquipos(equiposRes);
+      setEquiposDetallados(equiposDetalladosRes);
       setLaboratorios(labsRes);
       setEdificios(edificRes);
       setTiposRecurso(tiposRes);
@@ -142,7 +150,7 @@ export function useGestionRecursos() {
 
   const actualizarStock = async (recursoId: number, op: "sumar" | "restar", cantidad: number) => {
     try {
-      const tipoMovimiento = op === "sumar" ? "ingreso" : "uso";
+      const tipoMovimiento = op === "sumar" ? "ingreso" : "descarte";
       await apiStock.createMovimiento({ recursoId, cantidad, tipo: tipoMovimiento });
       setStock(prev => prev.map(s =>
         s.recurso_id === recursoId
@@ -322,6 +330,7 @@ export function useGestionRecursos() {
     recursos,
     stock,
     equipos,
+    equiposDetallados,
     laboratorios,
     edificios,
     tiposRecurso,

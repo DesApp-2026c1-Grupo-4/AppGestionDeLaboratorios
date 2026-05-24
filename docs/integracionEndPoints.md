@@ -15,15 +15,13 @@ Documento de referencia para alinear cada endpoint del backlog con el cambio con
 | 7 | Reactivos disponibles por fecha y jornada | Implementado |
 | 8 | Laboratorios disponibles por fecha y jornada | Implementado |
 | 9 | Validar disponibilidad antes de aprobar | Implementado |
-| 10 | Pedidos agrupados por estado | A implementar ahora |
-| 11 | Recursos agrupados por tipo | A implementar ahora |
-| 12 | Stock agrupado por tipo | A implementar ahora |
-| 13 | Equipos con detalle | A implementar ahora |
-| 14 | Pedido con recursos agrupados | A implementar ahora |
-| 15 | Reservas detalladas por fecha | Implementado |
-| 16 | Equipos disponibles por edificio del laboratorio | Implementado |
-| 17 | Validar equipos por edificio y fecha | A implementar ahora |
-| 18 | Stock de recursos del pedido | A implementar ahora |
+| 10 | Recursos agrupados por tipo | Implementado |
+| 11 | Stock agrupado por tipo | Implementado |
+| 12 | Equipos con detalle | Implementado |
+| 13 | Pedido con recursos agrupados | Implementado |
+| 14 | Reservas detalladas por fecha | Implementado |
+| 15 | Equipos disponibles por edificio del laboratorio | Implementado |
+| 16 | Stock de recursos del pedido | Implementado |
 
 ## Endpoints de Evaluacion de Pedidos
 
@@ -186,59 +184,41 @@ Muestra la vista previa de los movimientos que se aplicarian al aprobar el pedid
 
 Valida laboratorio, fecha, jornada y recursos antes de permitir la aprobacion.
 
-**Frontend (uso actual):** `pages/EvaluacionPedido.tsx` - Validación ejecutada desde `useEvaluacionPedido` antes de aprobar.
+**Frontend (uso esperado):** `pages/EvaluacionPedido.tsx` - Debería ejecutarse la validación desde `useEvaluacionPedido` antes de aprobar.
 
 **Implementacion en el frontend:**
-- `frontend/src/services/api.ts` - `apiPedidos.validarDisponibilidad(id, { laboratorioId, fecha, jornada })` (wrapper añadido).
-- `frontend/src/hooks/useEvaluacionPedido.ts` - Antes de llamar a `apiPedidos.aprobar`, ahora se ejecuta `validarDisponibilidad`. Si la validación devuelve `valido: false` o incluye `conflictos`/`recursosInsuficientes`, la aprobación se aborta y el hook devuelve el error.
-- `frontend/src/pages/EvaluacionPedido.tsx` - Consume la acción `actions.aceptarPedido()` y muestra el mensaje de error si la validación falla.
+- `frontend/src/services/api.ts` - Metodo `apiPedidos.validarDisponibilidad(id, { laboratorioId, fecha, jornada })`.
+- `frontend/src/hooks/useEvaluacionPedido.ts` - Invoca la validacion antes de `apiPedidos.aprobar` y devuelve conflictos o recursos insuficientes.
+- `frontend/src/pages/EvaluacionPedido.tsx` - Muestra un modal con el titulo `Error al aprobar el pedido` cuando el backend devuelve conflictos, y usa snackbar para errores no relacionados con disponibilidad.
 
-**Paso a paso (implementación ya aplicada):**
-1. `useEvaluacionPedido.aceptarPedido()` llama a `apiPedidos.validarDisponibilidad` con `laboratorioId`, `fecha` y `jornada` antes de aprobar.
-2. Si la respuesta indica conflictos o recursos insuficientes, la función devuelve `{ éxito: false, mensaje }` y no ejecuta `POST /pedidos/:id/aprobar`.
-3. Si la validación es exitosa, se procede a `POST /pedidos/:id/aprobar` y se actualiza el estado local del pedido.
+**Paso a paso (implementacion ya aplicada):**
+1. Se agregó el wrapper `apiPedidos.validarDisponibilidad(id, { laboratorioId, fecha, jornada })` en `frontend/src/services/api.ts`.
+2. `useEvaluacionPedido.aceptarPedido()` ejecuta la validacion antes de aprobar y corta el flujo si el backend devuelve conflictos o recursos insuficientes.
+3. `pages/EvaluacionPedido.tsx` abre el modal `Error al aprobar el pedido` con la lista de errores devueltos por el backend; si no hay conflictos, continúa con `POST /pedidos/:id/aprobar`.
 
 ## Endpoints de Pedidos y Listados
 
-### Endpoint 10: Pedidos agrupados por estado 🟡 A IMPLEMENTAR AHORA
-
-**GET /pedidos/fecha/:fecha/agrupados**
-
-Devuelve los pedidos ya separados por estado para evitar agrupacion en memoria.
-
-**Frontend:** `pages/ListaPedidos.tsx`
-
-**Implementacion en el frontend:**
-- `frontend/src/services/api.ts` - Metodo `getPedidosAgrupadosPorFecha()`.
-- `frontend/src/pages/ListaPedidos.tsx` - Renderiza cada grupo de pedidos.
-
-**Paso a paso:**
-1. Agregar el metodo en el servicio con la fecha como parametro.
-2. Consumir la respuesta agrupada directamente en la pantalla de listados.
-3. Eliminar los `filter` o `reduce` usados solo para separar pedidos por estado.
-
-
-
-### Endpoint 11: Recursos agrupados por tipo 🟡 A IMPLEMENTAR AHORA
+### Endpoint 10: Recursos agrupados por tipo ✅ IMPLEMENTADO
 
 **GET /recursos/agrupados**
 
 Devuelve equipos, materiales y reactivos ya separados por tipo.
 
-**Frontend:** `pages/FormPedido/FormPedido.tsx` y `components/FormPedidoYEditarPedido/SeccionRecursosForm.tsx`
+**Frontend:** `pages/FormPedido/FormPedido.tsx`, `pages/EdicionPedido/EdicionPedido.tsx` y `components/FormPedidoYEditarPedido/SeccionRecursosForm.tsx`
 
 **Implementacion en el frontend:**
 - `frontend/src/services/api.ts` - Metodo `getRecursosAgrupados()`.
 - `frontend/src/hooks/useRecursosForm.ts` - Adapta el estado interno al formato agrupado.
 - `frontend/src/pages/FormPedido/FormPedido.tsx` - Usa la respuesta para cargar las listas.
+- `frontend/src/pages/EdicionPedido/EdicionPedido.tsx` - Usa la respuesta para cargar las listas en modo edición.
 - `frontend/src/components/FormPedidoYEditarPedido/SeccionRecursosForm.tsx` - Renderiza cada tipo.
 
-**Paso a paso:**
-1. Agregar el metodo en el servicio para traer los recursos agrupados.
-2. Consumir la respuesta al iniciar el formulario de pedido.
-3. Eliminar la separacion por tipo hecha en memoria.
+**Paso a paso (implementación ya aplicada):**
+1. Se agregó `apiRecursos.getAgrupados()` en `frontend/src/services/api.ts` que consume `GET /recursos/agrupados`.
+2. `FormPedido.tsx` y `EdicionPedido.tsx` ahora llaman a `apiRecursos.getAgrupados()` al cargar la página.
+3. Se eliminaron los filtros manuales `.filter((r) => r.tipo.nombre === "...")` que separaban recursos por tipo en memoria.
 
-### Endpoint 12: Stock agrupado por tipo 🟡 A IMPLEMENTAR AHORA
+### Endpoint 11: Stock agrupado por tipo ✅ IMPLEMENTADO
 
 **GET /stock/agrupados**
 
@@ -251,12 +231,12 @@ Devuelve el stock agrupado por tipo para la pantalla de gestion.
 - `frontend/src/hooks/useGestionRecursos.ts` - Carga el stock agrupado.
 - `frontend/src/pages/GestionRecursos.tsx` - Renderiza los paneles o tablas.
 
-**Paso a paso:**
-1. Reemplazar la consulta general por la version agrupada.
-2. Consumir la respuesta en la pagina de gestion de recursos.
-3. Quitar filtros y agrupaciones locales que solo replicaban la logica del backend.
+**Paso a paso (implementacion ya aplicada):**
+1. Se agregó `apiStock.getAgrupados()` en `frontend/src/services/api.ts` que consume `GET /stock/agrupados`.
+2. `useGestionRecursos.ts` ahora llama a `apiStock.getAgrupados()` en lugar de `apiStock.getAll()`, aplanando los arrays de `materiales` y `reactivos` para mantener compatibilidad con el formato local `Stock[]`.
+3. Se eliminó la dependencia del endpoint genérico `/stock` que requería filtrar en memoria.
 
-### Endpoint 13: Equipos con detalle 🟡 A IMPLEMENTAR AHORA
+### Endpoint 12: Equipos con detalle ✅ IMPLEMENTADO
 
 **GET /equipos/detallado**
 
@@ -269,12 +249,12 @@ Retorna cada equipo con recurso, laboratorio y edificio completos.
 - `frontend/src/hooks/useGestionRecursos.ts` - Consume la respuesta detallada.
 - `frontend/src/components/GestionRecursos/EquiposTabla.tsx` - Muestra el detalle completo.
 
-**Paso a paso:**
-1. Agregar el metodo al servicio de API.
-2. Usar la nueva respuesta en la tabla de equipos.
-3. Evitar joins o consultas adicionales en la UI para reconstruir la relacion.
+**Paso a paso (implementacion ya aplicada):**
+1. Se agregó `apiEquipos.getDetallados()` en `frontend/src/services/api.ts` que consume `GET /equipos/detallado`.
+2. `useGestionRecursos.ts` ahora carga `equiposDetallados` desde el endpoint detallado y lo expone al componente.
+3. `EquiposTabla.tsx` recibe `EquipoDetallado[]` con datos anidados completos (`recurso.nombre`, `laboratorio.nombre`, `laboratorio.edificio.nombre`), eliminando las funciones `getRecurso()`, `getLaboratorio()` y `getEdificio()` que hacían joins en memoria entre 4 arrays separados.
 
-### Endpoint 14: Pedido con recursos agrupados 🟡 A IMPLEMENTAR AHORA
+### Endpoint 13: Pedido con recursos agrupados ✅ IMPLEMENTADO
 
 **GET /pedidos/:id/recursos-agrupados**
 
@@ -287,12 +267,12 @@ Retorna los recursos del pedido separados por tipo para evitar agrupar en memori
 - `frontend/src/pages/DetallePedido.tsx` - Muestra el desglose por tipo.
 - `frontend/src/pages/EvaluacionPedido.tsx` - Reutiliza la misma respuesta si necesita el detalle.
 
-**Paso a paso:**
-1. Agregar el metodo en el servicio para obtener equipos, materiales y reactivos ya agrupados.
-2. Consumir la respuesta en la pagina de detalle del pedido sin hacer `filter` o `reduce` locales.
-3. Reutilizar la misma estructura en evaluacion si el pedido necesita el mismo desglose.
+**Paso a paso (implementacion ya aplicada):**
+1. Se agregó `apiPedidos.getRecursosAgrupadosPedido()` en `frontend/src/services/api.ts` que consume `GET /pedidos/:id/recursos-agrupados`.
+2. `DetallePedido.tsx` ahora carga los recursos agrupados en paralelo con `getById()` y usa la respuesta directamente, eliminando los filtros manuales `.filter(pr => pr.recurso.tipo.nombre === ...)`.
+3. `useEvaluacionPedido.ts` también consume el endpoint agrupado para inicializar los `equiposEditados`, `materialesEditados` y `reactivosEditados`, reemplazando la misma lógica de filtrado manual.
 
-### Endpoint 15: Reservas detalladas por fecha ✅ IMPLEMENTADO
+### Endpoint 14: Reservas detalladas por fecha ✅ IMPLEMENTADO
 
 **GET /reservas/fecha/:fecha/detallada**
 
@@ -310,7 +290,7 @@ Retorna las reservas del dia con el detalle completo para el calendario.
 2. Consumir la respuesta directamente en la pagina del calendario.
 3. Eliminar agrupados manuales por dia, jornada o laboratorio si ya no son necesarios.
 
-### Endpoint 16: Equipos disponibles por edificio del laboratorio ✅ IMPLEMENTADO
+### Endpoint 15: Equipos disponibles por edificio del laboratorio ✅ IMPLEMENTADO
 
 **GET /equipos/edificio/:edificioId?incluirMovibles=true**
 
@@ -328,46 +308,28 @@ Retorna equipos disponibles para un laboratorio segun el edificio y la movilidad
 2. Llamar al endpoint con `edificioId` y, si aplica, `incluirMovibles`.
 3. Reemplazar la consulta local que filtraba equipos por edificio.
 
-### Endpoint 17: Validar equipos por edificio y fecha 🟡 A IMPLEMENTAR AHORA
-
-**POST /equipos/validar**
-
-Valida si hay equipos suficientes para una cantidad dada en una fecha y jornada concretas.
-
-**Frontend:** `hooks/useRecursosForm.ts` y `pages/EvaluacionPedido.tsx`
-
-**Implementacion en el frontend:**
-- `frontend/src/services/api.ts` - Metodo `validarEquipo()`.
-- `frontend/src/hooks/useRecursosForm.ts` - Puede usar la validacion al agregar equipos.
-- `frontend/src/pages/EvaluacionPedido.tsx` - Bloquea cambios de cantidad si la validacion falla.
-
-**Paso a paso:**
-1. Mantener la validacion disponible en el servicio para cuando se habilite en la UI.
-2. Consumirla desde el hook de recursos solo si el flujo lo requiere.
-3. Bloquear la edicion o mostrar un mensaje si el backend rechaza la cantidad.
-
-### Endpoint 18: Stock de recursos del pedido 🟡 A IMPLEMENTAR AHORA
+### Endpoint 16: Stock de recursos del pedido ✅ IMPLEMENTADO
 
 **GET /pedidos/:id/stock-recursos**
 
-Retorna el stock de todos los recursos de un pedido en una sola llamada.
+Retorna el stock de todos los recursos de un pedido en una sola llamada (evita el loop en frontend).
 
 **Frontend:** `pages/EvaluacionPedido.tsx` - Stock de los recursos del pedido
 
 **Implementacion en el frontend:**
 - `frontend/src/services/api.ts` - Metodo `getStockRecursosPedido()`.
-- `frontend/src/hooks/useEvaluacionPedido.ts` - Reemplaza el loop de consultas individuales.
+- `frontend/src/hooks/useEvaluacionPedido.ts` - Reemplaza el loop de consultas individuales por `apiPedidos.getStockRecursosPedido()`.
 - `frontend/src/pages/EvaluacionPedido.tsx` - Muestra el stock consolidado.
 
-**Paso a paso:**
-1. Crear la llamada unica al endpoint para todos los recursos del pedido.
-2. Eliminar el ciclo que consultaba stock por cada recurso de forma separada.
-3. Verificar que la seccion de evaluacion muestre los mismos valores que retorna el backend.
+**Paso a paso (implementación ya aplicada):**
+1. Se agregó `apiPedidos.getStockRecursosPedido()` en `frontend/src/services/api.ts` que consume `GET /pedidos/:id/stock-recursos`.
+2. `useEvaluacionPedido.ts` ahora llama al endpoint único en lugar del loop de N consultas `apiStock.getByRecursoId()`.
+3. Se eliminó `apiStock` del import y el ciclo for-of que recorría cada recurso individualmente.
 
 ## Resumen rapido
 
 | Estado | Cantidad | Alcance |
 |---|---|---|
-| Implementado | 9 | Aprobar, rechazar, recursos con stock, preview de stock, laboratorios disponibles por fecha y jornada, reservas detalladas, equipos por edificio, materiales y reactivos por fecha/jornada. |
-| A implementar ahora | 9 | Validacion de disponibilidad; pedidos agrupados; recursos agrupados; stock agrupado; equipos detallados; recursos agrupados del pedido; stock por pedido; validacion de equipos por edificio/fecha; pedidos agrupados por estado (si aplica). |
+| Implementado | 16 | Aprobar, rechazar, recursos con stock, preview de stock, laboratorios disponibles por fecha y jornada, validacion de disponibilidad, reservas detalladas, equipos por edificio, reservas detalladas por fecha, recursos agrupados, stock agrupado, equipos con detalle, pedido con recursos agrupados y stock de recursos del pedido. |
+| A implementar ahora | 0 | Ninguno. |
 | A futuro | 0 | Ninguno. |

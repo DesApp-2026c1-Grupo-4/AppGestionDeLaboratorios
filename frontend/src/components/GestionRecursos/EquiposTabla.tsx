@@ -1,7 +1,8 @@
-import { useState, useMemo, useCallback } from "react";
+import { useState, useMemo } from "react";
 import { Add, DeleteOutlined, Edit } from "@mui/icons-material";
 import { Box, Button, Chip, IconButton, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tooltip, Typography } from "@mui/material";
-import type { Equipo, Recurso, Laboratorio, Edificio } from "../../utils/transformaciones";
+import type { EquipoDetallado } from "../../types";
+import type { Equipo, Recurso, Laboratorio } from "../../utils/transformaciones";
 import { EquipoDialog } from "./EquipoDialog";
 import { DeleteDialog } from "./DeleteDialog";
 import { FiltrosBuscador } from "./FiltrosBuscador";
@@ -13,10 +14,9 @@ const estadoEquipoConfig: Record<string, { color: "success" | "warning" | "error
 };
 
 interface EquiposTablaProps {
-  equipos: Equipo[];
+  equiposDetallados: EquipoDetallado[];
   recursos: Recurso[];
   laboratorios: Laboratorio[];
-  edificios: Edificio[];
   onCrear: (data: Omit<Equipo, "id">) => void;
   onEditar: (id: number, data: Omit<Equipo, "id">) => void;
   onEliminar: (id: number) => void;
@@ -26,7 +26,17 @@ interface EquiposTablaProps {
   ) => void;
 }
 
-export function EquiposTabla({ equipos, recursos, laboratorios, edificios, onCrear, onEditar, onEliminar, onCrearConNuevoRecurso }: EquiposTablaProps) {
+function toLocalEquipo(detallado: EquipoDetallado): Equipo {
+  return {
+    id: detallado.id,
+    recurso_id: detallado.recurso?.id ?? 0,
+    estado: detallado.estado as Equipo["estado"],
+    laboratorio_id: detallado.laboratorio?.id ?? 0,
+    es_movible: detallado.esMovible,
+  };
+}
+
+export function EquiposTabla({ equiposDetallados, recursos, laboratorios, onCrear, onEditar, onEliminar, onCrearConNuevoRecurso }: EquiposTablaProps) {
   const [busqueda, setBusqueda] = useState("");
   const [filtrosEstado, setFiltrosEstado] = useState<string[]>([]);
   const [filtrosLaboratorio, setFiltrosLaboratorio] = useState<string[]>([]);
@@ -34,16 +44,7 @@ export function EquiposTabla({ equipos, recursos, laboratorios, edificios, onCre
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<Equipo | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<Equipo | null>(null);
-
-  const getRecurso = useCallback((id: number) => recursos.find(r => r.id === id), [recursos]);
-  const getLaboratorio = (id: number) => laboratorios.find(l => l.id === id)?.nombre ?? `Lab. ${id}`;
-  const getEdificio = (recursoId: number) => {
-    const recurso = getRecurso(recursoId);
-    if (!recurso) return `Edificio ${recursoId}`;
-
-    return edificios.find(e => e.id === recurso.edificio_id)?.nombre ?? `Edificio ${recurso.edificio_id}`;
-  };
+  const [deleteTarget, setDeleteTarget] = useState<EquipoDetallado | null>(null);
 
   const filtrosEstadoOpciones = [
     { label: "Disponible", value: "disponible" },
@@ -56,22 +57,23 @@ export function EquiposTabla({ equipos, recursos, laboratorios, edificios, onCre
   [laboratorios]);
 
   const filtrados = useMemo(() => {
-    return equipos.filter(eq => {
-      const recurso = getRecurso(eq.recurso_id);
-      const nombreRecurso = recurso?.nombre?.toLowerCase() ?? "";
+    return equiposDetallados.filter(eq => {
+      const nombreRecurso = eq.recurso?.nombre?.toLowerCase() ?? "";
       if (busqueda && !nombreRecurso.includes(busqueda.toLowerCase())) return false;
       if (filtrosEstado.length > 0 && !filtrosEstado.includes(eq.estado)) return false;
-      if (filtrosLaboratorio.length > 0 && !filtrosLaboratorio.includes(String(eq.laboratorio_id))) return false;
+      if (filtrosLaboratorio.length > 0 && !filtrosLaboratorio.includes(String(eq.laboratorio?.id ?? 0))) return false;
       if (filtroMovible) {
-        const esMovible = eq.es_movible;
-        if (filtroMovible === "si" && !esMovible) return false;
-        if (filtroMovible === "no" && esMovible) return false;
+        if (filtroMovible === "si" && !eq.esMovible) return false;
+        if (filtroMovible === "no" && eq.esMovible) return false;
       }
       return true;
     });
-  }, [equipos, busqueda, filtrosEstado, filtrosLaboratorio, filtroMovible, getRecurso]);
+  }, [equiposDetallados, busqueda, filtrosEstado, filtrosLaboratorio, filtroMovible]);
 
-  const handleEditar = (e: Equipo) => { setEditTarget(e); setDialogOpen(true); };
+  const handleEditar = (eq: EquipoDetallado) => {
+    setEditTarget(toLocalEquipo(eq));
+    setDialogOpen(true);
+  };
   const handleNuevo = () => { setEditTarget(null); setDialogOpen(true); };
 
   const handleGuardar = (
@@ -140,13 +142,12 @@ export function EquiposTabla({ equipos, recursos, laboratorios, edificios, onCre
               </TableRow>
             ) : (
               filtrados.map(eq => {
-                const recurso = getRecurso(eq.recurso_id);
                 const estadoCfg = estadoEquipoConfig[eq.estado];
                 return (
                   <TableRow key={eq.id} hover>
                     <TableCell>
                       <Typography variant="body2" sx={{ fontWeight: 500 }}>
-                        {recurso?.nombre ?? `Recurso ${eq.recurso_id}`}
+                        {eq.recurso?.nombre ?? `Recurso ${eq.recurso?.id}`}
                       </Typography>
                       <Typography variant="caption" color="text.disabled">ID inst. #{eq.id}</Typography>
                     </TableCell>
@@ -154,13 +155,13 @@ export function EquiposTabla({ equipos, recursos, laboratorios, edificios, onCre
                       <Chip label={estadoCfg.label} size="small" color={estadoCfg.color} />
                     </TableCell>
                     <TableCell>
-                      <Typography variant="body2" color="text.secondary">{getLaboratorio(eq.laboratorio_id)}</Typography>
+                      <Typography variant="body2" color="text.secondary">{eq.laboratorio?.nombre ?? "Sin laboratorio"}</Typography>
                     </TableCell>
                     <TableCell>
-                      <Typography variant="body2" color="text.secondary">{getEdificio(eq.recurso_id)}</Typography>
+                      <Typography variant="body2" color="text.secondary">{eq.laboratorio?.edificio?.nombre ?? "Sin edificio"}</Typography>
                     </TableCell>
                     <TableCell align="center">
-                      {eq.es_movible
+                      {eq.esMovible
                         ? <Chip label="Sí" size="small" color="primary" variant="outlined" />
                         : <Chip label="No" size="small" variant="outlined" />}
                     </TableCell>
@@ -197,7 +198,7 @@ export function EquiposTabla({ equipos, recursos, laboratorios, edificios, onCre
 
       <DeleteDialog
         open={!!deleteTarget}
-        nombre={deleteTarget ? (getRecurso(deleteTarget.recurso_id)?.nombre ?? "Equipo") + ` #${deleteTarget.id}` : ""}
+        nombre={deleteTarget ? (deleteTarget.recurso?.nombre ?? "Equipo") + ` #${deleteTarget.id}` : ""}
         onConfirm={() => { if (deleteTarget) { onEliminar(deleteTarget.id); setDeleteTarget(null); } }}
         onClose={() => setDeleteTarget(null)}
       />

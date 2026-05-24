@@ -23,100 +23,8 @@ async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
   return response.json();
 }
 
-import { type Docente, type Laboratorio, type Recurso, type StockRecurso, type MovimientoStock, type HistorialPedido, type Tarea, type ProgresoTareas, type CreateTareaPayload, type CreateTareaBatchPayload, type UpdateTareaPayload, type ReservaResponse, type ReservaPorPedido, type AgendaResponse, type CreateReservaPayload, type RecursoInput, type EquipoInput, type LaboratorioInput, type EdificioInput, type DisponibilidadLaboratorio } from '../types';
-export type { Docente, Laboratorio, Recurso, RecursoInput, EquipoInput, LaboratorioInput, EdificioInput, DisponibilidadLaboratorio };
-
-export interface Edificio {
-  id: number;
-  nombre: string;
-  ubicacion: string;
-}
-
-export interface TipoRecurso {
-  id: number;
-  nombre: string;
-}
-
-export interface RecursoResponse {
-  id: number;
-  cantidad: number;
-  recurso: Recurso;
-}
-
-export interface DisponibilidadEquipo {
-  recursoId: number;
-  nombre: string;
-  cantidadTotal: number;
-  cantidadComprometida: number;
-  cantidadDisponible: number;
-}
-
-export interface DisponibilidadMaterial {
-  recursoId: number;
-  nombre: string;
-  stockActual: number;
-  comprometido: number;
-  disponible: number;
-}
-
-export interface DisponibilidadReactivo {
-  recursoId: number;
-  nombre: string;
-  stockActual: number;
-  comprometido: number;
-  disponible: number;
-  requierePreparacion: boolean;
-}
-
-export interface Equipo {
-  id: number;
-  estado: 'disponible' | 'mantenimiento' | 'fuera_servicio';
-  recurso: Recurso;
-  laboratorio: Laboratorio;
-  esMovible?: boolean;
-}
-
-export interface PedidoResponse {
-  id: number;
-  fecha: string;
-  jornada: string;
-  actividad: string;
-  cantidadAlumnos: number;
-  comentarios?: string;
-  estado: string;
-  justificacion?: string;
-  docente: Docente;
-  laboratorio: Laboratorio;
-  pedidoRecursos: RecursoResponse[];
-}
-
-export interface PedidosResponse {
-  data: PedidoResponse[];
-  meta: {
-    total: number;
-    page: number;
-    limit: number;
-    totalPages: number;
-  };
-}
-
-export interface RecursoItemPayload {
-  recursoId: number;
-  cantidad: number;
-}
-
-export interface PedidoCreacionPayload {
-  fecha: string;
-  jornada: string;
-  actividad: string;
-  cantidadAlumnos: number;
-  comentarios?: string;
-  docenteId: number;
-  laboratorioId: number;
-  equipos: RecursoItemPayload[];
-  materiales: RecursoItemPayload[];
-  reactivos: RecursoItemPayload[];
-}
+import { type Docente, type Laboratorio, type Recurso, type StockRecurso, type StockAgrupadoResponse, type MovimientoStock, type HistorialPedido, type Tarea, type ProgresoTareas, type CreateTareaPayload, type CreateTareaBatchPayload, type UpdateTareaPayload, type ReservaResponse, type ReservaPorPedido, type AgendaResponse, type CreateReservaPayload, type RecursoInput, type EquipoInput, type LaboratorioInput, type EdificioInput, type DisponibilidadLaboratorio, type DisponibilidadEquipo, type DisponibilidadMaterial, type DisponibilidadReactivo, type PedidoResponse, type PedidosResponse, type RecursoItemPayload, type PedidoCreacionPayload, type Edificio, type TipoRecurso, type RecursoResponse, type Equipo, type RecursosAgrupados, type EquipoDetallado, type PedidoRecursosAgrupados, type StockRecursosPedido } from '../types';
+export type { Docente, Laboratorio, Recurso, RecursoInput, EquipoInput, LaboratorioInput, EdificioInput, DisponibilidadLaboratorio, DisponibilidadEquipo, DisponibilidadMaterial, DisponibilidadReactivo, PedidoResponse, PedidosResponse, RecursoItemPayload, PedidoCreacionPayload, Edificio, TipoRecurso, RecursoResponse, Equipo, RecursosAgrupados, StockAgrupadoResponse, EquipoDetallado, PedidoRecursosAgrupados, StockRecursosPedido };
 
 // --- Docentes ---
 
@@ -175,6 +83,7 @@ export const apiTiposRecurso = {
 export const apiRecursos = {
   getAll: () => fetchJson<Recurso[]>('/recursos'),
   getById: (id: number) => fetchJson<Recurso>(`/recursos/${id}`),
+  getAgrupados: () => fetchJson<RecursosAgrupados>('/recursos/agrupados'),
   create: (data: RecursoInput) =>
     fetchJson<Recurso>('/recursos', {
       method: 'POST',
@@ -196,6 +105,7 @@ export const apiEquipos = {
   getById: (id: number) => fetchJson<Equipo>(`/equipos/${id}`),
   getByEdificio: (edificioId: number) =>
     fetchJson<Equipo[]>(`/equipos/edificio/${edificioId}`),
+  getDetallados: () => fetchJson<EquipoDetallado[]>('/equipos/detallado'),
   create: (data: EquipoInput) =>
     fetchJson<Equipo>('/equipos', {
       method: 'POST',
@@ -289,6 +199,25 @@ export const apiPedidos = {
       }
     ),
 
+  validarDisponibilidad: (
+    id: number,
+    payload: { laboratorioId: number; fecha: string; jornada: string }
+  ) =>
+    fetchJson<{
+      valido: boolean;
+      conflictos: string[];
+      recursosInsuficientes: Array<{
+        recursoId: number;
+        nombre: string;
+        tipo: 'equipo' | 'material' | 'reactivo';
+        solicitado: number;
+        disponible: number;
+      }>;
+    }>(`/pedidos/${id}/validar-disponibilidad`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
   aprobar: (id: number) =>
     fetchJson<PedidoResponse>(`/pedidos/${id}/aprobar`, { method: 'POST' }),
 
@@ -303,12 +232,20 @@ export const apiPedidos = {
 
   getPrevistaStock: (id: number) =>
     fetchJson<{ pedidoId: number; movimientos: Array<{ recurso: string; cantidad: number; tipo: string; accion: string }>; resumen: { totalEquipos: number; totalMateriales: number; totalReactivos: number } }>(`/pedidos/${id}/prevista-stock`),
+
+  getRecursosAgrupadosPedido: (id: number) =>
+    fetchJson<PedidoRecursosAgrupados>(`/pedidos/${id}/recursos-agrupados`),
+
+  getStockRecursosPedido: (id: number) =>
+    fetchJson<StockRecursosPedido>(`/pedidos/${id}/stock-recursos`),
 };
 
 // --- Stock ---
 
 export const apiStock = {
   getAll: () => fetchJson<StockRecurso[]>('/stock'),
+
+  getAgrupados: () => fetchJson<StockAgrupadoResponse>('/stock/agrupados'),
 
   getByRecursoId: (recursoId: number) =>
     fetchJson<{ recursoId: number; cantidadActual: number } | null>(`/stock/${recursoId}`),

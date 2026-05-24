@@ -33,6 +33,7 @@ interface UseInformacionPedidoReturn {
   equiposDisabled: boolean;
   equiposDisabledMessage: string;
   equiposDisponibles: Recurso[];
+  equiposStockPorRecurso: Record<number, number>;
 
   // Funciones de validación individuales
   validateFecha: (value: string) => boolean | string;
@@ -70,6 +71,7 @@ export function useInformacionPedido({
     "Seleccione un laboratorio para agregar equipos"
   );
   const [equiposDisponibles, setEquiposDisponibles] = useState<Recurso[]>([]);
+  const [equiposStockPorRecurso, setEquiposStockPorRecurso] = useState<Record<number, number>>({});
 
   // Efecto: Verificar disponibilidad de laboratorios
   useEffect(() => {
@@ -156,14 +158,22 @@ export function useInformacionPedido({
         if (cancelado) return;
 
         const equiposUnicos = new Map<number, Recurso>();
+        const stockPorRecurso = new Map<number, number>();
         equiposResponse.forEach((equipo) => {
           if (equipo.recurso && !equiposUnicos.has(equipo.recurso.id)) {
             equiposUnicos.set(equipo.recurso.id, equipo.recurso);
+          }
+          if (equipo.recurso?.id) {
+            stockPorRecurso.set(
+              equipo.recurso.id,
+              (stockPorRecurso.get(equipo.recurso.id) ?? 0) + 1
+            );
           }
         });
 
         const equiposDisponiblesNuevos = Array.from(equiposUnicos.values());
         setEquiposDisponibles(equiposDisponiblesNuevos);
+        setEquiposStockPorRecurso(Object.fromEntries(stockPorRecurso) as Record<number, number>);
         setEquiposDisabled(false);
         setEquiposDisabledMessage("");
 
@@ -181,6 +191,7 @@ export function useInformacionPedido({
           setEquiposDisabled(true);
           setEquiposDisabledMessage("Error al cargar equipos. Intente de nuevo.");
           setEquiposDisponibles([]);
+          setEquiposStockPorRecurso({});
         }
       }
     };
@@ -238,6 +249,7 @@ export function useInformacionPedido({
     equiposDisabled,
     equiposDisabledMessage,
     equiposDisponibles,
+    equiposStockPorRecurso,
     validateFecha,
     validateJornada,
     validateDocente,

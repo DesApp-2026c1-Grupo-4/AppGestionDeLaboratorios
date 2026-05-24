@@ -8,7 +8,6 @@ import { EquipoService } from './equipo.service';
 import { EquipoController } from './equipo.controller';
 import { ValidateEntityExistsMiddleware } from '../../common/middlewares/validate-entity-exists.middleware';
 import { ValidateForeignKeyMiddleware } from '../../common/middlewares/validate-foreign-key.middleware';
-import { ReservaModule } from '../reserva/reserva.module';
 
 @Injectable()
 export class EquiposExistsMiddleware extends ValidateEntityExistsMiddleware {
@@ -38,7 +37,7 @@ export class EquipoLaboratorioIdMiddleware extends ValidateForeignKeyMiddleware 
 }
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Equipo, Recurso, Laboratorio]), ReservaModule],
+  imports: [TypeOrmModule.forFeature([Equipo, Recurso, Laboratorio])],
   providers: [
     EquipoService,
     EquiposExistsMiddleware,
@@ -63,7 +62,6 @@ export class EquipoModule {
       )
       .apply(EquiposExistsMiddleware)
       .exclude(
-        { path: 'equipos/validar', method: RequestMethod.POST },
         { path: 'equipos/detallado', method: RequestMethod.GET },
         { path: 'equipos/edificio/:edificioId', method: RequestMethod.GET },
         { path: 'equipos/disponibilidad', method: RequestMethod.GET },

@@ -1,5 +1,5 @@
 import { useMemo, useEffect, useState } from "react";
-import { apiDisponibilidad } from "../services/api";
+import { apiDisponibilidad, type DisponibilidadLaboratorio } from "../services/api";
 import type { Jornada, RecursoItem, VerificacionDisponibilidad } from "../types";
 
 type ItemDisponibilidad = {
@@ -67,7 +67,13 @@ export function useDisponibilidad({
 
         if (!cancel) setApiStockPorRecurso(map);
         if (!cancel) {
-          const labs = Array.isArray(laboratoriosResp?.laboratorios) ? laboratoriosResp.laboratorios.map((l: any) => ({ id: l.id, nombre: l.nombre, disponible: Boolean(l.disponible) })) : [];
+          const labs = Array.isArray(laboratoriosResp?.laboratorios)
+            ? laboratoriosResp.laboratorios.map((l: DisponibilidadLaboratorio) => ({
+                id: l.id,
+                nombre: l.nombre,
+                disponible: Boolean(l.disponible),
+              }))
+            : [];
           setApiLaboratoriosDisponibles(labs.length > 0 ? labs : null);
         }
       } catch (err) {
@@ -151,9 +157,11 @@ export function useDisponibilidad({
       };
     });
 
-    // Verificar materiales (usar stockPorRecurso si está disponible)
+    // Verificar materiales (priorizar la disponibilidad calculada por la API)
     const materialesVerificados = materiales.map(mat => {
-      const stock = stockPorRecurso ? stockPorRecurso[mat.id] : 0;
+      const key = String(mat.id);
+      const stockFromApi = apiStockPorRecurso ? apiStockPorRecurso[key] : undefined;
+      const stock = stockFromApi !== undefined ? stockFromApi : stockPorRecurso ? stockPorRecurso[mat.id] : 0;
       const suficiente = stock >= mat.cantidad;
       if (!suficiente) {
         erroresCriticos.push(
@@ -169,9 +177,11 @@ export function useDisponibilidad({
       };
     });
 
-    // Verificar reactivos (usar stockPorRecurso si está disponible)
+    // Verificar reactivos (priorizar la disponibilidad calculada por la API)
     const reactivosVerificados = reactivos.map(rea => {
-      const stock = stockPorRecurso ? stockPorRecurso[rea.id] : 0;
+      const key = String(rea.id);
+      const stockFromApi = apiStockPorRecurso ? apiStockPorRecurso[key] : undefined;
+      const stock = stockFromApi !== undefined ? stockFromApi : stockPorRecurso ? stockPorRecurso[rea.id] : 0;
       const suficiente = stock >= rea.cantidad;
       if (!suficiente) {
         erroresCriticos.push(
