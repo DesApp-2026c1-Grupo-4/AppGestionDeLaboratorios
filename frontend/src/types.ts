@@ -440,6 +440,21 @@ export interface DisponibilidadReactivo {
   requierePreparacion: boolean;
 }
 
+// --- Recursos agrupados del pedido ---
+export interface RecursoAgrupadoItem {
+  recursoId: number;
+  nombre: string;
+  cantidad: number;
+}
+
+export interface PedidoRecursosAgrupados {
+  id: number;
+  estado: string;
+  equipos: RecursoAgrupadoItem[];
+  materiales: RecursoAgrupadoItem[];
+  reactivos: RecursoAgrupadoItem[];
+}
+
 // --- Recursos agrupados por tipo ---
 export interface RecursosAgrupados {
   equipos: Recurso[];

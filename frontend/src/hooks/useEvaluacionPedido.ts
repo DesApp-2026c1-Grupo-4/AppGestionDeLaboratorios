@@ -80,49 +80,31 @@ export function useEvaluacionPedido({ pedidoId }: UseEvaluacionPedidoParams) {
       if (!pedidoId) return;
       try {
         setState(prev => ({ ...prev, loading: true, error: null }));
-        const [pedidoData, laboratoriosData] = await Promise.all([
+        const [pedidoData, laboratoriosData, recursosAgrup] = await Promise.all([
           apiPedidos.getById(pedidoId),
           apiLaboratorios.getAll(),
+          apiPedidos.getRecursosAgrupadosPedido(pedidoId),
         ]);
 
-        const equipos = pedidoData.pedidoRecursos
-          .filter(pr => pr.recurso.tipo.nombre === "equipo")
-          .map(pr => ({
-            id: String(pr.recurso.id),
-            nombre: pr.recurso.nombre,
-            cantidad: pr.cantidad,
-            cantidadOriginal: pr.cantidad,
-          }));
-        const materiales = pedidoData.pedidoRecursos
-          .filter(pr => pr.recurso.tipo.nombre === "material")
-          .map(pr => ({
-            id: String(pr.recurso.id),
-            nombre: pr.recurso.nombre,
-            cantidad: pr.cantidad,
-            cantidadOriginal: pr.cantidad,
-          }));
-        const reactivos = pedidoData.pedidoRecursos
-          .filter(pr => pr.recurso.tipo.nombre === "reactivo")
-          .map(pr => ({
-            id: String(pr.recurso.id),
-            nombre: pr.recurso.nombre,
-            cantidad: pr.cantidad,
-            cantidadOriginal: pr.cantidad,
-          }));
+        const mapRecurso = (r: { recursoId: number; nombre: string; cantidad: number }): RecursoItem => ({
+          id: String(r.recursoId),
+          nombre: r.nombre,
+          cantidad: r.cantidad,
+          cantidadOriginal: r.cantidad,
+        });
 
-        // Cargar stock para cada recurso
-        const stockMap: Record<string, number> = {};
-        
-        // Obtener todos los IDs de recursos
+        const equipos = recursosAgrup.equipos.map(mapRecurso);
+        const materiales = recursosAgrup.materiales.map(mapRecurso);
+        const reactivos = recursosAgrup.reactivos.map(mapRecurso);
+
         const todosRecursos = [
           ...equipos.map(e => Number(e.id)),
           ...materiales.map(m => Number(m.id)),
           ...reactivos.map(r => Number(r.id)),
         ];
         
-        console.log('Recursos a cargar stock:', todosRecursos);
-        
-        // Cargar stock para cada recurso
+        const stockMap: Record<string, number> = {};
+
         for (const recursoId of todosRecursos) {
           try {
             const stock = await apiStock.getByRecursoId(recursoId);

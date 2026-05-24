@@ -18,7 +18,7 @@ Documento de referencia para alinear cada endpoint del backlog con el cambio con
 | 10 | Recursos agrupados por tipo | Implementado |
 | 11 | Stock agrupado por tipo | Implementado |
 | 12 | Equipos con detalle | Implementado |
-| 13 | Pedido con recursos agrupados | A implementar ahora |
+| 13 | Pedido con recursos agrupados | Implementado |
 | 14 | Reservas detalladas por fecha | Implementado |
 | 15 | Equipos disponibles por edificio del laboratorio | Implementado |
 | 16 | Validar equipos por edificio y fecha | A implementar ahora |
@@ -255,7 +255,7 @@ Retorna cada equipo con recurso, laboratorio y edificio completos.
 2. `useGestionRecursos.ts` ahora carga `equiposDetallados` desde el endpoint detallado y lo expone al componente.
 3. `EquiposTabla.tsx` recibe `EquipoDetallado[]` con datos anidados completos (`recurso.nombre`, `laboratorio.nombre`, `laboratorio.edificio.nombre`), eliminando las funciones `getRecurso()`, `getLaboratorio()` y `getEdificio()` que hacían joins en memoria entre 4 arrays separados.
 
-### Endpoint 13: Pedido con recursos agrupados 🟡 A IMPLEMENTAR AHORA
+### Endpoint 13: Pedido con recursos agrupados ✅ IMPLEMENTADO
 
 **GET /pedidos/:id/recursos-agrupados**
 
@@ -268,10 +268,10 @@ Retorna los recursos del pedido separados por tipo para evitar agrupar en memori
 - `frontend/src/pages/DetallePedido.tsx` - Muestra el desglose por tipo.
 - `frontend/src/pages/EvaluacionPedido.tsx` - Reutiliza la misma respuesta si necesita el detalle.
 
-**Paso a paso:**
-1. Agregar el metodo en el servicio para obtener equipos, materiales y reactivos ya agrupados.
-2. Consumir la respuesta en la pagina de detalle del pedido sin hacer `filter` o `reduce` locales.
-3. Reutilizar la misma estructura en evaluacion si el pedido necesita el mismo desglose.
+**Paso a paso (implementacion ya aplicada):**
+1. Se agregó `apiPedidos.getRecursosAgrupadosPedido()` en `frontend/src/services/api.ts` que consume `GET /pedidos/:id/recursos-agrupados`.
+2. `DetallePedido.tsx` ahora carga los recursos agrupados en paralelo con `getById()` y usa la respuesta directamente, eliminando los filtros manuales `.filter(pr => pr.recurso.tipo.nombre === ...)`.
+3. `useEvaluacionPedido.ts` también consume el endpoint agrupado para inicializar los `equiposEditados`, `materialesEditados` y `reactivosEditados`, reemplazando la misma lógica de filtrado manual.
 
 ### Endpoint 14: Reservas detalladas por fecha ✅ IMPLEMENTADO
 
@@ -349,6 +349,6 @@ Retorna el stock de todos los recursos de un pedido en una sola llamada.
 
 | Estado | Cantidad | Alcance |
 |---|---|---|
-| Implementado | 13 | Aprobar, rechazar, recursos con stock, preview de stock, laboratorios disponibles por fecha y jornada, reservas detalladas, equipos por edificio, reservas detalladas por fecha, recursos agrupados, stock agrupado y equipos con detalle. |
-| A implementar ahora | 4 | Validacion de disponibilidad; recursos agrupados del pedido; validacion de equipos por edificio/fecha; stock por pedido. |
+| Implementado | 14 | Aprobar, rechazar, recursos con stock, preview de stock, laboratorios disponibles por fecha y jornada, reservas detalladas, equipos por edificio, reservas detalladas por fecha, recursos agrupados, stock agrupado, equipos con detalle y pedido con recursos agrupados. |
+| A implementar ahora | 3 | Validacion de disponibilidad; validacion de equipos por edificio/fecha; stock por pedido. |
 | A futuro | 0 | Ninguno. |
