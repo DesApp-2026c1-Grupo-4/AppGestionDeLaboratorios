@@ -21,8 +21,9 @@ const initRecursos = async (): Promise<Recurso[]> => {
 };
 
 const initStock = async (): Promise<Stock[]> => {
-  const res = await apiStock.getAll();
-  return res.map(toLocalStock);
+  const res = await apiStock.getAgrupados();
+  const todos = [...res.materiales, ...res.reactivos];
+  return todos.map(toLocalStock);
 };
 
 const initEquipos = async (): Promise<Equipo[]> => {
@@ -142,7 +143,7 @@ export function useGestionRecursos() {
 
   const actualizarStock = async (recursoId: number, op: "sumar" | "restar", cantidad: number) => {
     try {
-      const tipoMovimiento = op === "sumar" ? "ingreso" : "uso";
+      const tipoMovimiento = op === "sumar" ? "ingreso" : "descarte";
       await apiStock.createMovimiento({ recursoId, cantidad, tipo: tipoMovimiento });
       setStock(prev => prev.map(s =>
         s.recurso_id === recursoId

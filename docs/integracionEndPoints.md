@@ -16,7 +16,7 @@ Documento de referencia para alinear cada endpoint del backlog con el cambio con
 | 8 | Laboratorios disponibles por fecha y jornada | Implementado |
 | 9 | Validar disponibilidad antes de aprobar | A implementar ahora |
 | 10 | Recursos agrupados por tipo | Implementado |
-| 11 | Stock agrupado por tipo | A implementar ahora |
+| 11 | Stock agrupado por tipo | Implementado |
 | 12 | Equipos con detalle | A implementar ahora |
 | 13 | Pedido con recursos agrupados | A implementar ahora |
 | 14 | Reservas detalladas por fecha | Implementado |
@@ -219,7 +219,7 @@ Devuelve equipos, materiales y reactivos ya separados por tipo.
 2. `FormPedido.tsx` y `EdicionPedido.tsx` ahora llaman a `apiRecursos.getAgrupados()` al cargar la página.
 3. Se eliminaron los filtros manuales `.filter((r) => r.tipo.nombre === "...")` que separaban recursos por tipo en memoria.
 
-### Endpoint 11: Stock agrupado por tipo 🟡 A IMPLEMENTAR AHORA
+### Endpoint 11: Stock agrupado por tipo ✅ IMPLEMENTADO
 
 **GET /stock/agrupados**
 
@@ -232,10 +232,10 @@ Devuelve el stock agrupado por tipo para la pantalla de gestion.
 - `frontend/src/hooks/useGestionRecursos.ts` - Carga el stock agrupado.
 - `frontend/src/pages/GestionRecursos.tsx` - Renderiza los paneles o tablas.
 
-**Paso a paso:**
-1. Reemplazar la consulta general por la version agrupada.
-2. Consumir la respuesta en la pagina de gestion de recursos.
-3. Quitar filtros y agrupaciones locales que solo replicaban la logica del backend.
+**Paso a paso (implementacion ya aplicada):**
+1. Se agregó `apiStock.getAgrupados()` en `frontend/src/services/api.ts` que consume `GET /stock/agrupados`.
+2. `useGestionRecursos.ts` ahora llama a `apiStock.getAgrupados()` en lugar de `apiStock.getAll()`, aplanando los arrays de `materiales` y `reactivos` para mantener compatibilidad con el formato local `Stock[]`.
+3. Se eliminó la dependencia del endpoint genérico `/stock` que requería filtrar en memoria.
 
 ### Endpoint 12: Equipos con detalle 🟡 A IMPLEMENTAR AHORA
 
@@ -349,6 +349,6 @@ Retorna el stock de todos los recursos de un pedido en una sola llamada.
 
 | Estado | Cantidad | Alcance |
 |---|---|---|
-| Implementado | 11 | Aprobar, rechazar, recursos con stock, preview de stock, laboratorios disponibles por fecha y jornada, reservas detalladas, equipos por edificio, reservas detalladas por fecha y recursos agrupados. |
-| A implementar ahora | 6 | Validacion de disponibilidad; stock agrupado; equipos detallados; recursos agrupados del pedido; validacion de equipos por edificio/fecha; stock por pedido. |
+| Implementado | 12 | Aprobar, rechazar, recursos con stock, preview de stock, laboratorios disponibles por fecha y jornada, reservas detalladas, equipos por edificio, reservas detalladas por fecha, recursos agrupados y stock agrupado. |
+| A implementar ahora | 5 | Validacion de disponibilidad; equipos detallados; recursos agrupados del pedido; validacion de equipos por edificio/fecha; stock por pedido. |
 | A futuro | 0 | Ninguno. |

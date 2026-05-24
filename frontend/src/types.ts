@@ -385,6 +385,11 @@ export interface Stock {
   cantidadActual: number;
 }
 
+export interface StockAgrupadoResponse {
+  materiales: StockRecurso[];
+  reactivos: StockRecurso[];
+}
+
 export interface DisponibilidadLaboratorio {
   id: number;
   nombre: string;
