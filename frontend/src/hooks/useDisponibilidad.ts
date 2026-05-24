@@ -157,9 +157,11 @@ export function useDisponibilidad({
       };
     });
 
-    // Verificar materiales (usar stockPorRecurso si está disponible)
+    // Verificar materiales (priorizar la disponibilidad calculada por la API)
     const materialesVerificados = materiales.map(mat => {
-      const stock = stockPorRecurso ? stockPorRecurso[mat.id] : 0;
+      const key = String(mat.id);
+      const stockFromApi = apiStockPorRecurso ? apiStockPorRecurso[key] : undefined;
+      const stock = stockFromApi !== undefined ? stockFromApi : stockPorRecurso ? stockPorRecurso[mat.id] : 0;
       const suficiente = stock >= mat.cantidad;
       if (!suficiente) {
         erroresCriticos.push(
@@ -175,9 +177,11 @@ export function useDisponibilidad({
       };
     });
 
-    // Verificar reactivos (usar stockPorRecurso si está disponible)
+    // Verificar reactivos (priorizar la disponibilidad calculada por la API)
     const reactivosVerificados = reactivos.map(rea => {
-      const stock = stockPorRecurso ? stockPorRecurso[rea.id] : 0;
+      const key = String(rea.id);
+      const stockFromApi = apiStockPorRecurso ? apiStockPorRecurso[key] : undefined;
+      const stock = stockFromApi !== undefined ? stockFromApi : stockPorRecurso ? stockPorRecurso[rea.id] : 0;
       const suficiente = stock >= rea.cantidad;
       if (!suficiente) {
         erroresCriticos.push(

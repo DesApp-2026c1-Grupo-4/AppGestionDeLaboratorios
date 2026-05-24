@@ -36,7 +36,18 @@ export interface EvaluacionPedidoActions {
     cantidad: number
   ) => void;
   actualizarHayCambiosSinGuardar: (hayCambios: boolean) => void;
-  aceptarPedido: () => Promise<{ éxito: boolean; mensaje: string }>;
+  aceptarPedido: () => Promise<{
+    éxito: boolean;
+    mensaje: string;
+    conflictos?: string[];
+    recursosInsuficientes?: Array<{
+      recursoId: number;
+      nombre: string;
+      tipo: 'equipo' | 'material' | 'reactivo';
+      solicitado: number;
+      disponible: number;
+    }>;
+  }>;
   rechazarPedido: () => Promise<{ éxito: boolean; mensaje: string }>;
 }
 
@@ -291,8 +302,28 @@ const aceptarPedido = useCallback(async () => {
   const currentState = stateRef.current;
   if (!currentState.pedido) return { éxito: false, mensaje: "Pedido no encontrado" };
 
+  const laboratorioObj = currentState.laboratorios.find(l => l.nombre === currentState.laboratorio);
+  if (!laboratorioObj) {
+    return { éxito: false, mensaje: "Laboratorio no encontrado" };
+  }
+
   try {
     setState(prev => ({ ...prev, saving: true }));
+
+    const validacion = await apiPedidos.validarDisponibilidad(currentState.pedido.id, {
+      laboratorioId: laboratorioObj.id,
+      fecha: currentState.pedido.fecha,
+      jornada: currentState.pedido.jornada,
+    });
+
+    if (!validacion.valido) {
+      return {
+        éxito: false,
+        mensaje: 'Error al aprobar el pedido.',
+        conflictos: validacion.conflictos,
+        recursosInsuficientes: validacion.recursosInsuficientes,
+      };
+    }
 
     const pedidoAprobado = await apiPedidos.aprobar(currentState.pedido.id);
     setState(prev => ({

@@ -14,7 +14,7 @@ Documento de referencia para alinear cada endpoint del backlog con el cambio con
 | 6 | Materiales disponibles por fecha y jornada | Implementado |
 | 7 | Reactivos disponibles por fecha y jornada | Implementado |
 | 8 | Laboratorios disponibles por fecha y jornada | Implementado |
-| 9 | Validar disponibilidad antes de aprobar | A implementar ahora |
+| 9 | Validar disponibilidad antes de aprobar | Implementado |
 | 10 | Recursos agrupados por tipo | Implementado |
 | 11 | Stock agrupado por tipo | Implementado |
 | 12 | Equipos con detalle | Implementado |
@@ -178,7 +178,7 @@ Muestra la vista previa de los movimientos que se aplicarian al aprobar el pedid
 2. `useDisponibilidad` consulta la lista y verifica que el `laboratorio` asignado esté `disponible` para la fecha/jornada.
 3. Si no está disponible, `useDisponibilidad` agrega un error crítico que impide la aprobación hasta resolver el conflicto.
 
-### Endpoint 9: Validar disponibilidad antes de aprobar 🟡 A IMPLEMENTAR AHORA
+### Endpoint 9: Validar disponibilidad antes de aprobar ✅ IMPLEMENTADO
 
 **POST /pedidos/:id/validar-disponibilidad**
 
@@ -186,15 +186,15 @@ Valida laboratorio, fecha, jornada y recursos antes de permitir la aprobacion.
 
 **Frontend (uso esperado):** `pages/EvaluacionPedido.tsx` - Debería ejecutarse la validación desde `useEvaluacionPedido` antes de aprobar.
 
-**Implementacion en el frontend (pendiente):**
-- Añadir wrapper `apiPedidos.validarDisponibilidad(id, { laboratorioId, fecha, jornada })` en `frontend/src/services/api.ts`.
-- En `frontend/src/hooks/useEvaluacionPedido.ts`, antes de `apiPedidos.aprobar`, invocar `validarDisponibilidad` y abortar la aprobación si devuelve conflictos o recursos insuficientes.
-- `frontend/src/pages/EvaluacionPedido.tsx` debe mostrar el mensaje de error si la validación falla.
+**Implementacion en el frontend:**
+- `frontend/src/services/api.ts` - Metodo `apiPedidos.validarDisponibilidad(id, { laboratorioId, fecha, jornada })`.
+- `frontend/src/hooks/useEvaluacionPedido.ts` - Invoca la validacion antes de `apiPedidos.aprobar` y devuelve conflictos o recursos insuficientes.
+- `frontend/src/pages/EvaluacionPedido.tsx` - Muestra un modal con el titulo `Error al aprobar el pedido` cuando el backend devuelve conflictos, y usa snackbar para errores no relacionados con disponibilidad.
 
-**Paso a paso recomendado:**
-1. Implementar el wrapper en el servicio de API.
-2. Invocar la validación en `useEvaluacionPedido.aceptarPedido()` con `laboratorioId`, `fecha` y `jornada`.
-3. Manejar la respuesta: si hay conflictos, mostrar mensaje y no llamar a `POST /pedidos/:id/aprobar`; si es válido, proceder con la aprobación.
+**Paso a paso (implementacion ya aplicada):**
+1. Se agregó el wrapper `apiPedidos.validarDisponibilidad(id, { laboratorioId, fecha, jornada })` en `frontend/src/services/api.ts`.
+2. `useEvaluacionPedido.aceptarPedido()` ejecuta la validacion antes de aprobar y corta el flujo si el backend devuelve conflictos o recursos insuficientes.
+3. `pages/EvaluacionPedido.tsx` abre el modal `Error al aprobar el pedido` con la lista de errores devueltos por el backend; si no hay conflictos, continúa con `POST /pedidos/:id/aprobar`.
 
 ## Endpoints de Pedidos y Listados
 
@@ -330,6 +330,6 @@ Retorna el stock de todos los recursos de un pedido en una sola llamada (evita e
 
 | Estado | Cantidad | Alcance |
 |---|---|---|
-| Implementado | 15 | Aprobar, rechazar, recursos con stock, preview de stock, laboratorios disponibles por fecha y jornada, reservas detalladas, equipos por edificio, reservas detalladas por fecha, recursos agrupados, stock agrupado, equipos con detalle, pedido con recursos agrupados y stock de recursos del pedido. |
-| A implementar ahora | 1 | Validacion de disponibilidad. |
+| Implementado | 16 | Aprobar, rechazar, recursos con stock, preview de stock, laboratorios disponibles por fecha y jornada, validacion de disponibilidad, reservas detalladas, equipos por edificio, reservas detalladas por fecha, recursos agrupados, stock agrupado, equipos con detalle, pedido con recursos agrupados y stock de recursos del pedido. |
+| A implementar ahora | 0 | Ninguno. |
 | A futuro | 0 | Ninguno. |

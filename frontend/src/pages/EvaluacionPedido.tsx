@@ -1,33 +1,15 @@
 import { useMemo, useState, useRef, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
-  Box,
   Button,
-  Chip,
   CircularProgress,
   Container,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogContentText,
-  DialogTitle,
-  IconButton,
-  Paper,
-  Snackbar,
-  Alert,
-  Tooltip,
   Typography,
 } from "@mui/material";
-import { ArrowBack } from "@mui/icons-material";
 import type { Jornada } from "../types";
 import { useDisponibilidad } from "../hooks/useDisponibilidad";
 import { useEvaluacionPedido } from "../hooks/useEvaluacionPedido";
-import { PanelDisponibilidad } from "../components/EvaluacionPedido/PanelDisponibilidad";
-import { DetallesGenerales } from "../components/DetallesGenerales";
-import { SelectorLaboratorio } from "../components/EvaluacionPedido/SelectorLaboratorio";
-import { RecursosEditables } from "../components/EvaluacionPedido/RecursosEditables";
-import { JustificacionEvaluacion } from "../components/EvaluacionPedido/JustificacionEvaluacion";
-import { AccionesEvaluacion } from "../components/EvaluacionPedido/AccionesEvaluacion";
+import { EvaluacionPedidoContenido } from "../components/EvaluacionPedido/EvaluacionPedidoContenido";
 
 export function EvaluacionPedido() {
   const { id } = useParams<{ id: string }>();
@@ -39,7 +21,7 @@ export function EvaluacionPedido() {
   const [modalRestriccionAbierto, setModalRestriccionAbierto] = useState(false);
   const [mensajeRestriccion, setMensajeRestriccion] = useState("");
   const [modalValidacionAbierto, setModalValidacionAbierto] = useState(false);
-  const [mensajeValidacion, setMensajeValidacion] = useState("");
+  const [erroresValidacion, setErroresValidacion] = useState<string[]>([]);
   const [accionPendiente, setAccionPendiente] = useState<"aprobado" | "rechazado" | null>(null);
   const [errorSinJustificacion, setErrorSinJustificacion] = useState(false);
   const [mensajeGuardado, setMensajeGuardado] = useState("");
@@ -71,9 +53,9 @@ export function EvaluacionPedido() {
   });
 
   const handleGuardarLaboratorio = async (laboratorio: string) => {
-    const resultado = await actions.guardarLaboratorio(laboratorio);
-    setMensajeGuardado(resultado.mensaje);
-    setTimeout(() => setMensajeGuardado(""), resultado.éxito ? 3000 : 5000);
+    const resultadoLaboratorio = await actions.guardarLaboratorio(laboratorio);
+    setMensajeGuardado(resultadoLaboratorio.mensaje);
+    setTimeout(() => setMensajeGuardado(""), resultadoLaboratorio.éxito ? 3000 : 5000);
   };
 
   const handleJustificacionChange = async (value: string) => {
@@ -113,27 +95,62 @@ export function EvaluacionPedido() {
     }
 
     try {
-      const resultado =
-        accionPendiente === "aprobado" ? await actions.aceptarPedido() : await actions.rechazarPedido();
+      if (accionPendiente === "aprobado") {
+        const resultadoAprobacion = await actions.aceptarPedido();
 
-      if (!resultado.éxito) {
-        // Mostrar modal de validación con el mensaje y no navegar
+        if (!resultadoAprobacion.éxito) {
+          const errores = [
+            ...(resultadoAprobacion.conflictos ?? []),
+            ...(resultadoAprobacion.recursosInsuficientes?.map((recurso: {
+              recursoId: number;
+              nombre: string;
+              tipo: "equipo" | "material" | "reactivo";
+              solicitado: number;
+              disponible: number;
+            }) =>
+              `${recurso.tipo === "equipo" ? "Equipo" : recurso.tipo === "material" ? "Material" : "Reactivo"} "${recurso.nombre}": se solicitan ${recurso.solicitado}, pero solo hay ${recurso.disponible} disponibles.`
+            ) ?? []),
+          ];
+          setDialogAbierto(false);
+
+          if (errores.length > 0) {
+            setErroresValidacion(errores);
+            setModalValidacionAbierto(true);
+          } else {
+            setSnackbarEvaluacion({
+              open: true,
+              message: resultadoAprobacion.mensaje || "Error al aprobar el pedido.",
+              severity: "error",
+            });
+          }
+          return;
+        }
+
         setDialogAbierto(false);
-        setMensajeValidacion(resultado.mensaje || 'Error en la validación');
-        setModalValidacionAbierto(true);
-        return;
-      }
+        setSnackbarEvaluacion({
+          open: true,
+          message: resultadoAprobacion.mensaje,
+          severity: "success",
+        });
+      } else {
+        const resultadoRechazo = await actions.rechazarPedido();
+        if (!resultadoRechazo.éxito) {
+          setDialogAbierto(false);
+          setSnackbarEvaluacion({ open: true, message: resultadoRechazo.mensaje, severity: "error" });
+          return;
+        }
 
-      setDialogAbierto(false);
-      setSnackbarEvaluacion({
-        open: true,
-        message: resultado.mensaje,
-        severity: resultado.éxito ? "success" : "error",
-      });
+        setDialogAbierto(false);
+        setSnackbarEvaluacion({
+          open: true,
+          message: resultadoRechazo.mensaje,
+          severity: "success",
+        });
+      }
 
       setTimeout(() => {
         navigate('/pedidos');
-      }, resultado.éxito ? 1800 : 2500);
+      }, 1800);
     } catch (err) {
       console.error("Error al actualizar estado:", err);
       const mensajeError = err instanceof Error ? err.message : "Error al guardar los cambios.";
@@ -181,165 +198,51 @@ export function EvaluacionPedido() {
   }
 
   return (
-    <Container maxWidth="lg" sx={{ py: 4 }}>
-      <Box sx={{ mb: 3, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1 }}>
-        <Tooltip title="Volver al pedido">
-          <IconButton onClick={handleVolver} size="small">
-            <ArrowBack />
-          </IconButton>
-        </Tooltip>
-        <Typography variant="h5" component="h1" sx={{ fontWeight: 700, flex: "1 1 auto", minWidth: "150px" }}>
-          Evaluar Pedido #{state.pedido.id}
-        </Typography>
-        <Chip
-          label={state.pedido.estado}
-          color={
-            state.pedido.estado === "Pendiente"
-              ? "warning"
-              : state.pedido.estado === "En Curso"
-                ? "info"
-                : state.pedido.estado === "Aceptado"
-                  ? "success"
-                  : "error"
-          }
-          size="small"
-          sx={{ fontWeight: 600 }}
-        />
-      </Box>
-
-      <Box sx={{ mb: 3 }}>
-        <DetallesGenerales pedido={state.pedido} />
-      </Box>
-
-      <Paper variant="outlined" sx={{ p: 3, mb: 4, borderRadius: 2 }}>
-        <Typography variant="h6" sx={{ mb: 3, fontWeight: 700 }}>
-          Verificación de Disponibilidad
-        </Typography>
-        <PanelDisponibilidad verificacion={verificacion} />
-      </Paper>
-
-      <SelectorLaboratorio
-        laboratorios={state.laboratorios}
-        laboratoriosFiltrados={laboratoriosFiltrados}
-        laboratorioInicial={state.laboratorio}
-        capacidadRequerida={state.pedido?.cantidadAlumnos ?? 0}
-        editable={(state.pedido?.estado ?? "") === "En Curso"}
-        mensajeGuardado={mensajeGuardado}
-        onGuardarLaboratorio={handleGuardarLaboratorio}
-        onHayCambiosSinGuardar={actions.actualizarHayCambiosSinGuardar}
-      />
-
-      <RecursosEditables
-        equiposIniciales={state.equiposEditados}
-        materialesIniciales={state.materialesEditados}
-        reactivosIniciales={state.reactivosEditados}
-        verificacion={verificacion}
-        stockPorRecurso={state.stockPorRecurso}
-        editable={(state.pedido?.estado ?? "") === "En Curso"}
-        onGuardarCantidad={actions.guardarCantidad}
-        onEliminarRecurso={actions.eliminarRecurso}
-        onRecursosChange={actions.actualizarRecursos}
-        onActualizarCantidadOriginal={actions.actualizarCantidadOriginal}
-        onHayCambiosSinGuardar={actions.actualizarHayCambiosSinGuardar}
-      />
-
-      <JustificacionEvaluacion
-        justificacionInicial={state.justificacion}
-        onJustificacionChange={handleJustificacionChange}
-        accionPendiente={accionPendiente}
-        editable={(state.pedido?.estado ?? "") === "En Curso"}
-        errorSinJustificacion={errorSinJustificacion}
-      />
-
-      <AccionesEvaluacion
-        puedeAprobar={puedeAprobar}
-        hayConflictosCriticos={hayConflictosCriticos}
-        hayCambiosSinGuardar={state.hayCambiosSinGuardar}
-        estadoPedido={state.pedido?.estado}
-        onAprobar={() => handleAbrirDialog("aprobado")}
-        onRechazar={() => handleAbrirDialog("rechazado")}
-        onVolver={handleVolver}
-      />
-
-      {/* Dialog de restricción */}
-      <Dialog
-        open={modalRestriccionAbierto}
-        onClose={() => setModalRestriccionAbierto(false)}
-        slotProps={{ transition: { onExited: () => { const lastActive = lastActiveRef.current; if (lastActive && document.contains(lastActive)) lastActive.focus(); } } }}
-      >
-        <DialogTitle color="warning">Acción no permitida</DialogTitle>
-        <DialogContent>
-          <DialogContentText>{mensajeRestriccion}</DialogContentText>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setModalRestriccionAbierto(false)} variant="contained">
-            Aceptar
-          </Button>
-        </DialogActions>
-      </Dialog>
-
-      <Snackbar
-        open={modalValidacionAbierto}
-        autoHideDuration={6000}
-        onClose={() => setModalValidacionAbierto(false)}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
-      >
-        <Alert onClose={() => setModalValidacionAbierto(false)} severity="error" sx={{ width: '100%' }}>
-          {mensajeValidacion}
-        </Alert>
-      </Snackbar>
-
-      {/* Dialog de confirmación */}
-      <Dialog
-        open={dialogAbierto}
-        onClose={handleCancelarDialog}
-        slotProps={{ transition: { onExited: () => { const lastActive = lastActiveRef.current; if (lastActive && document.contains(lastActive)) lastActive.focus(); } } }}
-      >
-        <DialogTitle>{accionPendiente === "aprobado" ? "Aprobar Pedido" : "Rechazar Pedido"}</DialogTitle>
-        <DialogContent>
-          <DialogContentText>
-            {accionPendiente === "aprobado"
-              ? `¿Está seguro que desea aprobar el pedido #${state.pedido.id}?`
-              : `¿Está seguro que desea rechazar el pedido #${state.pedido.id}? Esta acción no se puede deshacer.`}
-          </DialogContentText>
-          {state.justificacion && (
-            <Box sx={{ mt: 2 }}>
-              <Typography variant="subtitle2" color="text.secondary">
-                Justificación:
-              </Typography>
-              <Typography variant="body2">{state.justificacion}</Typography>
-            </Box>
-          )}
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={handleCancelarDialog} color="inherit">
-            Cancelar
-          </Button>
-          <Button
-            onClick={handleConfirmarAccion}
-            variant="contained"
-            color={accionPendiente === "aprobado" ? "success" : "error"}
-            disabled={state.saving}
-            autoFocus
-          >
-            {state.saving ? "Guardando..." : "Confirmar"}
-          </Button>
-        </DialogActions>
-      </Dialog>
-
-      <Snackbar
-        open={snackbarEvaluacion.open}
-        autoHideDuration={3000}
-        onClose={() => setSnackbarEvaluacion({ ...snackbarEvaluacion, open: false })}
-      >
-        <Alert
-          severity={snackbarEvaluacion.severity}
-          onClose={() => setSnackbarEvaluacion({ ...snackbarEvaluacion, open: false })}
-          sx={{ width: "100%" }}
-        >
-          {snackbarEvaluacion.message}
-        </Alert>
-      </Snackbar>
-    </Container>
+    <EvaluacionPedidoContenido
+      pedido={state.pedido}
+      estadoLaboratorio={state.laboratorio}
+      laboratorios={state.laboratorios}
+      laboratoriosFiltrados={laboratoriosFiltrados}
+      verificacion={verificacion}
+      equiposEditados={state.equiposEditados}
+      materialesEditados={state.materialesEditados}
+      reactivosEditados={state.reactivosEditados}
+      stockPorRecurso={state.stockPorRecurso}
+      justificacion={state.justificacion}
+      accionPendiente={accionPendiente}
+      mensajeGuardado={mensajeGuardado}
+      errorSinJustificacion={errorSinJustificacion}
+      hayConflictosCriticos={hayConflictosCriticos}
+      puedeAprobar={puedeAprobar}
+      hayCambiosSinGuardar={state.hayCambiosSinGuardar}
+      saving={state.saving}
+      dialogAbierto={dialogAbierto}
+      modalRestriccionAbierto={modalRestriccionAbierto}
+      modalValidacionAbierto={modalValidacionAbierto}
+      mensajeRestriccion={mensajeRestriccion}
+      erroresValidacion={erroresValidacion}
+      snackbarEvaluacion={snackbarEvaluacion}
+      lastActiveRef={lastActiveRef}
+      editable={(state.pedido?.estado ?? "") === "En Curso"}
+      onVolver={handleVolver}
+      onAprobar={() => handleAbrirDialog("aprobado")}
+      onRechazar={() => handleAbrirDialog("rechazado")}
+      onGuardarLaboratorio={handleGuardarLaboratorio}
+      onHayCambiosSinGuardarLaboratorio={actions.actualizarHayCambiosSinGuardar}
+      onGuardarCantidad={actions.guardarCantidad}
+      onEliminarRecurso={actions.eliminarRecurso}
+      onRecursosChange={actions.actualizarRecursos}
+      onActualizarCantidadOriginal={actions.actualizarCantidadOriginal}
+      onHayCambiosSinGuardarRecursos={actions.actualizarHayCambiosSinGuardar}
+      onJustificacionChange={handleJustificacionChange}
+      onCerrarRestriccion={() => setModalRestriccionAbierto(false)}
+      onCerrarValidacion={() => {
+        setModalValidacionAbierto(false);
+        setErroresValidacion([]);
+      }}
+      onCerrarDialogo={handleCancelarDialog}
+      onConfirmarAccion={handleConfirmarAccion}
+      onCerrarSnackbar={() => setSnackbarEvaluacion({ ...snackbarEvaluacion, open: false })}
+    />
   );
 }

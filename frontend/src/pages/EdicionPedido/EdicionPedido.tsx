@@ -130,6 +130,7 @@ export function EdicionPedido() {
     equiposDisabled,
     equiposDisabledMessage,
     equiposDisponibles,
+    equiposStockPorRecurso,
   } = useInformacionPedido({
     fecha: watchedFecha,
     jornada: watchedJornada,
@@ -346,7 +347,7 @@ export function EdicionPedido() {
                 remove={recursos.remove}
                 updateCantidad={recursos.update}
                 recursosDisponibles={disponibles}
-                stockPorRecurso={stockPorRecurso}
+                stockPorRecurso={seccion.id === "equipo" ? equiposStockPorRecurso : stockPorRecurso}
                 errorLista={listaError}
                 color={color}
                 cantidadMinima={cantidadMinima}

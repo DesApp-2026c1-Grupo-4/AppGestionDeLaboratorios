@@ -199,6 +199,25 @@ export const apiPedidos = {
       }
     ),
 
+  validarDisponibilidad: (
+    id: number,
+    payload: { laboratorioId: number; fecha: string; jornada: string }
+  ) =>
+    fetchJson<{
+      valido: boolean;
+      conflictos: string[];
+      recursosInsuficientes: Array<{
+        recursoId: number;
+        nombre: string;
+        tipo: 'equipo' | 'material' | 'reactivo';
+        solicitado: number;
+        disponible: number;
+      }>;
+    }>(`/pedidos/${id}/validar-disponibilidad`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
   aprobar: (id: number) =>
     fetchJson<PedidoResponse>(`/pedidos/${id}/aprobar`, { method: 'POST' }),
 
