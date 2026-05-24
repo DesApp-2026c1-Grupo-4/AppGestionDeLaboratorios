@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
   Box,
@@ -13,7 +13,7 @@ import {
 } from "@mui/material";
 import { ArrowBack, Save } from "@mui/icons-material";
 import { useForm, useWatch } from "react-hook-form";
-import { apiPedidos, apiRecursos, apiLaboratorios, apiStock, type Recurso } from "../../services/api";
+import { apiPedidos, apiRecursos, apiLaboratorios, apiStock, type Recurso, type RecursosAgrupados } from "../../services/api";
 import type { PedidoDetalle } from "../../types";
 import { useRecursosForm } from "../../hooks/useRecursosForm";
 import { useInformacionPedido } from "../../hooks/useInformacionPedido";
@@ -46,7 +46,7 @@ export function EdicionPedido() {
   const [loading, setLoading] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const [pedido, setPedido] = useState<PedidoDetalle | null>(null);
-  const [recursosData, setRecursosData] = useState<Recurso[]>([]);
+  const [recursosAgrupados, setRecursosAgrupados] = useState<RecursosAgrupados | null>(null);
   const [laboratorios, setLaboratorios] = useState<{ id: number; nombre: string; capacidad: number; edificio: { id: number; nombre: string; ubicacion: string } }[]>([]);
   const [stockPorRecurso, setStockPorRecurso] = useState<Record<number, number>>({});
   const [modalAbierto, setModalAbierto] = useState<{ equipos: boolean; materiales: boolean; reactivos: boolean }>({
@@ -141,17 +141,15 @@ export function EdicionPedido() {
     onLaboratorioNoDisponibleRemovido: handleLaboratorioNoDisponibleRemovido,
   });
 
-  const recursosMateriales = useMemo(() => recursosData.filter((r) => r.tipo.nombre === "material"), [recursosData]);
-  const recursosReactivos = useMemo(() => recursosData.filter((r) => r.tipo.nombre === "reactivo"), [recursosData]);
 
   useEffect(() => {
     const fetchData = async () => {
       if (!id) return;
       try {
         setLoading(true);
-        const [pedidoData, recursosData, laboratoriosData] = await Promise.all([
+        const [pedidoData, recursosAgrupadosData, laboratoriosData] = await Promise.all([
           apiPedidos.getById(Number(id)),
-          apiRecursos.getAll(),
+          apiRecursos.getAgrupados(),
           apiLaboratorios.getAll(),
         ]);
 
@@ -162,7 +160,7 @@ export function EdicionPedido() {
         }
 
         setPedido(pedidoData);
-        setRecursosData(recursosData);
+        setRecursosAgrupados(recursosAgrupadosData);
         setLaboratorios(laboratoriosData);
 
         const equiposPedido = pedidoData.pedidoRecursos
@@ -189,8 +187,12 @@ export function EdicionPedido() {
           reactivos: reactivosPedido as FormPedidoFormValues["reactivos"],
         });
 
-        const todosRecursos = recursosData.filter(r => r.tipo.nombre === "equipo" || r.tipo.nombre === "material" || r.tipo.nombre === "reactivo");
-        
+        const todosRecursos = [
+          ...recursosAgrupadosData.equipos,
+          ...recursosAgrupadosData.materiales,
+          ...recursosAgrupadosData.reactivos,
+        ];
+
         const stockMap: Record<number, number> = {};
         await Promise.all(
           todosRecursos.map(async (r) => {
@@ -323,8 +325,8 @@ export function EdicionPedido() {
             const disponibles = seccion.id === "equipo" 
               ? equiposDisponibles.filter((r) => !equiposIdsEnUso.includes(r.id))
               : seccion.id === "material"
-              ? recursosMateriales.filter((r) => !materialesIdsEnUso.includes(r.id))
-              : recursosReactivos.filter((r) => !reactivosIdsEnUso.includes(r.id));
+              ? (recursosAgrupados?.materiales ?? []).filter((r) => !materialesIdsEnUso.includes(r.id))
+              : (recursosAgrupados?.reactivos ?? []).filter((r) => !reactivosIdsEnUso.includes(r.id));
 
             const color = seccion.id === "equipo" 
               ? theme.palette.equipos.main 

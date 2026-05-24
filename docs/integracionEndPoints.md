@@ -15,15 +15,14 @@ Documento de referencia para alinear cada endpoint del backlog con el cambio con
 | 7 | Reactivos disponibles por fecha y jornada | Implementado |
 | 8 | Laboratorios disponibles por fecha y jornada | Implementado |
 | 9 | Validar disponibilidad antes de aprobar | A implementar ahora |
-| 10 | Pedidos agrupados por estado | Falta corrección |
-| 11 | Recursos agrupados por tipo | A implementar ahora |
-| 12 | Stock agrupado por tipo | A implementar ahora |
-| 13 | Equipos con detalle | A implementar ahora |
-| 14 | Pedido con recursos agrupados | A implementar ahora |
-| 15 | Reservas detalladas por fecha | Implementado |
-| 16 | Equipos disponibles por edificio del laboratorio | Implementado |
-| 17 | Validar equipos por edificio y fecha | A implementar ahora |
-| 18 | Stock de recursos del pedido | A implementar ahora |
+| 10 | Recursos agrupados por tipo | Implementado |
+| 11 | Stock agrupado por tipo | A implementar ahora |
+| 12 | Equipos con detalle | A implementar ahora |
+| 13 | Pedido con recursos agrupados | A implementar ahora |
+| 14 | Reservas detalladas por fecha | Implementado |
+| 15 | Equipos disponibles por edificio del laboratorio | Implementado |
+| 16 | Validar equipos por edificio y fecha | A implementar ahora |
+| 17 | Stock de recursos del pedido | A implementar ahora |
 
 ## Endpoints de Evaluacion de Pedidos
 
@@ -200,24 +199,25 @@ Valida laboratorio, fecha, jornada y recursos antes de permitir la aprobacion.
 
 ## Endpoints de Pedidos y Listados
 
-### Endpoint 10: Recursos agrupados por tipo 🟡 A IMPLEMENTAR AHORA
+### Endpoint 10: Recursos agrupados por tipo ✅ IMPLEMENTADO
 
 **GET /recursos/agrupados**
 
 Devuelve equipos, materiales y reactivos ya separados por tipo.
 
-**Frontend:** `pages/FormPedido/FormPedido.tsx` y `components/FormPedidoYEditarPedido/SeccionRecursosForm.tsx`
+**Frontend:** `pages/FormPedido/FormPedido.tsx`, `pages/EdicionPedido/EdicionPedido.tsx` y `components/FormPedidoYEditarPedido/SeccionRecursosForm.tsx`
 
 **Implementacion en el frontend:**
 - `frontend/src/services/api.ts` - Metodo `getRecursosAgrupados()`.
 - `frontend/src/hooks/useRecursosForm.ts` - Adapta el estado interno al formato agrupado.
 - `frontend/src/pages/FormPedido/FormPedido.tsx` - Usa la respuesta para cargar las listas.
+- `frontend/src/pages/EdicionPedido/EdicionPedido.tsx` - Usa la respuesta para cargar las listas en modo edición.
 - `frontend/src/components/FormPedidoYEditarPedido/SeccionRecursosForm.tsx` - Renderiza cada tipo.
 
-**Paso a paso:**
-1. Agregar el metodo en el servicio para traer los recursos agrupados.
-2. Consumir la respuesta al iniciar el formulario de pedido.
-3. Eliminar la separacion por tipo hecha en memoria.
+**Paso a paso (implementación ya aplicada):**
+1. Se agregó `apiRecursos.getAgrupados()` en `frontend/src/services/api.ts` que consume `GET /recursos/agrupados`.
+2. `FormPedido.tsx` y `EdicionPedido.tsx` ahora llaman a `apiRecursos.getAgrupados()` al cargar la página.
+3. Se eliminaron los filtros manuales `.filter((r) => r.tipo.nombre === "...")` que separaban recursos por tipo en memoria.
 
 ### Endpoint 11: Stock agrupado por tipo 🟡 A IMPLEMENTAR AHORA
 
@@ -349,6 +349,6 @@ Retorna el stock de todos los recursos de un pedido en una sola llamada.
 
 | Estado | Cantidad | Alcance |
 |---|---|---|
-| Implementado | 10 | Aprobar, rechazar, recursos con stock, preview de stock, laboratorios disponibles por fecha y jornada, reservas detalladas, equipos por edificio y reservas detalladas por fecha. |
-| A implementar ahora | 7 | Validacion de disponibilidad; recursos agrupados; stock agrupado; equipos detallados; recursos agrupados del pedido; validacion de equipos por edificio/fecha; stock por pedido. |
+| Implementado | 11 | Aprobar, rechazar, recursos con stock, preview de stock, laboratorios disponibles por fecha y jornada, reservas detalladas, equipos por edificio, reservas detalladas por fecha y recursos agrupados. |
+| A implementar ahora | 6 | Validacion de disponibilidad; stock agrupado; equipos detallados; recursos agrupados del pedido; validacion de equipos por edificio/fecha; stock por pedido. |
 | A futuro | 0 | Ninguno. |

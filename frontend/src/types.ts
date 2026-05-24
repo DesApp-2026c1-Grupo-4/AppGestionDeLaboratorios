@@ -419,6 +419,13 @@ export interface DisponibilidadReactivo {
   requierePreparacion: boolean;
 }
 
+// --- Recursos agrupados por tipo ---
+export interface RecursosAgrupados {
+  equipos: Recurso[];
+  materiales: Recurso[];
+  reactivos: Recurso[];
+}
+
 // --- Tipos para respuestas de pedidos agrupados ---
 export interface PedidoResponse {
   id: number;
