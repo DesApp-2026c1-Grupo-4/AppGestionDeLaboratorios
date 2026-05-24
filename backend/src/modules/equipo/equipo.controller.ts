@@ -1,7 +1,7 @@
 import { Controller, Get, Post, Put, Delete, Body, Param, Query, HttpCode, HttpStatus } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBody, ApiQuery, ApiParam } from '@nestjs/swagger';
 import { EquipoService } from './equipo.service';
-import { CreateEquipoDto, UpdateEquipoDto, ValidarEquipoDto } from './dto/equipo.dto';
+import { CreateEquipoDto, UpdateEquipoDto } from './dto/equipo.dto';
 import { EstadoEquipo } from './equipo.entity';
 
 @ApiTags('Equipos')
@@ -99,47 +99,7 @@ export class EquipoController {
       +recursoId,
       +cantidad,
     );
-  }
-
-  @Post('validar')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Validar disponibilidad de equipos por fecha y jornada' })
-  @ApiResponse({ 
-    status: 200, 
-    description: 'Validación de disponibilidad de equipos',
-    schema: {
-      type: 'object',
-      example: {
-        valido: true,
-        disponible: 5,
-        mensaje: null
-      }
-    }
-  })
-  @ApiResponse({ status: 400, description: 'Laboratorio no encontrado' })
-  @ApiBody({
-    schema: {
-      type: 'object',
-      example: {
-        laboratorioId: 1,
-        recursoId: 5,
-        cantidad: 2,
-        fecha: '2026-05-15',
-        jornada: 'Mañana'
-      }
-    }
-  })
-  validarEquipo(@Body() dto: ValidarEquipoDto) {
-    return this.equipoService.validarEquipoEnFecha(
-      dto.laboratorioId,
-      dto.recursoId,
-      dto.cantidad,
-      dto.fecha,
-      dto.jornada
-    );
-  }
-
-  @Get(':id')
+  }  @Get(':id')
   @ApiOperation({ summary: 'Obtener un equipo por ID' })
   @ApiResponse({ 
     status: 200, 

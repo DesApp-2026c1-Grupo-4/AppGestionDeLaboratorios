@@ -23,8 +23,8 @@ async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
   return response.json();
 }
 
-import { type Docente, type Laboratorio, type Recurso, type StockRecurso, type StockAgrupadoResponse, type MovimientoStock, type HistorialPedido, type Tarea, type ProgresoTareas, type CreateTareaPayload, type CreateTareaBatchPayload, type UpdateTareaPayload, type ReservaResponse, type ReservaPorPedido, type AgendaResponse, type CreateReservaPayload, type RecursoInput, type EquipoInput, type LaboratorioInput, type EdificioInput, type DisponibilidadLaboratorio, type DisponibilidadEquipo, type DisponibilidadMaterial, type DisponibilidadReactivo, type PedidoResponse, type PedidosResponse, type RecursoItemPayload, type PedidoCreacionPayload, type Edificio, type TipoRecurso, type RecursoResponse, type Equipo, type RecursosAgrupados, type EquipoDetallado, type PedidoRecursosAgrupados } from '../types';
-export type { Docente, Laboratorio, Recurso, RecursoInput, EquipoInput, LaboratorioInput, EdificioInput, DisponibilidadLaboratorio, DisponibilidadEquipo, DisponibilidadMaterial, DisponibilidadReactivo, PedidoResponse, PedidosResponse, RecursoItemPayload, PedidoCreacionPayload, Edificio, TipoRecurso, RecursoResponse, Equipo, RecursosAgrupados, StockAgrupadoResponse, EquipoDetallado, PedidoRecursosAgrupados };
+import { type Docente, type Laboratorio, type Recurso, type StockRecurso, type StockAgrupadoResponse, type MovimientoStock, type HistorialPedido, type Tarea, type ProgresoTareas, type CreateTareaPayload, type CreateTareaBatchPayload, type UpdateTareaPayload, type ReservaResponse, type ReservaPorPedido, type AgendaResponse, type CreateReservaPayload, type RecursoInput, type EquipoInput, type LaboratorioInput, type EdificioInput, type DisponibilidadLaboratorio, type DisponibilidadEquipo, type DisponibilidadMaterial, type DisponibilidadReactivo, type PedidoResponse, type PedidosResponse, type RecursoItemPayload, type PedidoCreacionPayload, type Edificio, type TipoRecurso, type RecursoResponse, type Equipo, type RecursosAgrupados, type EquipoDetallado, type PedidoRecursosAgrupados, type StockRecursosPedido } from '../types';
+export type { Docente, Laboratorio, Recurso, RecursoInput, EquipoInput, LaboratorioInput, EdificioInput, DisponibilidadLaboratorio, DisponibilidadEquipo, DisponibilidadMaterial, DisponibilidadReactivo, PedidoResponse, PedidosResponse, RecursoItemPayload, PedidoCreacionPayload, Edificio, TipoRecurso, RecursoResponse, Equipo, RecursosAgrupados, StockAgrupadoResponse, EquipoDetallado, PedidoRecursosAgrupados, StockRecursosPedido };
 
 // --- Docentes ---
 
@@ -216,6 +216,9 @@ export const apiPedidos = {
 
   getRecursosAgrupadosPedido: (id: number) =>
     fetchJson<PedidoRecursosAgrupados>(`/pedidos/${id}/recursos-agrupados`),
+
+  getStockRecursosPedido: (id: number) =>
+    fetchJson<StockRecursosPedido>(`/pedidos/${id}/stock-recursos`),
 };
 
 // --- Stock ---

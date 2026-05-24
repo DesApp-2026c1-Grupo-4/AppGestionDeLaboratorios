@@ -429,30 +429,7 @@ Retorna los equipos disponibles para un laboratorio según estas reglas:
 
 ---
 
-### Endpoint 17: Validar equipos por edificio y fecha ✅ IMPLEMENTADO
-
-**POST /equipos/validar**
-
-```json
-{ "laboratorioId": 1, "recursoId": 5, "cantidad": 2, "fecha": "2024-03-15", "jornada": "Mañana" }
-```
-
-```json
-{ "valido": true, "disponible": 5, "mensaje": null }
-```
-
-**Frontend:**
-- `hooks/useRecursosForm.ts` - Validar al agregar equipo
-- `pages/EvaluacionPedido.tsx` - Validar modificación de cantidad
-
-**Implementación:**
-- `backend/src/modules/equipo/equipo.controller.ts` - Método `validarEquipo()`
-- `backend/src/modules/equipo/equipo.service.ts` - Método `validarEquipoEnFecha()`
-- `backend/src/modules/equipo/dto/equipo.dto.ts` - DTO `ValidarEquipoDto`
-
----
-
-### Endpoint 18: Stock de recursos del pedido ✅ IMPLEMENTADO
+### Endpoint 17: Stock de recursos del pedido ✅ IMPLEMENTADO
 
 **GET /pedidos/:id/stock-recursos**
 

@@ -21,8 +21,7 @@ Documento de referencia para alinear cada endpoint del backlog con el cambio con
 | 13 | Pedido con recursos agrupados | Implementado |
 | 14 | Reservas detalladas por fecha | Implementado |
 | 15 | Equipos disponibles por edificio del laboratorio | Implementado |
-| 16 | Validar equipos por edificio y fecha | A implementar ahora |
-| 17 | Stock de recursos del pedido | A implementar ahora |
+| 16 | Stock de recursos del pedido | Implementado |
 
 ## Endpoints de Evaluacion de Pedidos
 
@@ -309,46 +308,28 @@ Retorna equipos disponibles para un laboratorio segun el edificio y la movilidad
 2. Llamar al endpoint con `edificioId` y, si aplica, `incluirMovibles`.
 3. Reemplazar la consulta local que filtraba equipos por edificio.
 
-### Endpoint 16: Validar equipos por edificio y fecha 🟡 A IMPLEMENTAR AHORA
-
-**POST /equipos/validar**
-
-Valida si hay equipos suficientes para una cantidad dada en una fecha y jornada concretas.
-
-**Frontend:** `hooks/useRecursosForm.ts` y `pages/EvaluacionPedido.tsx`
-
-**Implementacion en el frontend:**
-- `frontend/src/services/api.ts` - Metodo `validarEquipo()`.
-- `frontend/src/hooks/useRecursosForm.ts` - Puede usar la validacion al agregar equipos.
-- `frontend/src/pages/EvaluacionPedido.tsx` - Bloquea cambios de cantidad si la validacion falla.
-
-**Paso a paso:**
-1. Mantener la validacion disponible en el servicio para cuando se habilite en la UI.
-2. Consumirla desde el hook de recursos solo si el flujo lo requiere.
-3. Bloquear la edicion o mostrar un mensaje si el backend rechaza la cantidad.
-
-### Endpoint 17: Stock de recursos del pedido 🟡 A IMPLEMENTAR AHORA
+### Endpoint 16: Stock de recursos del pedido ✅ IMPLEMENTADO
 
 **GET /pedidos/:id/stock-recursos**
 
-Retorna el stock de todos los recursos de un pedido en una sola llamada.
+Retorna el stock de todos los recursos de un pedido en una sola llamada (evita el loop en frontend).
 
 **Frontend:** `pages/EvaluacionPedido.tsx` - Stock de los recursos del pedido
 
 **Implementacion en el frontend:**
 - `frontend/src/services/api.ts` - Metodo `getStockRecursosPedido()`.
-- `frontend/src/hooks/useEvaluacionPedido.ts` - Reemplaza el loop de consultas individuales.
+- `frontend/src/hooks/useEvaluacionPedido.ts` - Reemplaza el loop de consultas individuales por `apiPedidos.getStockRecursosPedido()`.
 - `frontend/src/pages/EvaluacionPedido.tsx` - Muestra el stock consolidado.
 
-**Paso a paso:**
-1. Crear la llamada unica al endpoint para todos los recursos del pedido.
-2. Eliminar el ciclo que consultaba stock por cada recurso de forma separada.
-3. Verificar que la seccion de evaluacion muestre los mismos valores que retorna el backend.
+**Paso a paso (implementación ya aplicada):**
+1. Se agregó `apiPedidos.getStockRecursosPedido()` en `frontend/src/services/api.ts` que consume `GET /pedidos/:id/stock-recursos`.
+2. `useEvaluacionPedido.ts` ahora llama al endpoint único en lugar del loop de N consultas `apiStock.getByRecursoId()`.
+3. Se eliminó `apiStock` del import y el ciclo for-of que recorría cada recurso individualmente.
 
 ## Resumen rapido
 
 | Estado | Cantidad | Alcance |
 |---|---|---|
-| Implementado | 14 | Aprobar, rechazar, recursos con stock, preview de stock, laboratorios disponibles por fecha y jornada, reservas detalladas, equipos por edificio, reservas detalladas por fecha, recursos agrupados, stock agrupado, equipos con detalle y pedido con recursos agrupados. |
-| A implementar ahora | 3 | Validacion de disponibilidad; validacion de equipos por edificio/fecha; stock por pedido. |
+| Implementado | 15 | Aprobar, rechazar, recursos con stock, preview de stock, laboratorios disponibles por fecha y jornada, reservas detalladas, equipos por edificio, reservas detalladas por fecha, recursos agrupados, stock agrupado, equipos con detalle, pedido con recursos agrupados y stock de recursos del pedido. |
+| A implementar ahora | 1 | Validacion de disponibilidad. |
 | A futuro | 0 | Ninguno. |

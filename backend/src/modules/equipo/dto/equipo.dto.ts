@@ -21,29 +21,6 @@ export class CreateEquipoDto {
   @IsBoolean()
   esMovible?: boolean;
 }
-
-export class ValidarEquipoDto {
-  @ApiProperty({ description: 'ID del laboratorio', example: 1 })
-  @IsNumber()
-  laboratorioId!: number;
-
-  @ApiProperty({ description: 'ID del recurso (tipo de equipo)', example: 5 })
-  @IsNumber()
-  recursoId!: number;
-
-  @ApiProperty({ description: 'Cantidad solicitada', example: 2 })
-  @IsNumber()
-  cantidad!: number;
-
-  @ApiProperty({ description: 'Fecha en formato YYYY-MM-DD', example: '2026-05-15' })
-  @IsString()
-  fecha!: string;
-
-  @ApiProperty({ description: 'Jornada: Mañana, Tarde o Noche', example: 'Mañana' })
-  @IsString()
-  jornada!: string;
-}
-
 export class UpdateEquipoDto {
   @ApiProperty({ description: 'ID del recurso asociado', required: false, example: 1 })
   @IsOptional()

@@ -456,6 +456,14 @@ export interface PedidoRecursosAgrupados {
 }
 
 // --- Recursos agrupados por tipo ---
+export interface StockRecursosPedido {
+  pedidoId: number;
+  stockPorRecurso: Array<{
+    recursoId: number;
+    cantidadActual: number;
+  }>;
+}
+
 export interface RecursosAgrupados {
   equipos: Recurso[];
   materiales: Recurso[];
