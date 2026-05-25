@@ -119,7 +119,12 @@ export class ValidateStockExistsMiddleware implements NestMiddleware {
     const { recursoId } = req.params;
     if (!recursoId) return next();
 
-    const stock = await this.stockRepository.findOneBy({ recursoId: Number(recursoId) });
+    const numericId = Number(recursoId);
+    if (isNaN(numericId)) {
+      return next();
+    }
+
+    const stock = await this.stockRepository.findOneBy({ recursoId: numericId });
     if (!stock) {
       throw new NotFoundException('Stock no encontrado para este recurso');
     }

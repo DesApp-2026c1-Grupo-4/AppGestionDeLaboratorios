@@ -1,7 +1,7 @@
 import { Controller, Get, Post, Put, Delete, Body, Param, Query, HttpCode, HttpStatus, Patch } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBody, ApiParam } from '@nestjs/swagger';
 import { PedidoService } from './pedido.service';
-import { CreatePedidoDto, UpdatePedidoDto, QueryPedidoDto, UpdateEstadoPedidoDto, UpdateLaboratorioEvaluacionDto, UpdateCantidadRecursoDto, UpdateJustificacionDto, EvaluacionResponseDto } from './dto/pedido.dto';
+import { CreatePedidoDto, UpdatePedidoDto, QueryPedidoDto, UpdateEstadoPedidoDto, UpdateLaboratorioEvaluacionDto, UpdateCantidadRecursoDto, UpdateJustificacionDto, EvaluacionResponseDto, ValidarDisponibilidadDto } from './dto/pedido.dto';
 
 @ApiTags('Pedidos')
 @Controller('pedidos')
@@ -117,6 +117,91 @@ export class PedidoController {
   @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
   findOne(@Param('id') id: string) {
     return this.pedidoService.findOne(+id);
+  }
+
+  @Get(':id/recursos-agrupados')
+  @ApiOperation({ summary: 'Obtener pedido con recursos agrupados por tipo' })
+  @ApiParam({ name: 'id', description: 'ID del pedido', type: Number })
+  @ApiResponse({ 
+    status: 200, 
+    description: 'Pedido con recursos agrupados',
+    schema: {
+      type: 'object',
+      example: {
+        id: 1,
+        estado: 'En Curso',
+        equipos: [{ recursoId: 1, nombre: 'Microscopio', cantidad: 2 }],
+        materiales: [{ recursoId: 3, nombre: 'Tubos de ensayo', cantidad: 20 }],
+        reactivos: [{ recursoId: 5, nombre: 'Cloruro de sodio', cantidad: 5 }]
+      }
+    }
+  })
+  @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
+  getRecursosAgrupados(@Param('id') id: string) {
+    return this.pedidoService.getRecursosAgrupados(+id);
+  }
+
+  @Get(':id/stock-recursos')
+  @ApiOperation({ summary: 'Obtener stock de todos los recursos del pedido' })
+  @ApiParam({ name: 'id', description: 'ID del pedido', type: Number })
+  @ApiResponse({ 
+    status: 200, 
+    description: 'Stock de recursos del pedido',
+    schema: {
+      type: 'object',
+      example: {
+        pedidoId: 1,
+        stockPorRecurso: [
+          { recursoId: 5, cantidadActual: 50 },
+          { recursoId: 10, cantidadActual: 30 }
+        ]
+      }
+    }
+  })
+  @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
+  getStockRecursos(@Param('id') id: string) {
+    return this.pedidoService.getStockRecursos(+id);
+  }
+
+  @Get(':id/recursos-stock')
+  @ApiOperation({ summary: 'Obtener recursos del pedido con información de stock' })
+  @ApiResponse({ 
+    status: 200, 
+    description: 'Recursos del pedido con stock',
+    schema: {
+      type: 'object',
+      example: {
+        pedidoId: 1,
+        recursos: [
+          { recursoId: 5, nombre: 'Tubos de ensayo', tipo: 'material', cantidadSolicitada: 20, stockActual: 50, tipoMovimiento: 'descarte' }
+        ]
+      }
+    }
+  })
+  @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
+  getRecursosStock(@Param('id') id: string) {
+    return this.pedidoService.getRecursosConStock(+id);
+  }
+
+  @Get(':id/prevista-stock')
+  @ApiOperation({ summary: 'Obtener vista previa de movimientos de stock al aprobar' })
+  @ApiResponse({ 
+    status: 200, 
+    description: 'Vista previa de movimientos de stock',
+    schema: {
+      type: 'object',
+      example: {
+        pedidoId: 1,
+        movimientos: [
+          { recurso: 'Tubos de ensayo', cantidad: 20, tipo: 'material', accion: 'descarte' }
+        ],
+        resumen: { totalEquipos: 0, totalMateriales: 20, totalReactivos: 5 }
+      }
+    }
+  })
+  @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
+  getPrevistaStock(@Param('id') id: string) {
+    return this.pedidoService.getPrevistaStock(+id);
   }
 
   @Put(':id')
@@ -302,5 +387,93 @@ export class PedidoController {
   })
   updateJustificacion(@Param('id') id: string, @Body() updateDto: UpdateJustificacionDto) {
     return this.pedidoService.updateJustificacion(+id, updateDto.justificacion || '');
+  }
+
+  @Post(':id/aprobar')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Aprobar el pedido y actualizar stock automáticamente' })
+  @ApiResponse({ 
+    status: 200, 
+    description: 'Pedido aprobado exitosamente',
+    schema: {
+      type: 'object',
+      example: {
+        id: 1,
+        estado: 'Aceptado',
+        actividad: 'Práctica de Química',
+        fecha: '2024-03-15',
+        jornada: 'Mañana',
+        laboratorio: { id: 1, nombre: 'Lab 101' },
+        pedidoRecursos: []
+      }
+    }
+  })
+  @ApiResponse({ status: 400, description: 'Pedido no está en estado "En Curso" o stock insuficiente' })
+  @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
+  aprobar(@Param('id') id: string) {
+    return this.pedidoService.aprobar(+id);
+  }
+
+  @Post(':id/rechazar')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Rechazar el pedido con justificación' })
+  @ApiResponse({ 
+    status: 200, 
+    description: 'Pedido rechazado exitosamente',
+    schema: {
+      type: 'object',
+      example: {
+        id: 1,
+        estado: 'Rechazado',
+        justificacion: 'No hay disponibilidad de reactivos necesarios',
+        actividad: 'Práctica de Química',
+        fecha: '2024-03-15',
+        jornada: 'Mañana'
+      }
+    }
+  })
+  @ApiResponse({ status: 400, description: 'Justificación requerida o estado no válido' })
+  @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
+  @ApiBody({
+    schema: {
+      type: 'object',
+      example: {
+        justificacion: 'No hay disponibilidad de reactivos necesarios'
+      }
+    }
+  })
+  rechazar(@Param('id') id: string, @Body() body: { justificacion: string }) {
+    return this.pedidoService.rechazar(+id, body.justificacion);
+  }
+
+  @Post(':id/validar-disponibilidad')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Validar disponibilidad de recursos antes de aprobar el pedido' })
+  @ApiResponse({ 
+    status: 200, 
+    description: 'Validación de disponibilidad',
+    schema: {
+      type: 'object',
+      example: {
+        valido: true,
+        conflictos: [],
+        recursosInsuficientes: []
+      }
+    }
+  })
+  @ApiResponse({ status: 400, description: 'Pedido no está en estado "En Curso"' })
+  @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
+  @ApiBody({
+    schema: {
+      type: 'object',
+      example: {
+        laboratorioId: 1,
+        fecha: '2026-05-15',
+        jornada: 'Mañana'
+      }
+    }
+  })
+  validarDisponibilidad(@Param('id') id: string, @Body() dto: ValidarDisponibilidadDto) {
+    return this.pedidoService.validarDisponibilidad(+id, dto.laboratorioId, dto.fecha, dto.jornada);
   }
 }

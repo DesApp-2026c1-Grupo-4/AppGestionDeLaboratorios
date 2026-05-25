@@ -16,7 +16,7 @@ export class Stock {
   @Column({ default: 0 })
   cantidadActual!: number;
 
-  @OneToOne(() => Recurso)
+  @OneToOne(() => Recurso, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'recursoId' })
   recurso!: Recurso;
 }

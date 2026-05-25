@@ -30,7 +30,7 @@ export class MovimientoStock {
   @CreateDateColumn()
   fecha!: Date;
 
-  @ManyToOne(() => Recurso)
+  @ManyToOne(() => Recurso, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'recursoId' })
   recurso!: Recurso;
 }

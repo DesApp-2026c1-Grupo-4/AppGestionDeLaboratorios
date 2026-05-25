@@ -21,6 +21,8 @@ import {
   Tab,
   Fade,
   alpha,
+  Snackbar,
+  Alert
 } from "@mui/material";
 import {
   ArrowBack,
@@ -32,9 +34,10 @@ import {
   FilterList,
   Search,
 } from "@mui/icons-material";
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { useNavigate, useParams } from "react-router";
 import { CircularProgress } from "@mui/material";
+import { getCurrentUser, getRoleHome } from "../utils/auth";
 import { DetallesGenerales } from "../components/DetallesGenerales";
 import { TareaItem } from "../components/TareaItem";
 import { apiPedidos, apiTareas, type PedidoResponse } from "../services/api";
@@ -54,6 +57,14 @@ const estadoPedidoConfig: Record<string, { color: "warning" | "success" | "error
 export function TareasPedido() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const currentUser = getCurrentUser();
+  const tareasVolverUrl = id
+    ? `/pedidos/${id}`
+    : currentUser?.role === "Docente"
+    ? "/docente/mis-pedidos"
+    : currentUser?.role === "Mantenimiento"
+    ? "/mantenimiento"
+    : "/pedidos";
 
   const [loading, setLoading] = useState(true);
   const [pedido, setPedido] = useState<PedidoResponse | null>(null);
@@ -64,6 +75,21 @@ export function TareasPedido() {
   const [busqueda, setBusqueda] = useState("");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [nuevaDesc, setNuevaDesc] = useState("");
+  const [snackbar, setSnackbar] = useState<{ open: boolean; message: string; severity: "success" | "error" }>({
+    open: false,
+    message: "",
+    severity: "success",
+  });
+
+  const lastActiveRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (dialogOpen) lastActiveRef.current = document.activeElement as HTMLElement | null;
+  }, [dialogOpen]);
+
+  const mostrarSnackbar = (message: string, severity: "success" | "error") => {
+    setSnackbar({ open: true, message, severity });
+  };
 
   // ── Lista filtrada (useMemo siempre llamado) ──────────────────────────────
   const tareasFiltradas = useMemo(() => {
@@ -90,8 +116,28 @@ export function TareasPedido() {
           apiTareas.getByPedido(Number(id)),
           apiTareas.getProgreso(Number(id)),
         ]);
-        setTareas(tareasData);
-        setProgreso(progresoData);
+
+        const recursosReactivos = pedidoData.pedidoRecursos.filter(
+          (item) =>
+            item.recurso.tipo?.nombre?.toLowerCase() === "reactivo" ||
+            item.recurso.requierePreparacion
+        );
+
+        if (tareasData.length === 0 && recursosReactivos.length > 0) {
+          const tareasAuto = recursosReactivos.map((item) => ({
+            descripcion: `Preparar ${item.cantidad} ${item.recurso.unidad ?? "unidades"} de ${item.recurso.nombre}`,
+          }));
+          const createdTasks = await apiTareas.createBatch({
+            pedidoId: Number(id),
+            tareas: tareasAuto,
+          });
+          setTareas(createdTasks);
+          const progresoActualizado = await apiTareas.getProgreso(Number(id));
+          setProgreso(progresoActualizado);
+        } else {
+          setTareas(tareasData);
+          setProgreso(progresoData);
+        }
       } catch (err) {
         setError("Error al cargar los datos");
         console.error(err);
@@ -118,10 +164,10 @@ export function TareasPedido() {
         <Typography variant="h5">Error al cargar el pedido</Typography>
         <Link
           component="button"
-          onClick={() => navigate("/pedidos")}
+          onClick={() => navigate(id ? `/pedidos/${id}` : getRoleHome())}
           sx={{ mt: 2 }}
         >
-          Volver a la lista
+          Volver al detalle
         </Link>
       </Box>
     );
@@ -136,7 +182,7 @@ export function TareasPedido() {
         </Typography>
         <Link
           component="button"
-          onClick={() => navigate(`/pedidos/${pedido.id}`)}
+          onClick={() => navigate(tareasVolverUrl)}
           sx={{ mt: 2 }}
         >
           Volver
@@ -152,6 +198,11 @@ export function TareasPedido() {
     try {
       const nuevoEstado = tarea.estado === "completada" ? "pendiente" : "completada";
       await apiTareas.updateEstado(tareaId, nuevoEstado);
+      if (nuevoEstado === "completada") {
+        mostrarSnackbar("Tarea marcadada como completada exitosamente.", "success");
+      } else {
+        mostrarSnackbar("Tarea marcada como pendiente exitosamente.", "success");
+      }
       const [tareasData, progresoData] = await Promise.all([
         apiTareas.getByPedido(Number(id)),
         apiTareas.getProgreso(Number(id)),
@@ -166,6 +217,7 @@ export function TareasPedido() {
   const eliminarTarea = async (tareaId: number) => {
     try {
       await apiTareas.delete(tareaId);
+      mostrarSnackbar("Tarea eliminada exitosamente.", "success");
       const [tareasData, progresoData] = await Promise.all([
         apiTareas.getByPedido(Number(id)),
         apiTareas.getProgreso(Number(id)),
@@ -181,6 +233,7 @@ export function TareasPedido() {
     if (!nuevaDesc.trim()) return;
     try {
       await apiTareas.create({ pedidoId: Number(id), descripcion: nuevaDesc.trim() });
+      mostrarSnackbar("Tarea creada exitosamente.", "success");
       const [tareasData, progresoData] = await Promise.all([
         apiTareas.getByPedido(Number(id!)),
         apiTareas.getProgreso(Number(id!)),
@@ -190,9 +243,12 @@ export function TareasPedido() {
       setNuevaDesc("");
       setDialogOpen(false);
     } catch (err) {
+      mostrarSnackbar(err instanceof Error ? err.message : "Error al crear la tarea.", "error");
       console.error("Error al crear tarea:", err);
     }
   };
+
+
 
   // ── Helpers visuales ──────────────────────────────────────────────────────
   const estadoPedidoInfo =
@@ -213,13 +269,31 @@ export function TareasPedido() {
 
       {/* ── Breadcrumbs ──────────────────────────────────────────────────── */}
       <Breadcrumbs sx={{ mb: 2 }}>
-        <Link underline="hover" color="inherit" component="button" sx={{ cursor: "pointer" }} onClick={() => navigate("/")}>
+        <Link
+          underline="hover"
+          color="inherit"
+          component="button"
+          sx={{ cursor: "pointer" }}
+          onClick={() => navigate(getRoleHome())}
+        >
           Inicio
         </Link>
-        <Link underline="hover" color="inherit" component="button" sx={{ cursor: "pointer" }} onClick={() => navigate("/pedidos")}>
+        <Link
+          underline="hover"
+          color="inherit"
+          component="button"
+          sx={{ cursor: "pointer" }}
+          onClick={() => navigate(tareasVolverUrl)}
+        >
           Pedidos
         </Link>
-        <Link underline="hover" color="inherit" component="button" sx={{ cursor: "pointer" }} onClick={() => navigate(`/pedidos/${pedido.id}`)}>
+        <Link
+          underline="hover"
+          color="inherit"
+          component="button"
+          sx={{ cursor: "pointer" }}
+          onClick={() => navigate(`/pedidos/${pedido.id}`)}
+        >
           Pedido #{pedido.id}
         </Link>
         <Typography color="text.primary">Tareas</Typography>
@@ -227,8 +301,8 @@ export function TareasPedido() {
 
       {/* ── Encabezado ───────────────────────────────────────────────────── */}
       <Box sx={{ display: "flex", alignItems: "flex-start", gap: 1.5, mb: 3 }}>
-        <Tooltip title="Volver al detalle">
-          <IconButton size="small" sx={{ mt: 0.5 }} onClick={() => navigate(`/pedidos/${pedido.id}`)}>
+        <Tooltip title="Volver al pedido">
+          <IconButton size="small" sx={{ mt: 0.5 }} onClick={() => navigate(tareasVolverUrl)}>
             <ArrowBack fontSize="small" />
           </IconButton>
         </Tooltip>
@@ -426,7 +500,8 @@ export function TareasPedido() {
         fullWidth
         maxWidth="sm"
         slotProps={{
-          paper: { sx: { borderRadius: 3 } }
+          paper: { sx: { borderRadius: 3 } },
+          transition: { onExited: () => { const lastActive = lastActiveRef.current; if (lastActive && document.contains(lastActive)) lastActive.focus(); } }
         }}
       >
         <DialogTitle sx={{ pb: 1 }}>
@@ -467,6 +542,20 @@ export function TareasPedido() {
           </Button>
         </DialogActions>
       </Dialog>
+
+      <Snackbar
+        open={snackbar.open}
+        autoHideDuration={3000}
+        onClose={() => setSnackbar({ ...snackbar, open: false })}
+      >
+        <Alert
+          severity={snackbar.severity}
+          onClose={() => setSnackbar({ ...snackbar, open: false })}
+          sx={{ width: "100%" }}
+        >
+          {snackbar.message}
+        </Alert>
+      </Snackbar>
     </Box>
   );
 }

@@ -13,14 +13,20 @@ export class ValidateEntityExistsMiddleware implements NestMiddleware {
     const { method, params } = req;
     const id = params.id;
 
-    if (id && (method === 'GET' || method === 'PUT' || method === 'DELETE')) {
-      const exists = await this.repository.findOneBy({ id: Number(id) });
-      if (!exists) {
-        throw new NotFoundException({
-          statusCode: 404,
-          message: `${this.entityName} con ID ${id} no encontrado`,
-          error: 'Not Found',
-        });
+    if (id) {
+      const numericId = Number(id);
+      if (isNaN(numericId)) {
+        return next();
+      }
+      if (method === 'GET' || method === 'PUT' || method === 'DELETE') {
+        const exists = await this.repository.findOneBy({ id: numericId });
+        if (!exists) {
+          throw new NotFoundException({
+            statusCode: 404,
+            message: `${this.entityName} con ID ${id} no encontrado`,
+            error: 'Not Found',
+          });
+        }
       }
     }
 

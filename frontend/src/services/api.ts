@@ -23,74 +23,8 @@ async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
   return response.json();
 }
 
-import { type Docente, type Laboratorio, type Recurso, type StockRecurso, type MovimientoStock, type HistorialPedido, type Tarea, type ProgresoTareas, type CreateTareaPayload, type CreateTareaBatchPayload, type UpdateTareaPayload, type ReservaResponse, type ReservaPorPedido, type AgendaResponse, type CreateReservaPayload } from '../types';
-export type { Docente, Laboratorio, Recurso };
-
-export interface Edificio {
-  id: number;
-  nombre: string;
-  ubicacion: string;
-}
-
-export interface TipoRecurso {
-  id: number;
-  nombre: string;
-}
-
-export interface RecursoResponse {
-  id: number;
-  cantidad: number;
-  recurso: Recurso;
-}
-
-export interface Equipo {
-  id: number;
-  estado: 'disponible' | 'mantenimiento' | 'fuera_servicio';
-  recurso: Recurso;
-  laboratorio: Laboratorio;
-}
-
-export interface PedidoResponse {
-  id: number;
-  fecha: string;
-  jornada: string;
-  actividad: string;
-  cantidadAlumnos: number;
-  comentarios?: string;
-  estado: string;
-  justificacion?: string;
-  docente: Docente;
-  laboratorio: Laboratorio;
-  pedidoRecursos: RecursoResponse[];
-}
-
-export interface PedidosResponse {
-  data: PedidoResponse[];
-  meta: {
-    total: number;
-    page: number;
-    limit: number;
-    totalPages: number;
-  };
-}
-
-export interface RecursoItemPayload {
-  recursoId: number;
-  cantidad: number;
-}
-
-export interface PedidoCreacionPayload {
-  fecha: string;
-  jornada: string;
-  actividad: string;
-  cantidadAlumnos: number;
-  comentarios?: string;
-  docenteId: number;
-  laboratorioId: number;
-  equipos: RecursoItemPayload[];
-  materiales: RecursoItemPayload[];
-  reactivos: RecursoItemPayload[];
-}
+import { type Docente, type Laboratorio, type Recurso, type StockRecurso, type StockAgrupadoResponse, type MovimientoStock, type HistorialPedido, type Tarea, type ProgresoTareas, type CreateTareaPayload, type CreateTareaBatchPayload, type UpdateTareaPayload, type ReservaResponse, type ReservaPorPedido, type AgendaResponse, type CreateReservaPayload, type RecursoInput, type EquipoInput, type LaboratorioInput, type EdificioInput, type DisponibilidadLaboratorio, type DisponibilidadEquipo, type DisponibilidadMaterial, type DisponibilidadReactivo, type PedidoResponse, type PedidosResponse, type RecursoItemPayload, type PedidoCreacionPayload, type Edificio, type TipoRecurso, type RecursoResponse, type Equipo, type RecursosAgrupados, type EquipoDetallado, type PedidoRecursosAgrupados, type StockRecursosPedido } from '../types';
+export type { Docente, Laboratorio, Recurso, RecursoInput, EquipoInput, LaboratorioInput, EdificioInput, DisponibilidadLaboratorio, DisponibilidadEquipo, DisponibilidadMaterial, DisponibilidadReactivo, PedidoResponse, PedidosResponse, RecursoItemPayload, PedidoCreacionPayload, Edificio, TipoRecurso, RecursoResponse, Equipo, RecursosAgrupados, StockAgrupadoResponse, EquipoDetallado, PedidoRecursosAgrupados, StockRecursosPedido };
 
 // --- Docentes ---
 
@@ -99,11 +33,49 @@ export const apiDocentes = {
   getById: (id: number) => fetchJson<Docente>(`/docentes/${id}`),
 };
 
+// --- Edificios ---
+
+export const apiEdificios = {
+  getAll: () => fetchJson<Edificio[]>('/edificios'),
+  getById: (id: number) => fetchJson<Edificio>(`/edificios/${id}`),
+  create: (data: EdificioInput) =>
+    fetchJson<Edificio>('/edificios', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+  update: (id: number, data: Partial<EdificioInput>) =>
+    fetchJson<Edificio>(`/edificios/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }),
+  delete: (id: number) =>
+    fetchJson<void>(`/edificios/${id}`, { method: 'DELETE' }),
+};
+
 // --- Laboratorios ---
 
 export const apiLaboratorios = {
   getAll: () => fetchJson<Laboratorio[]>('/laboratorios'),
   getById: (id: number) => fetchJson<Laboratorio>(`/laboratorios/${id}`),
+  create: (data: LaboratorioInput) =>
+    fetchJson<Laboratorio>('/laboratorios', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+  update: (id: number, data: Partial<LaboratorioInput>) =>
+    fetchJson<Laboratorio>(`/laboratorios/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }),
+  delete: (id: number) =>
+    fetchJson<void>(`/laboratorios/${id}`, { method: 'DELETE' }),
+};
+
+// --- Tipos de Recurso ---
+
+export const apiTiposRecurso = {
+  getAll: () => fetchJson<TipoRecurso[]>('/tipos-recurso'),
+  getById: (id: number) => fetchJson<TipoRecurso>(`/tipos-recurso/${id}`),
 };
 
 // --- Recursos ---
@@ -111,6 +83,19 @@ export const apiLaboratorios = {
 export const apiRecursos = {
   getAll: () => fetchJson<Recurso[]>('/recursos'),
   getById: (id: number) => fetchJson<Recurso>(`/recursos/${id}`),
+  getAgrupados: () => fetchJson<RecursosAgrupados>('/recursos/agrupados'),
+  create: (data: RecursoInput) =>
+    fetchJson<Recurso>('/recursos', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+  update: (id: number, data: Partial<RecursoInput>) =>
+    fetchJson<Recurso>(`/recursos/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }),
+  delete: (id: number) =>
+    fetchJson<void>(`/recursos/${id}`, { method: 'DELETE' }),
 };
 
 // --- Equipos ---
@@ -118,6 +103,21 @@ export const apiRecursos = {
 export const apiEquipos = {
   getAll: () => fetchJson<Equipo[]>('/equipos'),
   getById: (id: number) => fetchJson<Equipo>(`/equipos/${id}`),
+  getByEdificio: (edificioId: number) =>
+    fetchJson<Equipo[]>(`/equipos/edificio/${edificioId}`),
+  getDetallados: () => fetchJson<EquipoDetallado[]>('/equipos/detallado'),
+  create: (data: EquipoInput) =>
+    fetchJson<Equipo>('/equipos', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+  update: (id: number, data: Partial<EquipoInput>) =>
+    fetchJson<Equipo>(`/equipos/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }),
+  delete: (id: number) =>
+    fetchJson<void>(`/equipos/${id}`, { method: 'DELETE' }),
 };
 
 // --- Pedidos ---
@@ -198,12 +198,54 @@ export const apiPedidos = {
         body: JSON.stringify({ justificacion }),
       }
     ),
+
+  validarDisponibilidad: (
+    id: number,
+    payload: { laboratorioId: number; fecha: string; jornada: string }
+  ) =>
+    fetchJson<{
+      valido: boolean;
+      conflictos: string[];
+      recursosInsuficientes: Array<{
+        recursoId: number;
+        nombre: string;
+        tipo: 'equipo' | 'material' | 'reactivo';
+        solicitado: number;
+        disponible: number;
+      }>;
+    }>(`/pedidos/${id}/validar-disponibilidad`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  aprobar: (id: number) =>
+    fetchJson<PedidoResponse>(`/pedidos/${id}/aprobar`, { method: 'POST' }),
+
+  rechazar: (id: number, justificacion: string) =>
+    fetchJson<PedidoResponse>(`/pedidos/${id}/rechazar`, {
+      method: 'POST',
+      body: JSON.stringify({ justificacion }),
+    }),
+
+  getRecursosStock: (id: number) =>
+    fetchJson<{ pedidoId: number; recursos: Array<{ recursoId: number; nombre: string; tipo: string; cantidadSolicitada: number; stockActual: number; tipoMovimiento: string }> }>(`/pedidos/${id}/recursos-stock`),
+
+  getPrevistaStock: (id: number) =>
+    fetchJson<{ pedidoId: number; movimientos: Array<{ recurso: string; cantidad: number; tipo: string; accion: string }>; resumen: { totalEquipos: number; totalMateriales: number; totalReactivos: number } }>(`/pedidos/${id}/prevista-stock`),
+
+  getRecursosAgrupadosPedido: (id: number) =>
+    fetchJson<PedidoRecursosAgrupados>(`/pedidos/${id}/recursos-agrupados`),
+
+  getStockRecursosPedido: (id: number) =>
+    fetchJson<StockRecursosPedido>(`/pedidos/${id}/stock-recursos`),
 };
 
 // --- Stock ---
 
 export const apiStock = {
   getAll: () => fetchJson<StockRecurso[]>('/stock'),
+
+  getAgrupados: () => fetchJson<StockAgrupadoResponse>('/stock/agrupados'),
 
   getByRecursoId: (recursoId: number) =>
     fetchJson<{ recursoId: number; cantidadActual: number } | null>(`/stock/${recursoId}`),
@@ -299,4 +341,19 @@ export const apiReservas = {
     fetchJson<{ success: boolean; mensaje: string }>(`/reservas/pedido/${pedidoId}`, {
       method: 'DELETE',
     }),
+};
+
+// --- Disponibilidad ---
+
+export const apiDisponibilidad = {
+  getLaboratorios: (fecha: string, jornada: string) =>
+    fetchJson<{ fecha: string; jornada: string; laboratorios: DisponibilidadLaboratorio[] }>(
+      `/reservas/disponibilidad/laboratorios?fecha=${fecha}&jornada=${jornada}`
+    ),
+  getEquipos: (fecha: string, jornada: string) =>
+    fetchJson<{ fecha: string; jornada: string; equipos: DisponibilidadEquipo[] }>(`/reservas/disponibilidad/equipos?fecha=${fecha}&jornada=${jornada}`),
+  getMateriales: (fecha: string, jornada: string) =>
+    fetchJson<{ fecha: string; jornada: string; materiales: DisponibilidadMaterial[] }>(`/reservas/disponibilidad/materiales?fecha=${fecha}&jornada=${jornada}`),
+  getReactivos: (fecha: string, jornada: string) =>
+    fetchJson<{ fecha: string; jornada: string; reactivos: DisponibilidadReactivo[] }>(`/reservas/disponibilidad/reactivos?fecha=${fecha}&jornada=${jornada}`),
 };

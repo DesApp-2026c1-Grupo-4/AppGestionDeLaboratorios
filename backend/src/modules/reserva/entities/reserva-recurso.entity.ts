@@ -21,6 +21,14 @@ export class ReservaRecurso {
   @Column()
   cantidad!: number;
 
+  @ApiProperty({ description: 'Fecha de la reserva' })
+  @Column({ type: 'date' })
+  fecha!: string;
+
+  @ApiProperty({ description: 'Jornada de la reserva (Mañana/Tarde/Noche)' })
+  @Column({ length: 16 })
+  jornada!: string;
+
   @ManyToOne(() => Pedido, (pedido) => pedido.reservasRecurso)
   @JoinColumn({ name: 'pedidoId' })
   pedido!: Pedido;

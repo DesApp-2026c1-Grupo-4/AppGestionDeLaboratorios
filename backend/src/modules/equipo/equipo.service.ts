@@ -2,7 +2,6 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Equipo, EstadoEquipo } from './equipo.entity';
-import { Recurso } from '../recurso/recurso.entity';
 import { Laboratorio } from '../laboratorio/laboratorio.entity';
 
 @Injectable()
@@ -10,8 +9,6 @@ export class EquipoService {
   constructor(
     @InjectRepository(Equipo)
     private equipoRepository: Repository<Equipo>,
-    @InjectRepository(Recurso)
-    private recursoRepository: Repository<Recurso>,
     @InjectRepository(Laboratorio)
     private laboratorioRepository: Repository<Laboratorio>,
   ) {}
@@ -29,7 +26,47 @@ export class EquipoService {
     return equipos.map(e => this.excludeKeys(e, ['recursoId', 'laboratorioId']));
   }
 
+  async findByEdificio(edificioId: number, incluirMovibles: boolean): Promise<any[]> {
+    const equipos = await this.equipoRepository.find({
+      where: { estado: EstadoEquipo.DISPONIBLE },
+      relations: ['recurso', 'laboratorio', 'laboratorio.edificio'],
+    });
+
+    const filtered = equipos.filter(eq => {
+      const equipoEdificioId = eq.recurso?.edificioId;
+      
+      if (incluirMovibles) {
+        if (eq.esMovible) {
+          return true;
+        }
+        return equipoEdificioId === edificioId;
+      } else {
+        return !eq.esMovible && equipoEdificioId === edificioId;
+      }
+    });
+
+    return filtered.map(e => ({
+      id: e.id,
+      estado: e.estado,
+      esMovible: e.esMovible,
+      recurso: e.recurso ? {
+        id: e.recurso.id,
+        nombre: e.recurso.nombre,
+      } : undefined,
+      laboratorio: e.laboratorio ? {
+        id: e.laboratorio.id,
+        edificio: e.laboratorio.edificio ? {
+          id: e.laboratorio.edificio.id,
+          nombre: e.laboratorio.edificio.nombre,
+        } : undefined,
+      } : undefined,
+    }));
+  }
+
   async findOne(id: number): Promise<Equipo | null> {
+    if (!id || isNaN(id)) {
+      return null;
+    }
     const equipo = await this.equipoRepository.findOne({
       where: { id },
       relations: ['recurso', 'laboratorio'],
@@ -112,5 +149,33 @@ export class EquipoService {
       mensaje: `No hay suficientes equipos disponibles en el edificio (${equiposEnEdificio.length}) para la cantidad solicitada (${cantidadSolicitada})`,
       edificios,
     };
+  }
+
+  async getDetallado(): Promise<any[]> {
+    const equipos = await this.equipoRepository.find({
+      relations: ['recurso', 'recurso.tipo', 'laboratorio', 'laboratorio.edificio'],
+    });
+
+    return equipos.map(e => ({
+      id: e.id,
+      estado: e.estado,
+      esMovible: e.esMovible,
+      recurso: e.recurso ? {
+        id: e.recurso.id,
+        nombre: e.recurso.nombre,
+        tipo: e.recurso.tipo ? {
+          id: e.recurso.tipo.id,
+          nombre: e.recurso.tipo.nombre,
+        } : undefined,
+      } : undefined,
+laboratorio: e.laboratorio ? {
+          id: e.laboratorio.id,
+          nombre: e.laboratorio.nombre,
+          edificio: e.laboratorio.edificio ? {
+            id: e.laboratorio.edificio.id,
+            nombre: e.laboratorio.edificio.nombre,
+          } : undefined,
+        } : undefined,
+    }));
   }
 }

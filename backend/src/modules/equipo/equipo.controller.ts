@@ -1,5 +1,5 @@
 import { Controller, Get, Post, Put, Delete, Body, Param, Query, HttpCode, HttpStatus } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBody, ApiQuery } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse, ApiBody, ApiQuery, ApiParam } from '@nestjs/swagger';
 import { EquipoService } from './equipo.service';
 import { CreateEquipoDto, UpdateEquipoDto } from './dto/equipo.dto';
 import { EstadoEquipo } from './equipo.entity';
@@ -26,6 +26,50 @@ export class EquipoController {
   })
   findAll() {
     return this.equipoService.findAll();
+  }
+
+  @Get('detallado')
+  @ApiOperation({ summary: 'Obtener todos los equipos con detalle completo' })
+  @ApiResponse({ 
+    status: 200, 
+    description: 'Lista de equipos con detalle',
+    schema: {
+      type: 'array',
+      example: [{
+        id: 1,
+        estado: 'disponible',
+        esMovible: true,
+        recurso: { id: 1, nombre: 'Microscopio', tipo: { id: 1, nombre: 'equipo' } },
+        laboratorio: { id: 1, nombre: 'Laboratorio de Química', edificio: { id: 1, nombre: 'Edificio A' } }
+      }]
+    }
+  })
+  getDetallado() {
+    return this.equipoService.getDetallado();
+  }
+
+  @Get('edificio/:edificioId')
+  @ApiOperation({ summary: 'Obtener equipos disponibles por edificio del laboratorio' })
+  @ApiParam({ name: 'edificioId', description: 'ID del edificio', type: Number })
+  @ApiQuery({ name: 'incluirMovibles', description: 'Incluir equipos movibles (default: true)', required: false, type: Boolean })
+  @ApiResponse({ 
+    status: 200, 
+    description: 'Equipos disponibles filtrados por edificio',
+    schema: {
+      type: 'array',
+      example: [
+        { id: 1, recurso: { id: 5, nombre: 'Microscopio' }, laboratorio: { id: 1, edificio: { id: 1, nombre: 'Edificio A' } }, esMovible: false },
+        { id: 2, recurso: { id: 5, nombre: 'Microscopio' }, laboratorio: { id: 3, edificio: { id: 2, nombre: 'Edificio B' } }, esMovible: true }
+      ]
+    }
+  })
+  @ApiResponse({ status: 404, description: 'Edificio no encontrado' })
+  findByEdificio(
+    @Param('edificioId') edificioId: string,
+    @Query('incluirMovibles') incluirMovibles?: string
+  ) {
+    const incluir = incluirMovibles === undefined || incluirMovibles === 'true';
+    return this.equipoService.findByEdificio(+edificioId, incluir);
   }
 
   @Get('disponibilidad')
@@ -55,9 +99,7 @@ export class EquipoController {
       +recursoId,
       +cantidad,
     );
-  }
-
-  @Get(':id')
+  }  @Get(':id')
   @ApiOperation({ summary: 'Obtener un equipo por ID' })
   @ApiResponse({ 
     status: 200, 

@@ -187,3 +187,34 @@ export class AgendaResponseDto {
     laboratorio: string;
   }>;
 }
+
+export class OcupacionJornadaDto {
+  @ApiProperty({ description: 'Jornada (Mañana/Tarde/Noche)' })
+  jornada!: string;
+
+  @ApiProperty({ description: 'Cantidad de laboratorios ocupados en esta jornada' })
+  laboratoriosOcupados!: number;
+
+  @ApiProperty({ description: 'Porcentaje de ocupación en esta jornada' })
+  ocupacion!: number;
+}
+
+export class OcupacionFechaDto {
+  @ApiProperty({ description: 'Fecha consultada' })
+  fecha!: string;
+
+  @ApiProperty({ description: 'Total de laboratorios en el sistema' })
+  totalLaboratorios!: number;
+
+  @ApiProperty({ description: 'Laboratorios con al menos una reserva aceptada en el día' })
+  laboratoriosOcupados!: number;
+
+  @ApiProperty({ description: 'Laboratorios sin reservas en el día' })
+  laboratoriosLibres!: number;
+
+  @ApiProperty({ description: 'Porcentaje de ocupación general del día' })
+  ocupacion!: number;
+
+  @ApiProperty({ description: 'Detalle de ocupación por jornada', type: [OcupacionJornadaDto] })
+  detallePorJornada!: OcupacionJornadaDto[];
+}

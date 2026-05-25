@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsString, IsNumber, IsOptional } from 'class-validator';
+import { IsString, IsNumber, IsOptional, IsBoolean } from 'class-validator';
 
 export class CreateRecursoDto {
   @ApiProperty({ description: 'Nombre del recurso', example: 'Microscopio' })
@@ -14,6 +14,21 @@ export class CreateRecursoDto {
   @IsOptional()
   @IsNumber()
   edificioId?: number;
+
+  @ApiProperty({ description: 'Unidad de medida', required: false, example: 'unidades' })
+  @IsOptional()
+  @IsString()
+  unidad?: string;
+
+  @ApiProperty({ description: 'Indica si requiere preparación previa', required: false, example: false })
+  @IsOptional()
+  @IsBoolean()
+  requierePreparacion?: boolean;
+
+  @ApiProperty({ description: 'Indica si el recurso es reutilizable', required: false, example: true })
+  @IsOptional()
+  @IsBoolean()
+  esReutilizable?: boolean;
 }
 
 export class UpdateRecursoDto {
@@ -31,4 +46,19 @@ export class UpdateRecursoDto {
   @IsOptional()
   @IsNumber()
   edificioId?: number;
+
+  @ApiProperty({ description: 'Unidad de medida', required: false, example: 'unidades' })
+  @IsOptional()
+  @IsString()
+  unidad?: string;
+
+  @ApiProperty({ description: 'Indica si requiere preparación previa', required: false, example: false })
+  @IsOptional()
+  @IsBoolean()
+  requierePreparacion?: boolean;
+
+  @ApiProperty({ description: 'Indica si el recurso es reutilizable', required: false, example: true })
+  @IsOptional()
+  @IsBoolean()
+  esReutilizable?: boolean;
 }

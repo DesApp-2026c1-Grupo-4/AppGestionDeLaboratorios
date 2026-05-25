@@ -77,7 +77,6 @@ export class StockService {
         stock.cantidadActual += dto.cantidad;
         break;
       case TipoMovimiento.USO:
-        stock.cantidadActual = Math.max(0, stock.cantidadActual - dto.cantidad);
         break;
       case TipoMovimiento.DESCARTE:
         stock.cantidadActual = Math.max(0, stock.cantidadActual - dto.cantidad);
@@ -124,5 +123,35 @@ export class StockService {
         edificio: s.recurso.edificio ? { id: s.recurso.edificio.id, nombre: s.recurso.edificio.nombre } : undefined,
       } : undefined,
     }));
+  }
+
+  async getAgrupadosPorTipo(): Promise<{
+    materiales: any[];
+    reactivos: any[];
+  }> {
+    const stocks = await this.stockRepository.find({
+      relations: ['recurso', 'recurso.tipo'],
+    });
+
+    const materiales: any[] = [];
+    const reactivos: any[] = [];
+
+    for (const stock of stocks) {
+      const item = {
+        recursoId: stock.recursoId,
+        recurso: stock.recurso ? {
+          nombre: stock.recurso.nombre,
+        } : undefined,
+        cantidadActual: stock.cantidadActual,
+      };
+
+      if (stock.recurso?.tipo?.nombre === 'material') {
+        materiales.push(item);
+      } else if (stock.recurso?.tipo?.nombre === 'reactivo') {
+        reactivos.push(item);
+      }
+    }
+
+    return { materiales, reactivos };
   }
 }

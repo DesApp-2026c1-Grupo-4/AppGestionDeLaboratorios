@@ -61,6 +61,11 @@ export class EquipoModule {
         { path: 'equipos/:id', method: RequestMethod.PUT },
       )
       .apply(EquiposExistsMiddleware)
+      .exclude(
+        { path: 'equipos/detallado', method: RequestMethod.GET },
+        { path: 'equipos/edificio/:edificioId', method: RequestMethod.GET },
+        { path: 'equipos/disponibilidad', method: RequestMethod.GET },
+      )
       .forRoutes(
         { path: 'equipos/:id', method: RequestMethod.GET },
         { path: 'equipos/:id', method: RequestMethod.PUT },

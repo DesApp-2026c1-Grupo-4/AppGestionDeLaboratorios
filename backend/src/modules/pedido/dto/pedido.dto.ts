@@ -138,6 +138,12 @@ export class QueryPedidoDto {
   @IsOptional()
   @IsDateString()
   fecha?: string;
+
+  @ApiProperty({ description: 'Filtrar por ID de docente', required: false, example: 1 })
+  @IsOptional()
+  @IsNumber()
+  @Type(() => Number)
+  docenteId?: number;
 }
 
 export class UpdateEstadoPedidoDto {
@@ -159,7 +165,7 @@ export class UpdateLaboratorioEvaluacionDto {
 export class UpdateCantidadRecursoDto {
   @ApiProperty({ description: 'Nueva cantidad (debe ser mayor a 0)', example: 5 })
   @IsNumber()
-  @IsPositive()
+  @IsPositive({ message: 'La cantidad debe ser un número positivo' })
   cantidad!: number;
 }
 
@@ -190,4 +196,18 @@ export class EvaluacionResponseDto {
     nombre: string;
     cantidad: number;
   };
+}
+
+export class ValidarDisponibilidadDto {
+  @ApiProperty({ description: 'ID del laboratorio', example: 1 })
+  @IsNumber()
+  laboratorioId!: number;
+
+  @ApiProperty({ description: 'Fecha en formato YYYY-MM-DD', example: '2026-05-15' })
+  @IsString()
+  fecha!: string;
+
+  @ApiProperty({ description: 'Jornada: Mañana, Tarde o Noche', example: 'Mañana' })
+  @IsString()
+  jornada!: string;
 }

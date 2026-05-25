@@ -31,6 +31,10 @@ export class Recurso {
   @Column({ length: 20, default: 'unidades' })
   unidad!: string;
 
+  @ApiProperty({ description: 'Indica si el recurso es reutilizable (no se descarta al usarse)', required: false, default: true })
+  @Column({ default: true })
+  esReutilizable!: boolean;
+
   @ManyToOne(() => TipoRecurso, (tipoRecurso) => tipoRecurso.recursos)
   @JoinColumn({ name: 'tipoId' })
   tipo!: TipoRecurso;

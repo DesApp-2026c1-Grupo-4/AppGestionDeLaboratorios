@@ -11,9 +11,14 @@ import {
   CreateReservaResponseDto,
   DeleteReservaResponseDto,
   AgendaResponseDto,
+  OcupacionFechaDto,
+  OcupacionJornadaDto,
 } from './dto/reserva.dto';
 import { Pedido } from '../pedido/pedido.entity';
-import { Equipo } from '../equipo/equipo.entity';
+import { Equipo, EstadoEquipo } from '../equipo/equipo.entity';
+import { Recurso } from '../recurso/recurso.entity';
+import { Stock } from '../stock/stock.entity';
+import { Laboratorio } from '../laboratorio/laboratorio.entity';
 
 @Injectable()
 export class ReservaService {
@@ -34,6 +39,12 @@ export class ReservaService {
     private pedidoRepository: Repository<Pedido>,
     @InjectRepository(Equipo)
     private equipoRepository: Repository<Equipo>,
+    @InjectRepository(Recurso)
+    private recursoRepository: Repository<Recurso>,
+    @InjectRepository(Stock)
+    private stockRepository: Repository<Stock>,
+    @InjectRepository(Laboratorio)
+    private laboratorioRepository: Repository<Laboratorio>,
   ) {}
 
   private getHorario(jornada: string): { inicio: string; fin: string } {
@@ -42,6 +53,17 @@ export class ReservaService {
       throw new Error(`Jornada inválida: ${jornada}`);
     }
     return horario;
+  }
+
+  async verificarDisponibilidadLaboratorio(
+    laboratorioId: number,
+    fecha: string,
+    jornada: string
+  ): Promise<boolean> {
+    const existente = await this.reservaLaboratorioRepo.findOne({
+      where: { laboratorioId, fecha, jornada }
+    });
+    return !!existente;
   }
 
   async findByFecha(fecha: string): Promise<ReservaResponseDto[]> {
@@ -98,6 +120,71 @@ export class ReservaService {
           nombre: e.equipo?.recurso?.nombre || '',
           estado: e.equipo?.estado || '',
         })),
+      });
+    }
+
+    return result;
+  }
+
+  async findByFechaDetallada(fecha: string): Promise<any[]> {
+    const reservas = await this.reservaLaboratorioRepo.find({
+      where: { fecha },
+      relations: [
+        'laboratorio',
+        'laboratorio.edificio',
+        'pedido',
+        'pedido.docente',
+      ],
+      order: { jornada: 'ASC' },
+    });
+
+    const result: any[] = [];
+
+    for (const reserva of reservas) {
+      const recursos = await this.reservaRecursoRepo.find({
+        where: { pedidoId: reserva.pedidoId },
+        relations: ['recurso', 'recurso.tipo'],
+      });
+
+      const equipos = await this.reservaEquipoRepo.find({
+        where: { pedidoId: reserva.pedidoId },
+        relations: ['equipo', 'equipo.recurso', 'equipo.laboratorio'],
+      });
+
+      const equiposAgrupados = new Map<string, { nombre: string; cantidad: number; estado: string }>();
+      for (const e of equipos) {
+        const nombre = e.equipo?.recurso?.nombre || '';
+        const estado = e.equipo?.estado || '';
+        const existing = equiposAgrupados.get(nombre);
+        if (existing) {
+          existing.cantidad += 1;
+        } else {
+          equiposAgrupados.set(nombre, { nombre, cantidad: 1, estado });
+        }
+      }
+
+      result.push({
+        id: reserva.id,
+        pedidoId: reserva.pedidoId,
+        fecha: reserva.fecha,
+        jornada: reserva.jornada,
+        laboratorio: {
+          id: reserva.laboratorio?.id || 0,
+          nombre: reserva.laboratorio?.nombre || '',
+          edificio: reserva.laboratorio?.edificio?.nombre || '',
+        },
+        docente: {
+          id: reserva.pedido?.docente?.id || 0,
+          nombre: reserva.pedido?.docente?.nombre || '',
+        },
+        actividad: reserva.pedido?.actividad || '',
+        cantidadAlumnos: reserva.pedido?.cantidadAlumnos || 0,
+        recursos: recursos.map((r) => ({
+          nombre: r.recurso?.nombre || '',
+          tipo: r.recurso?.tipo?.nombre || '',
+          cantidad: r.cantidad,
+        })),
+        equipos: Array.from(equiposAgrupados.values()),
       });
     }
 
@@ -282,6 +369,8 @@ export class ReservaService {
             pedidoId: dto.pedidoId,
             recursoId: pr.recursoId,
             cantidad: pr.cantidad,
+            fecha: pedido.fecha,
+            jornada: dto.jornada,
           });
           await this.reservaRecursoRepo.save(reservaRecurso);
           recursosIds.push(reservaRecurso.id);
@@ -304,6 +393,8 @@ export class ReservaService {
         const reservaEquipo = this.reservaEquipoRepo.create({
           pedidoId: dto.pedidoId,
           equipoId: equipo.id,
+          fecha: pedido.fecha,
+          jornada: dto.jornada,
         });
         await this.reservaEquipoRepo.save(reservaEquipo);
         equiposIds.push(reservaEquipo.id);
@@ -363,6 +454,8 @@ export class ReservaService {
             pedidoId,
             recursoId: pr.recursoId,
             cantidad: pr.cantidad,
+            fecha: pedido.fecha,
+            jornada: pedido.jornada,
           });
           await this.reservaRecursoRepo.save(reservaRecurso);
         }
@@ -392,6 +485,8 @@ export class ReservaService {
           const reservaEquipo = this.reservaEquipoRepo.create({
             pedidoId,
             equipoId: equipo.id,
+            fecha: pedido.fecha,
+            jornada: pedido.jornada,
           });
           await this.reservaEquipoRepo.save(reservaEquipo);
 
@@ -447,5 +542,294 @@ export class ReservaService {
     }
 
     return agenda;
+  }
+
+  async getEquiposDisponibles(fecha: string, jornada: string) {
+    const jornadasValidas = ['Mañana', 'Tarde', 'Noche'];
+    if (!jornadasValidas.includes(jornada)) {
+      throw new Error(`Jornada inválida: ${jornada}. Debe ser Mañana, Tarde o Noche`);
+    }
+
+    const equiposComprometidos = await this.reservaEquipoRepo
+      .createQueryBuilder('re')
+      .innerJoinAndSelect('re.equipo', 'equipo')
+      .where('re.fecha = :fecha', { fecha })
+      .andWhere('re.jornada = :jornada', { jornada })
+      .getMany();
+
+    const comprometidosPorRecurso = new Map<number, number>();
+    for (const rc of equiposComprometidos) {
+      const recursoId = rc.equipo?.recursoId;
+      if (recursoId) {
+        comprometidosPorRecurso.set(
+          recursoId,
+          (comprometidosPorRecurso.get(recursoId) || 0) + 1
+        );
+      }
+    }
+
+    const recursosConEquipos = await this.pedidoRepository.manager
+      .createQueryBuilder('recurso', 'recurso')
+      .innerJoin('recurso.tipo', 'tipo')
+      .leftJoinAndSelect('recurso.equipos', 'equipo')
+      .where('tipo.nombre = :tipo', { tipo: 'equipo' })
+      .getMany();
+
+    const equiposPorRecurso = new Map<number, number>();
+    for (const recurso of recursosConEquipos) {
+      const disponibles = recurso.equipos?.filter(
+        (e: any) => e.estado === EstadoEquipo.DISPONIBLE
+      ).length || 0;
+      equiposPorRecurso.set(recurso.id, disponibles);
+    }
+
+    const result: {
+      recursoId: number;
+      nombre: string;
+      cantidadTotal: number;
+      cantidadComprometida: number;
+      cantidadDisponible: number;
+    }[] = [];
+    for (const recurso of recursosConEquipos) {
+      const cantidadTotal = equiposPorRecurso.get(recurso.id) || 0;
+      if (cantidadTotal === 0) continue;
+
+      const cantidadComprometida = comprometidosPorRecurso.get(recurso.id) || 0;
+      const cantidadDisponible = cantidadTotal - cantidadComprometida;
+
+      result.push({
+        recursoId: recurso.id,
+        nombre: recurso.nombre,
+        cantidadTotal,
+        cantidadComprometida,
+        cantidadDisponible,
+      });
+    }
+
+    return {
+      fecha,
+      jornada,
+      equipos: result,
+    };
+  }
+
+  async getMaterialesDisponibles(fecha: string, jornada: string) {
+    const jornadasValidas = ['Mañana', 'Tarde', 'Noche'];
+    if (!jornadasValidas.includes(jornada)) {
+      throw new Error(`Jornada inválida: ${jornada}. Debe ser Mañana, Tarde o Noche`);
+    }
+
+    const recursosComprometidos = await this.reservaRecursoRepo
+      .createQueryBuilder('rr')
+      .innerJoin('rr.recurso', 'recurso')
+      .innerJoin('recurso.tipo', 'tipo')
+      .where('tipo.nombre = :tipo', { tipo: 'material' })
+      .andWhere('rr.fecha = :fecha', { fecha })
+      .andWhere('rr.jornada = :jornada', { jornada })
+      .getMany();
+
+    const comprometidosPorRecurso = new Map<number, number>();
+    for (const rc of recursosComprometidos) {
+      const recursoId = rc.recursoId;
+      if (recursoId) {
+        comprometidosPorRecurso.set(
+          recursoId,
+          (comprometidosPorRecurso.get(recursoId) || 0) + rc.cantidad
+        );
+      }
+    }
+
+    const recursosMateriales = await this.recursoRepository
+      .createQueryBuilder('recurso')
+      .innerJoin('recurso.tipo', 'tipo')
+      .where('tipo.nombre = :tipo', { tipo: 'material' })
+      .getMany();
+
+    const stocks = await this.stockRepository.find();
+
+    const stockPorRecurso = new Map<number, number>();
+    for (const s of stocks) {
+      stockPorRecurso.set(s.recursoId, s.cantidadActual);
+    }
+
+    const result: {
+      recursoId: number;
+      nombre: string;
+      stockActual: number;
+      comprometido: number;
+      disponible: number;
+    }[] = [];
+
+    for (const recurso of recursosMateriales) {
+      const stockActual = stockPorRecurso.get(recurso.id) || 0;
+      const comprometido = comprometidosPorRecurso.get(recurso.id) || 0;
+      const disponible = stockActual - comprometido;
+
+      result.push({
+        recursoId: recurso.id,
+        nombre: recurso.nombre,
+        stockActual,
+        comprometido,
+        disponible: Math.max(0, disponible),
+      });
+    }
+
+    return {
+      fecha,
+      jornada,
+      materiales: result,
+    };
+  }
+
+  async getReactivosDisponibles(fecha: string, jornada: string) {
+    const jornadasValidas = ['Mañana', 'Tarde', 'Noche'];
+    if (!jornadasValidas.includes(jornada)) {
+      throw new Error(`Jornada inválida: ${jornada}. Debe ser Mañana, Tarde o Noche`);
+    }
+
+    const recursosComprometidos = await this.reservaRecursoRepo
+      .createQueryBuilder('rr')
+      .innerJoin('rr.recurso', 'recurso')
+      .innerJoin('recurso.tipo', 'tipo')
+      .where('tipo.nombre = :tipo', { tipo: 'reactivo' })
+      .andWhere('rr.fecha = :fecha', { fecha })
+      .andWhere('rr.jornada = :jornada', { jornada })
+      .getMany();
+
+    const comprometidosPorRecurso = new Map<number, number>();
+    for (const rc of recursosComprometidos) {
+      const recursoId = rc.recursoId;
+      if (recursoId) {
+        comprometidosPorRecurso.set(
+          recursoId,
+          (comprometidosPorRecurso.get(recursoId) || 0) + rc.cantidad
+        );
+      }
+    }
+
+    const recursosReactivos = await this.recursoRepository
+      .createQueryBuilder('recurso')
+      .innerJoin('recurso.tipo', 'tipo')
+      .where('tipo.nombre = :tipo', { tipo: 'reactivo' })
+      .getMany();
+
+    const stocks = await this.stockRepository.find();
+
+    const stockPorRecurso = new Map<number, number>();
+    for (const s of stocks) {
+      stockPorRecurso.set(s.recursoId, s.cantidadActual);
+    }
+
+    const result: {
+      recursoId: number;
+      nombre: string;
+      stockActual: number;
+      comprometido: number;
+      disponible: number;
+      requierePreparacion: boolean;
+    }[] = [];
+
+    for (const recurso of recursosReactivos) {
+      const stockActual = stockPorRecurso.get(recurso.id) || 0;
+      const comprometido = comprometidosPorRecurso.get(recurso.id) || 0;
+      const disponible = stockActual - comprometido;
+
+      result.push({
+        recursoId: recurso.id,
+        nombre: recurso.nombre,
+        stockActual,
+        comprometido,
+        disponible: Math.max(0, disponible),
+        requierePreparacion: false,
+      });
+    }
+
+    return {
+      fecha,
+      jornada,
+      reactivos: result,
+    };
+  }
+
+  async getOcupacion(fecha: string): Promise<OcupacionFechaDto> {
+    const totalLaboratorios = await this.laboratorioRepository.count();
+
+    const reservas = await this.reservaLaboratorioRepo.find({
+      where: { fecha },
+      relations: ['pedido'],
+    });
+
+    const jornadas = ['Mañana', 'Tarde', 'Noche'];
+    const detallePorJornada: OcupacionJornadaDto[] = [];
+    const laboratoriosOcupadosEnDia = new Set<number>();
+
+    for (const jornada of jornadas) {
+      const reservasJornada = reservas.filter(
+        (r) => r.jornada === jornada && r.pedido?.estado === 'Aceptado'
+      );
+      const ocupadosJornada = new Set(reservasJornada.map((r) => r.laboratorioId));
+      ocupadosJornada.forEach((id) => laboratoriosOcupadosEnDia.add(id));
+
+      detallePorJornada.push({
+        jornada,
+        laboratoriosOcupados: ocupadosJornada.size,
+        ocupacion: totalLaboratorios > 0
+          ? Math.round((ocupadosJornada.size / totalLaboratorios) * 100 * 100) / 100
+          : 0,
+      });
+    }
+
+    const laboratoriosOcupados = laboratoriosOcupadosEnDia.size;
+    const laboratoriosLibres = totalLaboratorios - laboratoriosOcupados;
+
+    return {
+      fecha,
+      totalLaboratorios,
+      laboratoriosOcupados,
+      laboratoriosLibres,
+      ocupacion: totalLaboratorios > 0
+        ? Math.round((laboratoriosOcupados / totalLaboratorios) * 100 * 100) / 100
+        : 0,
+      detallePorJornada,
+    };
+  }
+
+  async getLaboratoriosDisponibles(fecha: string, jornada: string) {
+    const jornadasValidas = ['Mañana', 'Tarde', 'Noche'];
+    if (!jornadasValidas.includes(jornada)) {
+      throw new Error(`Jornada inválida: ${jornada}. Debe ser Mañana, Tarde o Noche`);
+    }
+
+    const laboratorios = await this.laboratorioRepository.find({
+      relations: ['edificio'],
+    });
+
+    const reservasOcupadas = await this.reservaLaboratorioRepo
+      .createQueryBuilder('rl')
+      .innerJoin('rl.pedido', 'pedido')
+      .where('rl.fecha = :fecha', { fecha })
+      .andWhere('rl.jornada = :jornada', { jornada })
+      .andWhere('pedido.estado = :estado', { estado: 'Aceptado' })
+      .select('rl.laboratorioId')
+      .getMany();
+
+    const laboratoriosOcupados = new Set(reservasOcupadas.map(r => r.laboratorioId));
+
+    const result = laboratorios.map(lab => ({
+      id: lab.id,
+      nombre: lab.nombre,
+      capacidad: lab.capacidad,
+      edificio: {
+        id: lab.edificio?.id || 0,
+        nombre: lab.edificio?.nombre || '',
+      },
+      disponible: !laboratoriosOcupados.has(lab.id),
+    }));
+
+    return {
+      fecha,
+      jornada,
+      laboratorios: result,
+    };
   }
 }

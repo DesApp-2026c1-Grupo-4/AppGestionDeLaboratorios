@@ -1,7 +1,6 @@
 import {
   Box,
   Breadcrumbs,
-  Button,
   Chip,
   CircularProgress,
   Divider,
@@ -26,10 +25,11 @@ import {
 } from "@mui/icons-material";
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import { getCurrentUser } from "../utils/auth";
 import { DetallesGenerales } from "../components/DetallesGenerales";
 import { SeccionRecursos, type SeccionRecursosProps } from "../components/SeccionRecursos";
 import { HistorialCambios } from "../components/HistorialCambios";
-import { apiPedidos, type PedidoResponse } from "../services/api";
+import { apiPedidos, type PedidoResponse, type PedidoRecursosAgrupados } from "../services/api";
 
 const estadoConfig: Record<
   string,
@@ -45,17 +45,24 @@ export function DetallePedido() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const theme = useTheme();
+  const currentUser = getCurrentUser();
+  const detalleVolverUrl = currentUser?.role === "Docente" ? "/docente/mis-pedidos" : currentUser?.role === "Mantenimiento" ? "/mantenimiento" : "/pedidos";
   
   const [loading, setLoading] = useState(true);
   const [pedido, setPedido] = useState<PedidoResponse | null>(null);
+  const [recursosAgrupados, setRecursosAgrupados] = useState<PedidoRecursosAgrupados | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchPedido = async () => {
       try {
         setLoading(true);
-        const data = await apiPedidos.getById(Number(id));
+        const [data, recursos] = await Promise.all([
+          apiPedidos.getById(Number(id)),
+          apiPedidos.getRecursosAgrupadosPedido(Number(id)),
+        ]);
         setPedido(data);
+        setRecursosAgrupados(recursos);
       } catch (err) {
         const mensajeError = err instanceof Error ? err.message : "Error al cargar el pedido";
         setError(mensajeError);
@@ -72,7 +79,7 @@ export function DetallePedido() {
     window.scrollTo(0, 0);
   }, [id]);
 
-  const handleVolver = () => navigate(-1);
+  const handleVolver = () => navigate(detalleVolverUrl);
 
   if (loading) {
     return (
@@ -106,30 +113,22 @@ export function DetallePedido() {
   const estadoInfo = estadoConfig[estado] ?? { color: "warning" as const, label: estado };
   const mostrarJustificacion = (estado === "Aceptado" || estado === "Rechazado") && pedido.justificacion;
 
-  // Filtrar recursos por tipo
-  const equipos = pedido.pedidoRecursos
-    .filter(pr => pr.recurso.tipo.nombre === "equipo")
-    .map(pr => ({
-      id: String(pr.recurso.id),
-      nombre: pr.recurso.nombre,
-      cantidad: pr.cantidad
-    }));
-
-  const materiales = pedido.pedidoRecursos
-    .filter(pr => pr.recurso.tipo.nombre === "material")
-    .map(pr => ({
-      id: String(pr.recurso.id),
-      nombre: pr.recurso.nombre,
-      cantidad: pr.cantidad
-    }));
-
-  const reactivos = pedido.pedidoRecursos
-    .filter(pr => pr.recurso.tipo.nombre === "reactivo")
-    .map(pr => ({
-      id: String(pr.recurso.id),
-      nombre: pr.recurso.nombre,
-      cantidad: pr.cantidad
-    }));
+  // Recursos agrupados por tipo (desde el backend)
+  const equipos = (recursosAgrupados?.equipos ?? []).map(r => ({
+    id: String(r.recursoId),
+    nombre: r.nombre,
+    cantidad: r.cantidad,
+  }));
+  const materiales = (recursosAgrupados?.materiales ?? []).map(r => ({
+    id: String(r.recursoId),
+    nombre: r.nombre,
+    cantidad: r.cantidad,
+  }));
+  const reactivos = (recursosAgrupados?.reactivos ?? []).map(r => ({
+    id: String(r.recursoId),
+    nombre: r.nombre,
+    cantidad: r.cantidad,
+  }));
 
   const secciones: SeccionRecursosProps[] = [
     {
@@ -196,34 +195,6 @@ export function DetallePedido() {
               size="small"
               sx={{ fontWeight: 600 }}
             />
-          </Box>
-          <Box sx={{ mt: 1, display: "flex", gap: 1, flexWrap: "wrap" }}>
-            <Button
-              variant="outlined"
-              size="small"
-              startIcon={<AssignmentTurnedIn />}
-              onClick={async () => {
-                if (pedido?.estado === "Pendiente") {
-                  try {
-                    await apiPedidos.updateEstado(pedido.id, "En Curso");
-                    setPedido({ ...pedido, estado: "En Curso" });
-                  } catch (err) {
-                    console.error("Error al actualizar estado:", err);
-                  }
-                }
-                navigate(`/pedidos/${id}/evaluacion`);
-              }}
-            >
-              Evaluar pedido
-            </Button>
-            <Button
-              variant="outlined"
-              size="small"
-              startIcon={<AssignmentTurnedIn />}
-              onClick={() => navigate(`/pedidos/${id}/tareas`)}
-            >
-              Tareas de preparación
-            </Button>
           </Box>
 
           <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, mt: 0.5 }}>

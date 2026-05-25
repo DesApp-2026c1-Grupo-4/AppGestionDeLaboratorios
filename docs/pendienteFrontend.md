@@ -1,74 +1,46 @@
-# Pendiente Frontend - Validación de Equipos por Edificio
+# Pendiente Frontend - Cambios por Implementar
 
-## Descripción
-Implementar la validación de disponibilidad de equipos por edificio al crear un pedido desde el frontend.
+## 1. Estadísticas de Ocupación de Laboratorios
 
-## Ubicación
-- **Hook**: `frontend/src/hooks/useRecursosForm.ts`
-- **Servicio API**: `frontend/src/services/api.ts`
-- **Componente**: `frontend/src/pages/FormPedido/FormPedido.tsx`
-
-## Tareas
-
-### 1. Agregar función en api.ts
-Crear una nueva función para llamar al endpoint de disponibilidad:
-
-```typescript
-export const apiEquipos = {
-  // ...existing methods...
-  
-  verificarDisponibilidad: (laboratorioId: number, recursoId: number, cantidad: number) =>
-    fetchJson<{ disponible: boolean; mensaje?: string; edificios?: string[] }>(
-      `/equipos/disponibilidad?laboratorioId=${laboratorioId}&recursoId=${recursoId}&cantidad=${cantidad}`
-    ),
-};
+### Endpoint
+```
+GET /reservas/estadisticas/ocupacion?fecha=YYYY-MM-DD
 ```
 
-### 2. Modificar useRecursosForm.ts
-En el método `appendRecurso`, agregar validación para equipos:
-
-```typescript
-const appendRecurso = useCallback(
-  async (seccion: SeccionRecurso, appendFn: (value: RecursoItemForm) => void) => {
-    // ... validaciones existentes ...
-    
-    const nuevo = getValues(campoBorrador);
-
-    // Validación de equipos por edificio
-    if (seccion === 'equipo' && nuevo.recursoId) {
-      const laboratorioId = getValues('laboratorioId');
-      if (laboratorioId) {
-        const disponibilidad = await apiEquipos.verificarDisponibilidad(
-          laboratorioId,
-          nuevo.recursoId,
-          Number(nuevo.cantidad)
-        );
-        
-        if (!disponibilidad.disponible) {
-          setError(campoBorrador, { 
-            type: 'manual', 
-            message: disponibilidad.mensaje || 'Equipo no disponible en el edificio del laboratorio'
-          });
-          return;
-        }
-      }
-    }
-
-    // ... resto de la lógica ...
-  },
-  [clearErrors, getValues, setValue, setError, trigger]
-);
+### Response
+```json
+{
+  "fecha": "2026-05-15",
+  "totalLaboratorios": 8,
+  "laboratoriosOcupados": 5,
+  "laboratoriosLibres": 3,
+  "ocupacion": 62.5,
+  "detallePorJornada": [
+    { "jornada": "Mañana", "laboratoriosOcupados": 3, "ocupacion": 37.5 },
+    { "jornada": "Tarde", "laboratoriosOcupados": 4, "ocupacion": 50 },
+    { "jornada": "Noche", "laboratoriosOcupados": 2, "ocupacion": 25 }
+  ]
+}
 ```
 
-### 3. Consideraciones adicionales
-- El formulario ya tiene el campo `laboratorioId` en el formulario
-- La validación solo debe ejecutarse cuando se tiene seleccionado un laboratorio
-- Mostrar el mensaje de error de manera clara en el formulario
+### Cálculos
+- `totalLaboratorios`: cantidad de laboratorios registrados en el sistema (fijo)
+- `laboratoriosOcupados`: cantidad de laboratorios **distintos** con al menos una reserva en estado `Aceptado` en el día
+- `laboratoriosLibres` = `totalLaboratorios` - `laboratoriosOcupados`
+- `ocupacion` = (`laboratoriosOcupados` / `totalLaboratorios`) × 100 (2 decimales)
+- `detallePorJornada`: mismo cálculo pero segmentado por cada jornada (Mañana, Tarde, Noche)
+- Se usa un `Set<number>` para deduplicar laboratorios: si un mismo laboratorio aparece en Mañana y Tarde, cuenta 1 vez en el total del día
 
-## Endpoint del Backend
-```
-GET /equipos/disponibilidad?laboratorioId={id}&recursoId={id}&cantidad={n}
-```
+### Lo que debe hacer el frontend
+- Pantalla nueva tipo **dashboard** con:
+  - Selector de fecha (DatePicker de MUI)
+  - **Card de resumen**: total laboratorios, ocupados, libres, % ocupación general
+  - **Gráfico**: bar chart o donut con ocupación por jornada (usando Recharts, Chart.js o similar)
+  - **Tabla/detalle**: filas por jornada con columnas: Jornada, Laboratorios Ocupados, % Ocupación
+- Si la fecha no tiene reservas, el endpoint devuelve 0 en todos los contadores — mostrar estado vacío
+- Llamar al endpoint al cambiar la fecha
 
-## Dependencias
-- Backend debe tener implementado el endpoint de disponibilidad (ver `docs/Sprint2_Back/VALIDACION_EQUIPOS_POR_EDIFICIO.md`)
+### Endpoints existentes relacionados (pueden ser útiles)
+- `GET /laboratorios` — listar todos los laboratorios
+- `GET /reservas/fecha/:fecha` — reservas detalladas de una fecha
+- `GET /reservas/agenda` — agenda agrupada por fecha

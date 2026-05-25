@@ -7,6 +7,9 @@ import { ReservaService } from './reserva.service';
 import { ReservaController } from './reserva.controller';
 import { Pedido } from '../pedido/pedido.entity';
 import { Equipo } from '../equipo/equipo.entity';
+import { Recurso } from '../recurso/recurso.entity';
+import { Stock } from '../stock/stock.entity';
+import { Laboratorio } from '../laboratorio/laboratorio.entity';
 
 @Module({
   imports: [
@@ -16,6 +19,9 @@ import { Equipo } from '../equipo/equipo.entity';
       ReservaEquipo,
       Pedido,
       Equipo,
+      Recurso,
+      Stock,
+      Laboratorio,
     ]),
   ],
   providers: [ReservaService],
