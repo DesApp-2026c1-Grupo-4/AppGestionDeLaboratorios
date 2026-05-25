@@ -367,4 +367,101 @@ describe('ReservaService', () => {
       expect(result).toEqual({});
     });
   });
+
+  describe('getMaterialesDisponibles', () => {
+    it('should not subtract committed stock for non-reusable materials', async () => {
+      const mockQueryBuilder = {
+        innerJoin: jest.fn().mockReturnThis(),
+        where: jest.fn().mockReturnThis(),
+        andWhere: jest.fn().mockReturnThis(),
+        getMany: jest.fn().mockResolvedValue([
+          { recursoId: 1, cantidad: 3 },
+          { recursoId: 2, cantidad: 5 },
+        ]),
+      };
+
+      mockReservaRecursoRepo.find.mockResolvedValue([]);
+      mockRecursoRepository.createQueryBuilder.mockReturnValue(mockQueryBuilder);
+      mockStockRepository.find.mockResolvedValue([
+        { recursoId: 1, cantidadActual: 10 },
+        { recursoId: 2, cantidadActual: 7 },
+      ]);
+      mockRecursoRepository.createQueryBuilder.mockReturnValueOnce({
+        innerJoin: jest.fn().mockReturnThis(),
+        where: jest.fn().mockReturnThis(),
+        getMany: jest.fn().mockResolvedValue([
+          { id: 1, nombre: 'Material reusable', esReutilizable: true },
+          { id: 2, nombre: 'Material no reusable', esReutilizable: false },
+        ]),
+      });
+
+      const result = await service.getMaterialesDisponibles('2026-05-15', 'Mañana');
+
+      expect(result.materiales).toEqual([
+        {
+          recursoId: 1,
+          nombre: 'Material reusable',
+          stockActual: 10,
+          comprometido: 3,
+          disponible: 7,
+        },
+        {
+          recursoId: 2,
+          nombre: 'Material no reusable',
+          stockActual: 7,
+          comprometido: 5,
+          disponible: 7,
+        },
+      ]);
+    });
+  });
+
+  describe('getReactivosDisponibles', () => {
+    it('should not subtract committed stock for non-reusable reactives', async () => {
+      const mockQueryBuilder = {
+        innerJoin: jest.fn().mockReturnThis(),
+        where: jest.fn().mockReturnThis(),
+        andWhere: jest.fn().mockReturnThis(),
+        getMany: jest.fn().mockResolvedValue([
+          { recursoId: 3, cantidad: 2 },
+          { recursoId: 4, cantidad: 4 },
+        ]),
+      };
+
+      mockReservaRecursoRepo.find.mockResolvedValue([]);
+      mockStockRepository.find.mockResolvedValue([
+        { recursoId: 3, cantidadActual: 8 },
+        { recursoId: 4, cantidadActual: 6 },
+      ]);
+      mockRecursoRepository.createQueryBuilder.mockReturnValueOnce({
+        innerJoin: jest.fn().mockReturnThis(),
+        where: jest.fn().mockReturnThis(),
+        getMany: jest.fn().mockResolvedValue([
+          { id: 3, nombre: 'Reactivo reusable', esReutilizable: true },
+          { id: 4, nombre: 'Reactivo no reusable', esReutilizable: false },
+        ]),
+      });
+
+      const result = await service.getReactivosDisponibles('2026-05-15', 'Mañana');
+
+      expect(result.reactivos).toEqual([
+        {
+          recursoId: 3,
+          nombre: 'Reactivo reusable',
+          stockActual: 8,
+          comprometido: 2,
+          disponible: 6,
+          requierePreparacion: false,
+        },
+        {
+          recursoId: 4,
+          nombre: 'Reactivo no reusable',
+          stockActual: 6,
+          comprometido: 4,
+          disponible: 6,
+          requierePreparacion: false,
+        },
+      ]);
+    });
+  });
 });

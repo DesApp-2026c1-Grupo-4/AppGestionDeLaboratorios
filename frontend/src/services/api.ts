@@ -123,12 +123,13 @@ export const apiEquipos = {
 // --- Pedidos ---
 
 export const apiPedidos = {
-  getAll: (params?: { page?: number; limit?: number; estado?: string; fecha?: string }) => {
+  getAll: (params?: { page?: number; limit?: number; estado?: string; fecha?: string; docenteId?: number }) => {
     const searchParams = new URLSearchParams();
     if (params?.page) searchParams.set('page', String(params.page));
     if (params?.limit) searchParams.set('limit', String(params.limit));
     if (params?.estado) searchParams.set('estado', params.estado);
     if (params?.fecha) searchParams.set('fecha', params.fecha);
+    if (params?.docenteId) searchParams.set('docenteId', String(params.docenteId));
     const query = searchParams.toString();
     return fetchJson<PedidosResponse>(`/pedidos${query ? `?${query}` : ''}`);
   },
