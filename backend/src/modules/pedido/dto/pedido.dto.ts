@@ -138,6 +138,12 @@ export class QueryPedidoDto {
   @IsOptional()
   @IsDateString()
   fecha?: string;
+
+  @ApiProperty({ description: 'Filtrar por ID de docente', required: false, example: 1 })
+  @IsOptional()
+  @IsNumber()
+  @Type(() => Number)
+  docenteId?: number;
 }
 
 export class UpdateEstadoPedidoDto {

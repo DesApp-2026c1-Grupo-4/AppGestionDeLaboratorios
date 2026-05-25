@@ -115,7 +115,7 @@ export class PedidoService {
   }
 
   async findAll(query: QueryPedidoDto) {
-    const { page = 1, limit = 10, estado, fecha } = query;
+    const { page = 1, limit = 10, estado, fecha, docenteId } = query;
     const skip = (page - 1) * limit;
 
     const qb = this.pedidoRepository
@@ -132,6 +132,10 @@ export class PedidoService {
 
     if (fecha) {
       qb.andWhere('pedido.fecha = :fecha', { fecha });
+    }
+
+    if (docenteId) {
+      qb.andWhere('pedido.docenteId = :docenteId', { docenteId });
     }
 
     const [pedidos, total] = await qb.skip(skip).take(limit).orderBy('pedido.creadoEn', 'DESC').getManyAndCount();
@@ -462,7 +466,7 @@ export class PedidoService {
       if (tipoRecurso === 'equipo') {
         tipoMovimiento = 'uso';
       } else if (tipoRecurso === 'material' || tipoRecurso === 'reactivo') {
-        tipoMovimiento = 'descarte';
+        tipoMovimiento = pr.recurso?.esReutilizable ? 'uso' : 'descarte';
       } else {
         tipoMovimiento = 'descarte';
       }
@@ -566,7 +570,7 @@ export class PedidoService {
       if (tipoRecurso === 'equipo') {
         tipoMovimiento = 'uso';
       } else if (tipoRecurso === 'material' || tipoRecurso === 'reactivo') {
-        tipoMovimiento = 'descarte';
+        tipoMovimiento = pr.recurso?.esReutilizable ? 'uso' : 'descarte';
       } else {
         tipoMovimiento = 'descarte';
       }
@@ -613,10 +617,10 @@ export class PedidoService {
         accion = 'uso';
         totalEquipos += pr.cantidad;
       } else if (tipoRecurso === 'material') {
-        accion = 'descarte';
+        accion = pr.recurso?.esReutilizable ? 'uso' : 'descarte';
         totalMateriales += pr.cantidad;
       } else if (tipoRecurso === 'reactivo') {
-        accion = 'descarte';
+        accion = pr.recurso?.esReutilizable ? 'uso' : 'descarte';
         totalReactivos += pr.cantidad;
       } else {
         accion = 'descarte';

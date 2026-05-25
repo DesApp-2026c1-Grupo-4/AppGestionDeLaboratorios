@@ -77,7 +77,6 @@ export class StockService {
         stock.cantidadActual += dto.cantidad;
         break;
       case TipoMovimiento.USO:
-        stock.cantidadActual = Math.max(0, stock.cantidadActual - dto.cantidad);
         break;
       case TipoMovimiento.DESCARTE:
         stock.cantidadActual = Math.max(0, stock.cantidadActual - dto.cantidad);

@@ -67,6 +67,43 @@ async function seed() {
     console.log('Error al limpiar tablas:', e);
   }
 
+  // Schema sync: agregar columnas nuevas si no existen (para soportar synchronize: false)
+  try {
+    await dataSource.query(`
+      ALTER TABLE "recurso" ADD COLUMN IF NOT EXISTS "esReutilizable" boolean DEFAULT true
+    `);
+  } catch (e) {
+    console.log('Sync columna esReutilizable: continuando...');
+  }
+  try {
+    await dataSource.query(`
+      ALTER TABLE "reserva_recurso" ADD COLUMN IF NOT EXISTS "fecha" date
+    `);
+  } catch (e) {
+    console.log('Sync columna fecha en reserva_recurso: continuando...');
+  }
+  try {
+    await dataSource.query(`
+      ALTER TABLE "reserva_recurso" ADD COLUMN IF NOT EXISTS "jornada" character varying(16)
+    `);
+  } catch (e) {
+    console.log('Sync columna jornada en reserva_recurso: continuando...');
+  }
+  try {
+    await dataSource.query(`
+      ALTER TABLE "reserva_equipo" ADD COLUMN IF NOT EXISTS "fecha" date
+    `);
+  } catch (e) {
+    console.log('Sync columna fecha en reserva_equipo: continuando...');
+  }
+  try {
+    await dataSource.query(`
+      ALTER TABLE "reserva_equipo" ADD COLUMN IF NOT EXISTS "jornada" character varying(16)
+    `);
+  } catch (e) {
+    console.log('Sync columna jornada en reserva_equipo: continuando...');
+  }
+
   try {
     const columns = await dataSource.query(`
       SELECT column_name FROM information_schema.columns 
@@ -127,20 +164,20 @@ async function seed() {
   console.log('Tipos de recurso created');
 
   const recursos = await recursoRepo.save([
-    { nombre: 'Microscopio', tipoId: tipos[0].id, edificioId: edificios[0].id, requierePreparacion: false, unidad: 'unidades' },
-    { nombre: 'Balanza analítica', tipoId: tipos[0].id, edificioId: edificios[0].id, requierePreparacion: false, unidad: 'unidades' },
-    { nombre: 'Espectrofotómetro', tipoId: tipos[0].id, edificioId: edificios[1].id, requierePreparacion: true, unidad: 'unidades' },
-    { nombre: 'Centrífuga', tipoId: tipos[0].id, edificioId: edificios[1].id, requierePreparacion: false, unidad: 'unidades' },
-    { nombre: 'pH-metro', tipoId: tipos[0].id, edificioId: edificios[0].id, requierePreparacion: false, unidad: 'unidades' },
-    { nombre: 'Pipetas', tipoId: tipos[1].id, edificioId: edificios[0].id, requierePreparacion: false, unidad: 'unidades' },
-    { nombre: 'Tubos de ensayo', tipoId: tipos[1].id, edificioId: edificios[0].id, requierePreparacion: false, unidad: 'unidades' },
-    { nombre: 'Placas de Petri', tipoId: tipos[1].id, edificioId: edificios[1].id, requierePreparacion: false, unidad: 'unidades' },
-    { nombre: 'Vasos de precipitado', tipoId: tipos[1].id, edificioId: edificios[0].id, requierePreparacion: false, unidad: 'unidades' },
-    { nombre: 'Matraces Erlenmeyer', tipoId: tipos[1].id, edificioId: edificios[0].id, requierePreparacion: false, unidad: 'unidades' },
-    { nombre: 'Cloruro de sodio', tipoId: tipos[2].id, edificioId: edificios[0].id, requierePreparacion: false, unidad: 'kg' },
-    { nombre: 'Ácido sulfúrico', tipoId: tipos[2].id, edificioId: edificios[0].id, requierePreparacion: true, unidad: 'litros' },
-    { nombre: 'Hidróxido de sodio', tipoId: tipos[2].id, edificioId: edificios[1].id, requierePreparacion: true, unidad: 'kg' },
-    { nombre: 'Etanol', tipoId: tipos[2].id, edificioId: edificios[0].id, requierePreparacion: false, unidad: 'litros' },
+    { nombre: 'Microscopio', tipoId: tipos[0].id, edificioId: edificios[0].id, requierePreparacion: false, unidad: 'unidades', esReutilizable: true },
+    { nombre: 'Balanza analítica', tipoId: tipos[0].id, edificioId: edificios[0].id, requierePreparacion: false, unidad: 'unidades', esReutilizable: true },
+    { nombre: 'Espectrofotómetro', tipoId: tipos[0].id, edificioId: edificios[1].id, requierePreparacion: true, unidad: 'unidades', esReutilizable: true },
+    { nombre: 'Centrífuga', tipoId: tipos[0].id, edificioId: edificios[1].id, requierePreparacion: false, unidad: 'unidades', esReutilizable: true },
+    { nombre: 'pH-metro', tipoId: tipos[0].id, edificioId: edificios[0].id, requierePreparacion: false, unidad: 'unidades', esReutilizable: true },
+    { nombre: 'Pipetas', tipoId: tipos[1].id, edificioId: edificios[0].id, requierePreparacion: false, unidad: 'unidades', esReutilizable: true },
+    { nombre: 'Tubos de ensayo', tipoId: tipos[1].id, edificioId: edificios[0].id, requierePreparacion: false, unidad: 'unidades', esReutilizable: false },
+    { nombre: 'Placas de Petri', tipoId: tipos[1].id, edificioId: edificios[1].id, requierePreparacion: false, unidad: 'unidades', esReutilizable: false },
+    { nombre: 'Vasos de precipitado', tipoId: tipos[1].id, edificioId: edificios[0].id, requierePreparacion: false, unidad: 'unidades', esReutilizable: true },
+    { nombre: 'Matraces Erlenmeyer', tipoId: tipos[1].id, edificioId: edificios[0].id, requierePreparacion: false, unidad: 'unidades', esReutilizable: true },
+    { nombre: 'Cloruro de sodio', tipoId: tipos[2].id, edificioId: edificios[0].id, requierePreparacion: false, unidad: 'kg', esReutilizable: false },
+    { nombre: 'Ácido sulfúrico', tipoId: tipos[2].id, edificioId: edificios[0].id, requierePreparacion: true, unidad: 'litros', esReutilizable: false },
+    { nombre: 'Hidróxido de sodio', tipoId: tipos[2].id, edificioId: edificios[1].id, requierePreparacion: true, unidad: 'kg', esReutilizable: false },
+    { nombre: 'Etanol', tipoId: tipos[2].id, edificioId: edificios[0].id, requierePreparacion: false, unidad: 'litros', esReutilizable: false },
   ]);
   console.log('Recursos created');
 
@@ -685,6 +722,8 @@ const pedidos = await pedidoRepo.save([
           pedidoId: pedidoAceptado.id,
           recursoId: pr.recursoId,
           cantidad: pr.cantidad,
+          fecha: pedidoAceptado.fecha,
+          jornada: pedidoAceptado.jornada,
         });
       }
     }
@@ -712,6 +751,8 @@ const pedidos = await pedidoRepo.save([
           reservasEquipo.push({
             pedidoId: pedidoAceptado.id,
             equipoId: eq.id,
+            fecha: pedidoAceptado.fecha,
+            jornada: pedidoAceptado.jornada,
           });
           await equipoRepo.update(eq.id, { laboratorioId: laboratorio?.id });
         }

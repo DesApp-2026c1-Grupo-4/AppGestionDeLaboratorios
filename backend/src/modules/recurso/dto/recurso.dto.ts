@@ -24,6 +24,11 @@ export class CreateRecursoDto {
   @IsOptional()
   @IsBoolean()
   requierePreparacion?: boolean;
+
+  @ApiProperty({ description: 'Indica si el recurso es reutilizable', required: false, example: true })
+  @IsOptional()
+  @IsBoolean()
+  esReutilizable?: boolean;
 }
 
 export class UpdateRecursoDto {
@@ -51,4 +56,9 @@ export class UpdateRecursoDto {
   @IsOptional()
   @IsBoolean()
   requierePreparacion?: boolean;
+
+  @ApiProperty({ description: 'Indica si el recurso es reutilizable', required: false, example: true })
+  @IsOptional()
+  @IsBoolean()
+  esReutilizable?: boolean;
 }

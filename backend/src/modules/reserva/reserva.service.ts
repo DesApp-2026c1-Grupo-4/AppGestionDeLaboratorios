@@ -367,6 +367,8 @@ export class ReservaService {
             pedidoId: dto.pedidoId,
             recursoId: pr.recursoId,
             cantidad: pr.cantidad,
+            fecha: pedido.fecha,
+            jornada: dto.jornada,
           });
           await this.reservaRecursoRepo.save(reservaRecurso);
           recursosIds.push(reservaRecurso.id);
@@ -389,6 +391,8 @@ export class ReservaService {
         const reservaEquipo = this.reservaEquipoRepo.create({
           pedidoId: dto.pedidoId,
           equipoId: equipo.id,
+          fecha: pedido.fecha,
+          jornada: dto.jornada,
         });
         await this.reservaEquipoRepo.save(reservaEquipo);
         equiposIds.push(reservaEquipo.id);
@@ -448,6 +452,8 @@ export class ReservaService {
             pedidoId,
             recursoId: pr.recursoId,
             cantidad: pr.cantidad,
+            fecha: pedido.fecha,
+            jornada: pedido.jornada,
           });
           await this.reservaRecursoRepo.save(reservaRecurso);
         }
@@ -477,6 +483,8 @@ export class ReservaService {
           const reservaEquipo = this.reservaEquipoRepo.create({
             pedidoId,
             equipoId: equipo.id,
+            fecha: pedido.fecha,
+            jornada: pedido.jornada,
           });
           await this.reservaEquipoRepo.save(reservaEquipo);
 
@@ -542,10 +550,9 @@ export class ReservaService {
 
     const equiposComprometidos = await this.reservaEquipoRepo
       .createQueryBuilder('re')
-      .innerJoin('re.pedido', 'pedido')
       .innerJoinAndSelect('re.equipo', 'equipo')
-      .where('pedido.fecha = :fecha', { fecha })
-      .andWhere('pedido.jornada = :jornada', { jornada })
+      .where('re.fecha = :fecha', { fecha })
+      .andWhere('re.jornada = :jornada', { jornada })
       .getMany();
 
     const comprometidosPorRecurso = new Map<number, number>();
@@ -613,11 +620,10 @@ export class ReservaService {
     const recursosComprometidos = await this.reservaRecursoRepo
       .createQueryBuilder('rr')
       .innerJoin('rr.recurso', 'recurso')
-      .innerJoin('rr.pedido', 'pedido')
       .innerJoin('recurso.tipo', 'tipo')
       .where('tipo.nombre = :tipo', { tipo: 'material' })
-      .andWhere('pedido.fecha = :fecha', { fecha })
-      .andWhere('pedido.jornada = :jornada', { jornada })
+      .andWhere('rr.fecha = :fecha', { fecha })
+      .andWhere('rr.jornada = :jornada', { jornada })
       .getMany();
 
     const comprometidosPorRecurso = new Map<number, number>();
@@ -682,11 +688,10 @@ export class ReservaService {
     const recursosComprometidos = await this.reservaRecursoRepo
       .createQueryBuilder('rr')
       .innerJoin('rr.recurso', 'recurso')
-      .innerJoin('rr.pedido', 'pedido')
       .innerJoin('recurso.tipo', 'tipo')
       .where('tipo.nombre = :tipo', { tipo: 'reactivo' })
-      .andWhere('pedido.fecha = :fecha', { fecha })
-      .andWhere('pedido.jornada = :jornada', { jornada })
+      .andWhere('rr.fecha = :fecha', { fecha })
+      .andWhere('rr.jornada = :jornada', { jornada })
       .getMany();
 
     const comprometidosPorRecurso = new Map<number, number>();
