@@ -113,6 +113,7 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios, onCrear, onE
               <TableCell sx={{ fontWeight: 600 }}>Nombre</TableCell>
               <TableCell sx={{ fontWeight: 600 }}>Edificio</TableCell>
               <TableCell sx={{ fontWeight: 600 }}>Prep. previa</TableCell>
+              <TableCell sx={{ fontWeight: 600 }}>Reutilizable</TableCell>
               <TableCell sx={{ fontWeight: 600 }} align="center">Stock</TableCell>
               <TableCell sx={{ fontWeight: 600 }} align="right">Acciones</TableCell>
             </TableRow>
@@ -120,7 +121,7 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios, onCrear, onE
           <TableBody>
             {filtrados.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={5} sx={{ textAlign: "center", py: 4, color: "text.secondary" }}>
+                <TableCell colSpan={6} sx={{ textAlign: "center", py: 4, color: "text.secondary" }}>
                   Sin {tipoLabel.toLowerCase()}s registrados.
                 </TableCell>
               </TableRow>
@@ -138,6 +139,11 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios, onCrear, onE
                     <TableCell>
                       {r.requiere_preparacion
                         ? <Chip label="Sí" size="small" color="warning" variant="outlined" />
+                        : <Chip label="No" size="small" variant="outlined" />}
+                    </TableCell>
+                    <TableCell>
+                      {r.es_reutilizable
+                        ? <Chip label="Sí" size="small" color="primary" variant="outlined" />
                         : <Chip label="No" size="small" variant="outlined" />}
                     </TableCell>
                     <TableCell align="center">

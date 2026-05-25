@@ -41,6 +41,18 @@ export class ReservaService {
     private laboratorioRepository: Repository<Laboratorio>,
   ) {}
 
+  private calcularDisponibilidadStock(
+    stockActual: number,
+    comprometido: number,
+    esReutilizable: boolean,
+  ): number {
+    if (!esReutilizable) {
+      return stockActual;
+    }
+
+    return Math.max(0, stockActual - comprometido);
+  }
+
   async verificarDisponibilidadLaboratorio(
     laboratorioId: number,
     fecha: string,
@@ -635,7 +647,11 @@ export class ReservaService {
     for (const recurso of recursosMateriales) {
       const stockActual = stockPorRecurso.get(recurso.id) || 0;
       const comprometido = comprometidosPorRecurso.get(recurso.id) || 0;
-      const disponible = stockActual - comprometido;
+      const disponible = this.calcularDisponibilidadStock(
+        stockActual,
+        comprometido,
+        recurso.esReutilizable ?? true,
+      );
 
       result.push({
         recursoId: recurso.id,
@@ -704,7 +720,11 @@ export class ReservaService {
     for (const recurso of recursosReactivos) {
       const stockActual = stockPorRecurso.get(recurso.id) || 0;
       const comprometido = comprometidosPorRecurso.get(recurso.id) || 0;
-      const disponible = stockActual - comprometido;
+      const disponible = this.calcularDisponibilidadStock(
+        stockActual,
+        comprometido,
+        recurso.esReutilizable ?? true,
+      );
 
       result.push({
         recursoId: recurso.id,

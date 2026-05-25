@@ -23,8 +23,8 @@ async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
   return response.json();
 }
 
-import { type Docente, type Laboratorio, type Recurso, type StockRecurso, type StockAgrupadoResponse, type MovimientoStock, type HistorialPedido, type Tarea, type ProgresoTareas, type CreateTareaPayload, type CreateTareaBatchPayload, type UpdateTareaPayload, type ReservaResponse, type ReservaPorPedido, type AgendaResponse, type CreateReservaPayload, type RecursoInput, type EquipoInput, type LaboratorioInput, type EdificioInput, type DisponibilidadLaboratorio, type DisponibilidadEquipo, type DisponibilidadMaterial, type DisponibilidadReactivo, type PedidoResponse, type PedidosResponse, type RecursoItemPayload, type PedidoCreacionPayload, type Edificio, type TipoRecurso, type RecursoResponse, type Equipo, type RecursosAgrupados, type EquipoDetallado, type PedidoRecursosAgrupados, type StockRecursosPedido } from '../types';
-export type { Docente, Laboratorio, Recurso, RecursoInput, EquipoInput, LaboratorioInput, EdificioInput, DisponibilidadLaboratorio, DisponibilidadEquipo, DisponibilidadMaterial, DisponibilidadReactivo, PedidoResponse, PedidosResponse, RecursoItemPayload, PedidoCreacionPayload, Edificio, TipoRecurso, RecursoResponse, Equipo, RecursosAgrupados, StockAgrupadoResponse, EquipoDetallado, PedidoRecursosAgrupados, StockRecursosPedido };
+import { type Docente, type Laboratorio, type Recurso, type StockRecurso, type StockAgrupadoResponse, type MovimientoStock, type HistorialPedido, type Tarea, type ProgresoTareas, type CreateTareaPayload, type CreateTareaBatchPayload, type UpdateTareaPayload, type ReservaResponse, type ReservaPorPedido, type AgendaResponse, type OcupacionFechaResponse, type CreateReservaPayload, type RecursoInput, type EquipoInput, type LaboratorioInput, type EdificioInput, type DisponibilidadLaboratorio, type DisponibilidadEquipo, type DisponibilidadMaterial, type DisponibilidadReactivo, type PedidoResponse, type PedidosResponse, type RecursoItemPayload, type PedidoCreacionPayload, type Edificio, type TipoRecurso, type RecursoResponse, type Equipo, type RecursosAgrupados, type EquipoDetallado, type PedidoRecursosAgrupados, type StockRecursosPedido } from '../types';
+export type { Docente, Laboratorio, Recurso, RecursoInput, EquipoInput, LaboratorioInput, EdificioInput, DisponibilidadLaboratorio, DisponibilidadEquipo, DisponibilidadMaterial, DisponibilidadReactivo, PedidoResponse, PedidosResponse, RecursoItemPayload, PedidoCreacionPayload, Edificio, TipoRecurso, RecursoResponse, Equipo, RecursosAgrupados, StockAgrupadoResponse, EquipoDetallado, PedidoRecursosAgrupados, StockRecursosPedido, OcupacionFechaResponse };
 
 // --- Docentes ---
 
@@ -123,12 +123,13 @@ export const apiEquipos = {
 // --- Pedidos ---
 
 export const apiPedidos = {
-  getAll: (params?: { page?: number; limit?: number; estado?: string; fecha?: string }) => {
+  getAll: (params?: { page?: number; limit?: number; estado?: string; fecha?: string; docenteId?: number }) => {
     const searchParams = new URLSearchParams();
     if (params?.page) searchParams.set('page', String(params.page));
     if (params?.limit) searchParams.set('limit', String(params.limit));
     if (params?.estado) searchParams.set('estado', params.estado);
     if (params?.fecha) searchParams.set('fecha', params.fecha);
+    if (params?.docenteId) searchParams.set('docenteId', String(params.docenteId));
     const query = searchParams.toString();
     return fetchJson<PedidosResponse>(`/pedidos${query ? `?${query}` : ''}`);
   },
@@ -321,6 +322,9 @@ export const apiTareas = {
 export const apiReservas = {
   getByFecha: (fecha: string) =>
     fetchJson<ReservaResponse[]>(`/reservas/fecha/${fecha}`),
+
+  getOcupacion: (fecha: string) =>
+    fetchJson<OcupacionFechaResponse>(`/reservas/estadisticas/ocupacion?fecha=${fecha}`),
 
   getByRango: (fechaInicio: string, fechaFin: string) =>
     fetchJson<ReservaResponse[]>(`/reservas/rango?fechaInicio=${fechaInicio}&fechaFin=${fechaFin}`),

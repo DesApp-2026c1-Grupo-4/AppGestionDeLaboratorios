@@ -29,8 +29,8 @@ export function RecursoDialog({ open, tipoId, recurso, edificios, onClose, onGua
   const tipoLabel = tipoId === "material" ? "Material" : "Reactivo";
   const isMobile = useMediaQuery(useTheme().breakpoints.down("sm"));
 
-  const emptyForm = useMemo(() => ({ nombre: "", edificio_id: 0, requiere_preparacion: false, unidad: "" }), []);
-  const [form, setForm] = useState(isEdit ? { nombre: recurso!.nombre, edificio_id: recurso!.edificio_id, requiere_preparacion: recurso!.requiere_preparacion, unidad: recurso!.unidad } : emptyForm);
+  const emptyForm = useMemo(() => ({ nombre: "", edificio_id: 0, requiere_preparacion: false, es_reutilizable: false, unidad: "" }), []);
+  const [form, setForm] = useState(isEdit ? { nombre: recurso!.nombre, edificio_id: recurso!.edificio_id, requiere_preparacion: recurso!.requiere_preparacion, es_reutilizable: recurso!.es_reutilizable, unidad: recurso!.unidad } : emptyForm);
   const [touched, setTouched] = useState({ nombre: false, unidad: false, edificio_id: false });
   const wasOpen = useRef(false);
   const lastActiveRef = useRef<HTMLElement | null>(null);
@@ -48,6 +48,7 @@ export function RecursoDialog({ open, tipoId, recurso, edificios, onClose, onGua
             nombre: recurso.nombre,
             edificio_id: recurso.edificio_id,
             requiere_preparacion: recurso.requiere_preparacion,
+            es_reutilizable: recurso.es_reutilizable,
             unidad: recurso.unidad,
           });
         } else {
@@ -135,6 +136,16 @@ export function RecursoDialog({ open, tipoId, recurso, edificios, onClose, onGua
               />
             }
             label="Requiere preparación previa"
+          />
+          <FormControlLabel
+            control={
+              <Switch
+                checked={form.es_reutilizable}
+                onChange={e => setForm(f => ({ ...f, es_reutilizable: e.target.checked }))}
+                color="primary"
+              />
+            }
+            label="Es reutilizable"
           />
         </Stack>
       </DialogContent>

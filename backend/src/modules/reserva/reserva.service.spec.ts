@@ -160,6 +160,7 @@ describe('ReservaService', () => {
         orderBy: jest.fn().mockReturnThis(),
         addOrderBy: jest.fn().mockReturnThis(),
         getMany: jest.fn().mockResolvedValue([mockReserva]),
+        getManyAndCount: jest.fn().mockResolvedValue([[mockReserva], 1]),
       };
 
       mockReservaLaboratorioRepo.createQueryBuilder.mockReturnValue(mockQueryBuilder);
@@ -181,6 +182,7 @@ describe('ReservaService', () => {
         orderBy: jest.fn().mockReturnThis(),
         addOrderBy: jest.fn().mockReturnThis(),
         getMany: jest.fn().mockResolvedValue([]),
+        getManyAndCount: jest.fn().mockResolvedValue([[], 0]),
       };
 
       mockReservaLaboratorioRepo.createQueryBuilder.mockReturnValue(mockQueryBuilder);
@@ -336,11 +338,14 @@ describe('ReservaService', () => {
       ];
 
       const mockQueryBuilder = {
+        leftJoinAndSelect: jest.fn().mockReturnThis(),
         innerJoinAndSelect: jest.fn().mockReturnThis(),
+        andWhere: jest.fn().mockReturnThis(),
         where: jest.fn().mockReturnThis(),
         orderBy: jest.fn().mockReturnThis(),
         addOrderBy: jest.fn().mockReturnThis(),
         getMany: jest.fn().mockResolvedValue(mockPedidos),
+        getOne: jest.fn().mockResolvedValue(null),
       };
 
       mockPedidoRepository.createQueryBuilder.mockReturnValue(mockQueryBuilder);
@@ -353,11 +358,14 @@ describe('ReservaService', () => {
 
     it('should return empty object if no accepted pedidos', async () => {
       const mockQueryBuilder = {
+        leftJoinAndSelect: jest.fn().mockReturnThis(),
         innerJoinAndSelect: jest.fn().mockReturnThis(),
+        andWhere: jest.fn().mockReturnThis(),
         where: jest.fn().mockReturnThis(),
         orderBy: jest.fn().mockReturnThis(),
         addOrderBy: jest.fn().mockReturnThis(),
         getMany: jest.fn().mockResolvedValue([]),
+        getOne: jest.fn().mockResolvedValue(null),
       };
 
       mockPedidoRepository.createQueryBuilder.mockReturnValue(mockQueryBuilder);
@@ -365,6 +373,84 @@ describe('ReservaService', () => {
       const result = await service.getAgenda();
 
       expect(result).toEqual({});
+    });
+  });
+
+  describe('getMaterialesDisponibles', () => {
+    it('should not subtract committed stock for non-reusable materials', async () => {
+      mockStockRepository.find.mockResolvedValue([
+        { recursoId: 1, cantidadActual: 10 },
+        { recursoId: 2, cantidadActual: 7 },
+      ]);
+      mockRecursoRepository.createQueryBuilder.mockReturnValueOnce({
+        innerJoin: jest.fn().mockReturnThis(),
+        innerJoinAndSelect: jest.fn().mockReturnThis(),
+        leftJoinAndSelect: jest.fn().mockReturnThis(),
+        where: jest.fn().mockReturnThis(),
+        getMany: jest.fn().mockResolvedValue([
+          { id: 1, nombre: 'Material reusable', esReutilizable: true },
+          { id: 2, nombre: 'Material no reusable', esReutilizable: false },
+        ]),
+      });
+
+      const result = await service.getMaterialesDisponibles('2026-05-15', 'Mañana');
+
+      expect(result.materiales).toEqual([
+        {
+          recursoId: 1,
+          nombre: 'Material reusable',
+          stockActual: 10,
+          comprometido: 3,
+          disponible: 7,
+        },
+        {
+          recursoId: 2,
+          nombre: 'Material no reusable',
+          stockActual: 7,
+          comprometido: 5,
+          disponible: 7,
+        },
+      ]);
+    });
+  });
+
+  describe('getReactivosDisponibles', () => {
+    it('should not subtract committed stock for non-reusable reactives', async () => {
+      mockStockRepository.find.mockResolvedValue([
+        { recursoId: 3, cantidadActual: 8 },
+        { recursoId: 4, cantidadActual: 6 },
+      ]);
+      mockRecursoRepository.createQueryBuilder.mockReturnValueOnce({
+        innerJoin: jest.fn().mockReturnThis(),
+        innerJoinAndSelect: jest.fn().mockReturnThis(),
+        leftJoinAndSelect: jest.fn().mockReturnThis(),
+        where: jest.fn().mockReturnThis(),
+        getMany: jest.fn().mockResolvedValue([
+          { id: 3, nombre: 'Reactivo reusable', esReutilizable: true },
+          { id: 4, nombre: 'Reactivo no reusable', esReutilizable: false },
+        ]),
+      });
+
+      const result = await service.getReactivosDisponibles('2026-05-15', 'Mañana');
+
+      expect(result.reactivos).toEqual([
+        {
+          recursoId: 3,
+          nombre: 'Reactivo reusable',
+          stockActual: 8,
+          comprometido: 2,
+          disponible: 6,
+          requierePreparacion: false,
+        },
+        {
+          recursoId: 4,
+          nombre: 'Reactivo no reusable',
+          stockActual: 6,
+          comprometido: 4,
+          disponible: 6,
+          requierePreparacion: false,
+        },
+      ]);
     });
   });
 });

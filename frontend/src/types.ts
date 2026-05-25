@@ -26,6 +26,7 @@ export interface Recurso {
   edificio: Edificio;
   unidad?: string;
   requierePreparacion?: boolean;
+  esReutilizable?: boolean;
 }
 
 export interface Laboratorio {
@@ -335,6 +336,21 @@ export interface AgendaResponse {
   }>;
 }
 
+export interface OcupacionJornadaResponse {
+  jornada: string;
+  laboratoriosOcupados: number;
+  ocupacion: number;
+}
+
+export interface OcupacionFechaResponse {
+  fecha: string;
+  totalLaboratorios: number;
+  laboratoriosOcupados: number;
+  laboratoriosLibres: number;
+  ocupacion: number;
+  detallePorJornada: OcupacionJornadaResponse[];
+}
+
 export interface CreateReservaPayload {
   pedidoId: number;
   jornada: string;
@@ -348,6 +364,7 @@ export interface RecursoInput {
   edificioId: number;
   unidad?: string;
   requierePreparacion?: boolean;
+  esReutilizable?: boolean;
 }
 
 export interface Equipo {

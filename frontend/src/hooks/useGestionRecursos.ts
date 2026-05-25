@@ -96,6 +96,7 @@ export function useGestionRecursos() {
         edificioId: data.edificio_id,
         unidad: data.unidad,
         requierePreparacion: data.requiere_preparacion,
+        esReutilizable: data.es_reutilizable,
       });
       setRecursos(prev => [...prev, {
         id: res.id,
@@ -105,6 +106,7 @@ export function useGestionRecursos() {
         edificio_id: data.edificio_id,
         unidad: data.unidad,
         requiere_preparacion: data.requiere_preparacion ?? false,
+        es_reutilizable: data.es_reutilizable ?? false,
       }]);
       setStock(prev => [...prev, { recurso_id: res.id, cantidad_actual: 0 }]);
     } catch (error) {
@@ -123,6 +125,7 @@ export function useGestionRecursos() {
         edificioId: data.edificio_id,
         unidad: data.unidad,
         requierePreparacion: data.requiere_preparacion,
+        esReutilizable: data.es_reutilizable,
       });
       setRecursos(prev => prev.map(r => r.id === id ? {
         ...r,
@@ -132,6 +135,7 @@ export function useGestionRecursos() {
         edificio_id: data.edificio_id,
         unidad: data.unidad,
         requiere_preparacion: data.requiere_preparacion ?? false,
+        es_reutilizable: data.es_reutilizable ?? false,
       } : r));
     } catch (error) {
       console.error("Error al editar recurso:", error);

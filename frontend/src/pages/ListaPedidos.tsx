@@ -27,7 +27,7 @@ import EditIcon from "@mui/icons-material/Edit";
 import AssignmentIcon from "@mui/icons-material/Assignment";
 import RateReviewIcon from "@mui/icons-material/RateReview";
 import { mapEstadoToBackend } from "../types";
-import { apiPedidos, type PedidoResponse, type PedidosResponse } from "../services/api";
+import { apiPedidos, type PedidoResponse } from "../services/api";
 import { getCurrentUser } from "../utils/auth";
 
 interface ListaPedidosProps {
@@ -78,22 +78,16 @@ export function ListaPedidos({ docenteId, title, initialEstado, hideFilters, hid
         setLoading(true);
         const estadoToUse = initialEstado ?? filtroEstado;
         const estadoBackend = estadoToUse ? mapEstadoToBackend(estadoToUse) : undefined;
-        const requestPage = docenteId ? 1 : page;
-        const requestLimit = docenteId ? 1000 : limit;
-        const response = await apiPedidos.getAll({ 
-          page: requestPage, 
-          limit: requestLimit, 
+        const response = await apiPedidos.getAll({
+          page,
+          limit,
           estado: estadoBackend,
           fecha: filtroFecha || undefined,
+          docenteId,
         });
         if (!mounted) return;
-        const listaFiltrada = docenteId
-          ? response.data.filter((pedido) => pedido.docente.id === docenteId)
-          : response.data;
-        setPedidos(listaFiltrada);
-        // Use server total when available so pagination reflects full dataset
-        const serverTotal = (response as PedidosResponse)?.meta?.total;
-        setTotal(docenteId ? listaFiltrada.length : (serverTotal ?? listaFiltrada.length));
+        setPedidos(response.data);
+        setTotal(response.meta.total);
       } catch (error) {
         console.error("Error fetching pedidos:", error);
       } finally {
@@ -228,8 +222,7 @@ export function ListaPedidos({ docenteId, title, initialEstado, hideFilters, hid
                     </TableHead>
                     <TableBody>
                       { (pedidos.length > 0) ? (
-                        // If showing for a docente, paginate client-side over the fetched list
-                        (docenteId ? pedidos.slice((page - 1) * limit, page * limit) : pedidos).map((pedido, index) => (
+                          pedidos.map((pedido, index) => (
                           <TableRow 
                             key={pedido.id} 
                             sx={{ 

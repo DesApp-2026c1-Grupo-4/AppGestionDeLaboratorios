@@ -1,3 +1,4 @@
+import { forwardRef } from "react";
 import {
   ApartmentRounded,
   Assessment,
@@ -22,17 +23,20 @@ interface DiaCalendarioCardProps {
   onUpdatePendienteAEvaluacion: (pedido: PedidoResponse) => Promise<void>;
 }
 
-export function DiaCalendarioCard({
-  day,
-  isSelected,
-  isLoading,
-  pedidosDelDia,
-  onSelectDay,
-  onOpenDetalle,
-  onGoToEvaluacion,
-  onGoToDetalle,
-  onUpdatePendienteAEvaluacion,
-}: DiaCalendarioCardProps) {
+export const DiaCalendarioCard = forwardRef<HTMLDivElement, DiaCalendarioCardProps>(function DiaCalendarioCard(
+  {
+    day,
+    isSelected,
+    isLoading,
+    pedidosDelDia,
+    onSelectDay,
+    onOpenDetalle,
+    onGoToEvaluacion,
+    onGoToDetalle,
+    onUpdatePendienteAEvaluacion,
+  },
+  ref
+) {
   const theme = useTheme();
   const fechaDay = day.toString();
 
@@ -43,6 +47,7 @@ export function DiaCalendarioCard({
 
   return (
     <Card
+      ref={ref}
       key={fechaDay}
       onClick={() => !isLoading && onSelectDay(day)}
       sx={{
@@ -252,4 +257,4 @@ export function DiaCalendarioCard({
       </Stack>
     </Card>
   );
-}
+});

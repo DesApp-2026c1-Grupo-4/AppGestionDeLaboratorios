@@ -1,4 +1,4 @@
-import { DataSource, In } from 'typeorm';
+import { DataSource } from 'typeorm';
 import { Docente } from './src/modules/docente/docente.entity';
 import { Edificio } from './src/modules/edificio/edificio.entity';
 import { Laboratorio } from './src/modules/laboratorio/laboratorio.entity';
@@ -652,7 +652,7 @@ const pedidos = await pedidoRepo.save([
     {
       pedidoId: pedidos[4].id,
       descripcion: 'Verificar esterilidad del ambiente',
-      estado: 'en_progreso',
+      estado: 'completada',
     },
     // Pedido 6 - Microbiología (En Curso)
     {
@@ -674,7 +674,7 @@ const pedidos = await pedidoRepo.save([
     {
       pedidoId: pedidos[7].id,
       descripcion: 'Calibrar instrumentos de medida',
-      estado: 'en_progreso',
+      estado: 'pendiente',
     },
   ];
 
@@ -688,24 +688,18 @@ const pedidos = await pedidoRepo.save([
       laboratorioId: laboratorios[2].id,
       fecha: '2026-05-03',
       jornada: 'Noche',
-      horaInicio: '18:00:00',
-      horaFin: '22:00:00',
     },
     {
       pedidoId: pedidos[4].id,
       laboratorioId: laboratorios[2].id,
       fecha: '2026-05-05',
       jornada: 'Mañana',
-      horaInicio: '08:00:00',
-      horaFin: '12:00:00',
     },
     {
       pedidoId: pedidos[7].id,
       laboratorioId: laboratorios[0].id,
       fecha: '2026-05-08',
       jornada: 'Mañana',
-      horaInicio: '08:00:00',
-      horaFin: '12:00:00',
     },
   ]);
   console.log('Reservas laboratorio created');
@@ -713,8 +707,8 @@ const pedidos = await pedidoRepo.save([
   // Crear reservas de recursos para pedidos aceptados
   const reservasRecurso: any[] = [];
   for (const pedidoAceptado of [pedidos[2], pedidos[4], pedidos[7]]) {
-    const pedidoRecursosPedido = await pedidoRecursoRepo.find({ 
-      where: { pedidoId: pedidoAceptado.id }
+    const pedidoRecursosPedido = await pedidoRecursoRepo.find({
+      where: { pedidoId: pedidoAceptado.id },
     });
     for (const pr of pedidoRecursosPedido) {
       if (pr.tipoId === tipos[1].id || pr.tipoId === tipos[2].id) {
@@ -734,8 +728,8 @@ const pedidos = await pedidoRepo.save([
   // Crear reservas de equipos para pedidos aceptados
   const reservasEquipo: any[] = [];
   for (const pedidoAceptado of [pedidos[2], pedidos[4], pedidos[7]]) {
-    const pedidoRecursosPedido = await pedidoRecursoRepo.find({ 
-      where: { pedidoId: pedidoAceptado.id }
+    const pedidoRecursosPedido = await pedidoRecursoRepo.find({
+      where: { pedidoId: pedidoAceptado.id },
     });
     for (const pr of pedidoRecursosPedido) {
       if (pr.tipoId === tipos[0].id) {
@@ -746,7 +740,7 @@ const pedidos = await pedidoRepo.save([
           },
           take: pr.cantidad,
         });
-        const laboratorio = laboratorios.find(l => l.id === pedidoAceptado.laboratorioId);
+        const laboratorio = laboratorios.find((l) => l.id === pedidoAceptado.laboratorioId);
         for (const eq of equiposDisponibles) {
           reservasEquipo.push({
             pedidoId: pedidoAceptado.id,

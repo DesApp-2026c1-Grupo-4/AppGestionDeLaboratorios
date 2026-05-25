@@ -17,12 +17,14 @@ import {
 import type { ReservaResponse } from "../../types";
 
 interface ListaReservasDiaProps {
+  selectedDate: Date | null;
   reservasList: ReservaResponse[];
   cargandoReservas: boolean;
   onOpenDetalleReserva: (reserva: ReservaResponse) => void;
 }
 
 export function ListaReservasDia({
+  selectedDate,
   reservasList,
   cargandoReservas,
   onOpenDetalleReserva,
@@ -47,12 +49,25 @@ export function ListaReservasDia({
         }}
       >
         <ApartmentRounded sx={{ fontSize: 48, color: "text.secondary", mb: 1, opacity: 0.2 }} />
-        <Typography variant="h6" sx={{ fontWeight: 700, color: "text.secondary" }}>
-          Sin reservas para este día
-        </Typography>
-        <Typography variant="body2" sx={{ color: "text.secondary" }}>
-          Los laboratorios están disponibles.
-        </Typography>
+        {selectedDate ? (
+          <>
+            <Typography variant="h6" sx={{ fontWeight: 700, color: "text.secondary" }}>
+              Sin reservas para este día
+            </Typography>
+            <Typography variant="body2" sx={{ color: "text.secondary" }}>
+              Los laboratorios están disponibles.
+            </Typography>
+          </>
+        ) : (
+          <>
+            <Typography variant="h6" sx={{ fontWeight: 700, color: "text.secondary" }}>
+              Seleccione una fecha
+            </Typography>
+            <Typography variant="body2" sx={{ color: "text.secondary" }}>
+              Use el calendario o el selector de fecha para ver las reservas.
+            </Typography>
+          </>
+        )}
       </Paper>
     );
   }
