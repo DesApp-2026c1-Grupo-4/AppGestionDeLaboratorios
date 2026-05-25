@@ -11,6 +11,8 @@ import {
   CreateReservaResponseDto,
   DeleteReservaResponseDto,
   AgendaResponseDto,
+  OcupacionFechaDto,
+  OcupacionJornadaDto,
 } from './dto/reserva.dto';
 import { Pedido } from '../pedido/pedido.entity';
 import { Equipo, EstadoEquipo } from '../equipo/equipo.entity';
@@ -718,6 +720,49 @@ export class ReservaService {
       fecha,
       jornada,
       reactivos: result,
+    };
+  }
+
+  async getOcupacion(fecha: string): Promise<OcupacionFechaDto> {
+    const totalLaboratorios = await this.laboratorioRepository.count();
+
+    const reservas = await this.reservaLaboratorioRepo.find({
+      where: { fecha },
+      relations: ['pedido'],
+    });
+
+    const jornadas = ['Mañana', 'Tarde', 'Noche'];
+    const detallePorJornada: OcupacionJornadaDto[] = [];
+    const laboratoriosOcupadosEnDia = new Set<number>();
+
+    for (const jornada of jornadas) {
+      const reservasJornada = reservas.filter(
+        (r) => r.jornada === jornada && r.pedido?.estado === 'Aceptado'
+      );
+      const ocupadosJornada = new Set(reservasJornada.map((r) => r.laboratorioId));
+      ocupadosJornada.forEach((id) => laboratoriosOcupadosEnDia.add(id));
+
+      detallePorJornada.push({
+        jornada,
+        laboratoriosOcupados: ocupadosJornada.size,
+        ocupacion: totalLaboratorios > 0
+          ? Math.round((ocupadosJornada.size / totalLaboratorios) * 100 * 100) / 100
+          : 0,
+      });
+    }
+
+    const laboratoriosOcupados = laboratoriosOcupadosEnDia.size;
+    const laboratoriosLibres = totalLaboratorios - laboratoriosOcupados;
+
+    return {
+      fecha,
+      totalLaboratorios,
+      laboratoriosOcupados,
+      laboratoriosLibres,
+      ocupacion: totalLaboratorios > 0
+        ? Math.round((laboratoriosOcupados / totalLaboratorios) * 100 * 100) / 100
+        : 0,
+      detallePorJornada,
     };
   }
 

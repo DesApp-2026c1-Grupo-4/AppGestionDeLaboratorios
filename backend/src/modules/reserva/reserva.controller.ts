@@ -9,6 +9,7 @@ import {
   CreateReservaResponseDto,
   DeleteReservaResponseDto,
   AgendaResponseDto,
+  OcupacionFechaDto,
 } from './dto/reserva.dto';
 
 @ApiTags('Reservas')
@@ -77,6 +78,15 @@ export class ReservaController {
   @ApiResponse({ status: 200, description: 'Agenda de reservas', type: Object })
   async getAgenda(): Promise<AgendaResponseDto> {
     return this.reservaService.getAgenda();
+  }
+
+  @Get('estadisticas/ocupacion')
+  @ApiOperation({ summary: 'Obtener estadísticas de ocupación de laboratorios para una fecha' })
+  @ApiQuery({ name: 'fecha', description: 'Fecha en formato YYYY-MM-DD', example: '2026-05-15' })
+  @ApiResponse({ status: 200, description: 'Estadísticas de ocupación', type: OcupacionFechaDto })
+  @ApiResponse({ status: 400, description: 'Formato de fecha inválido' })
+  async getOcupacion(@Query('fecha') fecha: string): Promise<OcupacionFechaDto> {
+    return this.reservaService.getOcupacion(fecha);
   }
 
   @Get('disponibilidad/equipos')
