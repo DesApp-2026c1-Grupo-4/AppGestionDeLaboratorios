@@ -71,8 +71,6 @@ export function useCalendarioReservas(selectedDate: Date | null) {
 
   useEffect(() => {
     if (!selectedDate) {
-      setReservasDelDia([]);
-      setOcupacionDelDia(null);
       return;
     }
 
@@ -113,6 +111,7 @@ export function useCalendarioReservas(selectedDate: Date | null) {
   }, [selectedDate]);
 
   const reservasList = useMemo(() => (selectedDate ? reservasDelDia : []), [reservasDelDia, selectedDate]);
+  const ocupacionActual = selectedDate ? ocupacionDelDia : null;
   const isLoading = Object.keys(loadingFechas).length > 0;
 
   return {
@@ -124,7 +123,7 @@ export function useCalendarioReservas(selectedDate: Date | null) {
     loadingFechas,
     reservasList,
     cargandoReservas,
-    ocupacionDelDia,
+    ocupacionDelDia: ocupacionActual,
     cargandoOcupacion,
     isLoading,
     goToPreviousWeek: () => setCurrentWeek((week) => subWeeks(week, 1)),
