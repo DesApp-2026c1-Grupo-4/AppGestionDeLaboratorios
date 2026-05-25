@@ -26,6 +26,7 @@ export interface Recurso {
   edificio: Edificio;
   unidad?: string;
   requierePreparacion?: boolean;
+  esReutilizable?: boolean;
 }
 
 export interface Laboratorio {
@@ -363,6 +364,7 @@ export interface RecursoInput {
   edificioId: number;
   unidad?: string;
   requierePreparacion?: boolean;
+  esReutilizable?: boolean;
 }
 
 export interface Equipo {
