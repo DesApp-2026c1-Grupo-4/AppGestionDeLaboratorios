@@ -18,6 +18,7 @@ import { getCurrentUser } from "../../utils/auth";
 import { type Docente } from "../../types";
 import { type FormPedidoFormValues } from "../../pages/FormPedido/formPedidoConfig";
 import { jornadas } from "../../types";
+import { getJornadaHorarioLabel } from "../../utils/jornadaHorario";
 
 interface InformacionPedidoProps {
   control: Control<FormPedidoFormValues>;
@@ -104,7 +105,7 @@ export function InformacionPedido({
                   value={field.value || ""}
                 >
                   {jornadas.map((j) => (
-                    <MenuItem key={j} value={j}>{j}</MenuItem>
+                    <MenuItem key={j} value={j}>{getJornadaHorarioLabel(j)}</MenuItem>
                   ))}
                 </Select>
                 {errors.jornada && <FormHelperText>{errors.jornada.message as string}</FormHelperText>}

@@ -20,6 +20,7 @@ import type { PedidoResponse } from "../../services/api";
 import type { ReservaResponse } from "../../types";
 import type { CalendarioReservaItem, EstadoColor } from "./types";
 import { useEffect, useRef } from "react";
+import { getJornadaHorarioLabel } from "../../utils/jornadaHorario";
 
 interface DetalleReservaDialogProps {
   open: boolean;
@@ -149,8 +150,11 @@ export function DetalleReservaDialog({
                 <Typography variant="caption" sx={{ color: "text.secondary" }}>
                   Turno
                 </Typography>
-                <Typography variant="h6" sx={{ fontWeight: 700, color: "primary.main" }}>
-                  {selectedReserva.jornada}
+                <Typography
+                  variant="body2"
+                  sx={{ fontWeight: 700, color: "primary.main", lineHeight: 1.2, whiteSpace: "nowrap" }}
+                >
+                  {getJornadaHorarioLabel(selectedReserva.jornada)}
                 </Typography>
               </Box>
             </Box>

@@ -10,6 +10,7 @@ import {
   School,
 } from "@mui/icons-material";
 import type { PedidoResponse } from "../services/api";
+import { getJornadaHorarioLabel } from "../utils/jornadaHorario";
 
 // ──────────────────────────────────────────────
 // Helper: formatear fecha "YYYY-MM-DD" → "DD/MM/YYYY"
@@ -112,7 +113,7 @@ export function DetallesGenerales({ pedido }: DetallesGeneralesProps) {
           <InfoField
             icon={<Schedule fontSize="small" />}
             label="Jornada"
-            value={jornada}
+            value={getJornadaHorarioLabel(jornada)}
           />
           <InfoField
             icon={<Groups fontSize="small" />}

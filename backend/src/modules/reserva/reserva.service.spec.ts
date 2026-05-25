@@ -160,6 +160,7 @@ describe('ReservaService', () => {
         orderBy: jest.fn().mockReturnThis(),
         addOrderBy: jest.fn().mockReturnThis(),
         getMany: jest.fn().mockResolvedValue([mockReserva]),
+        getManyAndCount: jest.fn().mockResolvedValue([[mockReserva], 1]),
       };
 
       mockReservaLaboratorioRepo.createQueryBuilder.mockReturnValue(mockQueryBuilder);
@@ -181,6 +182,7 @@ describe('ReservaService', () => {
         orderBy: jest.fn().mockReturnThis(),
         addOrderBy: jest.fn().mockReturnThis(),
         getMany: jest.fn().mockResolvedValue([]),
+        getManyAndCount: jest.fn().mockResolvedValue([[], 0]),
       };
 
       mockReservaLaboratorioRepo.createQueryBuilder.mockReturnValue(mockQueryBuilder);
@@ -336,11 +338,14 @@ describe('ReservaService', () => {
       ];
 
       const mockQueryBuilder = {
+        leftJoinAndSelect: jest.fn().mockReturnThis(),
         innerJoinAndSelect: jest.fn().mockReturnThis(),
+        andWhere: jest.fn().mockReturnThis(),
         where: jest.fn().mockReturnThis(),
         orderBy: jest.fn().mockReturnThis(),
         addOrderBy: jest.fn().mockReturnThis(),
         getMany: jest.fn().mockResolvedValue(mockPedidos),
+        getOne: jest.fn().mockResolvedValue(null),
       };
 
       mockPedidoRepository.createQueryBuilder.mockReturnValue(mockQueryBuilder);
@@ -353,11 +358,14 @@ describe('ReservaService', () => {
 
     it('should return empty object if no accepted pedidos', async () => {
       const mockQueryBuilder = {
+        leftJoinAndSelect: jest.fn().mockReturnThis(),
         innerJoinAndSelect: jest.fn().mockReturnThis(),
+        andWhere: jest.fn().mockReturnThis(),
         where: jest.fn().mockReturnThis(),
         orderBy: jest.fn().mockReturnThis(),
         addOrderBy: jest.fn().mockReturnThis(),
         getMany: jest.fn().mockResolvedValue([]),
+        getOne: jest.fn().mockResolvedValue(null),
       };
 
       mockPedidoRepository.createQueryBuilder.mockReturnValue(mockQueryBuilder);
@@ -370,24 +378,14 @@ describe('ReservaService', () => {
 
   describe('getMaterialesDisponibles', () => {
     it('should not subtract committed stock for non-reusable materials', async () => {
-      const mockQueryBuilder = {
-        innerJoin: jest.fn().mockReturnThis(),
-        where: jest.fn().mockReturnThis(),
-        andWhere: jest.fn().mockReturnThis(),
-        getMany: jest.fn().mockResolvedValue([
-          { recursoId: 1, cantidad: 3 },
-          { recursoId: 2, cantidad: 5 },
-        ]),
-      };
-
-      mockReservaRecursoRepo.find.mockResolvedValue([]);
-      mockRecursoRepository.createQueryBuilder.mockReturnValue(mockQueryBuilder);
       mockStockRepository.find.mockResolvedValue([
         { recursoId: 1, cantidadActual: 10 },
         { recursoId: 2, cantidadActual: 7 },
       ]);
       mockRecursoRepository.createQueryBuilder.mockReturnValueOnce({
         innerJoin: jest.fn().mockReturnThis(),
+        innerJoinAndSelect: jest.fn().mockReturnThis(),
+        leftJoinAndSelect: jest.fn().mockReturnThis(),
         where: jest.fn().mockReturnThis(),
         getMany: jest.fn().mockResolvedValue([
           { id: 1, nombre: 'Material reusable', esReutilizable: true },
@@ -418,23 +416,14 @@ describe('ReservaService', () => {
 
   describe('getReactivosDisponibles', () => {
     it('should not subtract committed stock for non-reusable reactives', async () => {
-      const mockQueryBuilder = {
-        innerJoin: jest.fn().mockReturnThis(),
-        where: jest.fn().mockReturnThis(),
-        andWhere: jest.fn().mockReturnThis(),
-        getMany: jest.fn().mockResolvedValue([
-          { recursoId: 3, cantidad: 2 },
-          { recursoId: 4, cantidad: 4 },
-        ]),
-      };
-
-      mockReservaRecursoRepo.find.mockResolvedValue([]);
       mockStockRepository.find.mockResolvedValue([
         { recursoId: 3, cantidadActual: 8 },
         { recursoId: 4, cantidadActual: 6 },
       ]);
       mockRecursoRepository.createQueryBuilder.mockReturnValueOnce({
         innerJoin: jest.fn().mockReturnThis(),
+        innerJoinAndSelect: jest.fn().mockReturnThis(),
+        leftJoinAndSelect: jest.fn().mockReturnThis(),
         where: jest.fn().mockReturnThis(),
         getMany: jest.fn().mockResolvedValue([
           { id: 3, nombre: 'Reactivo reusable', esReutilizable: true },
