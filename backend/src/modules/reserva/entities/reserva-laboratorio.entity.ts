@@ -25,14 +25,6 @@ export class ReservaLaboratorio {
   @Column({ length: 20 })
   jornada!: string;
 
-  @ApiProperty({ description: 'Hora de inicio', example: '08:00:00' })
-  @Column({ length: 8 })
-  horaInicio!: string;
-
-  @ApiProperty({ description: 'Hora de fin', example: '12:00:00' })
-  @Column({ length: 8 })
-  horaFin!: string;
-
   @ManyToOne(() => Pedido, (pedido) => pedido.reservasLaboratorio)
   @JoinColumn({ name: 'pedidoId' })
   pedido!: Pedido;

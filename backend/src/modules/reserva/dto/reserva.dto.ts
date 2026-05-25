@@ -35,12 +35,6 @@ export class ReservaResponseDto {
   jornada!: string;
 
   @ApiProperty()
-  horaInicio!: string;
-
-  @ApiProperty()
-  horaFin!: string;
-
-  @ApiProperty()
   actividad!: string;
 
   @ApiProperty()
@@ -95,12 +89,6 @@ export class ReservaLaboratorioResponseDto {
 
   @ApiProperty()
   fecha!: string;
-
-  @ApiProperty()
-  horaInicio!: string;
-
-  @ApiProperty()
-  horaFin!: string;
 }
 
 export class ReservaRecursoResponseDto {

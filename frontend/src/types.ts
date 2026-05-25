@@ -263,8 +263,6 @@ export interface ReservaResponse {
   pedidoId: number;
   fecha: string;
   jornada: string;
-  horaInicio: string;
-  horaFin: string;
   actividad: string;
   cantidadAlumnos: number;
   laboratorio: {
@@ -301,8 +299,6 @@ export interface ReservaPorPedido {
       edificio: { id: number; nombre: string };
     };
     fecha: string;
-    horaInicio: string;
-    horaFin: string;
   };
   recursos: Array<{
     id: number;

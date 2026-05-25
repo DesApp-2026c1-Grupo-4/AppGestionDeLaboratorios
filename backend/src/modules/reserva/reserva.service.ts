@@ -20,12 +20,6 @@ import { Laboratorio } from '../laboratorio/laboratorio.entity';
 
 @Injectable()
 export class ReservaService {
-  private readonly HORARIOS: Record<string, { inicio: string; fin: string }> = {
-    Mañana: { inicio: '08:00:00', fin: '12:00:00' },
-    Tarde: { inicio: '13:00:00', fin: '17:00:00' },
-    Noche: { inicio: '18:00:00', fin: '22:00:00' },
-  };
-
   constructor(
     @InjectRepository(ReservaLaboratorio)
     private reservaLaboratorioRepo: Repository<ReservaLaboratorio>,
@@ -44,14 +38,6 @@ export class ReservaService {
     @InjectRepository(Laboratorio)
     private laboratorioRepository: Repository<Laboratorio>,
   ) {}
-
-  private getHorario(jornada: string): { inicio: string; fin: string } {
-    const horario = this.HORARIOS[jornada];
-    if (!horario) {
-      throw new Error(`Jornada inválida: ${jornada}`);
-    }
-    return horario;
-  }
 
   async verificarDisponibilidadLaboratorio(
     laboratorioId: number,
@@ -94,8 +80,6 @@ export class ReservaService {
         pedidoId: reserva.pedidoId,
         fecha: reserva.fecha,
         jornada: reserva.jornada,
-        horaInicio: reserva.horaInicio,
-        horaFin: reserva.horaFin,
         actividad: reserva.pedido?.actividad || '',
         cantidadAlumnos: reserva.pedido?.cantidadAlumnos || 0,
         laboratorio: {
@@ -220,8 +204,6 @@ export class ReservaService {
         pedidoId: reserva.pedidoId,
         fecha: reserva.fecha,
         jornada: reserva.jornada,
-        horaInicio: reserva.horaInicio,
-        horaFin: reserva.horaFin,
         actividad: reserva.pedido?.actividad || '',
         cantidadAlumnos: reserva.pedido?.cantidadAlumnos || 0,
         laboratorio: {
@@ -285,8 +267,6 @@ export class ReservaService {
           },
         },
         fecha: reservaLaboratorio.fecha,
-        horaInicio: reservaLaboratorio.horaInicio,
-        horaFin: reservaLaboratorio.horaFin,
       },
       recursos: recursos.map((r) => ({
         id: r.id,
@@ -338,15 +318,11 @@ export class ReservaService {
       throw new Error('El pedido no tiene laboratorio asignado');
     }
 
-    const horario = this.getHorario(dto.jornada);
-
     const reservaLaboratorio = this.reservaLaboratorioRepo.create({
       pedidoId: dto.pedidoId,
       laboratorioId: pedido.laboratorioId,
       fecha: pedido.fecha,
       jornada: dto.jornada,
-      horaInicio: horario.inicio,
-      horaFin: horario.fin,
     });
     await this.reservaLaboratorioRepo.save(reservaLaboratorio);
 
@@ -428,15 +404,11 @@ export class ReservaService {
       throw new Error('El pedido no tiene laboratorio asignado');
     }
 
-    const horario = this.getHorario(pedido.jornada);
-
     const reservaLaboratorio = this.reservaLaboratorioRepo.create({
       pedidoId,
       laboratorioId: pedido.laboratorioId,
       fecha: pedido.fecha,
       jornada: pedido.jornada,
-      horaInicio: horario.inicio,
-      horaFin: horario.fin,
     });
     await this.reservaLaboratorioRepo.save(reservaLaboratorio);
 

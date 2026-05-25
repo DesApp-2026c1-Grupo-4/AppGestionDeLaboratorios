@@ -115,8 +115,6 @@ describe('ReservaService', () => {
         pedidoId: 1,
         fecha: '2026-05-15',
         jornada: 'Mañana',
-        horaInicio: '08:00:00',
-        horaFin: '12:00:00',
         laboratorio: { id: 1, nombre: 'Lab Química', edificio: { nombre: 'Edificio A' } },
         pedido: { actividad: 'Práctica', cantidadAlumnos: 30, docente: { id: 1, nombre: 'Dr. Juan' } },
       };
@@ -149,8 +147,6 @@ describe('ReservaService', () => {
         pedidoId: 1,
         fecha: '2026-05-15',
         jornada: 'Mañana',
-        horaInicio: '08:00:00',
-        horaFin: '12:00:00',
         laboratorio: { id: 1, nombre: 'Lab Química', edificio: { nombre: 'Edificio A' } },
         pedido: { actividad: 'Práctica', cantidadAlumnos: 30, docente: { id: 1, nombre: 'Dr. Juan' } },
       };
@@ -202,8 +198,6 @@ describe('ReservaService', () => {
         pedidoId: 1,
         laboratorioId: 1,
         fecha: '2026-05-15',
-        horaInicio: '08:00:00',
-        horaFin: '12:00:00',
         laboratorio: { id: 1, nombre: 'Lab Química', capacidad: 30, edificio: { id: 1, nombre: 'Edificio A' } },
       };
 
