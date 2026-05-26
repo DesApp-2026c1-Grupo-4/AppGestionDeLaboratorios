@@ -76,9 +76,22 @@ export class EquipoService {
   }
 
   async create(data: Partial<Equipo>): Promise<Equipo> {
-    const equipo = this.equipoRepository.create(data);
+    const equipo = this.equipoRepository.create({
+      ...data,
+      usosRestantes: data.cantidadUsos,
+    });
     const saved = await this.equipoRepository.save(equipo);
     return this.excludeKeys(saved, ['recursoId', 'laboratorioId']);
+  }
+
+  async decrementarUsos(equipoId: number): Promise<void> {
+    const equipo = await this.equipoRepository.findOneBy({ id: equipoId });
+    if (!equipo || equipo.usosRestantes <= 0) return;
+    equipo.usosRestantes -= 1;
+    if (equipo.usosRestantes === 0) {
+      equipo.estado = EstadoEquipo.MANTENIMIENTO;
+    }
+    await this.equipoRepository.save(equipo);
   }
 
   async update(id: number, data: Partial<Equipo>): Promise<Equipo> {

@@ -32,6 +32,14 @@ export class Equipo {
   @Column({ default: true })
   esMovible!: boolean;
 
+  @ApiProperty({ description: 'Cantidad total de usos del equipo', example: 10 })
+  @Column()
+  cantidadUsos!: number;
+
+  @ApiProperty({ description: 'Usos restantes del equipo', example: 10 })
+  @Column()
+  usosRestantes!: number;
+
   @ManyToOne(() => Recurso, (recurso) => recurso.equipos)
   @JoinColumn({ name: 'recursoId' })
   recurso!: Recurso;

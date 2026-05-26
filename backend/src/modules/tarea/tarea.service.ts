@@ -7,6 +7,8 @@ import { Recurso } from '../recurso/recurso.entity';
 import { HistorialService } from '../historial/historial.service';
 import { TipoCambio } from '../historial/historial-pedido.entity';
 import { CreateTareaDto, CreateTareaBatchDto, UpdateTareaDto, UpdateTareasBatchEstadoDto, EstadoTarea } from './dto/tarea.dto';
+import { EquipoService } from '../equipo/equipo.service';
+import { ReservaEquipo } from '../reserva/entities/reserva-equipo.entity';
 
 export interface ProgresoTareas {
   total: number;
@@ -24,8 +26,11 @@ export class TareaService {
     private readonly pedidoRepository: Repository<Pedido>,
     @InjectRepository(Recurso)
     private readonly recursoRepository: Repository<Recurso>,
+    @InjectRepository(ReservaEquipo)
+    private readonly reservaEquipoRepository: Repository<ReservaEquipo>,
     @Inject(forwardRef(() => HistorialService))
     private readonly historialService: HistorialService,
+    private readonly equipoService: EquipoService,
   ) {}
 
   private excludeKeys(obj: any, keys: string[]): any {
@@ -155,6 +160,10 @@ export class TareaService {
         TipoCambio.CAMBIO_ESTADO_TAREA,
         `Tarea "${tarea.descripcion}" cambiada de ${estadoAnterior} a ${updateDto.estado}.`,
       );
+
+      if (updateDto.estado === EstadoTarea.COMPLETADA && tarea.recursoId) {
+        await this.decrementarEquiposPorTarea(tarea);
+      }
     }
 
     return this.excludeTareaKeys(updatedTarea);
@@ -180,6 +189,10 @@ export class TareaService {
       TipoCambio.CAMBIO_ESTADO_TAREA,
       `Tarea "${tarea.descripcion}" cambiada de ${estadoAnterior} a ${estado}.`,
     );
+
+    if (estado === EstadoTarea.COMPLETADA && estadoAnterior !== EstadoTarea.COMPLETADA && tarea.recursoId) {
+      await this.decrementarEquiposPorTarea(tarea);
+    }
 
     return this.excludeTareaKeys(updatedTarea);
   }
@@ -256,7 +269,7 @@ export class TareaService {
       return [];
     }
 
-    const tareasData: { descripcion: string }[] = [];
+    const tareasData: { descripcion: string; recursoId?: number }[] = [];
 
     for (const pedidoRecurso of pedido.pedidoRecursos) {
       const recurso = pedidoRecurso.recurso;
@@ -269,6 +282,11 @@ export class TareaService {
         const descripcion = `Preparar ${recurso.nombre} (${pedidoRecurso.cantidad} ${unidad})`;
         tareasData.push({ descripcion });
       }
+
+      if (tipoRecurso === 'equipo') {
+        const descripcion = `Preparar ${pedidoRecurso.cantidad} ${recurso.nombre}`;
+        tareasData.push({ descripcion, recursoId: recurso.id });
+      }
     }
 
     if (tareasData.length === 0) {
@@ -280,6 +298,7 @@ export class TareaService {
         pedidoId,
         descripcion: t.descripcion,
         estado: EstadoTarea.PENDIENTE,
+        recursoId: t.recursoId,
       })
     );
 
@@ -292,5 +311,20 @@ export class TareaService {
     );
 
     return savedTareas.map(t => this.excludeTareaKeys(t));
+  }
+
+  private async decrementarEquiposPorTarea(tarea: Tarea): Promise<void> {
+    const reservas = await this.reservaEquipoRepository.find({
+      where: { pedidoId: tarea.pedidoId },
+      relations: ['equipo'],
+    });
+
+    const equiposAfectados = reservas.filter(
+      r => r.equipo?.recursoId === tarea.recursoId,
+    );
+
+    for (const reserva of equiposAfectados) {
+      await this.equipoService.decrementarUsos(reserva.equipoId);
+    }
   }
 }

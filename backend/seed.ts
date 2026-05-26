@@ -103,6 +103,20 @@ async function seed() {
   } catch (e) {
     console.log('Sync columna jornada en reserva_equipo: continuando...');
   }
+  try {
+    await dataSource.query(`
+      ALTER TABLE "equipo" ADD COLUMN IF NOT EXISTS "cantidadUsos" integer NOT NULL DEFAULT 10
+    `);
+  } catch (e) {
+    console.log('Sync columna cantidadUsos en equipo: continuando...');
+  }
+  try {
+    await dataSource.query(`
+      ALTER TABLE "equipo" ADD COLUMN IF NOT EXISTS "usosRestantes" integer NOT NULL DEFAULT 10
+    `);
+  } catch (e) {
+    console.log('Sync columna usosRestantes en equipo: continuando...');
+  }
 
   try {
     const columns = await dataSource.query(`
@@ -183,13 +197,13 @@ async function seed() {
 
   const recursosEquipos = await recursoRepo.find({ where: { tipoId: tipos[0].id } });
   await equipoRepo.save([
-    { recursoId: recursosEquipos[0].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[0].id, esMovible: true },
-    { recursoId: recursosEquipos[0].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[2].id, esMovible: true },
-    { recursoId: recursosEquipos[1].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[0].id, esMovible: false },
-    { recursoId: recursosEquipos[1].id, estado: EstadoEquipo.MANTENIMIENTO, laboratorioId: laboratorios[1].id, esMovible: false },
-    { recursoId: recursosEquipos[2].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[2].id, esMovible: false },
-    { recursoId: recursosEquipos[3].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[2].id, esMovible: false },
-    { recursoId: recursosEquipos[4].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[0].id, esMovible: true },
+    { recursoId: recursosEquipos[0].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[0].id, esMovible: true, cantidadUsos: 10, usosRestantes: 10 },
+    { recursoId: recursosEquipos[0].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[2].id, esMovible: true, cantidadUsos: 10, usosRestantes: 10 },
+    { recursoId: recursosEquipos[1].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[0].id, esMovible: false, cantidadUsos: 10, usosRestantes: 10 },
+    { recursoId: recursosEquipos[1].id, estado: EstadoEquipo.MANTENIMIENTO, laboratorioId: laboratorios[1].id, esMovible: false, cantidadUsos: 10, usosRestantes: 10 },
+    { recursoId: recursosEquipos[2].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[2].id, esMovible: false, cantidadUsos: 10, usosRestantes: 10 },
+    { recursoId: recursosEquipos[3].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[2].id, esMovible: false, cantidadUsos: 10, usosRestantes: 10 },
+    { recursoId: recursosEquipos[4].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[0].id, esMovible: true, cantidadUsos: 10, usosRestantes: 10 },
   ]);
   console.log('Equipos created');
 

@@ -20,6 +20,11 @@ export class CreateTareaDto {
   @MinLength(1)
   @MaxLength(300)
   descripcion!: string;
+
+  @ApiPropertyOptional({ description: 'ID del recurso equipo asociado' })
+  @IsOptional()
+  @IsNumber()
+  recursoId?: number;
 }
 
 export class CreateTareaBatchDto {

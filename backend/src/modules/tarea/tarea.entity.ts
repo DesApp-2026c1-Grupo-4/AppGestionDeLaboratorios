@@ -1,6 +1,7 @@
 import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, CreateDateColumn, UpdateDateColumn } from 'typeorm';
 import { ApiProperty } from '@nestjs/swagger';
 import { Pedido } from '../pedido/pedido.entity';
+import { Recurso } from '../recurso/recurso.entity';
 
 export enum EstadoTarea {
   PENDIENTE = 'pendiente',
@@ -33,7 +34,15 @@ export class Tarea {
   @UpdateDateColumn()
   actualizadoEn!: Date;
 
+  @ApiProperty({ description: 'ID del recurso asociado (solo para tareas de equipo)', required: false })
+  @Column({ nullable: true })
+  recursoId?: number;
+
   @ManyToOne(() => Pedido, (pedido) => pedido.tareas)
   @JoinColumn({ name: 'pedidoId' })
   pedido!: Pedido;
+
+  @ManyToOne(() => Recurso, { nullable: true })
+  @JoinColumn({ name: 'recursoId' })
+  recurso?: Recurso;
 }
