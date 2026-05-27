@@ -14,6 +14,7 @@ API REST para gestionar pedidos de uso de laboratorios educativos.
 - Laboratorio: Laboratorios físicos
 - TipoRecurso: Tipos de recursos (equipo, material, reactivo)
 - Recurso: Catálogo de recursos
+- PersonalMantenimiento: Personal de mantenimiento de laboratorios
 - Pedido: Solicitudes de uso de laboratorio
 - PedidoRecurso: Recursos solicitados en un pedido
 
@@ -29,6 +30,7 @@ Pendiente (frontend no implementado)
   .addTag('Pedidos', 'Gestión de pedidos de laboratorio')
   .addTag('Stock', 'Gestión de stock de materiales y reactivos')
   .addTag('Reservas', 'Gestión de reservas de laboratorio')
+  .addTag('Personal-Mantenimiento', 'Gestión del personal de mantenimiento')
   .build();
 
 export const responseExamples = {
@@ -108,5 +110,9 @@ export const responseExamples = {
       '2026-05-15': [{ id: 1, actividad: 'Práctica de Química', jornada: 'Mañana', laboratorio: 'Laboratorio 1' }, { id: 2, actividad: 'Práctica de Física', jornada: 'Tarde', laboratorio: 'Laboratorio 2' }],
       '2026-05-16': [{ id: 3, actividad: 'Laboratorio de Biología', jornada: 'Mañana', laboratorio: 'Laboratorio 1' }]
     }
+  },
+  personalMantenimiento: {
+    list: [{ id: 1, nombre: 'Carlos Gómez' }, { id: 2, nombre: 'Laura Rodríguez' }],
+    one: { id: 1, nombre: 'Carlos Gómez' },
   },
 };

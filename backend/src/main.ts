@@ -106,6 +106,20 @@ async function bootstrap() {
     };
   }
 
+  // Personal Mantenimiento
+  if (document.paths['/personal-mantenimiento']) {
+    document.paths['/personal-mantenimiento']['get']['responses']['200'] = {
+      description: 'Lista de personal de mantenimiento',
+      content: { 'application/json': { example: responseExamples.personalMantenimiento.list } }
+    };
+  }
+  if (document.paths['/personal-mantenimiento/{id}']) {
+    document.paths['/personal-mantenimiento/{id}']['get']['responses']['200'] = {
+      description: 'Personal de mantenimiento encontrado',
+      content: { 'application/json': { example: responseExamples.personalMantenimiento.one } }
+    };
+  }
+
   // Reservas
   if (document.paths['/reservas/fecha/{fecha}']) {
     document.paths['/reservas/fecha/{fecha}']['get']['responses']['200'] = {

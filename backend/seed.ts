@@ -14,6 +14,7 @@ import { Tarea } from './src/modules/tarea/tarea.entity';
 import { ReservaLaboratorio } from './src/modules/reserva/entities/reserva-laboratorio.entity';
 import { ReservaRecurso } from './src/modules/reserva/entities/reserva-recurso.entity';
 import { ReservaEquipo } from './src/modules/reserva/entities/reserva-equipo.entity';
+import { PersonalMantenimiento } from './src/modules/personal-mantenimiento/personal-mantenimiento.entity';
 
 async function seed() {
   let dataSource: DataSource;
@@ -26,7 +27,7 @@ async function seed() {
       username: 'postgres',
       password: 'root',
       database: 'gestionlabs',
-      entities: [Docente, Edificio, Laboratorio, TipoRecurso, Recurso, Equipo, Pedido, PedidoRecurso, Stock, MovimientoStock, HistorialPedido, Tarea, ReservaLaboratorio, ReservaRecurso, ReservaEquipo],
+      entities: [Docente, Edificio, Laboratorio, TipoRecurso, Recurso, Equipo, Pedido, PedidoRecurso, Stock, MovimientoStock, HistorialPedido, Tarea, ReservaLaboratorio, ReservaRecurso, ReservaEquipo, PersonalMantenimiento],
       synchronize: true,
     });
     await dataSource.initialize();
@@ -38,7 +39,7 @@ async function seed() {
       username: 'postgres',
       password: 'root',
       database: 'gestionlabs',
-      entities: [Docente, Edificio, Laboratorio, TipoRecurso, Recurso, Equipo, Pedido, PedidoRecurso, Stock, MovimientoStock, HistorialPedido, Tarea, ReservaLaboratorio, ReservaRecurso, ReservaEquipo],
+      entities: [Docente, Edificio, Laboratorio, TipoRecurso, Recurso, Equipo, Pedido, PedidoRecurso, Stock, MovimientoStock, HistorialPedido, Tarea, ReservaLaboratorio, ReservaRecurso, ReservaEquipo, PersonalMantenimiento],
       synchronize: false,
     });
     await dataSource.initialize();
@@ -61,6 +62,7 @@ async function seed() {
     await dataSource.query('TRUNCATE TABLE laboratorio CASCADE');
     await dataSource.query('TRUNCATE TABLE edificio CASCADE');
     await dataSource.query('TRUNCATE TABLE tipo_recurso CASCADE');
+    await dataSource.query('TRUNCATE TABLE personal_mantenimiento CASCADE');
     await dataSource.query('TRUNCATE TABLE docente CASCADE');
     console.log('Tablas limpiadas');
   } catch (e) {
@@ -147,6 +149,7 @@ async function seed() {
   const reservaLaboratorioRepo = dataSource.getRepository(ReservaLaboratorio);
   const reservaRecursoRepo = dataSource.getRepository(ReservaRecurso);
   const reservaEquipoRepo = dataSource.getRepository(ReservaEquipo);
+  const personalMantenimientoRepo = dataSource.getRepository(PersonalMantenimiento);
 
   const docentes = await docenteRepo.save([
     { nombre: 'Dr. Juan Pérez' },
@@ -156,6 +159,15 @@ async function seed() {
     { nombre: 'Dr. Roberto Sánchez' },
   ]);
   console.log('Docentes created');
+
+  const personalMantenimiento = await personalMantenimientoRepo.save([
+    { nombre: 'Carlos Gómez' },
+    { nombre: 'Laura Rodríguez' },
+    { nombre: 'Pedro Fernández' },
+    { nombre: 'María López' },
+    { nombre: 'Jorge Martínez' },
+  ]);
+  console.log('Personal de mantenimiento created');
 
   const edificios = await edificioRepo.save([
     { nombre: 'Edificio A', ubicacion: 'Campus Central' },
