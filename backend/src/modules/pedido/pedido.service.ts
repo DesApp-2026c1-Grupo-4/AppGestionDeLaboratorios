@@ -44,7 +44,7 @@ export class PedidoService {
   }
 
   private excludePedidoKeys(pedido: any): any {
-    return this.excludeKeys(pedido, ['docenteId', 'laboratorioId']);
+    return this.excludeKeys(pedido, ['docenteId', 'laboratorioId', 'personalMantenimientoId']);
   }
 
   private excludePedidoRecursoKeys(pedidoRecurso: any): any {
@@ -115,7 +115,7 @@ export class PedidoService {
   }
 
   async findAll(query: QueryPedidoDto) {
-    const { page = 1, limit = 10, estado, fecha, docenteId } = query;
+    const { page = 1, limit = 10, estado, fecha, docenteId, personalMantenimientoId } = query;
     const skip = (page - 1) * limit;
 
     const qb = this.pedidoRepository
@@ -136,6 +136,10 @@ export class PedidoService {
 
     if (docenteId) {
       qb.andWhere('pedido.docenteId = :docenteId', { docenteId });
+    }
+
+    if (personalMantenimientoId) {
+      qb.andWhere('pedido.personalMantenimientoId = :personalMantenimientoId', { personalMantenimientoId });
     }
 
     const [pedidos, total] = await qb.skip(skip).take(limit).orderBy('pedido.creadoEn', 'DESC').getManyAndCount();
@@ -428,7 +432,7 @@ export class PedidoService {
     };
   }
 
-  async aprobar(id: number): Promise<Pedido> {
+  async aprobar(id: number, personalMantenimientoId: number): Promise<Pedido> {
     const pedido = await this.findOne(id);
     if (!pedido) {
       throw new NotFoundException({
@@ -494,6 +498,8 @@ export class PedidoService {
         tipo: mov.tipo as 'ingreso' | 'uso' | 'descarte',
       });
     }
+
+    await this.pedidoRepository.update(id, { personalMantenimientoId });
 
     await this.updateEstado(id, EstadoPedido.ACEPTADO);
 

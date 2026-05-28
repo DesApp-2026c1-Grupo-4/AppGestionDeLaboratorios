@@ -56,7 +56,7 @@ export const responseExamples = {
   },
   pedidos: {
     list: {
-      data: [{ id: 1, fecha: '2026-05-10', jornada: 'Mañana', actividad: 'Práctica de Química', cantidadAlumnos: 30, estado: 'Pendiente', docente: { id: 1, nombre: 'Dr. Juan Pérez' }, laboratorio: { id: 1, nombre: 'Laboratorio de Química' } }],
+      data: [{ id: 1, fecha: '2026-05-10', jornada: 'Mañana', actividad: 'Práctica de Química', cantidadAlumnos: 30, estado: 'Pendiente', docente: { id: 1, nombre: 'Dr. Juan Pérez' }, laboratorio: { id: 1, nombre: 'Laboratorio de Química' } }, { id: 2, fecha: '2026-05-03', jornada: 'Noche', actividad: 'Práctica de Biología Molecular', cantidadAlumnos: 20, estado: 'Aceptado', docente: { id: 2, nombre: 'Dr. Carlos López' }, laboratorio: { id: 2, nombre: 'Laboratorio de Biología Celular' }, personalMantenimiento: { id: 1, nombre: 'Carlos Gómez' } }],
       meta: { total: 1, page: 1, limit: 10, totalPages: 1 },
     },
     one: {
@@ -66,9 +66,10 @@ export const responseExamples = {
       actividad: 'Práctica de Química',
       cantidadAlumnos: 30,
       comentarios: 'Necesito materiales para experimentos',
-      estado: 'Pendiente',
+      estado: 'Aceptado',
       docente: { id: 1, nombre: 'Dr. Juan Pérez' },
       laboratorio: { id: 1, nombre: 'Laboratorio de Química' },
+      personalMantenimiento: { id: 1, nombre: 'Carlos Gómez' },
       pedidoRecursos: [
         {
           id: 1,

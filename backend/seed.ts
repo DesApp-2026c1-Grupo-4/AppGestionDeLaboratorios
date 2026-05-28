@@ -249,6 +249,7 @@ const pedidos = await pedidoRepo.save([
       comentarios: 'Confirmado',
       docenteId: docentes[2].id,
       laboratorioId: laboratorios[2].id,
+      personalMantenimientoId: personalMantenimiento[0].id,
     },
     {
       fecha: '2026-04-28',
@@ -270,6 +271,7 @@ const pedidos = await pedidoRepo.save([
       comentarios: 'Laboratorio equipado',
       docenteId: docentes[4].id,
       laboratorioId: laboratorios[2].id,
+      personalMantenimientoId: personalMantenimiento[1].id,
     },
     {
       fecha: '2026-05-06',
@@ -300,6 +302,7 @@ const pedidos = await pedidoRepo.save([
       comentarios: 'Confirmado',
       docenteId: docentes[2].id,
       laboratorioId: laboratorios[0].id,
+      personalMantenimientoId: personalMantenimiento[2].id,
     },
     {
       fecha: '2026-05-09',
