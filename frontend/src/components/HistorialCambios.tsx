@@ -9,9 +9,8 @@ import {
 } from "@mui/material";
 import {
   AddCircleOutlined,
-  AssignmentTurnedIn,
-  CancelOutlined,
   CommentOutlined,
+  EditOutlined,
   Inventory2Outlined,
   MeetingRoomOutlined,
   SwapHoriz,
@@ -35,12 +34,6 @@ const tipoCambioConfig: Record<
     chipColor: "info",
     dotColor:  "#0288d1",
   },
-  inicio_evaluacion: {
-    label:     "Inicio de evaluación",
-    icon:      <AssignmentTurnedIn fontSize="small" />,
-    chipColor: "warning",
-    dotColor:  "#f57c00",
-  },
   cambio_estado: {
     label:     "Cambio de estado",
     icon:      <SwapHoriz fontSize="small" />,
@@ -59,23 +52,11 @@ const tipoCambioConfig: Record<
     chipColor: "primary",
     dotColor:  "#1565c0",
   },
-  evaluacion: {
-    label:     "Evaluación",
-    icon:      <AssignmentTurnedIn fontSize="small" />,
-    chipColor: "success",
-    dotColor:  "#2e7d32",
-  },
-  rechazo: {
-    label:     "Rechazo",
-    icon:      <CancelOutlined fontSize="small" />,
-    chipColor: "error",
-    dotColor:  "#c62828",
-  },
-  comentario: {
-    label:     "Comentario",
-    icon:      <CommentOutlined fontSize="small" />,
-    chipColor: "default",
-    dotColor:  "#757575",
+  edicion: {
+    label:     "Edición",
+    icon:      <EditOutlined fontSize="small" />,
+    chipColor: "primary",
+    dotColor:  "#1565c0",
   },
   creacion_tarea: {
     label:     "Tarea creada",

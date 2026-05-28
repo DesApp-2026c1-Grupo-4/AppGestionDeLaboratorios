@@ -1,4 +1,4 @@
-# Plan: Sistema de Usos de Equipos
+# Plan: Sistema de Usos de Equipos ✅ IMPLEMENTADO
 
 ## Objetivo
 

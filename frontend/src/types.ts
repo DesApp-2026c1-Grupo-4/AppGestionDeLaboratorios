@@ -238,13 +238,10 @@ export type FiltroTarea = "todas" | "pendientes" | "completadas";
 
 export type TipoCambio =
   | "creacion"
-  | "inicio_evaluacion"
   | "cambio_estado"
   | "cambio_laboratorio"
   | "cambio_recursos"
-  | "evaluacion"
-  | "rechazo"
-  | "comentario"
+  | "edicion"
   | "creacion_tarea"
   | "cambio_estado_tarea"
   | "eliminacion_tarea";
