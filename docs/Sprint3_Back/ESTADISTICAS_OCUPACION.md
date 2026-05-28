@@ -1,4 +1,4 @@
-# Estadísticas de ocupación de laboratorios en el calendario
+# Estadísticas de ocupación de laboratorios en el calendario ✅ IMPLEMENTADO
 
 ## Problema actual
 

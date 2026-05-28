@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { HistorialService } from './historial.service';
-import { HistorialPedido, TipoCambio } from './historial-pedido.entity';
+import { HistorialPedido, EventoPedido, EventoTarea, TipoCambio } from './historial-pedido.entity';
 
 describe('HistorialService', () => {
   let service: HistorialService;
@@ -32,7 +32,7 @@ describe('HistorialService', () => {
       const mockHistorial = {
         id: 1,
         pedidoId: 42,
-        tipoCambio: TipoCambio.CREACION,
+        tipoCambio: EventoPedido.CREACION,
         descripcion: 'Pedido creado por Dr. Carlos Ramírez.',
         fecha: new Date(),
       };
@@ -42,25 +42,25 @@ describe('HistorialService', () => {
 
       const result = await service.registrarCambio(
         42,
-        TipoCambio.CREACION,
+        EventoPedido.CREACION,
         'Pedido creado por Dr. Carlos Ramírez.',
       );
 
       expect(mockHistorialRepository.create).toHaveBeenCalledWith({
         pedidoId: 42,
-        tipoCambio: TipoCambio.CREACION,
+        tipoCambio: EventoPedido.CREACION,
         descripcion: 'Pedido creado por Dr. Carlos Ramírez.',
       });
       expect(mockHistorialRepository.save).toHaveBeenCalled();
       expect(result.pedidoId).toBe(42);
-      expect(result.tipoCambio).toBe(TipoCambio.CREACION);
+      expect(result.tipoCambio).toBe(EventoPedido.CREACION);
     });
 
     it('should register cambio_estado correctly', async () => {
       const mockHistorial = {
         id: 2,
         pedidoId: 42,
-        tipoCambio: TipoCambio.CAMBIO_ESTADO,
+        tipoCambio: EventoPedido.CAMBIO_ESTADO,
         descripcion: 'Estado cambiado de Pendiente → Aceptado.',
         fecha: new Date(),
       };
@@ -70,11 +70,11 @@ describe('HistorialService', () => {
 
       const result = await service.registrarCambio(
         42,
-        TipoCambio.CAMBIO_ESTADO,
+        EventoPedido.CAMBIO_ESTADO,
         'Estado cambiado de Pendiente → Aceptado.',
       );
 
-      expect(result.tipoCambio).toBe(TipoCambio.CAMBIO_ESTADO);
+      expect(result.tipoCambio).toBe(EventoPedido.CAMBIO_ESTADO);
       expect(result.descripcion).toContain('Pendiente → Aceptado');
     });
 
@@ -82,7 +82,7 @@ describe('HistorialService', () => {
       const mockHistorial = {
         id: 3,
         pedidoId: 42,
-        tipoCambio: TipoCambio.CAMBIO_LABORATORIO,
+        tipoCambio: EventoPedido.CAMBIO_LABORATORIO,
         descripcion: 'Laboratorio asignado: Lab. Química A – Edificio Central.',
         fecha: new Date(),
       };
@@ -92,11 +92,11 @@ describe('HistorialService', () => {
 
       const result = await service.registrarCambio(
         42,
-        TipoCambio.CAMBIO_LABORATORIO,
+        EventoPedido.CAMBIO_LABORATORIO,
         'Laboratorio asignado: Lab. Química A – Edificio Central.',
       );
 
-      expect(result.tipoCambio).toBe(TipoCambio.CAMBIO_LABORATORIO);
+      expect(result.tipoCambio).toBe(EventoPedido.CAMBIO_LABORATORIO);
       expect(result.descripcion).toContain('Laboratorio asignado');
     });
 
@@ -104,7 +104,7 @@ describe('HistorialService', () => {
       const mockHistorial = {
         id: 4,
         pedidoId: 42,
-        tipoCambio: TipoCambio.CAMBIO_RECURSOS,
+        tipoCambio: EventoPedido.CAMBIO_RECURSOS,
         descripcion: 'Recursos actualizados: se agregaron 2 microscopios ópticos y 25 portaobjetos.',
         fecha: new Date(),
       };
@@ -114,11 +114,11 @@ describe('HistorialService', () => {
 
       const result = await service.registrarCambio(
         42,
-        TipoCambio.CAMBIO_RECURSOS,
+        EventoPedido.CAMBIO_RECURSOS,
         'Recursos actualizados: se agregaron 2 microscopios ópticos y 25 portaobjetos.',
       );
 
-      expect(result.tipoCambio).toBe(TipoCambio.CAMBIO_RECURSOS);
+      expect(result.tipoCambio).toBe(EventoPedido.CAMBIO_RECURSOS);
       expect(result.descripcion).toContain('microscopios');
     });
   });
@@ -129,14 +129,14 @@ describe('HistorialService', () => {
         {
           id: 2,
           pedidoId: 42,
-          tipoCambio: TipoCambio.CAMBIO_ESTADO,
+          tipoCambio: EventoPedido.CAMBIO_ESTADO,
           descripcion: 'Estado cambiado',
           fecha: new Date('2026-05-03'),
         },
         {
           id: 1,
           pedidoId: 42,
-          tipoCambio: TipoCambio.CREACION,
+          tipoCambio: EventoPedido.CREACION,
           descripcion: 'Pedido creado',
           fecha: new Date('2026-05-01'),
         },
@@ -170,7 +170,7 @@ describe('HistorialService', () => {
         {
           id: 1,
           pedidoId: 42,
-          tipoCambio: TipoCambio.CREACION,
+          tipoCambio: EventoPedido.CREACION,
           descripcion: 'Pedido creado por Dr. Carlos Ramírez.',
           fecha,
         },
