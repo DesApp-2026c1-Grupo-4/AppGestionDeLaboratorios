@@ -379,6 +379,7 @@ export interface EquipoDetallado {
   id: number;
   estado: string;
   esMovible: boolean;
+  usosRestantes: number;
   recurso: {
     id: number;
     nombre: string;
