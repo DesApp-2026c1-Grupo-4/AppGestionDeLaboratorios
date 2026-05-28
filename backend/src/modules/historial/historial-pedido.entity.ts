@@ -2,19 +2,21 @@ import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, CreateDa
 import { ApiProperty } from '@nestjs/swagger';
 import { Pedido } from '../pedido/pedido.entity';
 
-export enum TipoCambio {
+export enum EventoPedido {
   CREACION = 'creacion',
-  INICIO_EVALUACION = 'inicio_evaluacion',
   CAMBIO_ESTADO = 'cambio_estado',
   CAMBIO_LABORATORIO = 'cambio_laboratorio',
   CAMBIO_RECURSOS = 'cambio_recursos',
-  EVALUACION = 'evaluacion',
-  RECHAZO = 'rechazo',
-  COMENTARIO = 'comentario',
-  CREACION_TAREA = 'creacion_tarea',
-  CAMBIO_ESTADO_TAREA = 'cambio_estado_tarea',
-  ELIMINACION_TAREA = 'eliminacion_tarea',
+  EDICION = 'edicion',
 }
+
+export enum EventoTarea {
+  CREACION = 'creacion_tarea',
+  CAMBIO_ESTADO = 'cambio_estado_tarea',
+  ELIMINACION = 'eliminacion_tarea',
+}
+
+export type TipoCambio = EventoPedido | EventoTarea;
 
 @Entity('historial_pedido')
 export class HistorialPedido {
@@ -30,7 +32,11 @@ export class HistorialPedido {
   @CreateDateColumn()
   fecha!: Date;
 
-  @ApiProperty({ description: 'Tipo de cambio realizado', enum: TipoCambio, example: 'creacion' })
+  @ApiProperty({
+    description: 'Tipo de cambio realizado',
+    enum: [...Object.values(EventoPedido), ...Object.values(EventoTarea)] as const,
+    example: 'creacion',
+  })
   @Column({ length: 30 })
   tipoCambio!: string;
 

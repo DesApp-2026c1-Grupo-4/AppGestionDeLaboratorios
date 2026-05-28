@@ -5,7 +5,7 @@ import { Tarea } from './tarea.entity';
 import { Pedido } from '../pedido/pedido.entity';
 import { Recurso } from '../recurso/recurso.entity';
 import { HistorialService } from '../historial/historial.service';
-import { TipoCambio } from '../historial/historial-pedido.entity';
+import { EventoTarea } from '../historial/historial-pedido.entity';
 import { CreateTareaDto, CreateTareaBatchDto, UpdateTareaDto, UpdateTareasBatchEstadoDto, EstadoTarea } from './dto/tarea.dto';
 import { EquipoService } from '../equipo/equipo.service';
 import { ReservaEquipo } from '../reserva/entities/reserva-equipo.entity';
@@ -82,7 +82,7 @@ export class TareaService {
 
     await this.historialService.registrarCambio(
       createDto.pedidoId,
-      TipoCambio.CREACION_TAREA,
+      EventoTarea.CREACION,
       `Tarea creada: ${createDto.descripcion}.`,
     );
 
@@ -111,7 +111,7 @@ export class TareaService {
 
     await this.historialService.registrarCambio(
       createBatchDto.pedidoId,
-      TipoCambio.CREACION_TAREA,
+      EventoTarea.CREACION,
       `${savedTareas.length} tareas creadas en batch.`,
     );
 
@@ -157,7 +157,7 @@ export class TareaService {
     if (updateDto.estado && updateDto.estado !== estadoAnterior) {
       await this.historialService.registrarCambio(
         tarea.pedidoId,
-        TipoCambio.CAMBIO_ESTADO_TAREA,
+        EventoTarea.CAMBIO_ESTADO,
         `Tarea "${tarea.descripcion}" cambiada de ${estadoAnterior} a ${updateDto.estado}.`,
       );
 
@@ -186,7 +186,7 @@ export class TareaService {
 
     await this.historialService.registrarCambio(
       tarea.pedidoId,
-      TipoCambio.CAMBIO_ESTADO_TAREA,
+      EventoTarea.CAMBIO_ESTADO,
       `Tarea "${tarea.descripcion}" cambiada de ${estadoAnterior} a ${estado}.`,
     );
 
@@ -209,7 +209,7 @@ export class TareaService {
 
     await this.historialService.registrarCambio(
       tarea.pedidoId,
-      TipoCambio.ELIMINACION_TAREA,
+      EventoTarea.ELIMINACION,
       `Tarea eliminada: ${tarea.descripcion}.`,
     );
 
@@ -233,7 +233,7 @@ export class TareaService {
 
     await this.historialService.registrarCambio(
       pedidoId,
-      TipoCambio.CAMBIO_ESTADO_TAREA,
+      EventoTarea.CAMBIO_ESTADO,
       `${result.affected} tareas actualizadas a estado ${updateDto.estado}.`,
     );
 
@@ -306,7 +306,7 @@ export class TareaService {
 
     await this.historialService.registrarCambio(
       pedidoId,
-      TipoCambio.CREACION_TAREA,
+      EventoTarea.CREACION,
       `${savedTareas.length} tareas de preparación generadas automáticamente.`,
     );
 

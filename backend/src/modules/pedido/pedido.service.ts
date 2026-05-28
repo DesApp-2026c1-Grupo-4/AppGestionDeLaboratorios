@@ -10,7 +10,7 @@ import { StockService } from '../stock/stock.service';
 import { HistorialService } from '../historial/historial.service';
 import { ReservaService } from '../reserva/reserva.service';
 import { TareaService } from '../tarea/tarea.service';
-import { TipoCambio } from '../historial/historial-pedido.entity';
+import { EventoPedido } from '../historial/historial-pedido.entity';
 import { CreatePedidoDto, UpdatePedidoDto, QueryPedidoDto, RecursoPedidoDto } from './dto/pedido.dto';
 import { EstadoPedido } from './pedido.entity';
 
@@ -92,7 +92,7 @@ export class PedidoService {
 
     await this.historialService.registrarCambio(
       savedPedido.id,
-      TipoCambio.CREACION,
+      EventoPedido.CREACION,
       descripcionRecursos.join('\n'),
     );
 
@@ -199,13 +199,111 @@ export class PedidoService {
       }
     }
 
+    const pedidoActual = await this.pedidoRepository.findOne({
+      where: { id },
+      relations: [
+        'pedidoRecursos',
+        'pedidoRecursos.recurso',
+        'pedidoRecursos.recurso.tipo',
+        'laboratorio',
+      ],
+    });
+    if (!pedidoActual) {
+      throw new NotFoundException({
+        statusCode: 404,
+        message: `Pedido con ID ${id} no encontrado`,
+        error: 'Not Found',
+      });
+    }
+
+    const cambios: string[] = [];
+
+    if (pedidoData.fecha !== undefined && pedidoData.fecha !== pedidoActual.fecha) {
+      cambios.push(`• Fecha: ${pedidoActual.fecha} → ${pedidoData.fecha}`);
+    }
+    if (pedidoData.jornada !== undefined && pedidoData.jornada !== pedidoActual.jornada) {
+      cambios.push(`• Jornada: ${pedidoActual.jornada} → ${pedidoData.jornada}`);
+    }
+    if (pedidoData.actividad !== undefined && pedidoData.actividad !== pedidoActual.actividad) {
+      cambios.push(`• Actividad: "${pedidoActual.actividad}" → "${pedidoData.actividad}"`);
+    }
+    if (pedidoData.cantidadAlumnos !== undefined && pedidoData.cantidadAlumnos !== pedidoActual.cantidadAlumnos) {
+      cambios.push(`• Alumnos: ${pedidoActual.cantidadAlumnos} → ${pedidoData.cantidadAlumnos}`);
+    }
+    if (pedidoData.comentarios !== undefined && pedidoData.comentarios !== (pedidoActual.comentarios || '')) {
+      cambios.push(`• Comentarios actualizados`);
+    }
+    if (pedidoData.laboratorioId !== undefined && pedidoData.laboratorioId !== pedidoActual.laboratorio?.id) {
+      const labAnterior = pedidoActual.laboratorio?.nombre || 'Sin laboratorio';
+      const labNuevo = (await this.laboratorioRepository.findOneBy({ id: pedidoData.laboratorioId }))?.nombre || `ID ${pedidoData.laboratorioId}`;
+      cambios.push(`• Laboratorio: ${labAnterior} → ${labNuevo}`);
+    }
+
     await this.pedidoRepository.update(id, pedidoData);
 
     if (equipos || materiales || reactivos) {
+      const recursosAnteriores = pedidoActual.pedidoRecursos || [];
+      const newMap = new Map<string, { recursoId: number; cantidad: number }>();
+      for (const r of equipos || []) newMap.set(`equipo-${r.recursoId}`, { ...r, recursoId: r.recursoId });
+      for (const r of materiales || []) newMap.set(`material-${r.recursoId}`, { ...r, recursoId: r.recursoId });
+      for (const r of reactivos || []) newMap.set(`reactivo-${r.recursoId}`, { ...r, recursoId: r.recursoId });
+
+      const oldMap = new Map<string, { recursoId: number; cantidad: number; nombre: string }>();
+      for (const pr of recursosAnteriores) {
+        const tipo = pr.recurso?.tipo?.nombre?.toLowerCase() || 'desconocido';
+        oldMap.set(`${tipo}-${pr.recursoId}`, {
+          recursoId: pr.recursoId,
+          cantidad: pr.cantidad,
+          nombre: pr.recurso?.nombre || `Recurso ${pr.recursoId}`,
+        });
+      }
+
+      const recursosAgregados: string[] = [];
+      const recursosEliminados: string[] = [];
+      const recursosModificados: string[] = [];
+
+      for (const [key, nuevo] of newMap) {
+        const anterior = oldMap.get(key);
+        if (!anterior) {
+          recursosAgregados.push(`${nuevo.recursoId}`);
+        } else if (anterior.cantidad !== nuevo.cantidad) {
+          recursosModificados.push(`${anterior.nombre}: ${anterior.cantidad} → ${nuevo.cantidad}`);
+        }
+      }
+      for (const [key, anterior] of oldMap) {
+        if (!newMap.has(key)) {
+          recursosEliminados.push(anterior.nombre);
+        }
+      }
+
+      if (recursosAgregados.length > 0) {
+        const nombres = await Promise.all(
+          recursosAgregados.map(async (id) => {
+            const r = await this.recursoRepository.findOneBy({ id: Number(id) });
+            return r?.nombre || `Recurso ${id}`;
+          })
+        );
+        cambios.push(`• Recursos agregados: ${nombres.join(', ')}`);
+      }
+      if (recursosEliminados.length > 0) {
+        cambios.push(`• Recursos eliminados: ${recursosEliminados.join(', ')}`);
+      }
+      if (recursosModificados.length > 0) {
+        cambios.push(`• Cantidades modificadas: ${recursosModificados.join(', ')}`);
+      }
+
       await this.pedidoRecursoRepository.delete({ pedidoId: id });
       await this.savePedidoRecursos(id, equipos || []);
       await this.savePedidoRecursos(id, materiales || []);
       await this.savePedidoRecursos(id, reactivos || []);
+    }
+
+    if (cambios.length > 0) {
+      await this.historialService.registrarCambio(
+        id,
+        EventoPedido.EDICION,
+        `Pedido editado:\n${cambios.join('\n')}`,
+      );
     }
 
     return (await this.findOne(id))!;
@@ -237,7 +335,7 @@ export class PedidoService {
 
     await this.historialService.registrarCambio(
       id,
-      TipoCambio.CAMBIO_ESTADO,
+      EventoPedido.CAMBIO_ESTADO,
       `Estado cambiado de ${estadoAnterior} → ${estado}.`,
     );
 
@@ -267,7 +365,7 @@ export class PedidoService {
 
     await this.historialService.registrarCambio(
       id,
-      TipoCambio.CAMBIO_LABORATORIO,
+      EventoPedido.CAMBIO_LABORATORIO,
       `Laboratorio asignado: ${laboratorio.nombre} – ${laboratorio.edificio?.nombre || 'Edificio'}.`,
     );
 
@@ -338,7 +436,7 @@ export class PedidoService {
 
     await this.historialService.registrarCambio(
       id,
-      TipoCambio.CAMBIO_RECURSOS,
+      EventoPedido.CAMBIO_RECURSOS,
       `Recursos actualizados: ${recurso.nombre} - cantidad: ${cantidad}.`,
     );
 
@@ -404,7 +502,7 @@ export class PedidoService {
 
     await this.historialService.registrarCambio(
       id,
-      TipoCambio.CAMBIO_RECURSOS,
+      EventoPedido.CAMBIO_RECURSOS,
       `Recursos actualizados: se eliminó ${recurso.nombre}.`,
     );
 
@@ -505,7 +603,7 @@ export class PedidoService {
 
     await this.historialService.registrarCambio(
       id,
-      TipoCambio.CAMBIO_ESTADO,
+      EventoPedido.CAMBIO_ESTADO,
       `Pedido aprobado. Stock actualizado automáticamente.`,
     );
 
@@ -543,7 +641,7 @@ export class PedidoService {
 
     await this.historialService.registrarCambio(
       id,
-      TipoCambio.CAMBIO_ESTADO,
+      EventoPedido.CAMBIO_ESTADO,
       `Pedido rechazado. Justificación: ${justificacion.trim()}`,
     );
 
