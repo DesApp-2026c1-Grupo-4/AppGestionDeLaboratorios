@@ -14,6 +14,7 @@ API REST para gestionar pedidos de uso de laboratorios educativos.
 - Laboratorio: Laboratorios físicos
 - TipoRecurso: Tipos de recursos (equipo, material, reactivo)
 - Recurso: Catálogo de recursos
+- PersonalMantenimiento: Personal de mantenimiento de laboratorios
 - Pedido: Solicitudes de uso de laboratorio
 - PedidoRecurso: Recursos solicitados en un pedido
 
@@ -29,6 +30,7 @@ Pendiente (frontend no implementado)
   .addTag('Pedidos', 'Gestión de pedidos de laboratorio')
   .addTag('Stock', 'Gestión de stock de materiales y reactivos')
   .addTag('Reservas', 'Gestión de reservas de laboratorio')
+  .addTag('Personal-Mantenimiento', 'Gestión del personal de mantenimiento')
   .build();
 
 export const responseExamples = {
@@ -54,7 +56,7 @@ export const responseExamples = {
   },
   pedidos: {
     list: {
-      data: [{ id: 1, fecha: '2026-05-10', jornada: 'Mañana', actividad: 'Práctica de Química', cantidadAlumnos: 30, estado: 'Pendiente', docente: { id: 1, nombre: 'Dr. Juan Pérez' }, laboratorio: { id: 1, nombre: 'Laboratorio de Química' } }],
+      data: [{ id: 1, fecha: '2026-05-10', jornada: 'Mañana', actividad: 'Práctica de Química', cantidadAlumnos: 30, estado: 'Pendiente', docente: { id: 1, nombre: 'Dr. Juan Pérez' }, laboratorio: { id: 1, nombre: 'Laboratorio de Química' } }, { id: 2, fecha: '2026-05-03', jornada: 'Noche', actividad: 'Práctica de Biología Molecular', cantidadAlumnos: 20, estado: 'Aceptado', docente: { id: 2, nombre: 'Dr. Carlos López' }, laboratorio: { id: 2, nombre: 'Laboratorio de Biología Celular' }, personalMantenimiento: { id: 1, nombre: 'Carlos Gómez' } }],
       meta: { total: 1, page: 1, limit: 10, totalPages: 1 },
     },
     one: {
@@ -64,9 +66,10 @@ export const responseExamples = {
       actividad: 'Práctica de Química',
       cantidadAlumnos: 30,
       comentarios: 'Necesito materiales para experimentos',
-      estado: 'Pendiente',
+      estado: 'Aceptado',
       docente: { id: 1, nombre: 'Dr. Juan Pérez' },
       laboratorio: { id: 1, nombre: 'Laboratorio de Química' },
+      personalMantenimiento: { id: 1, nombre: 'Carlos Gómez' },
       pedidoRecursos: [
         {
           id: 1,
@@ -108,5 +111,9 @@ export const responseExamples = {
       '2026-05-15': [{ id: 1, actividad: 'Práctica de Química', jornada: 'Mañana', laboratorio: 'Laboratorio 1' }, { id: 2, actividad: 'Práctica de Física', jornada: 'Tarde', laboratorio: 'Laboratorio 2' }],
       '2026-05-16': [{ id: 3, actividad: 'Laboratorio de Biología', jornada: 'Mañana', laboratorio: 'Laboratorio 1' }]
     }
+  },
+  personalMantenimiento: {
+    list: [{ id: 1, nombre: 'Carlos Gómez' }, { id: 2, nombre: 'Laura Rodríguez' }],
+    one: { id: 1, nombre: 'Carlos Gómez' },
   },
 };
