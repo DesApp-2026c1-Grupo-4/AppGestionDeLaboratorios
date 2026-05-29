@@ -40,6 +40,10 @@ export class LaboratorioService {
   }
 
   async update(id: number, data: Partial<Laboratorio>): Promise<Laboratorio> {
+    const entity = await this.findOne(id);
+    if (!entity) {
+      throw new NotFoundException(`Laboratorio con ID ${id} no encontrado`);
+    }
     await this.laboratorioRepository.update(id, data);
     return (await this.findOne(id))!;
   }

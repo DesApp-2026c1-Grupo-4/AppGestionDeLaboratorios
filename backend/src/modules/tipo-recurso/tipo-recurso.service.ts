@@ -24,6 +24,10 @@ export class TipoRecursoService {
   }
 
   async update(id: number, data: Partial<TipoRecurso>): Promise<TipoRecurso> {
+    const entity = await this.findOne(id);
+    if (!entity) {
+      throw new NotFoundException(`Tipo de recurso con ID ${id} no encontrado`);
+    }
     await this.tipoRecursoRepository.update(id, data);
     return (await this.findOne(id))!;
   }

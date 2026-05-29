@@ -41,6 +41,10 @@ export class RecursoService {
   }
 
   async update(id: number, data: Partial<Recurso>): Promise<Recurso> {
+    const entity = await this.findOne(id);
+    if (!entity) {
+      throw new NotFoundException(`Recurso con ID ${id} no encontrado`);
+    }
     await this.recursoRepository.update(id, data);
     return (await this.findOne(id))!;
   }

@@ -24,6 +24,10 @@ export class DocenteService {
   }
 
   async update(id: number, data: Partial<Docente>): Promise<Docente> {
+    const entity = await this.findOne(id);
+    if (!entity) {
+      throw new NotFoundException(`Docente con ID ${id} no encontrado`);
+    }
     await this.docenteRepository.update(id, data);
     return (await this.findOne(id))!;
   }

@@ -102,7 +102,45 @@ TypeORM **NO** filtra automáticamente en QueryBuilder. Hay que agregar manualme
 
 Los controllers mantienen `DELETE /:id` con `@HttpCode(HttpStatus.NO_CONTENT)`. Se reemplaza la lógica del service por debajo. No se agregan endpoints nuevos.
 
-### Fase 5: Frontend — Sin cambios
+### Fase 5: Services — Proteger `update()` contra registros borrados
+
+Los methods `update(id, data)` de 7 services hacían `repository.update(id, data)` sin verificar existencia, permitiendo modificar registros con `deletedAt` seteado.
+
+Agregar verificación con `findOne()` al inicio de cada `update()`:
+
+| Service | Patrón |
+|---------|--------|
+| `DocenteService` | `findOne(id)` → 404 si no existe, luego `update` |
+| `EdificioService` | ídem |
+| `LaboratorioService` | ídem |
+| `TipoRecursoService` | ídem |
+| `RecursoService` | ídem |
+| `EquipoService` | ídem |
+| `PersonalMantenimientoService` | ídem |
+
+`findOne()` ya filtra por `deletedAt IS NULL` (TypeORM automático), por lo que cualquier registro borrado lógicamente dispara 404.
+
+**Antes:**
+```typescript
+async update(id: number, data: Partial<Docente>): Promise<Docente> {
+    await this.docenteRepository.update(id, data);
+    return (await this.findOne(id))!;
+}
+```
+
+**Después:**
+```typescript
+async update(id: number, data: Partial<Docente>): Promise<Docente> {
+    const entity = await this.findOne(id);
+    if (!entity) {
+        throw new NotFoundException(`Docente con ID ${id} no encontrado`);
+    }
+    await this.docenteRepository.update(id, data);
+    return (await this.findOne(id))!;
+}
+```
+
+### Fase 6: Frontend — Sin cambios
 
 Los llamados `DELETE` y las listas funcionan igual. Los registros borrados no aparecen porque el backend los filtra automáticamente.
 

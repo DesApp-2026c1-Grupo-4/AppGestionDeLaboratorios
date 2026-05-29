@@ -98,6 +98,10 @@ export class EquipoService {
   }
 
   async update(id: number, data: Partial<Equipo>): Promise<Equipo> {
+    const entity = await this.findOne(id);
+    if (!entity) {
+      throw new NotFoundException(`Equipo con ID ${id} no encontrado`);
+    }
     await this.equipoRepository.update(id, data);
     return (await this.findOne(id))!;
   }

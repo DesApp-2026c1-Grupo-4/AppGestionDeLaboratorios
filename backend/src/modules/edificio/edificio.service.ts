@@ -24,6 +24,10 @@ export class EdificioService {
   }
 
   async update(id: number, data: Partial<Edificio>): Promise<Edificio> {
+    const entity = await this.findOne(id);
+    if (!entity) {
+      throw new NotFoundException(`Edificio con ID ${id} no encontrado`);
+    }
     await this.edificioRepository.update(id, data);
     return (await this.findOne(id))!;
   }

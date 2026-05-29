@@ -24,6 +24,10 @@ export class PersonalMantenimientoService {
   }
 
   async update(id: number, data: Partial<PersonalMantenimiento>): Promise<PersonalMantenimiento> {
+    const entity = await this.findOne(id);
+    if (!entity) {
+      throw new NotFoundException(`Personal de mantenimiento con ID ${id} no encontrado`);
+    }
     await this.personalMantenimientoRepository.update(id, data);
     return (await this.findOne(id))!;
   }
