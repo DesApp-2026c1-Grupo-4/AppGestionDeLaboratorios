@@ -28,6 +28,7 @@ import { RecursoDialog } from "./RecursoDialog";
 import { DeleteDialog } from "./DeleteDialog";
 import { StockDialog } from "./StockDialog";
 import { FiltrosBuscador } from "./FiltrosBuscador";
+import { useNavigate } from "react-router-dom";
 
 interface RecursosTablaProps {
   tipoId: "material" | "reactivo";
@@ -38,13 +39,11 @@ interface RecursosTablaProps {
   onEditar: (id: number, data: RecursoSinId) => void;
   onEliminar: (id: number) => void;
   onStock: (recursoId: number, op: "sumar" | "restar", cantidad: number, tipoMovimiento?: string) => void;
+  onHistorial?: (recursoId: number) => void;
 }
 
-import { useNavigate } from "react-router-dom";
-
-export function RecursosTabla({ tipoId, recursos, stock, edificios, onCrear, onEditar, onEliminar, onStock }: RecursosTablaProps) {
+export function RecursosTabla({ tipoId, recursos, stock, edificios, onCrear, onEditar, onEliminar, onStock, onHistorial }: RecursosTablaProps) {
   const tipoLabel = tipoId === "material" ? "Material" : "Reactivo";
-
   const navigate = useNavigate();
 
   const [busqueda, setBusqueda] = useState("");
@@ -186,7 +185,7 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios, onCrear, onE
                     <TableCell align="right">
                       <Box sx={{ display: "flex", gap: 0.5, justifyContent: "flex-end" }}>
                         <Tooltip title="Historial">
-                          <IconButton size="small" color="secondary" onClick={() => navigate(`/historial/${r.id}`)}>
+                          <IconButton size="small" color="secondary" onClick={() => (onHistorial ? onHistorial(r.id) : navigate(`/historial/${r.id}`))}>
                             <History fontSize="small" />
                           </IconButton>
                         </Tooltip>

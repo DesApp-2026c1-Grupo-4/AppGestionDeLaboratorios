@@ -1,7 +1,7 @@
 # Plan: Ajustar la pagina HistorialStock del frontend
 
 ## Objetivo
-Dejar la pagina [frontend/src/pages/HistorialStock.tsx](../frontend/src/pages/HistorialStock.tsx) funcionando de forma consistente con la API del proyecto, con manejo correcto de carga, error, estados vacios y tipos de movimientos de stock.
+Dejar la pagina [frontend/src/pages/HistorialStock.tsx](../frontend/src/pages/HistorialStock.tsx) funcionando de forma consistente con la API del proyecto, con manejo correcto de carga, error, estados vacios y tipos de movimientos de stock, e incorporar la funcionalidad para generar un PDF con el historial asociado a un recurso.
 El historial de stock aplica solo a materiales y reactivos; los equipos no deben usar este flujo.
 La entrada a esta pagina se hara desde la pagina de Gestion de Recursos mediante un boton o accion dedicada, por lo que el flujo de navegacion tambien debe quedar cubierto y restringido a materiales y reactivos.
 
@@ -15,6 +15,20 @@ La pagina ya tiene la estructura visual base, pero depende de varios puntos que 
 4. La pagina asume que puede derivar si el recurso es material o reactivo usando `tipo_id === 1`; eso debe confirmarse con el modelo real del backend.
 5. Falta una capa de tests específica para cubrir carga, error, estado vacio, render de registros y el acceso desde Gestion de Recursos.
 6. La capa `apiStock` sigue pendiente de exponer los endpoints de estadisticas de movimientos de stock definidos en `pendienteFrontend.md`, por lo que conviene resolverlos junto con la integracion de historial para no duplicar tipos ni helpers.
+7. Falta definir si la exportacion a PDF reutiliza los datos del historial ya cargado o si requiere un endpoint dedicado para la generacion del documento.
+
+## Endpoints confirmados de stock y movimientos
+
+El backend ya expone estos endpoints utiles para la pagina y para el PDF:
+
+- `GET /stock/:recursoId/historial`: historial de movimientos del recurso, ordenado por fecha descendente.
+- `POST /stock/movimiento`: registra un movimiento de stock. El backend acepta `ingreso`, `en_uso`, `desecho`, `rotura` y `expirado`.
+- `GET /stock/movimientos/estadisticas/tipos`: total acumulado por tipo de movimiento.
+- `GET /stock/movimientos/estadisticas/recursos?tipo=`: totales agrupados por recurso, con filtro opcional por tipo.
+- `GET /stock/movimientos/estadisticas/recursos-edificio?tipo=`: totales agrupados por recurso y edificio, con filtro opcional por tipo.
+- `GET /stock/:recursoId`: stock actual del recurso.
+- `GET /stock/agrupados`: stock agrupado por materiales y reactivos.
+- `GET /stock/tipo/:tipo`: stock filtrado por material o reactivo.
 
 ## Plan de cambios
 
@@ -39,6 +53,7 @@ La pagina ya tiene la estructura visual base, pero depende de varios puntos que 
   - `GET /stock/movimientos/estadisticas/recursos-edificio?tipo=`
 - Definir tipos de respuesta concretos en lugar de `any` para no mezclar la pagina de historial con datos de estadisticas.
 - Revisar si los tipos compartidos del modulo deben incluir `rotura` y `expirado` o si esos valores quedan encapsulados solo en las respuestas de estadisticas.
+- Exponer tambien `apiStock.getByRecursoId(recursoId)` para mostrar el stock actual del recurso en la cabecera o en el resumen.
 
 ### 2. Corregir imports de router
 
@@ -70,6 +85,7 @@ La pagina ya tiene la estructura visual base, pero depende de varios puntos que 
   - tipo o tipo_id
   - unidad
 - Confirmar que `unidad` exista en la respuesta del endpoint de recurso; si no existe, extender el tipo o ajustar el texto mostrado.
+- Si el backend retorna `tipo.nombre` y `edificio.nombre`, usar esos campos en la cabecera y en el PDF para describir mejor el recurso.
 
 ### 4. Revisar los tipos de movimiento de stock
 
@@ -88,6 +104,7 @@ La pagina ya tiene la estructura visual base, pero depende de varios puntos que 
 - Mostrar estado de recurso no encontrado si la API devuelve error o si no llega información válida.
 - Mostrar mensaje de lista vacía cuando no haya movimientos.
 - Evitar que la pantalla quede en blanco ante `id` inválido.
+- Si el recurso tiene stock actual disponible, mostrarlo junto al historial para dar contexto del estado actual frente al historial acumulado.
 
 ### 6. Validar calculos de resumen
 
@@ -96,6 +113,7 @@ La pagina ya tiene la estructura visual base, pero depende de varios puntos que 
 - Revisar el calculo de `totalEntradas` y `totalSalidas` para que solo use movimientos con tipos reconocidos.
 - Confirmar que la suma de cantidades no falle si llega un tipo inesperado.
 - Verificar que el texto de unidad (`{recurso.unidad}s`) sea correcto para singular/plural o ajustar el formato si hace falta.
+- Agregar un desglose por tipo de movimiento usando los totales de `ingreso`, `en_uso`, `desecho`, `rotura` y `expirado` cuando exista información suficiente para mostrarlo.
 
 ### 7. Crear tests de pagina
 
@@ -113,7 +131,17 @@ Agregar cobertura para estos casos:
 8. Desde Gestion de Recursos, navega al historial del recurso seleccionado.
 9. No muestra acceso al historial para equipos.
 
-### 8. Verificacion final
+### 8. Exportar historial a PDF
+
+**Archivo probable:** [frontend/src/pages/HistorialStock.tsx](../frontend/src/pages/HistorialStock.tsx)
+
+- Agregar una accion para generar y descargar un PDF con el historial del recurso.
+- Definir si el PDF se arma desde los datos ya cargados en la pagina o mediante una consulta adicional.
+- Incluir en el documento el recurso, el detalle de movimientos, stock actual, totales por tipo de movimiento y cualquier resumen relevante que ya se muestre en pantalla.
+- Validar que la exportacion solo esté disponible para materiales y reactivos, igual que el acceso al historial.
+- Aprovechar `tipo.nombre`, `edificio.nombre` y `unidad` para que el PDF identifique claramente el recurso exportado.
+
+### 9. Verificacion final
 
 - Ejecutar typecheck o test dirigido del frontend.
 - Ejecutar `npm run test -- src/test/pages/HistorialStock.test.tsx` cuando el archivo de test exista.
@@ -144,4 +172,6 @@ La pagina debe:
 - limitar el acceso y la consulta a materiales y reactivos,
 - mostrar spinner, error, vacio y datos reales,
 - navegar correctamente al volver,
+- permitir la exportacion del historial a PDF,
+- mostrar stock actual y resúmenes útiles cuando la API lo permita,
 - y contar con tests que cubran los flujos criticos.

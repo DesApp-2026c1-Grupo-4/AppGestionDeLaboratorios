@@ -14,9 +14,13 @@ vi.mock("@mui/icons-material", () => ({
   ScienceOutlined: () => null,
 }));
 
-vi.mock("react-router", () => ({
-  useNavigate: () => mockNavigate,
-}));
+vi.mock("react-router-dom", async () => {
+  const actual = await vi.importActual<typeof import("react-router-dom")>("react-router-dom");
+  return {
+    ...actual,
+    useNavigate: () => mockNavigate,
+  };
+});
 
 vi.mock("../../hooks/useGestionRecursos", () => ({
   useGestionRecursos: vi.fn(),
@@ -30,6 +34,7 @@ vi.mock("../../components/GestionRecursos", () => ({
     onEditar: (id: number, data: any) => void;
     onEliminar: (id: number) => void;
     onStock: (id: number, op: "sumar" | "restar", cantidad: number) => void;
+    onHistorial?: (id: number) => void;
   }) => (
     <div data-testid={`recursos-tabla-${props.tipoId}`}>
       <div data-testid={`recursos-count-${props.tipoId}`}>{props.recursos.length}</div>
@@ -37,6 +42,7 @@ vi.mock("../../components/GestionRecursos", () => ({
       <button type="button" onClick={() => props.onEditar(1, { nombre: "Editado" })}>editar-recurso</button>
       <button type="button" onClick={() => props.onEliminar(1)}>eliminar-recurso</button>
       <button type="button" onClick={() => props.onStock(1, "sumar", 2)}>stock-recurso</button>
+      <button type="button" onClick={() => props.onHistorial?.(1)}>historial-recurso</button>
     </div>
   ),
   EquiposTabla: (props: {
@@ -173,6 +179,16 @@ describe("GestionRecursos page", () => {
     expect(hook.editarRecurso).toHaveBeenCalledWith(1, { nombre: "Editado" });
     expect(hook.eliminarRecurso).toHaveBeenCalledWith(1);
     expect(hook.actualizarStock).toHaveBeenCalledWith(1, "sumar", 2);
+  });
+
+  it("navega al historial desde recursos materiales", async () => {
+    const user = userEvent.setup();
+
+    render(<GestionRecursos />);
+
+    await user.click(screen.getByRole("button", { name: "historial-recurso" }));
+
+    expect(mockNavigate).toHaveBeenCalledWith("/historial/1");
   });
 
   it("permite cambiar a reactivos y renderiza la tabla correcta", async () => {
