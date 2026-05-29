@@ -1,4 +1,4 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, CreateDateColumn, UpdateDateColumn } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, CreateDateColumn, UpdateDateColumn, DeleteDateColumn } from 'typeorm';
 import { ApiProperty } from '@nestjs/swagger';
 import { Pedido } from '../pedido/pedido.entity';
 import { Recurso } from '../recurso/recurso.entity';
@@ -45,4 +45,7 @@ export class Tarea {
   @ManyToOne(() => Recurso, { nullable: true })
   @JoinColumn({ name: 'recursoId' })
   recurso?: Recurso;
+
+  @DeleteDateColumn({ nullable: true })
+  deletedAt?: Date;
 }

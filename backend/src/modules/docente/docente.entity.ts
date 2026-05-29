@@ -1,4 +1,4 @@
-import { Entity, PrimaryGeneratedColumn, Column, OneToMany } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, OneToMany, DeleteDateColumn } from 'typeorm';
 import { ApiProperty } from '@nestjs/swagger';
 import { Pedido } from '../pedido/pedido.entity';
 
@@ -14,4 +14,7 @@ export class Docente {
 
   @OneToMany(() => Pedido, (pedido) => pedido.docente)
   pedidos!: Pedido[];
+
+  @DeleteDateColumn({ nullable: true })
+  deletedAt?: Date;
 }

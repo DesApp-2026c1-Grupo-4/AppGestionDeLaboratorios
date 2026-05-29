@@ -103,7 +103,10 @@ export class EquipoService {
   }
 
   async delete(id: number): Promise<void> {
-    await this.equipoRepository.delete(id);
+    const result = await this.equipoRepository.softDelete(id);
+    if (result.affected === 0) {
+      throw new NotFoundException(`Equipo con ID ${id} no encontrado`);
+    }
   }
 
   async verificarDisponibilidadPorEdificio(

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { TipoRecurso } from './tipo-recurso.entity';
@@ -29,6 +29,9 @@ export class TipoRecursoService {
   }
 
   async delete(id: number): Promise<void> {
-    await this.tipoRecursoRepository.delete(id);
+    const result = await this.tipoRecursoRepository.softDelete(id);
+    if (result.affected === 0) {
+      throw new NotFoundException(`Tipo de recurso con ID ${id} no encontrado`);
+    }
   }
 }

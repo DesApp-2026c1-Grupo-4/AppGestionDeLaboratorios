@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Laboratorio } from './laboratorio.entity';
@@ -45,7 +45,10 @@ export class LaboratorioService {
   }
 
   async delete(id: number): Promise<void> {
-    await this.laboratorioRepository.delete(id);
+    const result = await this.laboratorioRepository.softDelete(id);
+    if (result.affected === 0) {
+      throw new NotFoundException(`Laboratorio con ID ${id} no encontrado`);
+    }
   }
 
   async getDisponiblesPorCapacidad(cantidadAlumnos: number): Promise<Laboratorio[]> {
@@ -54,6 +57,7 @@ export class LaboratorioService {
       .createQueryBuilder('laboratorio')
       .leftJoinAndSelect('laboratorio.edificio', 'edificio')
       .where('laboratorio.capacidad >= :cantidad', { cantidad })
+      .andWhere('laboratorio.deletedAt IS NULL')
       .orderBy('laboratorio.nombre', 'ASC')
       .getMany();
 

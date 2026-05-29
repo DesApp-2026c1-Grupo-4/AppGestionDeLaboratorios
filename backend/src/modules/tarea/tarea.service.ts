@@ -213,7 +213,14 @@ export class TareaService {
       `Tarea eliminada: ${tarea.descripcion}.`,
     );
 
-    await this.tareaRepository.delete(id);
+    const result = await this.tareaRepository.softDelete(id);
+    if (result.affected === 0) {
+      throw new NotFoundException({
+        statusCode: 404,
+        message: `Tarea con ID ${id} no encontrada`,
+        error: 'Not Found',
+      });
+    }
   }
 
   async updateBatchEstado(pedidoId: number, updateDto: UpdateTareasBatchEstadoDto): Promise<{ actualizadas: number }> {

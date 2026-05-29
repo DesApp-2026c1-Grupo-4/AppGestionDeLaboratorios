@@ -1,4 +1,4 @@
-import { Entity, PrimaryGeneratedColumn, Column, OneToMany } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, OneToMany, DeleteDateColumn } from 'typeorm';
 import { ApiProperty } from '@nestjs/swagger';
 import { Recurso } from '../recurso/recurso.entity';
 
@@ -14,4 +14,7 @@ export class TipoRecurso {
 
   @OneToMany(() => Recurso, (recurso) => recurso.tipo)
   recursos!: Recurso[];
+
+  @DeleteDateColumn({ nullable: true })
+  deletedAt?: Date;
 }

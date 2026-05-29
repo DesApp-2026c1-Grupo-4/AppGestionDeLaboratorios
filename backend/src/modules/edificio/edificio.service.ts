@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Edificio } from './edificio.entity';
@@ -29,6 +29,9 @@ export class EdificioService {
   }
 
   async delete(id: number): Promise<void> {
-    await this.edificioRepository.delete(id);
+    const result = await this.edificioRepository.softDelete(id);
+    if (result.affected === 0) {
+      throw new NotFoundException(`Edificio con ID ${id} no encontrado`);
+    }
   }
 }

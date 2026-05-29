@@ -1,4 +1,4 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, OneToMany, JoinColumn } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, OneToMany, JoinColumn, DeleteDateColumn } from 'typeorm';
 import { ApiProperty } from '@nestjs/swagger';
 import { Recurso } from '../recurso/recurso.entity';
 import { Laboratorio } from '../laboratorio/laboratorio.entity';
@@ -50,4 +50,7 @@ export class Equipo {
 
   @OneToMany(() => ReservaEquipo, (reserva) => reserva.equipo)
   reservasEquipo!: ReservaEquipo[];
+
+  @DeleteDateColumn({ nullable: true })
+  deletedAt?: Date;
 }

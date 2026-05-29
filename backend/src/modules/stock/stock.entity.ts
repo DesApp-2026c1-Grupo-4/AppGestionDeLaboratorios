@@ -1,4 +1,4 @@
-import { Entity, PrimaryGeneratedColumn, Column, OneToOne, JoinColumn } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, OneToOne, JoinColumn, DeleteDateColumn } from 'typeorm';
 import { ApiProperty } from '@nestjs/swagger';
 import { Recurso } from '../recurso/recurso.entity';
 
@@ -19,4 +19,7 @@ export class Stock {
   @OneToOne(() => Recurso, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'recursoId' })
   recurso!: Recurso;
+
+  @DeleteDateColumn({ nullable: true })
+  deletedAt?: Date;
 }

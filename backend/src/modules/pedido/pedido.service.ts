@@ -124,7 +124,8 @@ export class PedidoService {
       .leftJoinAndSelect('pedido.laboratorio', 'laboratorio')
       .leftJoinAndSelect('pedido.pedidoRecursos', 'pedidoRecurso')
       .leftJoinAndSelect('pedidoRecurso.recurso', 'recurso')
-      .leftJoinAndSelect('recurso.tipo', 'tipo');
+      .leftJoinAndSelect('recurso.tipo', 'tipo')
+      .andWhere('pedido.deletedAt IS NULL');
 
     if (estado) {
       qb.andWhere('pedido.estado = :estado', { estado });
@@ -310,7 +311,14 @@ export class PedidoService {
   }
 
   async delete(id: number): Promise<void> {
-    await this.pedidoRepository.delete(id);
+    const result = await this.pedidoRepository.softDelete(id);
+    if (result.affected === 0) {
+      throw new NotFoundException({
+        statusCode: 404,
+        message: `Pedido con ID ${id} no encontrado`,
+        error: 'Not Found',
+      });
+    }
   }
 
   async updateEstado(id: number, estado: string): Promise<Pedido> {

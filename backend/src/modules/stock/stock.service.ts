@@ -53,7 +53,8 @@ export class StockService {
       .createQueryBuilder('stock')
       .innerJoinAndSelect('stock.recurso', 'recurso')
       .innerJoinAndSelect('recurso.tipo', 'tipo')
-      .where('tipo.nombre = :tipo', { tipo: tipo.toLowerCase() })
+      .andWhere('recurso.deletedAt IS NULL')
+      .andWhere('tipo.nombre = :tipo', { tipo: tipo.toLowerCase() })
       .getMany();
   }
 
