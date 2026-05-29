@@ -178,6 +178,7 @@ export class EquipoService {
       id: e.id,
       estado: e.estado,
       esMovible: e.esMovible,
+      usosRestantes: e.usosRestantes,
       recurso: e.recurso ? {
         id: e.recurso.id,
         nombre: e.recurso.nombre,

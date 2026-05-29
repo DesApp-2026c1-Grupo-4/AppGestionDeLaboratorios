@@ -107,6 +107,13 @@ async function seed() {
   }
   try {
     await dataSource.query(`
+      ALTER TABLE "tarea" ADD COLUMN IF NOT EXISTS "recursoId" integer
+    `);
+  } catch (e) {
+    console.log('Sync columna recursoId en tarea: continuando...');
+  }
+  try {
+    await dataSource.query(`
       ALTER TABLE "equipo" ADD COLUMN IF NOT EXISTS "cantidadUsos" integer NOT NULL DEFAULT 10
     `);
   } catch (e) {

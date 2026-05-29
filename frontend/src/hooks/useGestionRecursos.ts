@@ -181,6 +181,7 @@ export function useGestionRecursos() {
         laboratorio_id: data.laboratorio_id,
         es_movible: data.es_movible,
       }]);
+      await inicializar();
     } catch (error) {
       console.error("Error al crear equipo:", error);
     }
@@ -201,6 +202,7 @@ export function useGestionRecursos() {
         laboratorio_id: data.laboratorio_id,
         es_movible: data.es_movible,
       } : e));
+      await inicializar();
     } catch (error) {
       console.error("Error al editar equipo:", error);
     }
@@ -210,6 +212,7 @@ export function useGestionRecursos() {
     try {
       await apiEquipos.delete(id);
       setEquipos(prev => prev.filter(e => e.id !== id));
+      await inicializar();
     } catch (error) {
       console.error("Error al eliminar equipo:", error);
     }
@@ -237,6 +240,7 @@ export function useGestionRecursos() {
         edificio_id: recursoData.edificio_id,
         unidad: recursoData.unidad,
         requiere_preparacion: recursoData.requiere_preparacion,
+        es_reutilizable: false,
       }]);
 
       const resEquipo = await apiEquipos.create({

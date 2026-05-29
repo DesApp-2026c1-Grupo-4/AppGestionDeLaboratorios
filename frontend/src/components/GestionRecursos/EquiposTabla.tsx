@@ -127,6 +127,7 @@ export function EquiposTabla({ equiposDetallados, recursos, laboratorios, onCrea
             <TableRow sx={{ bgcolor: "grey.50" }}>
               <TableCell sx={{ fontWeight: 600 }}>Tipo</TableCell>
               <TableCell sx={{ fontWeight: 600 }}>Estado</TableCell>
+              <TableCell sx={{ fontWeight: 600 }} align="center">Usos restantes</TableCell>
               <TableCell sx={{ fontWeight: 600 }}>Laboratorio</TableCell>
               <TableCell sx={{ fontWeight: 600 }}>Edificio</TableCell>
               <TableCell sx={{ fontWeight: 600 }} align="center">Movible</TableCell>
@@ -136,7 +137,7 @@ export function EquiposTabla({ equiposDetallados, recursos, laboratorios, onCrea
           <TableBody>
             {filtrados.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6} sx={{ textAlign: "center", py: 4, color: "text.secondary" }}>
+                <TableCell colSpan={7} sx={{ textAlign: "center", py: 4, color: "text.secondary" }}>
                   Sin equipos registrados.
                 </TableCell>
               </TableRow>
@@ -153,6 +154,11 @@ export function EquiposTabla({ equiposDetallados, recursos, laboratorios, onCrea
                     </TableCell>
                     <TableCell>
                       <Chip label={estadoCfg.label} size="small" color={estadoCfg.color} />
+                    </TableCell>
+                    <TableCell align="center">
+                      <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                        {eq.usosRestantes}
+                      </Typography>
                     </TableCell>
                     <TableCell>
                       <Typography variant="body2" color="text.secondary">{eq.laboratorio?.nombre ?? "Sin laboratorio"}</Typography>
