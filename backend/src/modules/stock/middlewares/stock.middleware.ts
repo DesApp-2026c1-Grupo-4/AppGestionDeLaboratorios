@@ -9,11 +9,11 @@ const ERROR_MESSAGES = {
   RECURSO_NO_EXISTE: 'El recurso no existe en el sistema',
   STOCK_NO_CONFIGURADO: 'El recurso no tiene stock configurado',
   CANTIDAD_INVALIDA: 'La cantidad debe ser mayor a 0',
-  TIPO_INVALIDO: 'El tipo de movimiento debe ser: ingreso, uso o descarte',
+  TIPO_INVALIDO: 'El tipo de movimiento debe ser: ingreso, en_uso, desecho, rotura o expirado',
   STOCK_INSUFICIENTE: 'Stock insuficiente para realizar el movimiento',
 };
 
-const TIPOS_VALIDOS = ['ingreso', 'uso', 'descarte'];
+const TIPOS_VALIDOS = ['ingreso', 'en_uso', 'desecho', 'rotura', 'expirado'];
 
 @Injectable()
 export class RecursoExistsMiddleware implements NestMiddleware {
@@ -97,8 +97,8 @@ export class ValidateStockSuficienteMiddleware implements NestMiddleware {
     const esIngreso = tipo === 'ingreso';
     if (esIngreso) return next();
 
-    const esUsoODescarte = tipo === 'uso' || tipo === 'descarte';
-    if (!esUsoODescarte) return next();
+    const esConsumo = tipo === 'en_uso' || tipo === 'desecho' || tipo === 'rotura' || tipo === 'expirado';
+    if (!esConsumo) return next();
 
     const stock = await this.stockRepository.findOneBy({ recursoId: Number(recursoId) });
     if (!stock || stock.cantidadActual < cantidad) {

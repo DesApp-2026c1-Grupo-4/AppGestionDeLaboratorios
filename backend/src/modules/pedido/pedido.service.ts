@@ -562,11 +562,11 @@ export class PedidoService {
 
       let tipoMovimiento: string;
       if (tipoRecurso === 'equipo') {
-        tipoMovimiento = 'uso';
+        tipoMovimiento = 'en_uso';
       } else if (tipoRecurso === 'material' || tipoRecurso === 'reactivo') {
-        tipoMovimiento = pr.recurso?.esReutilizable ? 'uso' : 'descarte';
+        tipoMovimiento = pr.recurso?.esReutilizable ? 'en_uso' : 'desecho';
       } else {
-        tipoMovimiento = 'descarte';
+        tipoMovimiento = 'desecho';
       }
 
       movimientosPorRecurso.push({
@@ -589,7 +589,7 @@ export class PedidoService {
       await this.stockService.createMovimiento({
         recursoId: mov.recursoId,
         cantidad: mov.cantidad,
-        tipo: mov.tipo as 'ingreso' | 'uso' | 'descarte',
+        tipo: mov.tipo as 'ingreso' | 'en_uso' | 'desecho' | 'rotura' | 'expirado',
       });
     }
 
@@ -662,15 +662,15 @@ export class PedidoService {
     }[] = [];
 
     for (const pr of pedido.pedidoRecursos || []) {
-      const tipoRecurso = pr.recurso?.tipo?.nombre?.toLowerCase() || 'descarte';
+      const tipoRecurso = pr.recurso?.tipo?.nombre?.toLowerCase() || 'desecho';
       let tipoMovimiento: string;
 
       if (tipoRecurso === 'equipo') {
-        tipoMovimiento = 'uso';
+        tipoMovimiento = 'en_uso';
       } else if (tipoRecurso === 'material' || tipoRecurso === 'reactivo') {
-        tipoMovimiento = pr.recurso?.esReutilizable ? 'uso' : 'descarte';
+        tipoMovimiento = pr.recurso?.esReutilizable ? 'en_uso' : 'desecho';
       } else {
-        tipoMovimiento = 'descarte';
+        tipoMovimiento = 'desecho';
       }
 
       const stockActual = await this.stockService.getCantidadDisponible(pr.recursoId);
@@ -708,20 +708,20 @@ export class PedidoService {
     let totalReactivos = 0;
 
     for (const pr of pedido.pedidoRecursos || []) {
-      const tipoRecurso = pr.recurso?.tipo?.nombre?.toLowerCase() || 'descarte';
+      const tipoRecurso = pr.recurso?.tipo?.nombre?.toLowerCase() || 'desecho';
       let accion: string;
 
       if (tipoRecurso === 'equipo') {
-        accion = 'uso';
+        accion = 'en_uso';
         totalEquipos += pr.cantidad;
       } else if (tipoRecurso === 'material') {
-        accion = pr.recurso?.esReutilizable ? 'uso' : 'descarte';
+        accion = pr.recurso?.esReutilizable ? 'en_uso' : 'desecho';
         totalMateriales += pr.cantidad;
       } else if (tipoRecurso === 'reactivo') {
-        accion = pr.recurso?.esReutilizable ? 'uso' : 'descarte';
+        accion = pr.recurso?.esReutilizable ? 'en_uso' : 'desecho';
         totalReactivos += pr.cantidad;
       } else {
-        accion = 'descarte';
+        accion = 'desecho';
       }
 
       movimientos.push({

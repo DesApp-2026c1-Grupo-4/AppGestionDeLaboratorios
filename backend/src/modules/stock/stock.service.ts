@@ -76,9 +76,11 @@ export class StockService {
       case TipoMovimiento.INGRESO:
         stock.cantidadActual += dto.cantidad;
         break;
-      case TipoMovimiento.USO:
+      case TipoMovimiento.EN_USO:
         break;
-      case TipoMovimiento.DESCARTE:
+      case TipoMovimiento.DESECHO:
+      case TipoMovimiento.ROTURA:
+      case TipoMovimiento.EXPIRADO:
         stock.cantidadActual = Math.max(0, stock.cantidadActual - dto.cantidad);
         break;
     }

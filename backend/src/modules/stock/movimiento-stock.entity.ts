@@ -4,8 +4,10 @@ import { Recurso } from '../recurso/recurso.entity';
 
 export enum TipoMovimiento {
   INGRESO = 'ingreso',
-  USO = 'uso',
-  DESCARTE = 'descarte',
+  EN_USO = 'en_uso',
+  DESECHO = 'desecho',
+  ROTURA = 'rotura',
+  EXPIRADO = 'expirado',
 }
 
 @Entity('movimiento_stock')
@@ -19,7 +21,7 @@ export class MovimientoStock {
   recursoId!: number;
 
   @ApiProperty({ description: 'Tipo de movimiento', enum: TipoMovimiento })
-  @Column({ type: 'varchar', length: 20 })
+  @Column({ type: 'varchar', length: 30 })
   tipo!: TipoMovimiento;
 
   @ApiProperty({ description: 'Cantidad del movimiento' })

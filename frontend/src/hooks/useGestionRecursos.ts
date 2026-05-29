@@ -154,7 +154,7 @@ export function useGestionRecursos() {
 
   const actualizarStock = async (recursoId: number, op: "sumar" | "restar", cantidad: number) => {
     try {
-      const tipoMovimiento = op === "sumar" ? "ingreso" : "descarte";
+      const tipoMovimiento = op === "sumar" ? "ingreso" : "desecho";
       await apiStock.createMovimiento({ recursoId, cantidad, tipo: tipoMovimiento });
       setStock(prev => prev.map(s =>
         s.recurso_id === recursoId

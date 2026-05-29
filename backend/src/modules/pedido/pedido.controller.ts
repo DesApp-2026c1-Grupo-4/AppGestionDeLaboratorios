@@ -173,7 +173,7 @@ export class PedidoController {
       example: {
         pedidoId: 1,
         recursos: [
-          { recursoId: 5, nombre: 'Tubos de ensayo', tipo: 'material', cantidadSolicitada: 20, stockActual: 50, tipoMovimiento: 'descarte' }
+          { recursoId: 5, nombre: 'Tubos de ensayo', tipo: 'material', cantidadSolicitada: 20, stockActual: 50, tipoMovimiento: 'desecho' }
         ]
       }
     }
@@ -193,7 +193,7 @@ export class PedidoController {
       example: {
         pedidoId: 1,
         movimientos: [
-          { recurso: 'Tubos de ensayo', cantidad: 20, tipo: 'material', accion: 'descarte' }
+          { recurso: 'Tubos de ensayo', cantidad: 20, tipo: 'material', accion: 'desecho' }
         ],
         resumen: { totalEquipos: 0, totalMateriales: 20, totalReactivos: 5 }
       }

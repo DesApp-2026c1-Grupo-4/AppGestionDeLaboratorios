@@ -11,8 +11,8 @@ export class CreateMovimientoStockDto {
   @Min(1)
   cantidad!: number;
 
-  @ApiProperty({ description: 'Tipo de movimiento', enum: ['ingreso', 'uso', 'descarte'], example: 'ingreso' })
-  @IsEnum(['ingreso', 'uso', 'descarte'])
+  @ApiProperty({ description: 'Tipo de movimiento', enum: ['ingreso', 'en_uso', 'desecho', 'rotura', 'expirado'], example: 'ingreso' })
+  @IsEnum(['ingreso', 'en_uso', 'desecho', 'rotura', 'expirado'])
   tipo!: string;
 }
 
