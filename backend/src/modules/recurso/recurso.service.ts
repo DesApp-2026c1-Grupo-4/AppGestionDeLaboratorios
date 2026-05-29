@@ -19,7 +19,8 @@ export class RecursoService {
 
   async findAll(): Promise<Recurso[]> {
     const recursos = await this.recursoRepository.find({ 
-      relations: ['tipo', 'edificio'] 
+      relations: ['tipo', 'edificio'],
+      order: { nombre: 'ASC' },
     });
     return recursos.map(r => this.excludeKeys(r, ['tipoId', 'edificioId']));
   }
@@ -55,6 +56,7 @@ export class RecursoService {
   }> {
     const recursos = await this.recursoRepository.find({
       relations: ['tipo', 'edificio'],
+      order: { nombre: 'ASC' },
     });
 
     const equipos: Recurso[] = [];
@@ -71,6 +73,10 @@ export class RecursoService {
         reactivos.push(mapped);
       }
     }
+
+    equipos.sort((a, b) => a.nombre.localeCompare(b.nombre));
+    materiales.sort((a, b) => a.nombre.localeCompare(b.nombre));
+    reactivos.sort((a, b) => a.nombre.localeCompare(b.nombre));
 
     return { equipos, materiales, reactivos };
   }

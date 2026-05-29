@@ -23,6 +23,7 @@ export class EquipoService {
     const equipos = await this.equipoRepository.find({ 
       relations: ['recurso', 'laboratorio'] 
     });
+    equipos.sort((a, b) => (a.recurso?.nombre || '').localeCompare(b.recurso?.nombre || ''));
     return equipos.map(e => this.excludeKeys(e, ['recursoId', 'laboratorioId']));
   }
 
@@ -44,6 +45,8 @@ export class EquipoService {
         return !eq.esMovible && equipoEdificioId === edificioId;
       }
     });
+
+    filtered.sort((a, b) => (a.recurso?.nombre || '').localeCompare(b.recurso?.nombre || ''));
 
     return filtered.map(e => ({
       id: e.id,
@@ -168,6 +171,8 @@ export class EquipoService {
     const equipos = await this.equipoRepository.find({
       relations: ['recurso', 'recurso.tipo', 'laboratorio', 'laboratorio.edificio'],
     });
+
+    equipos.sort((a, b) => (a.recurso?.nombre || '').localeCompare(b.recurso?.nombre || ''));
 
     return equipos.map(e => ({
       id: e.id,

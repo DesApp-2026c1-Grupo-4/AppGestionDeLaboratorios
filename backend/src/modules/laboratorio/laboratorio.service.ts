@@ -17,7 +17,10 @@ export class LaboratorioService {
   }
 
   async findAll(): Promise<Laboratorio[]> {
-    const labs = await this.laboratorioRepository.find({ relations: ['edificio'] });
+    const labs = await this.laboratorioRepository.find({
+      relations: ['edificio'],
+      order: { nombre: 'ASC' },
+    });
     return labs.map(l => this.excludeKeys(l, ['edificioId']));
   }
 
@@ -51,6 +54,7 @@ export class LaboratorioService {
       .createQueryBuilder('laboratorio')
       .leftJoinAndSelect('laboratorio.edificio', 'edificio')
       .where('laboratorio.capacidad >= :cantidad', { cantidad })
+      .orderBy('laboratorio.nombre', 'ASC')
       .getMany();
 
     return labs.map(l => this.excludeKeys(l, ['edificioId']));

@@ -872,6 +872,10 @@ export class PedidoService {
       }
     }
 
+    equipos.sort((a, b) => a.nombre.localeCompare(b.nombre));
+    materiales.sort((a, b) => a.nombre.localeCompare(b.nombre));
+    reactivos.sort((a, b) => a.nombre.localeCompare(b.nombre));
+
     return {
       id: pedido.id,
       estado: pedido.estado,
