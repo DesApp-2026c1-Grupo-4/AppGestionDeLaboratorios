@@ -168,6 +168,9 @@ backend/src/
 | Historial | /historial | /historial/:id | /historial | - | - | - |
 | Tareas | /tareas | /tareas/:id | /tareas | /tareas/:id | /tareas/:id | /tareas/:id/estado |
 | Stock | /stock | /stock/:recursoId | /stock/movimiento | - | - | - |
+| | /stock/movimientos/estadisticas/tipos | - | - | - | - | - |
+| | /stock/movimientos/estadisticas/recursos | - | - | - | - | - |
+| | /stock/movimientos/estadisticas/recursos-edificio | - | - | - | - | - |
 | Reservas | /reservas/laboratorio | /reservas/laboratorio/:id | /reservas/laboratorio | /reservas/laboratorio/:id | /reservas/laboratorio/:id | - |
 | | /reservas/recurso | - | /reservas/recurso | - | - | - |
 | | /reservas/equipo | - | /reservas/equipo | - | - | - |
@@ -184,6 +187,13 @@ backend/src/
 | DELETE | `/pedidos/:id/evaluacion/reactivos/:recursoId` | Eliminar reactivo del pedido |
 | PUT | `/pedidos/:id/evaluacion/justificacion` | Guardar justificación |
 | GET | `/stock/:recursoId/historial` | Historial de movimientos |
+
+### Endpoints de Estadísticas de Movimientos
+| Método | Endpoint | Descripción |
+|--------|----------|-------------|
+| GET | `/stock/movimientos/estadisticas/tipos` | Suma total de cantidad por tipo de movimiento |
+| GET | `/stock/movimientos/estadisticas/recursos?tipo=` | Suma por recurso, filtrable por tipo |
+| GET | `/stock/movimientos/estadisticas/recursos-edificio?tipo=` | Suma por recurso + edificio, filtrable por tipo |
 
 ---
 
