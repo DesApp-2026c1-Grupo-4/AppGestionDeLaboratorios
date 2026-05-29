@@ -8,6 +8,7 @@ import { Tarea } from '../tarea/tarea.entity';
 import { ReservaLaboratorio } from '../reserva/entities/reserva-laboratorio.entity';
 import { ReservaRecurso } from '../reserva/entities/reserva-recurso.entity';
 import { ReservaEquipo } from '../reserva/entities/reserva-equipo.entity';
+import { PersonalMantenimiento } from '../personal-mantenimiento/personal-mantenimiento.entity';
 
 export enum EstadoPedido {
   PENDIENTE = 'Pendiente',
@@ -64,6 +65,10 @@ export class Pedido {
   @Column({ nullable: true })
   laboratorioId?: number;
 
+  @ApiProperty({ description: 'ID del personal de mantenimiento asignado', required: false })
+  @Column({ nullable: true })
+  personalMantenimientoId?: number;
+
   @ApiProperty({ description: 'Fecha de creación' })
   @CreateDateColumn()
   creadoEn!: Date;
@@ -75,6 +80,10 @@ export class Pedido {
   @ManyToOne(() => Laboratorio, (laboratorio) => laboratorio.pedidos)
   @JoinColumn({ name: 'laboratorioId' })
   laboratorio!: Laboratorio;
+
+  @ManyToOne(() => PersonalMantenimiento)
+  @JoinColumn({ name: 'personalMantenimientoId' })
+  personalMantenimiento?: PersonalMantenimiento;
 
   @OneToMany(() => PedidoRecurso, (pedidoRecurso) => pedidoRecurso.pedido)
   pedidoRecursos!: PedidoRecurso[];

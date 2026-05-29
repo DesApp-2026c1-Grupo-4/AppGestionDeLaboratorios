@@ -144,6 +144,12 @@ export class QueryPedidoDto {
   @IsNumber()
   @Type(() => Number)
   docenteId?: number;
+
+  @ApiProperty({ description: 'Filtrar por ID de personal de mantenimiento', required: false, example: 1 })
+  @IsOptional()
+  @IsNumber()
+  @Type(() => Number)
+  personalMantenimientoId?: number;
 }
 
 export class UpdateEstadoPedidoDto {
@@ -196,6 +202,12 @@ export class EvaluacionResponseDto {
     nombre: string;
     cantidad: number;
   };
+}
+
+export class AprobarPedidoDto {
+  @ApiProperty({ description: 'ID del personal de mantenimiento asignado', example: 1 })
+  @IsNumber()
+  personalMantenimientoId!: number;
 }
 
 export class ValidarDisponibilidadDto {

@@ -11,6 +11,7 @@ import { StockModule } from './modules/stock/stock.module';
 import { HistorialModule } from './modules/historial/historial.module';
 import { TareaModule } from './modules/tarea/tarea.module';
 import { ReservaModule } from './modules/reserva/reserva.module';
+import { PersonalMantenimientoModule } from './modules/personal-mantenimiento/personal-mantenimiento.module';
 
 @Module({
   imports: [
@@ -35,6 +36,7 @@ import { ReservaModule } from './modules/reserva/reserva.module';
     HistorialModule,
     TareaModule,
     ReservaModule,
+    PersonalMantenimientoModule,
   ],
 })
 export class AppModule {}

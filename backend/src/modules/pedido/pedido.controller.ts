@@ -1,7 +1,7 @@
 import { Controller, Get, Post, Put, Delete, Body, Param, Query, HttpCode, HttpStatus, Patch } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBody, ApiParam } from '@nestjs/swagger';
 import { PedidoService } from './pedido.service';
-import { CreatePedidoDto, UpdatePedidoDto, QueryPedidoDto, UpdateEstadoPedidoDto, UpdateLaboratorioEvaluacionDto, UpdateCantidadRecursoDto, UpdateJustificacionDto, EvaluacionResponseDto, ValidarDisponibilidadDto } from './dto/pedido.dto';
+import { CreatePedidoDto, UpdatePedidoDto, QueryPedidoDto, UpdateEstadoPedidoDto, UpdateLaboratorioEvaluacionDto, UpdateCantidadRecursoDto, UpdateJustificacionDto, EvaluacionResponseDto, AprobarPedidoDto, ValidarDisponibilidadDto } from './dto/pedido.dto';
 
 @ApiTags('Pedidos')
 @Controller('pedidos')
@@ -391,7 +391,8 @@ export class PedidoController {
 
   @Post(':id/aprobar')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Aprobar el pedido y actualizar stock automáticamente' })
+  @ApiOperation({ summary: 'Aprobar el pedido, asignar personal de mantenimiento y actualizar stock automáticamente' })
+  @ApiBody({ type: AprobarPedidoDto })
   @ApiResponse({ 
     status: 200, 
     description: 'Pedido aprobado exitosamente',
@@ -410,8 +411,8 @@ export class PedidoController {
   })
   @ApiResponse({ status: 400, description: 'Pedido no está en estado "En Curso" o stock insuficiente' })
   @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
-  aprobar(@Param('id') id: string) {
-    return this.pedidoService.aprobar(+id);
+  aprobar(@Param('id') id: string, @Body() dto: AprobarPedidoDto) {
+    return this.pedidoService.aprobar(+id, dto.personalMantenimientoId);
   }
 
   @Post(':id/rechazar')
