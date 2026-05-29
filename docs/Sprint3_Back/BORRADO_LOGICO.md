@@ -1,4 +1,4 @@
-# Borrado Lógico (Soft Delete)
+# Borrado Lógico (Soft Delete) ✅ IMPLEMENTADO
 
 ## Enfoque
 

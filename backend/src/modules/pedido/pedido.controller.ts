@@ -1,7 +1,7 @@
 import { Controller, Get, Post, Put, Delete, Body, Param, Query, HttpCode, HttpStatus, Patch } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBody, ApiParam } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse, ApiBody, ApiParam, ApiQuery } from '@nestjs/swagger';
 import { PedidoService } from './pedido.service';
-import { CreatePedidoDto, UpdatePedidoDto, QueryPedidoDto, UpdateEstadoPedidoDto, UpdateLaboratorioEvaluacionDto, UpdateCantidadRecursoDto, UpdateJustificacionDto, EvaluacionResponseDto, AprobarPedidoDto, ValidarDisponibilidadDto } from './dto/pedido.dto';
+import { CreatePedidoDto, UpdatePedidoDto, QueryPedidoDto, UpdateEstadoPedidoDto, UpdateLaboratorioEvaluacionDto, UpdateCantidadRecursoDto, UpdateJustificacionDto, EvaluacionResponseDto, AprobarPedidoDto, ValidarDisponibilidadDto, CantidadPedidosQueryDto } from './dto/pedido.dto';
 
 @ApiTags('Pedidos')
 @Controller('pedidos')
@@ -62,6 +62,25 @@ export class PedidoController {
   })
   create(@Body() createDto: CreatePedidoDto) {
     return this.pedidoService.create(createDto);
+  }
+
+  @Get('cantidad')
+  @ApiOperation({ summary: 'Obtener cantidad de pedidos asignados a un personal de mantenimiento en una fecha y jornada específica' })
+  @ApiQuery({ name: 'fecha', required: true, type: String, example: '2026-05-15', description: 'Fecha en formato YYYY-MM-DD' })
+  @ApiQuery({ name: 'jornada', required: true, type: String, example: 'Mañana', description: 'Jornada: Mañana, Tarde o Noche' })
+  @ApiQuery({ name: 'personalMantenimientoId', required: false, type: Number, example: 2, description: 'ID del personal de mantenimiento (opcional)' })
+  @ApiResponse({
+    status: 200,
+    description: 'Cantidad de pedidos',
+    schema: { type: 'object', example: { cantidad: 3 } },
+  })
+  async contar(@Query() query: CantidadPedidosQueryDto): Promise<{ cantidad: number }> {
+    const cantidad = await this.pedidoService.contarPorFechaYJornada(
+      query.fecha,
+      query.jornada,
+      query.personalMantenimientoId,
+    );
+    return { cantidad };
   }
 
   @Get()

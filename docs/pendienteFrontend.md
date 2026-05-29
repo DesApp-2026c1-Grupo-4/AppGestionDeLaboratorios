@@ -110,4 +110,68 @@ aprobar: (id: number, personalMantenimientoId: number) =>
 - `frontend/src/components/EvaluacionPedido/ModalConfirmacionAccion.tsx` (select personal)
 
 
+## Cantidad de pedidos por fecha, jornada y personal
+
+Endpoint para contar cuántos pedidos tiene asignados un personal de mantenimiento en una fecha/jornada específica.
+
+### Endpoint
+
+```
+GET /pedidos/cantidad?fecha=2026-05-15&jornada=Mañana&personalMantenimientoId=2
+```
+
+### Query params
+
+| Parámetro | Obligatorio | Descripción |
+|-----------|-------------|-------------|
+| `fecha` | Sí | Formato YYYY-MM-DD |
+| `jornada` | Sí | Mañana, Tarde o Noche |
+| `personalMantenimientoId` | No | ID del personal de mantenimiento |
+
+### Response
+
+```ts
+{ cantidad: 3 }   // number
+```
+
+Si no se envía `personalMantenimientoId`, devuelve el total de pedidos para esa fecha/jornada.
+
+### Implementación
+
+#### 1. `src/services/api.ts`
+
+Agregar en `apiPedidos`:
+
+```ts
+contarPorFechaJornada: (
+  fecha: string,
+  jornada: string,
+  personalMantenimientoId?: number,
+) => {
+  const params = new URLSearchParams({ fecha, jornada });
+  if (personalMantenimientoId !== undefined) {
+    params.append('personalMantenimientoId', String(personalMantenimientoId));
+  }
+  return fetchJson<{ cantidad: number }>(`/pedidos/cantidad?${params}`);
+},
+```
+
+#### 2. Uso en un hook o componente
+
+```ts
+const { cantidad } = await apiPedidos.contarPorFechaJornada(
+  '2026-05-15',
+  'Mañana',
+  2
+);
+console.log(cantidad); // 3
+```
+
+#### 3. Aplicaciones posibles
+
+- Dashboard de personal de mantenimiento: mostrar cuántos pedidos tiene cada persona en el día
+- Calendario: badge con cantidad de pedidos asignados por día
+- Validación antes de asignar personal: evitar sobrecargar a una persona
+
+
 

@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsString, IsNumber, IsOptional, IsDateString, IsArray, ValidateNested, IsEnum, IsPositive } from 'class-validator';
 import { Type } from 'class-transformer';
 import { EstadoPedido } from '../pedido.entity';
@@ -208,6 +208,22 @@ export class AprobarPedidoDto {
   @ApiProperty({ description: 'ID del personal de mantenimiento asignado', example: 1, required: false })
   @IsOptional()
   @IsNumber()
+  personalMantenimientoId?: number;
+}
+
+export class CantidadPedidosQueryDto {
+  @ApiProperty({ description: 'Fecha en formato YYYY-MM-DD', example: '2026-05-15' })
+  @IsDateString()
+  fecha!: string;
+
+  @ApiProperty({ description: 'Jornada: Mañana, Tarde o Noche', example: 'Mañana', enum: ['Mañana', 'Tarde', 'Noche'] })
+  @IsString()
+  jornada!: string;
+
+  @ApiPropertyOptional({ description: 'ID del personal de mantenimiento (opcional)', example: 2 })
+  @IsOptional()
+  @IsNumber()
+  @Type(() => Number)
   personalMantenimientoId?: number;
 }
 

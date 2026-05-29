@@ -1,4 +1,4 @@
-# Plan: Entidad PersonalMantenimiento
+# Plan: Entidad PersonalMantenimiento ✅ IMPLEMENTADO
 
 ## Descripción
 Creación de la entidad `PersonalMantenimiento` con campos `id` (numérico, PK) y `nombre` (string, obligatorio).
