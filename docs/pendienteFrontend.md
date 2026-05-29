@@ -24,6 +24,8 @@ const porRecursoEdificio = await fetchJson<any[]>('/stock/movimientos/estadistic
 
 
 Tipos: `ingreso`, `en_uso`, `desecho`, `rotura`, `expirado`.
+
+
 ## Personal de Mantenimiento - Asignación al aprobar pedido
 
 El backend ahora:
@@ -106,3 +108,6 @@ aprobar: (id: number, personalMantenimientoId: number) =>
 - `frontend/src/pages/EvaluacionPedido.tsx` (state + handlers)
 - `frontend/src/components/EvaluacionPedido/EvaluacionPedidoContenido.tsx` (props)
 - `frontend/src/components/EvaluacionPedido/ModalConfirmacionAccion.tsx` (select personal)
+
+
+
