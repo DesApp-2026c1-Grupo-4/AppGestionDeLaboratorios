@@ -83,7 +83,7 @@ export const responseExamples = {
     list: [{ recursoId: 1, cantidadActual: 50, recurso: { id: 1, nombre: 'Tubos de ensayo', tipo: { id: 2, nombre: 'material' }, edificio: { id: 1, nombre: 'Edificio de Ciencias' } } }],
     one: { recursoId: 1, cantidadActual: 50, recurso: { id: 1, nombre: 'Tubos de ensayo', tipo: { id: 2, nombre: 'material' } } },
     movimiento: { id: 1, recursoId: 1, cantidad: 20, tipo: 'ingreso', fecha: '2026-05-15T10:30:00.000Z' },
-    historial: [{ id: 1, recursoId: 1, cantidad: 20, tipo: 'ingreso', fecha: '2026-05-15T10:30:00.000Z' }, { id: 2, recursoId: 1, cantidad: 5, tipo: 'uso', fecha: '2026-05-16T14:00:00.000Z' }],
+    historial: [{ id: 1, recursoId: 1, cantidad: 20, tipo: 'ingreso', fecha: '2026-05-15T10:30:00.000Z' }, { id: 2, recursoId: 1, cantidad: 5, tipo: 'en_uso', fecha: '2026-05-16T14:00:00.000Z' }],
   },
   reservas: {
     list: [{

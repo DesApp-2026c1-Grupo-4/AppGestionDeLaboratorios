@@ -67,9 +67,9 @@ describe('Stock Middlewares', () => {
       expect(next).toHaveBeenCalled();
     });
 
-    it('should call next() for valid uso type', () => {
+    it('should call next() for valid en_uso type', () => {
       const middleware = new ValidateMovimientoStockMiddleware();
-      const req = { body: { cantidad: 5, tipo: 'uso' } } as any;
+      const req = { body: { cantidad: 5, tipo: 'en_uso' } } as any;
       const res = {} as any;
       const next = jest.fn();
 
@@ -78,9 +78,9 @@ describe('Stock Middlewares', () => {
       expect(next).toHaveBeenCalled();
     });
 
-    it('should call next() for valid descarte type', () => {
+    it('should call next() for valid desecho type', () => {
       const middleware = new ValidateMovimientoStockMiddleware();
-      const req = { body: { cantidad: 3, tipo: 'descarte' } } as any;
+      const req = { body: { cantidad: 3, tipo: 'desecho' } } as any;
       const res = {} as any;
       const next = jest.fn();
 
@@ -129,11 +129,11 @@ describe('Stock Middlewares', () => {
       await expect(middleware.use(req, res, next)).rejects.toThrow(NotFoundException);
     });
 
-    it('should throw BadRequestException when stock is not configured for uso', async () => {
+    it('should throw BadRequestException when stock is not configured for en_uso', async () => {
       mockRecursoRepository.findOneBy.mockResolvedValue({ id: 1, nombre: 'Test' });
       mockStockRepository.findOneBy.mockResolvedValue(null);
 
-      const req = { body: { recursoId: 1, tipo: 'uso' }, params: {} } as any;
+      const req = { body: { recursoId: 1, tipo: 'en_uso' }, params: {} } as any;
       const res = {} as any;
       const next = jest.fn();
 
@@ -212,30 +212,30 @@ describe('Stock Middlewares', () => {
       expect(next).toHaveBeenCalled();
     });
 
-    it('should throw BadRequestException when stock is insufficient for uso', async () => {
+    it('should throw BadRequestException when stock is insufficient for en_uso', async () => {
       mockStockRepository.findOneBy.mockResolvedValue({ recursoId: 1, cantidadActual: 5 });
 
-      const req = { body: { recursoId: 1, cantidad: 10, tipo: 'uso' } } as any;
+      const req = { body: { recursoId: 1, cantidad: 10, tipo: 'en_uso' } } as any;
       const res = {} as any;
       const next = jest.fn();
 
       await expect(middleware.use(req, res, next)).rejects.toThrow(BadRequestException);
     });
 
-    it('should throw BadRequestException when stock is insufficient for descarte', async () => {
+    it('should throw BadRequestException when stock is insufficient for desecho', async () => {
       mockStockRepository.findOneBy.mockResolvedValue({ recursoId: 1, cantidadActual: 3 });
 
-      const req = { body: { recursoId: 1, cantidad: 10, tipo: 'descarte' } } as any;
+      const req = { body: { recursoId: 1, cantidad: 10, tipo: 'desecho' } } as any;
       const res = {} as any;
       const next = jest.fn();
 
       await expect(middleware.use(req, res, next)).rejects.toThrow(BadRequestException);
     });
 
-    it('should call next() when stock is sufficient for uso', async () => {
+    it('should call next() when stock is sufficient for en_uso', async () => {
       mockStockRepository.findOneBy.mockResolvedValue({ recursoId: 1, cantidadActual: 50 });
 
-      const req = { body: { recursoId: 1, cantidad: 10, tipo: 'uso' } } as any;
+      const req = { body: { recursoId: 1, cantidad: 10, tipo: 'en_uso' } } as any;
       const res = {} as any;
       const next = jest.fn();
 
@@ -244,10 +244,10 @@ describe('Stock Middlewares', () => {
       expect(next).toHaveBeenCalled();
     });
 
-    it('should throw BadRequestException when stock record not found for uso', async () => {
+    it('should throw BadRequestException when stock record not found for en_uso', async () => {
       mockStockRepository.findOneBy.mockResolvedValue(null);
 
-      const req = { body: { recursoId: 1, cantidad: 10, tipo: 'uso' } } as any;
+      const req = { body: { recursoId: 1, cantidad: 10, tipo: 'en_uso' } } as any;
       const res = {} as any;
       const next = jest.fn();
 

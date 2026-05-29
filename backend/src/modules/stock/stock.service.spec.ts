@@ -174,7 +174,7 @@ describe('StockService', () => {
     it('should return historial of movements for a recurso', async () => {
       const mockHistorial = [
         { id: 1, recursoId: 1, cantidad: 20, tipo: 'ingreso', fecha: new Date() },
-        { id: 2, recursoId: 1, cantidad: 5, tipo: 'uso', fecha: new Date() },
+        { id: 2, recursoId: 1, cantidad: 5, tipo: 'en_uso', fecha: new Date() },
       ];
       mockMovimientoStockRepository.find.mockResolvedValue(mockHistorial);
 

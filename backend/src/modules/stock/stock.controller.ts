@@ -1,7 +1,8 @@
-import { Controller, Get, Post, Body, Param, HttpCode, HttpStatus, BadRequestException } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBody } from '@nestjs/swagger';
+import { Controller, Get, Post, Body, Param, Query, HttpCode, HttpStatus, BadRequestException } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBody, ApiQuery } from '@nestjs/swagger';
 import { StockService } from './stock.service';
-import { CreateMovimientoStockDto } from './dto/stock.dto';
+import { CreateMovimientoStockDto, EstadisticasRecursoDto, EstadisticasRecursoEdificioDto } from './dto/stock.dto';
+import { TipoMovimiento } from './movimiento-stock.entity';
 
 @ApiTags('Stock')
 @Controller('stock')
@@ -88,6 +89,44 @@ export class StockController {
   @ApiResponse({ status: 404, description: 'Recurso no encontrado' })
   createMovimiento(@Body() createDto: CreateMovimientoStockDto) {
     return this.stockService.createMovimiento(createDto);
+  }
+
+  @Get('movimientos/estadisticas/tipos')
+  @ApiOperation({ summary: 'Obtener suma total de cantidad por tipo de movimiento' })
+  @ApiResponse({
+    status: 200,
+    description: 'Totales por tipo',
+    schema: {
+      type: 'object',
+      example: { ingreso: 1500, en_uso: 340, desecho: 120, rotura: 15, expirado: 8 },
+    },
+  })
+  getEstadisticasPorTipo() {
+    return this.stockService.getEstadisticasPorTipo();
+  }
+
+  @Get('movimientos/estadisticas/recursos')
+  @ApiOperation({ summary: 'Obtener estadísticas de movimientos agrupadas por recurso' })
+  @ApiQuery({ name: 'tipo', required: false, enum: Object.values(TipoMovimiento), description: 'Filtrar por tipo de movimiento' })
+  @ApiResponse({
+    status: 200,
+    description: 'Estadísticas por recurso',
+    type: [EstadisticasRecursoDto],
+  })
+  getEstadisticasPorRecurso(@Query('tipo') tipo?: string) {
+    return this.stockService.getEstadisticasPorRecurso(tipo);
+  }
+
+  @Get('movimientos/estadisticas/recursos-edificio')
+  @ApiOperation({ summary: 'Obtener estadísticas de movimientos agrupadas por recurso y edificio' })
+  @ApiQuery({ name: 'tipo', required: false, enum: Object.values(TipoMovimiento), description: 'Filtrar por tipo de movimiento' })
+  @ApiResponse({
+    status: 200,
+    description: 'Estadísticas por recurso y edificio',
+    type: [EstadisticasRecursoEdificioDto],
+  })
+  getEstadisticasPorRecursoEdificio(@Query('tipo') tipo?: string) {
+    return this.stockService.getEstadisticasPorRecursoEdificio(tipo);
   }
 
   @Get(':recursoId/historial')

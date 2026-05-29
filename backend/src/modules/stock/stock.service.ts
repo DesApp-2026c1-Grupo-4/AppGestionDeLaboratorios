@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Stock } from './stock.entity';
@@ -76,9 +76,11 @@ export class StockService {
       case TipoMovimiento.INGRESO:
         stock.cantidadActual += dto.cantidad;
         break;
-      case TipoMovimiento.USO:
+      case TipoMovimiento.EN_USO:
         break;
-      case TipoMovimiento.DESCARTE:
+      case TipoMovimiento.DESECHO:
+      case TipoMovimiento.ROTURA:
+      case TipoMovimiento.EXPIRADO:
         stock.cantidadActual = Math.max(0, stock.cantidadActual - dto.cantidad);
         break;
     }
@@ -123,6 +125,125 @@ export class StockService {
         edificio: s.recurso.edificio ? { id: s.recurso.edificio.id, nombre: s.recurso.edificio.nombre } : undefined,
       } : undefined,
     }));
+  }
+
+  async getEstadisticasPorTipo(): Promise<Record<string, number>> {
+    const rows = await this.movimientoStockRepository
+      .createQueryBuilder('ms')
+      .select('ms.tipo', 'tipo')
+      .addSelect('SUM(ms.cantidad)', 'total')
+      .groupBy('ms.tipo')
+      .getRawMany();
+
+    const result: Record<string, number> = {};
+    for (const t of Object.values(TipoMovimiento)) {
+      result[t] = 0;
+    }
+    for (const row of rows) {
+      result[row.tipo] = parseInt(row.total, 10) || 0;
+    }
+    return result;
+  }
+
+  private validateTipoMovimiento(tipo?: string): void {
+    if (tipo && !Object.values(TipoMovimiento).includes(tipo as TipoMovimiento)) {
+      throw new BadRequestException(
+        `Tipo inválido. Debe ser: ${Object.values(TipoMovimiento).join(', ')}`,
+      );
+    }
+  }
+
+  async getEstadisticasPorRecurso(tipo?: string): Promise<any[]> {
+    this.validateTipoMovimiento(tipo);
+
+    const query = this.movimientoStockRepository
+      .createQueryBuilder('ms')
+      .innerJoin(Recurso, 'r', 'r.id = ms.recursoId')
+      .select('ms.recursoId', 'recursoId')
+      .addSelect('r.nombre', 'recurso');
+
+    if (tipo) {
+      query.addSelect('SUM(ms.cantidad)', tipo);
+      query.where('ms.tipo = :tipo', { tipo });
+    } else {
+      for (const t of Object.values(TipoMovimiento)) {
+        const param = `tipo_${t}`;
+        query.addSelect(
+          `SUM(CASE WHEN ms.tipo = :${param} THEN ms.cantidad ELSE 0 END)`,
+          t,
+        );
+        query.setParameter(param, t);
+      }
+    }
+
+    query.groupBy('ms.recursoId').addGroupBy('r.nombre').orderBy('r.nombre');
+
+    const rows = await query.getRawMany();
+
+    return rows.map((row: any) => {
+      const item: any = { recursoId: parseInt(row.recursoId, 10), recurso: row.recurso };
+      if (tipo) {
+        item[tipo] = parseInt(row[tipo], 10) || 0;
+      } else {
+        for (const t of Object.values(TipoMovimiento)) {
+          item[t] = parseInt(row[t], 10) || 0;
+        }
+      }
+      return item;
+    });
+  }
+
+  async getEstadisticasPorRecursoEdificio(tipo?: string): Promise<any[]> {
+    this.validateTipoMovimiento(tipo);
+
+    const query = this.movimientoStockRepository
+      .createQueryBuilder('ms')
+      .innerJoin(Recurso, 'r', 'r.id = ms.recursoId')
+      .leftJoin(Edificio, 'e', 'e.id = r.edificioId')
+      .select('ms.recursoId', 'recursoId')
+      .addSelect('r.nombre', 'recurso')
+      .addSelect('e.id', 'edificioId')
+      .addSelect('e.nombre', 'edificio');
+
+    if (tipo) {
+      query.addSelect('SUM(ms.cantidad)', tipo);
+      query.where('ms.tipo = :tipo', { tipo });
+    } else {
+      for (const t of Object.values(TipoMovimiento)) {
+        const param = `tipo_${t}`;
+        query.addSelect(
+          `SUM(CASE WHEN ms.tipo = :${param} THEN ms.cantidad ELSE 0 END)`,
+          t,
+        );
+        query.setParameter(param, t);
+      }
+    }
+
+    query
+      .groupBy('ms.recursoId')
+      .addGroupBy('r.nombre')
+      .addGroupBy('e.id')
+      .addGroupBy('e.nombre')
+      .orderBy('r.nombre');
+
+    const rows = await query.getRawMany();
+
+    return rows.map((row: any) => {
+      const item: any = {
+        recursoId: parseInt(row.recursoId, 10),
+        recurso: row.recurso,
+        edificioId: row.edificioId ? parseInt(row.edificioId, 10) : null,
+        edificio: row.edificio || null,
+      };
+      if (tipo) {
+        item[tipo] = parseInt(row[tipo], 10) || 0;
+      } else {
+        for (const t of Object.values(TipoMovimiento)) {
+          item[t] = parseInt(row[t], 10) || 0;
+        }
+      }
+      return item;
+    });
   }
 
   async getAgrupadosPorTipo(): Promise<{

@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsNumber, IsString, IsOptional, IsEnum, Min } from 'class-validator';
 
 export class CreateMovimientoStockDto {
@@ -11,8 +11,8 @@ export class CreateMovimientoStockDto {
   @Min(1)
   cantidad!: number;
 
-  @ApiProperty({ description: 'Tipo de movimiento', enum: ['ingreso', 'uso', 'descarte'], example: 'ingreso' })
-  @IsEnum(['ingreso', 'uso', 'descarte'])
+  @ApiProperty({ description: 'Tipo de movimiento', enum: ['ingreso', 'en_uso', 'desecho', 'rotura', 'expirado'], example: 'ingreso' })
+  @IsEnum(['ingreso', 'en_uso', 'desecho', 'rotura', 'expirado'])
   tipo!: string;
 }
 
@@ -48,4 +48,35 @@ export class MovimientoResponseDto {
 
   @ApiProperty({ description: 'Fecha del movimiento' })
   fecha!: Date;
+}
+
+export class EstadisticasRecursoDto {
+  @ApiProperty({ description: 'ID del recurso' })
+  recursoId!: number;
+
+  @ApiProperty({ description: 'Nombre del recurso' })
+  recurso!: string;
+
+  @ApiPropertyOptional({ description: 'Total de ingresos' })
+  ingreso?: number;
+
+  @ApiPropertyOptional({ description: 'Total en uso' })
+  en_uso?: number;
+
+  @ApiPropertyOptional({ description: 'Total desechado' })
+  desecho?: number;
+
+  @ApiPropertyOptional({ description: 'Total por rotura' })
+  rotura?: number;
+
+  @ApiPropertyOptional({ description: 'Total por expiración' })
+  expirado?: number;
+}
+
+export class EstadisticasRecursoEdificioDto extends EstadisticasRecursoDto {
+  @ApiPropertyOptional({ description: 'ID del edificio' })
+  edificioId?: number;
+
+  @ApiPropertyOptional({ description: 'Nombre del edificio' })
+  edificio?: string;
 }
