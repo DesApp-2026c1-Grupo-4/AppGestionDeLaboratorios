@@ -530,7 +530,7 @@ export class PedidoService {
     };
   }
 
-  async aprobar(id: number, personalMantenimientoId: number): Promise<Pedido> {
+  async aprobar(id: number, personalMantenimientoId?: number): Promise<Pedido> {
     const pedido = await this.findOne(id);
     if (!pedido) {
       throw new NotFoundException({
@@ -597,7 +597,9 @@ export class PedidoService {
       });
     }
 
-    await this.pedidoRepository.update(id, { personalMantenimientoId });
+    if (personalMantenimientoId !== undefined) {
+      await this.pedidoRepository.update(id, { personalMantenimientoId });
+    }
 
     await this.updateEstado(id, EstadoPedido.ACEPTADO);
 
