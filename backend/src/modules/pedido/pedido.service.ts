@@ -114,7 +114,35 @@ export class PedidoService {
     }
   }
 
+  private async autoExpiarVencidos(): Promise<void> {
+    const hoy = new Date().toISOString().split('T')[0];
+
+    const vencidos = await this.pedidoRepository.find({
+      where: [
+        { estado: EstadoPedido.PENDIENTE },
+        { estado: EstadoPedido.EN_CURSO },
+      ],
+    });
+
+    for (const pedido of vencidos) {
+      if (pedido.fecha < hoy) {
+        const estadoAnterior = pedido.estado;
+        await this.pedidoRepository.update(pedido.id, {
+          estado: EstadoPedido.RECHAZADO,
+          justificacion: 'Rechazado automáticamente por fecha vencida',
+        });
+
+        await this.historialService.registrarCambio(
+          pedido.id,
+          EventoPedido.CAMBIO_ESTADO,
+          `Estado cambiado de ${estadoAnterior} → Rechazado (fecha vencida).`,
+        );
+      }
+    }
+  }
+
   async findAll(query: QueryPedidoDto) {
+    await this.autoExpiarVencidos();
     const { page = 1, limit = 10, estado, fecha, docenteId, personalMantenimientoId } = query;
     const skip = (page - 1) * limit;
 
@@ -311,6 +339,7 @@ export class PedidoService {
   }
 
   async contarPorFechaYJornada(fecha: string, jornada: string, personalMantenimientoId?: number): Promise<number> {
+    await this.autoExpiarVencidos();
     const where: any = { fecha, jornada };
     if (personalMantenimientoId !== undefined) {
       where.personalMantenimientoId = personalMantenimientoId;
