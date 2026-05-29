@@ -195,8 +195,27 @@ export interface MovimientoStock {
   id: number;
   recursoId: number;
   cantidad: number;
-  tipo: "ingreso" | "en_uso" | "desecho";
-  fecha: Date;
+  tipo: "ingreso" | "en_uso" | "desecho" | "rotura" | "expirado";
+  fecha: string;
+}
+
+export type TipoMovimientoStock = MovimientoStock["tipo"];
+
+export type EstadisticasMovimientoStockPorTipo = Record<TipoMovimientoStock, number>;
+
+export interface EstadisticasMovimientoStockPorRecurso {
+  recursoId: number;
+  recurso: string;
+  ingreso?: number;
+  en_uso?: number;
+  desecho?: number;
+  rotura?: number;
+  expirado?: number;
+}
+
+export interface EstadisticasMovimientoStockPorRecursoEdificio extends EstadisticasMovimientoStockPorRecurso {
+  edificioId?: number | null;
+  edificio?: string | null;
 }
 
 // --- Interfaces para Tareas de Pedido ---
