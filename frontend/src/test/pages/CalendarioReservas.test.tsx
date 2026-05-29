@@ -204,8 +204,8 @@ describe("CalendarioReservas page", () => {
     expect(dragArea).not.toBeNull();
 
     if (dragArea) {
-      dragArea.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, button: 0, pageX: 40 }));
-      dragArea.dispatchEvent(new MouseEvent("mousemove", { bubbles: true, pageX: 80 }));
+      dragArea.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, button: 0, clientX: 40 }));
+      dragArea.dispatchEvent(new MouseEvent("mousemove", { bubbles: true, clientX: 80 }));
       dragArea.dispatchEvent(new MouseEvent("mouseup", { bubbles: true }));
 
       const touchStart = new Event("touchstart", { bubbles: true }) as unknown as TouchEvent;

@@ -243,9 +243,9 @@ Definir los test funcionales y de integracion a ejecutar en el frontend para val
 
 ---
 
-## Estado actual de tests (2026-05-28)
+## Estado actual de tests (2026-05-29)
 
-- **Tests implementados:** Evaluación de pedido, Crear pedido, Gestión de recursos, Lista de pedidos, Detalle de pedido, Login, Calendario de reservas y ProtectedRoute.
+- **Tests implementados:** Evaluacion de pedido, Crear pedido, Gestion de recursos, Lista de pedidos, Detalle de pedido, Login, Calendario de reservas y ProtectedRoute.
 - **Ubicación de tests:** `frontend/src/test/pages/` (casos por página) y `frontend/src/test/setup.ts` (setup global).
 - **Comandos para ejecutar tests:**
 
@@ -261,10 +261,30 @@ npm run test:coverage # ejecutar y generar reporte de coverage
   - Functions: 75.91%
   - Lines: 89.74%
 
+- **Nuevos casos agregados (2026-05-29):**
+  - `ListaPedidos.test.tsx`
+    - Error al evaluar pedido pendiente cuando falla `updateEstado` (no navega a evaluacion).
+    - Limpieza de filtros con `hideEstadoControl` manteniendo estado y limpiando fecha.
+  - `Login.test.tsx`
+    - Limpieza de mensaje de error al cambiar de rol.
+    - Login exitoso para rol Mantenimiento.
+  - `DetallePedido.test.tsx`
+    - Navegacion de volver segun rol Docente.
+    - Render de etiqueta para estado no mapeado.
+
+- **Coverage focal por suites actualizadas (ejecucion local 2026-05-29):**
+  - Comando: `npm run test:coverage -- src/test/pages/ListaPedidos.test.tsx src/test/pages/Login.test.tsx src/test/pages/DetallePedido.test.tsx`
+  - All files (subset ejecutado):
+    - Statements: 91.09%
+    - Branches: 82.8%
+    - Functions: 85.18%
+    - Lines: 92.73%
+  - Archivos de pagina incluidos en esa ejecucion:
+    - `src/pages/ListaPedidos.tsx`: Stmts 85.71%, Branch 84.37%, Funcs 74.07%, Lines 88.37%
+    - `src/pages/DetallePedido.tsx`: Stmts 98%, Branch 74.19%, Funcs 92.85%, Lines 100%
+    - `src/pages/Login.tsx`: Stmts 93.33%, Branch 89.28%, Funcs 100%, Lines 93.18%
+
 - **Notas técnicas relevantes:**
   - Se añadieron mocks para módulos pesados (`@mui/icons-material`) para evitar errores de descriptores de fichero (EMFILE) en Windows.
   - `vite.config.ts` fue ajustado para la configuración de `vitest` (workers/entorno jsdom) y `package.json` incluye los scripts `test` y `test:coverage`.
   - Muchos tests usan `vi.mock` para reemplazar hooks y servicios (`src/services/api.ts`) y permitir pruebas deterministas de rutas de error/éxito.
-
-- **Sugerencias siguientes:**
-  - Agregar un badge de coverage en el `README.md` y/o un job en CI que falle si `Statements` baja de un umbral (ej. 85%).

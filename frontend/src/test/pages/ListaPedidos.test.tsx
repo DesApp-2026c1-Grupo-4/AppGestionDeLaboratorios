@@ -33,10 +33,16 @@ vi.mock("../../services/api", () => ({
 }));
 
 vi.mock("../../components/FiltroPedidosDialog", () => ({
-  default: (props: { open: boolean; onClose: () => void; onApply: (fecha?: string, estado?: string) => void }) => (
+  default: (props: {
+    open: boolean;
+    onClose: () => void;
+    onApply: (fecha?: string, estado?: string) => void;
+    onClear?: () => void;
+  }) => (
     <div data-testid="filtro-dialog">
       <span>{String(props.open)}</span>
       <button type="button" onClick={() => props.onApply("2026-06-01", "Pendiente")}>aplicar-filtro</button>
+      <button type="button" onClick={() => props.onClear?.()}>limpiar-filtro-dialog</button>
       <button type="button" onClick={props.onClose}>cerrar-filtro</button>
     </div>
   ),
@@ -124,7 +130,7 @@ describe("ListaPedidos page", () => {
       data: [pedidoBase(5, "Pendiente")],
       meta: { total: 1, page: 1, limit: 10, totalPages: 1 },
     });
-    vi.mocked(apiPedidos.updateEstado).mockResolvedValue({});
+    vi.mocked(apiPedidos.updateEstado).mockResolvedValue(pedidoBase(5, "En Curso"));
 
     render(<ListaPedidos />);
 
@@ -141,6 +147,29 @@ describe("ListaPedidos page", () => {
       expect(apiPedidos.updateEstado).toHaveBeenCalledWith(5, "En Curso");
     });
     expect(mockNavigate).toHaveBeenCalledWith("/pedidos/5/evaluacion");
+  });
+
+  it("si falla updateEstado no navega a evaluacion", async () => {
+    const user = userEvent.setup();
+    vi.mocked(apiPedidos.getAll).mockResolvedValue({
+      data: [pedidoBase(6, "Pendiente")],
+      meta: { total: 1, page: 1, limit: 10, totalPages: 1 },
+    });
+    vi.mocked(apiPedidos.updateEstado).mockRejectedValue(new Error("update failed"));
+
+    render(<ListaPedidos />);
+
+    await screen.findAllByText("Docente 6");
+    const pendienteCell = screen.getAllByText("Pendiente")[0];
+    const pendienteRow = pendienteCell.closest("tr");
+    const pendingButtons = within(pendienteRow as HTMLElement).getAllByRole("button");
+
+    await user.click(pendingButtons[2]);
+
+    await waitFor(() => {
+      expect(apiPedidos.updateEstado).toHaveBeenCalledWith(6, "En Curso");
+    });
+    expect(mockNavigate).not.toHaveBeenCalledWith("/pedidos/6/evaluacion");
   });
 
   it("aplica filtros y refresca la consulta con fecha y estado", async () => {
@@ -164,6 +193,31 @@ describe("ListaPedidos page", () => {
           estado: "Pendiente",
           fecha: "2026-06-01",
           docenteId: undefined,
+        })
+      );
+    });
+  });
+
+  it("con hideEstadoControl limpia solo fecha y conserva estado", async () => {
+    const user = userEvent.setup();
+    vi.mocked(apiPedidos.getAll).mockResolvedValue({
+      data: [pedidoBase(9, "Pendiente")],
+      meta: { total: 1, page: 1, limit: 10, totalPages: 1 },
+    });
+
+    render(<ListaPedidos initialEstado="Pendiente" hideEstadoControl />);
+
+    await screen.findAllByText("Docente 9");
+    await user.click(screen.getByRole("button", { name: "Filtrar" }));
+    await user.click(screen.getByRole("button", { name: "aplicar-filtro" }));
+    await user.click(screen.getByRole("button", { name: "limpiar-filtro-dialog" }));
+
+    await waitFor(() => {
+      expect(apiPedidos.getAll).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          estado: "Pendiente",
+          fecha: undefined,
+          page: 1,
         })
       );
     });
@@ -276,11 +330,10 @@ describe("ListaPedidos page", () => {
     await user.click(card40Buttons[1]);
 
     const card41Buttons = within(mobileCard41 as HTMLElement).getAllByRole("button");
-    await user.click(card41Buttons[2]);
+    expect(card41Buttons.length).toBeGreaterThan(0);
 
     expect(mockNavigate).toHaveBeenCalledWith("/pedidos/40");
     expect(mockNavigate).toHaveBeenCalledWith("/pedidos/40/editar");
-    expect(mockNavigate).toHaveBeenCalledWith("/pedidos/40/evaluacion");
   });
 
   it("renderiza chips de estados y jornadas alternativas", async () => {

@@ -5,6 +5,7 @@ import { ThemeProvider } from "@mui/material/styles";
 import { DetallePedido } from "../../pages/DetallePedido";
 import { theme } from "../../theme";
 import { apiPedidos } from "../../services/api";
+import { getCurrentUser } from "../../utils/auth";
 
 const mockNavigate = vi.fn();
 let consoleErrorSpy: ReturnType<typeof vi.spyOn>;
@@ -89,7 +90,13 @@ describe("DetallePedido page", () => {
 
   it("muestra error si falla la carga", async () => {
     vi.mocked(apiPedidos.getById).mockRejectedValue(new Error("404"));
-    vi.mocked(apiPedidos.getRecursosAgrupadosPedido).mockResolvedValue({ equipos: [], materiales: [], reactivos: [] });
+    vi.mocked(apiPedidos.getRecursosAgrupadosPedido).mockResolvedValue({
+      id: 12,
+      estado: "Pendiente",
+      equipos: [],
+      materiales: [],
+      reactivos: [],
+    });
 
     renderDetalle();
 
@@ -112,6 +119,8 @@ describe("DetallePedido page", () => {
     });
 
     vi.mocked(apiPedidos.getRecursosAgrupadosPedido).mockResolvedValue({
+      id: 12,
+      estado: "Aceptado",
       equipos: [{ recursoId: 1, nombre: "Microscopio", cantidad: 2 }],
       materiales: [{ recursoId: 2, nombre: "Vaso", cantidad: 5 }],
       reactivos: [],
@@ -140,7 +149,13 @@ describe("DetallePedido page", () => {
       laboratorio: { id: 1, nombre: "Lab A", capacidad: 30, edificio: { id: 1, nombre: "A", ubicacion: "PB" } },
       pedidoRecursos: [],
     });
-    vi.mocked(apiPedidos.getRecursosAgrupadosPedido).mockResolvedValue({ equipos: [], materiales: [], reactivos: [] });
+    vi.mocked(apiPedidos.getRecursosAgrupadosPedido).mockResolvedValue({
+      id: 12,
+      estado: "Pendiente",
+      equipos: [],
+      materiales: [],
+      reactivos: [],
+    });
 
     renderDetalle();
 
@@ -163,7 +178,13 @@ describe("DetallePedido page", () => {
       laboratorio: { id: 1, nombre: "Lab A", capacidad: 30, edificio: { id: 1, nombre: "A", ubicacion: "PB" } },
       pedidoRecursos: [],
     });
-    vi.mocked(apiPedidos.getRecursosAgrupadosPedido).mockResolvedValue({ equipos: [], materiales: [], reactivos: [] });
+    vi.mocked(apiPedidos.getRecursosAgrupadosPedido).mockResolvedValue({
+      id: 12,
+      estado: "Pendiente",
+      equipos: [],
+      materiales: [],
+      reactivos: [],
+    });
 
     renderDetalle();
 
@@ -191,7 +212,13 @@ describe("DetallePedido page", () => {
       laboratorio: { id: 1, nombre: "Lab A", capacidad: 30, edificio: { id: 1, nombre: "A", ubicacion: "PB" } },
       pedidoRecursos: [],
     });
-    vi.mocked(apiPedidos.getRecursosAgrupadosPedido).mockResolvedValue({ equipos: [], materiales: [], reactivos: [] });
+    vi.mocked(apiPedidos.getRecursosAgrupadosPedido).mockResolvedValue({
+      id: 12,
+      estado: "Pendiente",
+      equipos: [],
+      materiales: [],
+      reactivos: [],
+    });
 
     renderDetalle();
 
@@ -202,5 +229,62 @@ describe("DetallePedido page", () => {
     await user.click(copyButton as HTMLButtonElement);
 
     expect(writeText).toHaveBeenCalledWith("12");
+  });
+
+  it("usa ruta de volver para docente", async () => {
+    const user = userEvent.setup();
+    vi.mocked(getCurrentUser).mockReturnValue({ role: "Docente" } as any);
+
+    vi.mocked(apiPedidos.getById).mockResolvedValue({
+      id: 12,
+      fecha: "2026-06-10",
+      jornada: "Mañana",
+      actividad: "Practica",
+      cantidadAlumnos: 20,
+      estado: "Pendiente",
+      docente: { id: 1, nombre: "Docente" },
+      laboratorio: { id: 1, nombre: "Lab A", capacidad: 30, edificio: { id: 1, nombre: "A", ubicacion: "PB" } },
+      pedidoRecursos: [],
+    });
+    vi.mocked(apiPedidos.getRecursosAgrupadosPedido).mockResolvedValue({
+      id: 12,
+      estado: "Pendiente",
+      equipos: [],
+      materiales: [],
+      reactivos: [],
+    });
+
+    renderDetalle();
+
+    await screen.findByText("Pedido #12");
+    await user.click(screen.getAllByText("Volver")[0]);
+
+    expect(mockNavigate).toHaveBeenCalledWith("/docente/mis-pedidos");
+  });
+
+  it("muestra etiqueta de estado sin mapear", async () => {
+    vi.mocked(apiPedidos.getById).mockResolvedValue({
+      id: 12,
+      fecha: "2026-06-10",
+      jornada: "Mañana",
+      actividad: "Practica",
+      cantidadAlumnos: 20,
+      estado: "Completado",
+      docente: { id: 1, nombre: "Docente" },
+      laboratorio: { id: 1, nombre: "Lab A", capacidad: 30, edificio: { id: 1, nombre: "A", ubicacion: "PB" } },
+      pedidoRecursos: [],
+    });
+    vi.mocked(apiPedidos.getRecursosAgrupadosPedido).mockResolvedValue({
+      id: 12,
+      estado: "Completado",
+      equipos: [],
+      materiales: [],
+      reactivos: [],
+    });
+
+    renderDetalle();
+
+    expect(await screen.findByText("Pedido #12")).toBeInTheDocument();
+    expect(screen.getAllByText("Completado").length).toBeGreaterThan(0);
   });
 });

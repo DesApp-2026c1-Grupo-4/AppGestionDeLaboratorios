@@ -62,6 +62,34 @@ describe("Login page", () => {
     expect(localStorage.getItem("user")).toContain("Gestor");
   });
 
+  it("limpia error al cambiar de rol", async () => {
+    const user = userEvent.setup();
+
+    render(<Login />);
+
+    await user.click(screen.getByRole("button", { name: "Iniciar como Docente" }));
+    expect(await screen.findByText("Debe seleccionar un docente para iniciar sesión.")).toBeInTheDocument();
+
+    await user.click(screen.getByText("Gestor"));
+
+    expect(screen.queryByText("Debe seleccionar un docente para iniciar sesión.")).not.toBeInTheDocument();
+  });
+
+  it("permite login como mantenimiento", async () => {
+    const user = userEvent.setup();
+
+    render(<Login />);
+
+    await user.click(screen.getByText("Mantenimiento"));
+    await user.click(screen.getByRole("button", { name: "Iniciar como Mantenimiento" }));
+
+    await waitFor(() => {
+      expect(mockNavigate).toHaveBeenCalledWith("/mantenimiento");
+    });
+
+    expect(localStorage.getItem("user")).toContain("Mantenimiento");
+  });
+
   it("permite login como docente seleccionado", async () => {
     const user = userEvent.setup();
 

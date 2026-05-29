@@ -283,7 +283,17 @@ describe("FormPedido page", () => {
   it("crea pedido exitosamente y navega al detalle", async () => {
     const user = userEvent.setup();
 
-    vi.mocked(apiPedidos.create).mockResolvedValue({ id: 123 });
+    vi.mocked(apiPedidos.create).mockResolvedValue({
+      id: 123,
+      fecha: "2026-06-20",
+      jornada: "Mañana",
+      actividad: "Practica de quimica",
+      cantidadAlumnos: 15,
+      estado: "Pendiente",
+      docente: { id: 1, nombre: "Docente Test" },
+      laboratorio: { id: 1, nombre: "Lab A", capacidad: 30, edificio: { id: 1, nombre: "A", ubicacion: "PB" } },
+      pedidoRecursos: [],
+    });
 
     renderFormPedido();
 
