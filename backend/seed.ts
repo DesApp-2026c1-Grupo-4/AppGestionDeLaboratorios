@@ -17,128 +17,46 @@ import { ReservaEquipo } from './src/modules/reserva/entities/reserva-equipo.ent
 import { PersonalMantenimiento } from './src/modules/personal-mantenimiento/personal-mantenimiento.entity';
 
 async function seed() {
-  let dataSource: DataSource;
-
-  try {
-    dataSource = new DataSource({
-      type: 'postgres',
-      host: 'localhost',
-      port: 5432,
-      username: 'postgres',
-      password: 'root',
-      database: 'gestionlabs',
-      entities: [Docente, Edificio, Laboratorio, TipoRecurso, Recurso, Equipo, Pedido, PedidoRecurso, Stock, MovimientoStock, HistorialPedido, Tarea, ReservaLaboratorio, ReservaRecurso, ReservaEquipo, PersonalMantenimiento],
-      synchronize: true,
-    });
-    await dataSource.initialize();
-  } catch (e: any) {
-    dataSource = new DataSource({
-      type: 'postgres',
-      host: 'localhost',
-      port: 5432,
-      username: 'postgres',
-      password: 'root',
-      database: 'gestionlabs',
-      entities: [Docente, Edificio, Laboratorio, TipoRecurso, Recurso, Equipo, Pedido, PedidoRecurso, Stock, MovimientoStock, HistorialPedido, Tarea, ReservaLaboratorio, ReservaRecurso, ReservaEquipo, PersonalMantenimiento],
-      synchronize: false,
-    });
-    await dataSource.initialize();
-    console.log('Connected (sin synchronize)');
-  }
+  const dataSource = new DataSource({
+    type: 'postgres',
+    host: 'localhost',
+    port: 5432,
+    username: 'postgres',
+    password: 'root',
+    database: 'gestionlabs',
+    entities: [Docente, Edificio, Laboratorio, TipoRecurso, Recurso, Equipo, Pedido, PedidoRecurso, Stock, MovimientoStock, HistorialPedido, Tarea, ReservaLaboratorio, ReservaRecurso, ReservaEquipo, PersonalMantenimiento],
+    synchronize: true,
+  });
+  await dataSource.initialize();
   
   console.log('Connected to database');
 
+  const truncateIfExists = async (tableName: string) => {
+    const result = await dataSource.query('SELECT to_regclass($1) AS relation', [tableName]);
+    if (result[0]?.relation) {
+      await dataSource.query(`TRUNCATE TABLE ${tableName} CASCADE`);
+    }
+  };
+
   try {
-    await dataSource.query('TRUNCATE TABLE reserva_equipo CASCADE');
-    await dataSource.query('TRUNCATE TABLE reserva_recurso CASCADE');
-    await dataSource.query('TRUNCATE TABLE reserva_laboratorio CASCADE');
-    await dataSource.query('TRUNCATE TABLE tarea CASCADE');
-    await dataSource.query('TRUNCATE TABLE movimiento_stock CASCADE');
-    await dataSource.query('TRUNCATE TABLE stock CASCADE');
-    await dataSource.query('TRUNCATE TABLE pedido_recurso CASCADE');
-    await dataSource.query('TRUNCATE TABLE pedido CASCADE');
-    await dataSource.query('TRUNCATE TABLE equipo CASCADE');
-    await dataSource.query('TRUNCATE TABLE recurso CASCADE');
-    await dataSource.query('TRUNCATE TABLE laboratorio CASCADE');
-    await dataSource.query('TRUNCATE TABLE edificio CASCADE');
-    await dataSource.query('TRUNCATE TABLE tipo_recurso CASCADE');
-    await dataSource.query('TRUNCATE TABLE personal_mantenimiento CASCADE');
-    await dataSource.query('TRUNCATE TABLE docente CASCADE');
+    await truncateIfExists('reserva_equipo');
+    await truncateIfExists('reserva_recurso');
+    await truncateIfExists('reserva_laboratorio');
+    await truncateIfExists('tarea');
+    await truncateIfExists('movimiento_stock');
+    await truncateIfExists('stock');
+    await truncateIfExists('pedido_recurso');
+    await truncateIfExists('pedido');
+    await truncateIfExists('equipo');
+    await truncateIfExists('recurso');
+    await truncateIfExists('laboratorio');
+    await truncateIfExists('edificio');
+    await truncateIfExists('tipo_recurso');
+    await truncateIfExists('personal_mantenimiento');
+    await truncateIfExists('docente');
     console.log('Tablas limpiadas');
   } catch (e) {
     console.log('Error al limpiar tablas:', e);
-  }
-
-  // Schema sync: agregar columnas nuevas si no existen (para soportar synchronize: false)
-  try {
-    await dataSource.query(`
-      ALTER TABLE "recurso" ADD COLUMN IF NOT EXISTS "esReutilizable" boolean DEFAULT true
-    `);
-  } catch (e) {
-    console.log('Sync columna esReutilizable: continuando...');
-  }
-  try {
-    await dataSource.query(`
-      ALTER TABLE "reserva_recurso" ADD COLUMN IF NOT EXISTS "fecha" date
-    `);
-  } catch (e) {
-    console.log('Sync columna fecha en reserva_recurso: continuando...');
-  }
-  try {
-    await dataSource.query(`
-      ALTER TABLE "reserva_recurso" ADD COLUMN IF NOT EXISTS "jornada" character varying(16)
-    `);
-  } catch (e) {
-    console.log('Sync columna jornada en reserva_recurso: continuando...');
-  }
-  try {
-    await dataSource.query(`
-      ALTER TABLE "reserva_equipo" ADD COLUMN IF NOT EXISTS "fecha" date
-    `);
-  } catch (e) {
-    console.log('Sync columna fecha en reserva_equipo: continuando...');
-  }
-  try {
-    await dataSource.query(`
-      ALTER TABLE "reserva_equipo" ADD COLUMN IF NOT EXISTS "jornada" character varying(16)
-    `);
-  } catch (e) {
-    console.log('Sync columna jornada en reserva_equipo: continuando...');
-  }
-  try {
-    await dataSource.query(`
-      ALTER TABLE "tarea" ADD COLUMN IF NOT EXISTS "recursoId" integer
-    `);
-  } catch (e) {
-    console.log('Sync columna recursoId en tarea: continuando...');
-  }
-  try {
-    await dataSource.query(`
-      ALTER TABLE "equipo" ADD COLUMN IF NOT EXISTS "cantidadUsos" integer NOT NULL DEFAULT 10
-    `);
-  } catch (e) {
-    console.log('Sync columna cantidadUsos en equipo: continuando...');
-  }
-  try {
-    await dataSource.query(`
-      ALTER TABLE "equipo" ADD COLUMN IF NOT EXISTS "usosRestantes" integer NOT NULL DEFAULT 10
-    `);
-  } catch (e) {
-    console.log('Sync columna usosRestantes en equipo: continuando...');
-  }
-
-  try {
-    const columns = await dataSource.query(`
-      SELECT column_name FROM information_schema.columns 
-      WHERE table_name = 'pedido_recurso'
-    `);
-    const hasTipoid = columns.some((c: any) => c.column_name === 'tipoid');
-    if (hasTipoid) {
-      await dataSource.query('ALTER TABLE "pedido_recurso" RENAME COLUMN "tipoid" TO "tipoId"');
-      console.log('Columna renombrada a tipoId');
-    }
-  } catch (e) {
-    console.log('Verificación de columna: continuando...');
   }
 
   const docenteRepo = dataSource.getRepository(Docente);

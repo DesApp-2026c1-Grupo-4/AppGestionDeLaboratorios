@@ -9,12 +9,13 @@ interface StockDialogProps {
   stockActual: number;
   initialOperacion?: "sumar" | "restar";
   onClose: () => void;
-  onGuardar: (recursoId: number, operacion: "sumar" | "restar", cantidad: number) => void;
+  onGuardar: (recursoId: number, operacion: "sumar" | "restar", cantidad: number, tipoMovimiento?: string) => void;
 }
 
 export function StockDialog({ open, recurso, stockActual, initialOperacion = "sumar", onClose, onGuardar }: StockDialogProps) {
   const [operacion, setOperacion] = useState<"sumar" | "restar">("sumar");
   const [cantidad, setCantidad] = useState("");
+  const [tipoSalida, setTipoSalida] = useState<'desecho' | 'rotura' | 'expirado'>('desecho');
   const lastActiveRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -49,7 +50,8 @@ export function StockDialog({ open, recurso, stockActual, initialOperacion = "su
 
   const handleGuardar = () => {
     if (!recurso || !isValid) return;
-    onGuardar(recurso.id, operacion, cantNum);
+    const tipo = operacion === 'restar' ? tipoSalida : undefined;
+    onGuardar(recurso.id, operacion, cantNum, tipo);
     handleClose();
   };
 
@@ -105,6 +107,20 @@ export function StockDialog({ open, recurso, stockActual, initialOperacion = "su
             onChange={e => setCantidad(e.target.value)}
             slotProps={{ htmlInput: { min: 1 } }}
           />
+
+          {operacion === 'restar' && (recurso?.tipo_nombre === 'material' || recurso?.tipo_nombre === 'reactivo') && (
+            <ToggleButtonGroup
+              fullWidth
+              value={tipoSalida}
+              exclusive
+              onChange={(_, v: 'desecho' | 'rotura' | 'expirado' | null) => { if (v) setTipoSalida(v); }}
+              sx={{ mt: 1 }}
+            >
+              <ToggleButton value="desecho">Desecho</ToggleButton>
+              <ToggleButton value="rotura">Rotura</ToggleButton>
+              <ToggleButton value="expirado">Expirado</ToggleButton>
+            </ToggleButtonGroup>
+          )}
 
           {cantNum > 0 && (
             <Box

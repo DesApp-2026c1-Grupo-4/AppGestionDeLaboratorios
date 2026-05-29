@@ -6,6 +6,7 @@ import {
   Edit,
   RemoveCircleOutlined,
 } from "@mui/icons-material";
+import { History } from "@mui/icons-material";
 import {
   Box,
   Button,
@@ -36,11 +37,15 @@ interface RecursosTablaProps {
   onCrear: (data: RecursoSinId) => void;
   onEditar: (id: number, data: RecursoSinId) => void;
   onEliminar: (id: number) => void;
-  onStock: (recursoId: number, op: "sumar" | "restar", cantidad: number) => void;
+  onStock: (recursoId: number, op: "sumar" | "restar", cantidad: number, tipoMovimiento?: string) => void;
 }
+
+import { useNavigate } from "react-router-dom";
 
 export function RecursosTabla({ tipoId, recursos, stock, edificios, onCrear, onEditar, onEliminar, onStock }: RecursosTablaProps) {
   const tipoLabel = tipoId === "material" ? "Material" : "Reactivo";
+
+  const navigate = useNavigate();
 
   const [busqueda, setBusqueda] = useState("");
   const [filtrosEdificio, setFiltrosEdificio] = useState<string[]>([]);
@@ -180,8 +185,13 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios, onCrear, onE
                     </TableCell>
                     <TableCell align="right">
                       <Box sx={{ display: "flex", gap: 0.5, justifyContent: "flex-end" }}>
+                        <Tooltip title="Historial">
+                          <IconButton size="small" color="secondary" onClick={() => navigate(`/historial/${r.id}`)}>
+                            <History fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
                         <Tooltip title="Editar">
-                          <IconButton size="small" onClick={() => handleEditar(r)}>
+                          <IconButton size="small" color="primary" onClick={() => handleEditar(r)}>
                             <Edit fontSize="small" />
                           </IconButton>
                         </Tooltip>
@@ -222,7 +232,7 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios, onCrear, onE
         stockActual={stockTarget ? getStock(stockTarget.recurso.id) : 0}
         initialOperacion={stockTarget?.operacion}
         onClose={() => setStockTarget(null)}
-        onGuardar={(recursoId, op, cantidad) => { onStock(recursoId, op, cantidad); setStockTarget(null); }}
+        onGuardar={(recursoId, op, cantidad, tipoMovimiento) => { onStock(recursoId, op, cantidad, tipoMovimiento); setStockTarget(null); }}
       />
     </>
   );

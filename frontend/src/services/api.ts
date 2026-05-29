@@ -254,7 +254,7 @@ export const apiStock = {
   getByTipo: (tipo: 'material' | 'reactivo') =>
     fetchJson<StockRecurso[]>(`/stock/tipo/${tipo}`),
 
-  createMovimiento: (data: { recursoId: number; cantidad: number; tipo: 'ingreso' | 'en_uso' | 'desecho' }) =>
+  createMovimiento: (data: { recursoId: number; cantidad: number; tipo: 'ingreso' | 'en_uso' | 'desecho' | 'rotura' | 'expirado' }) =>
     fetchJson<MovimientoStock>('/stock/movimiento', {
       method: 'POST',
       body: JSON.stringify(data),

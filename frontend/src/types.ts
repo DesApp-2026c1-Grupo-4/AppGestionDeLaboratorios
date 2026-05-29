@@ -195,8 +195,8 @@ export interface MovimientoStock {
   id: number;
   recursoId: number;
   cantidad: number;
-  tipo: "ingreso" | "en_uso" | "desecho";
-  fecha: Date;
+  tipo: "ingreso" | "en_uso" | "desecho" | "rotura" | "expirado";
+  fecha: string;
 }
 
 // --- Interfaces para Tareas de Pedido ---
