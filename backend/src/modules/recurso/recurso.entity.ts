@@ -1,4 +1,4 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, OneToMany, JoinColumn } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, OneToMany, JoinColumn, DeleteDateColumn } from 'typeorm';
 import { ApiProperty } from '@nestjs/swagger';
 import { TipoRecurso } from '../tipo-recurso/tipo-recurso.entity';
 import { Edificio } from '../edificio/edificio.entity';
@@ -48,4 +48,7 @@ export class Recurso {
 
   @OneToMany(() => ReservaRecurso, (reserva) => reserva.recurso)
   reservasRecurso!: ReservaRecurso[];
+
+  @DeleteDateColumn({ nullable: true })
+  deletedAt?: Date;
 }

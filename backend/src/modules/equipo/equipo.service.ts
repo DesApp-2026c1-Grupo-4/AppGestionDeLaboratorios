@@ -23,6 +23,7 @@ export class EquipoService {
     const equipos = await this.equipoRepository.find({ 
       relations: ['recurso', 'laboratorio'] 
     });
+    equipos.sort((a, b) => (a.recurso?.nombre || '').localeCompare(b.recurso?.nombre || ''));
     return equipos.map(e => this.excludeKeys(e, ['recursoId', 'laboratorioId']));
   }
 
@@ -44,6 +45,8 @@ export class EquipoService {
         return !eq.esMovible && equipoEdificioId === edificioId;
       }
     });
+
+    filtered.sort((a, b) => (a.recurso?.nombre || '').localeCompare(b.recurso?.nombre || ''));
 
     return filtered.map(e => ({
       id: e.id,
@@ -95,12 +98,19 @@ export class EquipoService {
   }
 
   async update(id: number, data: Partial<Equipo>): Promise<Equipo> {
+    const entity = await this.findOne(id);
+    if (!entity) {
+      throw new NotFoundException(`Equipo con ID ${id} no encontrado`);
+    }
     await this.equipoRepository.update(id, data);
     return (await this.findOne(id))!;
   }
 
   async delete(id: number): Promise<void> {
-    await this.equipoRepository.delete(id);
+    const result = await this.equipoRepository.softDelete(id);
+    if (result.affected === 0) {
+      throw new NotFoundException(`Equipo con ID ${id} no encontrado`);
+    }
   }
 
   async verificarDisponibilidadPorEdificio(
@@ -169,10 +179,13 @@ export class EquipoService {
       relations: ['recurso', 'recurso.tipo', 'laboratorio', 'laboratorio.edificio'],
     });
 
+    equipos.sort((a, b) => (a.recurso?.nombre || '').localeCompare(b.recurso?.nombre || ''));
+
     return equipos.map(e => ({
       id: e.id,
       estado: e.estado,
       esMovible: e.esMovible,
+      usosRestantes: e.usosRestantes,
       recurso: e.recurso ? {
         id: e.recurso.id,
         nombre: e.recurso.nombre,

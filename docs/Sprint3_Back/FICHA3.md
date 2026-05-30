@@ -1,4 +1,4 @@
-Requerimientos y Tareas
+Requerimientos y Tareas ✅ IMPLEMENTADO
  Estadísticas de ocupación de laboratorios en el calendario.
 Realizar el cálculo de ocupación en base al total de laboratorios y las reservas asociadas a un día en particular. 
 

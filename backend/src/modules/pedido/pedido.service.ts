@@ -114,7 +114,35 @@ export class PedidoService {
     }
   }
 
+  private async autoExpiarVencidos(): Promise<void> {
+    const hoy = new Date().toISOString().split('T')[0];
+
+    const vencidos = await this.pedidoRepository.find({
+      where: [
+        { estado: EstadoPedido.PENDIENTE },
+        { estado: EstadoPedido.EN_CURSO },
+      ],
+    });
+
+    for (const pedido of vencidos) {
+      if (pedido.fecha < hoy) {
+        const estadoAnterior = pedido.estado;
+        await this.pedidoRepository.update(pedido.id, {
+          estado: EstadoPedido.RECHAZADO,
+          justificacion: 'Rechazado automáticamente por fecha vencida',
+        });
+
+        await this.historialService.registrarCambio(
+          pedido.id,
+          EventoPedido.CAMBIO_ESTADO,
+          `Estado cambiado de ${estadoAnterior} → Rechazado (fecha vencida).`,
+        );
+      }
+    }
+  }
+
   async findAll(query: QueryPedidoDto) {
+    await this.autoExpiarVencidos();
     const { page = 1, limit = 10, estado, fecha, docenteId, personalMantenimientoId } = query;
     const skip = (page - 1) * limit;
 
@@ -124,7 +152,8 @@ export class PedidoService {
       .leftJoinAndSelect('pedido.laboratorio', 'laboratorio')
       .leftJoinAndSelect('pedido.pedidoRecursos', 'pedidoRecurso')
       .leftJoinAndSelect('pedidoRecurso.recurso', 'recurso')
-      .leftJoinAndSelect('recurso.tipo', 'tipo');
+      .leftJoinAndSelect('recurso.tipo', 'tipo')
+      .andWhere('pedido.deletedAt IS NULL');
 
     if (estado) {
       qb.andWhere('pedido.estado = :estado', { estado });
@@ -309,8 +338,24 @@ export class PedidoService {
     return (await this.findOne(id))!;
   }
 
+  async contarPorFechaYJornada(fecha: string, jornada: string, personalMantenimientoId?: number): Promise<number> {
+    await this.autoExpiarVencidos();
+    const where: any = { fecha, jornada };
+    if (personalMantenimientoId !== undefined) {
+      where.personalMantenimientoId = personalMantenimientoId;
+    }
+    return this.pedidoRepository.count({ where });
+  }
+
   async delete(id: number): Promise<void> {
-    await this.pedidoRepository.delete(id);
+    const result = await this.pedidoRepository.softDelete(id);
+    if (result.affected === 0) {
+      throw new NotFoundException({
+        statusCode: 404,
+        message: `Pedido con ID ${id} no encontrado`,
+        error: 'Not Found',
+      });
+    }
   }
 
   async updateEstado(id: number, estado: string): Promise<Pedido> {
@@ -597,7 +642,9 @@ export class PedidoService {
       });
     }
 
-    await this.pedidoRepository.update(id, { personalMantenimientoId });
+    if (personalMantenimientoId !== undefined) {
+      await this.pedidoRepository.update(id, { personalMantenimientoId });
+    }
 
     await this.updateEstado(id, EstadoPedido.ACEPTADO);
 
@@ -869,6 +916,10 @@ export class PedidoService {
         reactivos.push(item);
       }
     }
+
+    equipos.sort((a, b) => a.nombre.localeCompare(b.nombre));
+    materiales.sort((a, b) => a.nombre.localeCompare(b.nombre));
+    reactivos.sort((a, b) => a.nombre.localeCompare(b.nombre));
 
     return {
       id: pedido.id,

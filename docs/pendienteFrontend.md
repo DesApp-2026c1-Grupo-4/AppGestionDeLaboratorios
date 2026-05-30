@@ -20,6 +20,8 @@ const porRecursoEdificio = await fetchJson<any[]>('/stock/movimientos/estadistic
 
 
 Tipos: `ingreso`, `en_uso`, `desecho`, `rotura`, `expirado`.
+
+
 ## Personal de Mantenimiento - Asignación al aprobar pedido
 
 El backend ahora:

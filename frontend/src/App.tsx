@@ -9,6 +9,7 @@ import { EvaluacionPedido } from "./pages/EvaluacionPedido";
 import { CalendarioReservas } from "./pages/CalendarioReservas";
 import { TareasPedido } from "./pages/TareasPedido";
 import { GestionRecursos } from "./pages/GestionRecursos";
+import { HistorialStock } from "./pages/HistorialStock";
 import { EdicionPedido } from "./pages/EdicionPedido/EdicionPedido";
 import { Login } from "./pages/Login";
 import { DocenteHome } from "./pages/DocenteHome";
@@ -144,6 +145,14 @@ function App() {
             element={
               <ProtectedRoute allowedRoles="Gestor">
                 <GestionRecursos />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/historial/:id"
+            element={
+              <ProtectedRoute allowedRoles="Gestor">
+                <HistorialStock />
               </ProtectedRoute>
             }
           />

@@ -152,10 +152,11 @@ export function useGestionRecursos() {
     }
   };
 
-  const actualizarStock = async (recursoId: number, op: "sumar" | "restar", cantidad: number) => {
+  const actualizarStock = async (recursoId: number, op: "sumar" | "restar", cantidad: number, tipoMovimiento?: string) => {
     try {
-      const tipoMovimiento = op === "sumar" ? "ingreso" : "desecho";
-      await apiStock.createMovimiento({ recursoId, cantidad, tipo: tipoMovimiento });
+      type MovimientoTipo = 'ingreso' | 'en_uso' | 'desecho' | 'rotura' | 'expirado';
+      const tipo: MovimientoTipo = op === 'sumar' ? 'ingreso' : ((tipoMovimiento as MovimientoTipo) || 'desecho');
+      await apiStock.createMovimiento({ recursoId, cantidad, tipo });
       setStock(prev => prev.map(s =>
         s.recurso_id === recursoId
           ? { ...s, cantidad_actual: op === "sumar" ? s.cantidad_actual + cantidad : s.cantidad_actual - cantidad }
@@ -181,6 +182,7 @@ export function useGestionRecursos() {
         laboratorio_id: data.laboratorio_id,
         es_movible: data.es_movible,
       }]);
+      await inicializar();
     } catch (error) {
       console.error("Error al crear equipo:", error);
     }
@@ -201,6 +203,7 @@ export function useGestionRecursos() {
         laboratorio_id: data.laboratorio_id,
         es_movible: data.es_movible,
       } : e));
+      await inicializar();
     } catch (error) {
       console.error("Error al editar equipo:", error);
     }
@@ -210,6 +213,7 @@ export function useGestionRecursos() {
     try {
       await apiEquipos.delete(id);
       setEquipos(prev => prev.filter(e => e.id !== id));
+      await inicializar();
     } catch (error) {
       console.error("Error al eliminar equipo:", error);
     }

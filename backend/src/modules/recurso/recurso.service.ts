@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Recurso } from './recurso.entity';
@@ -19,7 +19,8 @@ export class RecursoService {
 
   async findAll(): Promise<Recurso[]> {
     const recursos = await this.recursoRepository.find({ 
-      relations: ['tipo', 'edificio'] 
+      relations: ['tipo', 'edificio'],
+      order: { nombre: 'ASC' },
     });
     return recursos.map(r => this.excludeKeys(r, ['tipoId', 'edificioId']));
   }
@@ -40,12 +41,19 @@ export class RecursoService {
   }
 
   async update(id: number, data: Partial<Recurso>): Promise<Recurso> {
+    const entity = await this.findOne(id);
+    if (!entity) {
+      throw new NotFoundException(`Recurso con ID ${id} no encontrado`);
+    }
     await this.recursoRepository.update(id, data);
     return (await this.findOne(id))!;
   }
 
   async delete(id: number): Promise<void> {
-    await this.recursoRepository.delete(id);
+    const result = await this.recursoRepository.softDelete(id);
+    if (result.affected === 0) {
+      throw new NotFoundException(`Recurso con ID ${id} no encontrado`);
+    }
   }
 
   async getAgrupadosPorTipo(): Promise<{
@@ -55,6 +63,7 @@ export class RecursoService {
   }> {
     const recursos = await this.recursoRepository.find({
       relations: ['tipo', 'edificio'],
+      order: { nombre: 'ASC' },
     });
 
     const equipos: Recurso[] = [];
@@ -71,6 +80,10 @@ export class RecursoService {
         reactivos.push(mapped);
       }
     }
+
+    equipos.sort((a, b) => a.nombre.localeCompare(b.nombre));
+    materiales.sort((a, b) => a.nombre.localeCompare(b.nombre));
+    reactivos.sort((a, b) => a.nombre.localeCompare(b.nombre));
 
     return { equipos, materiales, reactivos };
   }

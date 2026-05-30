@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Docente } from './docente.entity';
@@ -24,11 +24,18 @@ export class DocenteService {
   }
 
   async update(id: number, data: Partial<Docente>): Promise<Docente> {
+    const entity = await this.findOne(id);
+    if (!entity) {
+      throw new NotFoundException(`Docente con ID ${id} no encontrado`);
+    }
     await this.docenteRepository.update(id, data);
     return (await this.findOne(id))!;
   }
 
   async delete(id: number): Promise<void> {
-    await this.docenteRepository.delete(id);
+    const result = await this.docenteRepository.softDelete(id);
+    if (result.affected === 0) {
+      throw new NotFoundException(`Docente con ID ${id} no encontrado`);
+    }
   }
 }

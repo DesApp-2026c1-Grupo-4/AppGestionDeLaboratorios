@@ -16,7 +16,7 @@ import {
   Typography,
 } from "@mui/material";
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate } from "react-router-dom";
 import { RecursosTabla as RecursosTablaComp, EquiposTabla as EquiposTablaComp, LaboratoriosTabla as LaboratoriosTablaComp, EdificiosTabla as EdificiosTablaComp } from "../components/GestionRecursos";
 import { useGestionRecursos } from "../hooks/useGestionRecursos";
 
@@ -136,6 +136,7 @@ export function GestionRecursos() {
               onEditar={editarRecurso}
               onEliminar={eliminarRecurso}
               onStock={actualizarStock}
+              onHistorial={(recursoId) => navigate(`/historial/${recursoId}`)}
             />
           )}
           {tab === 1 && (
@@ -148,6 +149,7 @@ export function GestionRecursos() {
               onEditar={editarRecurso}
               onEliminar={eliminarRecurso}
               onStock={actualizarStock}
+              onHistorial={(recursoId) => navigate(`/historial/${recursoId}`)}
             />
           )}
           {tab === 2 && (

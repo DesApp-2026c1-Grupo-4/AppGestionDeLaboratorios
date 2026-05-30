@@ -345,7 +345,8 @@ export class ReservaService {
       .leftJoinAndSelect('pedido.pedidoRecursos', 'pr')
       .leftJoinAndSelect('pr.recurso', 'recurso')
       .leftJoinAndSelect('recurso.tipo', 'tipo')
-      .where('pedido.id = :pedidoId', { pedidoId: dto.pedidoId })
+      .andWhere('pedido.deletedAt IS NULL')
+      .andWhere('pedido.id = :pedidoId', { pedidoId: dto.pedidoId })
       .getOne();
 
     const recursosIds: number[] = [];
@@ -505,7 +506,8 @@ export class ReservaService {
     const pedidos = await this.pedidoRepository
       .createQueryBuilder('pedido')
       .innerJoinAndSelect('pedido.laboratorio', 'laboratorio')
-      .where('pedido.estado = :estado', { estado: 'Aceptado' })
+      .andWhere('pedido.deletedAt IS NULL')
+      .andWhere('pedido.estado = :estado', { estado: 'Aceptado' })
       .orderBy('pedido.fecha', 'ASC')
       .addOrderBy('pedido.jornada', 'ASC')
       .getMany();
@@ -556,7 +558,8 @@ export class ReservaService {
       .createQueryBuilder('recurso', 'recurso')
       .innerJoin('recurso.tipo', 'tipo')
       .leftJoinAndSelect('recurso.equipos', 'equipo')
-      .where('tipo.nombre = :tipo', { tipo: 'equipo' })
+      .andWhere('recurso.deletedAt IS NULL')
+      .andWhere('tipo.nombre = :tipo', { tipo: 'equipo' })
       .getMany();
 
     const equiposPorRecurso = new Map<number, number>();
@@ -626,7 +629,8 @@ export class ReservaService {
     const recursosMateriales = await this.recursoRepository
       .createQueryBuilder('recurso')
       .innerJoin('recurso.tipo', 'tipo')
-      .where('tipo.nombre = :tipo', { tipo: 'material' })
+      .andWhere('recurso.deletedAt IS NULL')
+      .andWhere('tipo.nombre = :tipo', { tipo: 'material' })
       .getMany();
 
     const stocks = await this.stockRepository.find();
@@ -698,7 +702,8 @@ export class ReservaService {
     const recursosReactivos = await this.recursoRepository
       .createQueryBuilder('recurso')
       .innerJoin('recurso.tipo', 'tipo')
-      .where('tipo.nombre = :tipo', { tipo: 'reactivo' })
+      .andWhere('recurso.deletedAt IS NULL')
+      .andWhere('tipo.nombre = :tipo', { tipo: 'reactivo' })
       .getMany();
 
     const stocks = await this.stockRepository.find();
@@ -801,6 +806,7 @@ export class ReservaService {
       .innerJoin('rl.pedido', 'pedido')
       .where('rl.fecha = :fecha', { fecha })
       .andWhere('rl.jornada = :jornada', { jornada })
+      .andWhere('pedido.deletedAt IS NULL')
       .andWhere('pedido.estado = :estado', { estado: 'Aceptado' })
       .select('rl.laboratorioId')
       .getMany();
