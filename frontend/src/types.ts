@@ -465,6 +465,11 @@ export interface PedidoRecursosAgrupados {
   reactivos: RecursoAgrupadoItem[];
 }
 
+export interface PersonalMantenimiento {
+  id: number;
+  nombre: string;
+}
+
 // --- Recursos agrupados por tipo ---
 export interface StockRecursosPedido {
   pedidoId: number;
@@ -493,6 +498,7 @@ export interface PedidoResponse {
   docente: Docente;
   laboratorio: Laboratorio;
   pedidoRecursos: RecursoResponse[];
+  personalMantenimiento?: PersonalMantenimiento;
 }
 
 export interface PedidosResponse {

@@ -23,8 +23,8 @@ async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
   return response.json();
 }
 
-import { type Docente, type Laboratorio, type Recurso, type StockRecurso, type StockAgrupadoResponse, type MovimientoStock, type HistorialPedido, type Tarea, type ProgresoTareas, type CreateTareaPayload, type CreateTareaBatchPayload, type UpdateTareaPayload, type ReservaResponse, type ReservaPorPedido, type AgendaResponse, type OcupacionFechaResponse, type CreateReservaPayload, type RecursoInput, type EquipoInput, type LaboratorioInput, type EdificioInput, type DisponibilidadLaboratorio, type DisponibilidadEquipo, type DisponibilidadMaterial, type DisponibilidadReactivo, type PedidoResponse, type PedidosResponse, type RecursoItemPayload, type PedidoCreacionPayload, type Edificio, type TipoRecurso, type RecursoResponse, type Equipo, type RecursosAgrupados, type EquipoDetallado, type PedidoRecursosAgrupados, type StockRecursosPedido } from '../types';
-export type { Docente, Laboratorio, Recurso, RecursoInput, EquipoInput, LaboratorioInput, EdificioInput, DisponibilidadLaboratorio, DisponibilidadEquipo, DisponibilidadMaterial, DisponibilidadReactivo, PedidoResponse, PedidosResponse, RecursoItemPayload, PedidoCreacionPayload, Edificio, TipoRecurso, RecursoResponse, Equipo, RecursosAgrupados, StockAgrupadoResponse, EquipoDetallado, PedidoRecursosAgrupados, StockRecursosPedido, OcupacionFechaResponse };
+import { type Docente, type Laboratorio, type Recurso, type StockRecurso, type StockAgrupadoResponse, type MovimientoStock, type HistorialPedido, type Tarea, type ProgresoTareas, type CreateTareaPayload, type CreateTareaBatchPayload, type UpdateTareaPayload, type ReservaResponse, type ReservaPorPedido, type AgendaResponse, type OcupacionFechaResponse, type CreateReservaPayload, type RecursoInput, type EquipoInput, type LaboratorioInput, type EdificioInput, type DisponibilidadLaboratorio, type DisponibilidadEquipo, type DisponibilidadMaterial, type DisponibilidadReactivo, type PedidoResponse, type PedidosResponse, type RecursoItemPayload, type PedidoCreacionPayload, type Edificio, type TipoRecurso, type RecursoResponse, type Equipo, type RecursosAgrupados, type EquipoDetallado, type PedidoRecursosAgrupados, type StockRecursosPedido, type PersonalMantenimiento } from '../types';
+export type { Docente, Laboratorio, Recurso, RecursoInput, EquipoInput, LaboratorioInput, EdificioInput, DisponibilidadLaboratorio, DisponibilidadEquipo, DisponibilidadMaterial, DisponibilidadReactivo, PedidoResponse, PedidosResponse, RecursoItemPayload, PedidoCreacionPayload, Edificio, TipoRecurso, RecursoResponse, Equipo, RecursosAgrupados, StockAgrupadoResponse, EquipoDetallado, PedidoRecursosAgrupados, StockRecursosPedido, OcupacionFechaResponse, PersonalMantenimiento };
 
 // --- Docentes ---
 
@@ -123,13 +123,14 @@ export const apiEquipos = {
 // --- Pedidos ---
 
 export const apiPedidos = {
-  getAll: (params?: { page?: number; limit?: number; estado?: string; fecha?: string; docenteId?: number }) => {
+  getAll: (params?: { page?: number; limit?: number; estado?: string; fecha?: string; docenteId?: number; personalMantenimientoId?: number }) => {
     const searchParams = new URLSearchParams();
     if (params?.page) searchParams.set('page', String(params.page));
     if (params?.limit) searchParams.set('limit', String(params.limit));
     if (params?.estado) searchParams.set('estado', params.estado);
     if (params?.fecha) searchParams.set('fecha', params.fecha);
     if (params?.docenteId) searchParams.set('docenteId', String(params.docenteId));
+    if (params?.personalMantenimientoId) searchParams.set('personalMantenimientoId', String(params.personalMantenimientoId));
     const query = searchParams.toString();
     return fetchJson<PedidosResponse>(`/pedidos${query ? `?${query}` : ''}`);
   },
@@ -219,8 +220,11 @@ export const apiPedidos = {
       body: JSON.stringify(payload),
     }),
 
-  aprobar: (id: number) =>
-    fetchJson<PedidoResponse>(`/pedidos/${id}/aprobar`, { method: 'POST' }),
+  aprobar: (id: number, personalMantenimientoId: number) =>
+    fetchJson<PedidoResponse>(`/pedidos/${id}/aprobar`, {
+      method: 'POST',
+      body: JSON.stringify({ personalMantenimientoId }),
+    }),
 
   rechazar: (id: number, justificacion: string) =>
     fetchJson<PedidoResponse>(`/pedidos/${id}/rechazar`, {
@@ -239,6 +243,13 @@ export const apiPedidos = {
 
   getStockRecursosPedido: (id: number) =>
     fetchJson<StockRecursosPedido>(`/pedidos/${id}/stock-recursos`),
+};
+
+// --- Personal de Mantenimiento ---
+
+export const apiPersonalMantenimiento = {
+  getAll: () => fetchJson<PersonalMantenimiento[]>('/personal-mantenimiento'),
+  getById: (id: number) => fetchJson<PersonalMantenimiento>(`/personal-mantenimiento/${id}`),
 };
 
 // --- Stock ---

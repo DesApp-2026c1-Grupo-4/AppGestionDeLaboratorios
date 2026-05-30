@@ -1,7 +1,7 @@
 import { useMemo } from "react";
-import { Container, Snackbar, Alert } from "@mui/material";
+import { Container, Snackbar, Alert, type SelectChangeEvent } from "@mui/material";
 import type { RefObject } from "react";
-import type { RecursoItem, VerificacionDisponibilidad } from "../../types";
+import type { RecursoItem, VerificacionDisponibilidad, PersonalMantenimiento } from "../../types";
 import type { PedidoResponse } from "../../services/api";
 import { EncabezadoEvaluacionPedido } from "./EncabezadoEvaluacionPedido";
 import { ModalRestriccionAccion } from "./ModalRestriccionAccion";
@@ -67,6 +67,10 @@ interface EvaluacionPedidoContenidoProps {
   onCerrarValidacion: () => void;
   onCerrarDialogo: () => void;
   onConfirmarAccion: () => void;
+  onPersonalMantenimientoChange: (event: SelectChangeEvent<number | "">) => void;
+  personalMantenimientoList: PersonalMantenimiento[];
+  personalMantenimientoSeleccionadoId: number | "";
+  errorPersonalMantenimiento: string | null;
   onCerrarSnackbar: () => void;
 }
 
@@ -111,6 +115,10 @@ export function EvaluacionPedidoContenido({
   onCerrarValidacion,
   onCerrarDialogo,
   onConfirmarAccion,
+  onPersonalMantenimientoChange,
+  personalMantenimientoList,
+  personalMantenimientoSeleccionadoId,
+  errorPersonalMantenimiento,
   onCerrarSnackbar,
 }: EvaluacionPedidoContenidoProps) {
   const recursosEditables = useMemo(
@@ -190,6 +198,10 @@ export function EvaluacionPedidoContenido({
         justificacion={justificacion}
         saving={saving}
         lastActiveRef={lastActiveRef}
+        personalMantenimientoList={personalMantenimientoList}
+        personalMantenimientoSeleccionadoId={personalMantenimientoSeleccionadoId}
+        onPersonalMantenimientoChange={onPersonalMantenimientoChange}
+        errorPersonalMantenimiento={errorPersonalMantenimiento}
         onClose={onCerrarDialogo}
         onConfirmar={onConfirmarAccion}
       />

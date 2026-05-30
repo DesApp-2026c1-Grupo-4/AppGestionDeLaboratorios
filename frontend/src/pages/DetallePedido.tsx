@@ -22,6 +22,7 @@ import {
   PrecisionManufacturingOutlined,
   ScienceOutlined,
   AssignmentTurnedIn,
+  Build,
 } from "@mui/icons-material";
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
@@ -112,6 +113,7 @@ export function DetallePedido() {
   const estado = pedido.estado;
   const estadoInfo = estadoConfig[estado] ?? { color: "warning" as const, label: estado };
   const mostrarJustificacion = (estado === "Aceptado" || estado === "Rechazado") && pedido.justificacion;
+  const mostrarPersonalMantenimiento = pedido.personalMantenimiento !== undefined && pedido.personalMantenimiento !== null;
 
   // Recursos agrupados por tipo (desde el backend)
   const equipos = (recursosAgrupados?.equipos ?? []).map(r => ({
@@ -216,6 +218,31 @@ export function DetallePedido() {
 
       <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
         <DetallesGenerales pedido={pedido} />
+        {mostrarPersonalMantenimiento && (
+          <Paper variant="outlined" sx={{ borderRadius: 2, overflow: "hidden" }}>
+            <Box
+              sx={{
+                px: 3,
+                py: 2,
+                bgcolor: "secondary.main",
+                color: "secondary.contrastText",
+                display: "flex",
+                alignItems: "center",
+                gap: 1,
+              }}
+            >
+              <Build fontSize="small" />
+              <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+                Personal de Mantenimiento
+              </Typography>
+            </Box>
+            <Box sx={{ p: 3 }}>
+              <Typography variant="body1">
+                {pedido.personalMantenimiento!.nombre}
+              </Typography>
+            </Box>
+          </Paper>
+        )}
         {mostrarJustificacion && (
           <Paper variant="outlined" sx={{ borderRadius: 2, overflow: "hidden" }}>
             <Box

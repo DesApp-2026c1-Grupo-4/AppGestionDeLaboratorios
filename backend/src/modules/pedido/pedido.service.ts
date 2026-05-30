@@ -530,7 +530,7 @@ export class PedidoService {
     };
   }
 
-  async aprobar(id: number, personalMantenimientoId: number): Promise<Pedido> {
+  async aprobar(id: number, personalMantenimientoId?: number): Promise<Pedido> {
     const pedido = await this.findOne(id);
     if (!pedido) {
       throw new NotFoundException({

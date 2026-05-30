@@ -4,6 +4,8 @@ export interface AppUser {
   role: AppUserRole;
   docenteId?: number;
   docenteNombre?: string;
+  personalMantenimientoId?: number;
+  personalMantenimientoNombre?: string;
 }
 
 export function getCurrentUser(): AppUser | null {

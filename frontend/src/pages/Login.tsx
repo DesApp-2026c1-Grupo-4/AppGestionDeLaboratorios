@@ -14,7 +14,7 @@ import {
   Alert,
   type SelectChangeEvent,
 } from "@mui/material";
-import { apiDocentes, type Docente } from "../services/api";
+import { apiDocentes, apiPersonalMantenimiento, type Docente, type PersonalMantenimiento } from "../services/api";
 import type { AppUserRole } from "../utils/auth";
 import { getCurrentUser } from "../utils/auth";
 
@@ -25,7 +25,9 @@ export function Login() {
   const currentUser = getCurrentUser();
   const [selectedRole, setSelectedRole] = useState<AppUserRole>("Docente");
   const [docentes, setDocentes] = useState<Docente[]>([]);
+  const [personalMantenimiento, setPersonalMantenimiento] = useState<PersonalMantenimiento[]>([]);
   const [selectedDocenteId, setSelectedDocenteId] = useState<number | "">("");
+  const [selectedPersonalMantenimientoId, setSelectedPersonalMantenimientoId] = useState<number | "">("");
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -38,7 +40,17 @@ export function Login() {
       }
     };
 
+    const fetchPersonalMantenimiento = async () => {
+      try {
+        const personalData = await apiPersonalMantenimiento.getAll();
+        setPersonalMantenimiento(personalData);
+      } catch (err) {
+        console.error(err);
+      }
+    };
+
     fetchDocentes();
+    fetchPersonalMantenimiento();
   }, []);
 
   const handleRoleSelect = (role: AppUserRole) => {
@@ -48,6 +60,10 @@ export function Login() {
 
   const handleDocenteChange = (event: SelectChangeEvent<number | "">) => {
     setSelectedDocenteId(Number(event.target.value));
+  };
+
+  const handlePersonalMantenimientoChange = (event: SelectChangeEvent<number | "">) => {
+    setSelectedPersonalMantenimientoId(Number(event.target.value));
   };
 
   const handleLogin = () => {
@@ -69,8 +85,30 @@ export function Login() {
       return;
     }
 
+    if (selectedRole === "Mantenimiento") {
+      if (!selectedPersonalMantenimientoId) {
+        setError("Debe seleccionar un perfil de personal de mantenimiento para iniciar sesión.");
+        return;
+      }
+      const personal = personalMantenimiento.find((p) => p.id === Number(selectedPersonalMantenimientoId));
+      if (!personal) {
+        setError("Personal de mantenimiento inválido.");
+        return;
+      }
+      localStorage.setItem(
+        "user",
+        JSON.stringify({
+          role: "Mantenimiento",
+          personalMantenimientoId: personal.id,
+          personalMantenimientoNombre: personal.nombre,
+        })
+      );
+      navigate("/mantenimiento");
+      return;
+    }
+
     localStorage.setItem("user", JSON.stringify({ role: selectedRole }));
-    navigate(selectedRole === "Gestor" ? "/gestor" : "/mantenimiento");
+    navigate("/gestor");
   };
 
   const roleHome = currentUser
@@ -148,6 +186,24 @@ export function Login() {
             {docentes.map((docente) => (
               <MenuItem key={docente.id} value={docente.id}>
                 {docente.nombre}
+              </MenuItem>
+            ))}
+          </Select>
+        </FormControl>
+      )}
+
+      {selectedRole === "Mantenimiento" && (
+        <FormControl fullWidth sx={{ mb: 3 }}>
+          <InputLabel id="select-personal-mantenimiento-label">Personal de mantenimiento</InputLabel>
+          <Select
+            labelId="select-personal-mantenimiento-label"
+            label="Personal de mantenimiento"
+            value={selectedPersonalMantenimientoId}
+            onChange={handlePersonalMantenimientoChange}
+          >
+            {personalMantenimiento.map((personal) => (
+              <MenuItem key={personal.id} value={personal.id}>
+                {personal.nombre}
               </MenuItem>
             ))}
           </Select>

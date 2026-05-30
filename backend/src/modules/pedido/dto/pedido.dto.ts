@@ -205,9 +205,10 @@ export class EvaluacionResponseDto {
 }
 
 export class AprobarPedidoDto {
-  @ApiProperty({ description: 'ID del personal de mantenimiento asignado', example: 1 })
+  @ApiProperty({ description: 'ID del personal de mantenimiento asignado', required: false, example: 1 })
+  @IsOptional()
   @IsNumber()
-  personalMantenimientoId!: number;
+  personalMantenimientoId?: number;
 }
 
 export class ValidarDisponibilidadDto {
