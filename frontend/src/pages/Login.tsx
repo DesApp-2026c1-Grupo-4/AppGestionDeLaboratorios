@@ -60,10 +60,12 @@ export function Login() {
 
   const handleDocenteChange = (event: SelectChangeEvent<number | "">) => {
     setSelectedDocenteId(Number(event.target.value));
+    setError(null);
   };
 
   const handlePersonalMantenimientoChange = (event: SelectChangeEvent<number | "">) => {
     setSelectedPersonalMantenimientoId(Number(event.target.value));
+    setError(null);
   };
 
   const handleLogin = () => {

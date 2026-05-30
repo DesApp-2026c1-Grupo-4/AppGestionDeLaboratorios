@@ -35,6 +35,8 @@ export function ModalConfirmacionAccion({
     <Dialog
       open={open}
       onClose={onClose}
+      fullWidth
+      maxWidth="sm"
       slotProps={{
         transition: {
           onExited: () => {
@@ -70,9 +72,9 @@ export function ModalConfirmacionAccion({
                   </MenuItem>
                 ))}
               </Select>
-              {errorPersonalMantenimiento && (
-                <FormHelperText>{errorPersonalMantenimiento}</FormHelperText>
-              )}
+              <FormHelperText sx={{ minHeight: 20 }}>
+                {errorPersonalMantenimiento ?? " "}
+              </FormHelperText>
             </FormControl>
           </Box>
         )}

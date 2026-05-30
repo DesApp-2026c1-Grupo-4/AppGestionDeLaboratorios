@@ -76,8 +76,13 @@ export function EvaluacionPedido() {
   };
 
   const handlePersonalMantenimientoChange = (event: SelectChangeEvent<number | "">) => {
-    setSelectedPersonalMantenimientoId(Number(event.target.value));
-    setErrorPersonalMantenimiento(null);
+    const value = event.target.value;
+    const selectedId = value === "" ? "" : Number(value);
+
+    setSelectedPersonalMantenimientoId(selectedId);
+    if (selectedId !== "") {
+      setErrorPersonalMantenimiento(null);
+    }
   };
 
   const handleJustificacionChange = async (value: string) => {
