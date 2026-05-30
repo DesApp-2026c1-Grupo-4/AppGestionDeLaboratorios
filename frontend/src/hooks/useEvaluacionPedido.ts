@@ -36,7 +36,7 @@ export interface EvaluacionPedidoActions {
     cantidad: number
   ) => void;
   actualizarHayCambiosSinGuardar: (hayCambios: boolean) => void;
-  aceptarPedido: () => Promise<{
+  aceptarPedido: (personalMantenimientoId?: number) => Promise<{
     éxito: boolean;
     mensaje: string;
     conflictos?: string[];
@@ -298,9 +298,12 @@ export function useEvaluacionPedido({ pedidoId }: UseEvaluacionPedidoParams) {
       }));
     }, []);
 
-const aceptarPedido = useCallback(async () => {
+const aceptarPedido = useCallback(async (personalMantenimientoId?: number) => {
   const currentState = stateRef.current;
   if (!currentState.pedido) return { éxito: false, mensaje: "Pedido no encontrado" };
+  if (!personalMantenimientoId) {
+    return { éxito: false, mensaje: "Debe seleccionar personal de mantenimiento para aprobar el pedido." };
+  }
 
   const laboratorioObj = currentState.laboratorios.find(l => l.nombre === currentState.laboratorio);
   if (!laboratorioObj) {
@@ -325,7 +328,7 @@ const aceptarPedido = useCallback(async () => {
       };
     }
 
-    const pedidoAprobado = await apiPedidos.aprobar(currentState.pedido.id);
+    const pedidoAprobado = await apiPedidos.aprobar(currentState.pedido.id, personalMantenimientoId);
     setState(prev => ({
       ...prev,
       pedido: pedidoAprobado,

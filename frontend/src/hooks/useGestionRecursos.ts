@@ -240,7 +240,7 @@ export function useGestionRecursos() {
         tipo_nombre: recursoData.tipo_nombre,
         edificio_id: recursoData.edificio_id,
         unidad: recursoData.unidad,
-        requiere_preparacion: recursoData.requiere_preparacion,
+        requiere_preparacion: recursoData.requiere_preparacion ?? false,
         es_reutilizable: false,
       }]);
 

@@ -205,25 +205,9 @@ export class EvaluacionResponseDto {
 }
 
 export class AprobarPedidoDto {
-  @ApiProperty({ description: 'ID del personal de mantenimiento asignado', example: 1, required: false })
+  @ApiProperty({ description: 'ID del personal de mantenimiento asignado', required: false, example: 1 })
   @IsOptional()
   @IsNumber()
-  personalMantenimientoId?: number;
-}
-
-export class CantidadPedidosQueryDto {
-  @ApiProperty({ description: 'Fecha en formato YYYY-MM-DD', example: '2026-05-15' })
-  @IsDateString()
-  fecha!: string;
-
-  @ApiProperty({ description: 'Jornada: Mañana, Tarde o Noche', example: 'Mañana', enum: ['Mañana', 'Tarde', 'Noche'] })
-  @IsString()
-  jornada!: string;
-
-  @ApiPropertyOptional({ description: 'ID del personal de mantenimiento (opcional)', example: 2 })
-  @IsOptional()
-  @IsNumber()
-  @Type(() => Number)
   personalMantenimientoId?: number;
 }
 

@@ -19,9 +19,11 @@ import {
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { AdapterDateFns } from "@mui/x-date-pickers/AdapterDateFns";
 import FiltroPedidosDialog from "../components/FiltroPedidosDialog";
-import { useRef, useState, useEffect } from "react";
+import { OrdenarPedidosDialog, type SortConfig, type SortField, type SortDirection } from "../components/OrdenarPedidosDialog";
+import { useRef, useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import FilterListIcon from "@mui/icons-material/FilterList";
+import SortIcon from "@mui/icons-material/Sort";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import EditIcon from "@mui/icons-material/Edit";
 import AssignmentIcon from "@mui/icons-material/Assignment";
@@ -32,6 +34,7 @@ import { getCurrentUser } from "../utils/auth";
 
 interface ListaPedidosProps {
   docenteId?: number;
+  personalMantenimientoId?: number;
   title?: string;
   initialEstado?: string;
   hideFilters?: boolean;
@@ -39,7 +42,7 @@ interface ListaPedidosProps {
   hiddenEstadoOption?: string;
 }
 
-export function ListaPedidos({ docenteId, title, initialEstado, hideFilters, hideEstadoControl, hiddenEstadoOption }: ListaPedidosProps) {
+export function ListaPedidos({ docenteId, personalMantenimientoId, title, initialEstado, hideFilters, hideEstadoControl, hiddenEstadoOption }: ListaPedidosProps) {
   const navigate = useNavigate();
   const lastActiveElementRef = useRef<HTMLElement | null>(null);
 
@@ -56,6 +59,32 @@ export function ListaPedidos({ docenteId, title, initialEstado, hideFilters, hid
   const [modalAbierto, setModalAbierto] = useState(false);
   const [filtroFecha, setFiltroFecha] = useState<string>("");
   const [filtroEstado, setFiltroEstado] = useState<string>(initialEstado ?? "");
+
+  const [sortModalAbierto, setSortModalAbierto] = useState(false);
+  const [sortField, setSortField] = useState<SortField>("fecha");
+  const [sortDirection, setSortDirection] = useState<SortDirection>("desc");
+
+  const handleAbrirSortModal = () => {
+    lastActiveElementRef.current = document.activeElement as HTMLElement | null;
+    setSortModalAbierto(true);
+  };
+
+  const handleCerrarSortModal = () => {
+    setSortModalAbierto(false);
+  };
+
+  const handleAplicarSort = (config: SortConfig) => {
+    setSortField(config.field);
+    setSortDirection(config.direction);
+    setSortModalAbierto(false);
+  };
+
+  const handleLimpiarSort = () => {
+    setSortField("fecha");
+    setSortDirection("desc");
+  };
+
+  const haySortActivo = sortField !== "fecha" || sortDirection !== "desc";
 
   const handleEvaluarPedido = async (pedido: PedidoResponse) => {
     try {
@@ -84,6 +113,7 @@ export function ListaPedidos({ docenteId, title, initialEstado, hideFilters, hid
           estado: estadoBackend,
           fecha: filtroFecha || undefined,
           docenteId,
+          personalMantenimientoId,
         });
         if (!mounted) return;
         setPedidos(response.data);
@@ -98,6 +128,36 @@ export function ListaPedidos({ docenteId, title, initialEstado, hideFilters, hid
     fetchPedidos();
     return () => { mounted = false; };
   }, [page, filtroFecha, filtroEstado, limit, docenteId, initialEstado]);
+
+  const pedidosOrdenados = useMemo(() => {
+    const sorted = [...pedidos];
+    sorted.sort((a, b) => {
+      let cmp = 0;
+      switch (sortField) {
+        case "docente":
+          cmp = (a.docente?.nombre ?? "").localeCompare(b.docente?.nombre ?? "");
+          break;
+        case "fecha":
+          cmp = a.fecha.localeCompare(b.fecha);
+          break;
+        case "laboratorio":
+          cmp = (a.laboratorio?.nombre ?? "").localeCompare(b.laboratorio?.nombre ?? "");
+          break;
+        case "jornada": {
+          const order = { Mañana: 0, Tarde: 1, Noche: 2 } as Record<string, number>;
+          cmp = (order[a.jornada] ?? 0) - (order[b.jornada] ?? 0);
+          break;
+        }
+        case "estado": {
+          const order = { Pendiente: 0, "En Curso": 1, Aceptado: 2, Rechazado: 3 } as Record<string, number>;
+          cmp = (order[a.estado] ?? 0) - (order[b.estado] ?? 0);
+          break;
+        }
+      }
+      return sortDirection === "asc" ? cmp : -cmp;
+    });
+    return sorted;
+  }, [pedidos, sortField, sortDirection]);
 
   const handleAplicar = (fecha?: string | undefined, estado?: string | undefined) => {
     setFiltroFecha(fecha ?? "");
@@ -169,12 +229,21 @@ export function ListaPedidos({ docenteId, title, initialEstado, hideFilters, hid
                 >
                   Filtrar
                 </Button>
+                <Button
+                  variant="outlined"
+                  startIcon={<SortIcon />}
+                  onClick={handleAbrirSortModal}
+                  sx={{ textTransform: "none" }}
+                  color={haySortActivo ? "primary" : "inherit"}
+                >
+                  Ordenar
+                </Button>
               </Box>
             )}
           </Box>
 
-          {!hideFilters && hayFiltrosActivos && (
-            <Box sx={{ mb: 2, display: "flex", gap: 1 }}>
+          {(!hideFilters && (hayFiltrosActivos || haySortActivo)) && (
+            <Box sx={{ mb: 2, display: "flex", gap: 1, flexWrap: "wrap" }}>
               {filtroFecha && (
                 <Chip
                   label={`Fecha: ${formatFecha(filtroFecha)}`}
@@ -193,9 +262,18 @@ export function ListaPedidos({ docenteId, title, initialEstado, hideFilters, hid
                   size="small"
                 />
               )}
+              {haySortActivo && (
+                <Chip
+                  label={`Orden: ${sortField === "fecha" ? "Fecha" : sortField === "docente" ? "Docente" : sortField === "laboratorio" ? "Laboratorio" : sortField === "jornada" ? "Jornada" : "Estado"} ${sortDirection === "asc" ? "↑" : "↓"}`}
+                  color="secondary"
+                  variant="outlined"
+                  onDelete={handleLimpiarSort}
+                  size="small"
+                />
+              )}
               <Chip
                 label="Limpiar todo"
-                onClick={handleLimpiarFiltro}
+                onClick={() => { handleLimpiarFiltro(); handleLimpiarSort(); }}
                 size="small"
               />
             </Box>
@@ -221,8 +299,8 @@ export function ListaPedidos({ docenteId, title, initialEstado, hideFilters, hid
                       </TableRow>
                     </TableHead>
                     <TableBody>
-                      { (pedidos.length > 0) ? (
-                          pedidos.map((pedido, index) => (
+                      { (pedidosOrdenados.length > 0) ? (
+                          pedidosOrdenados.map((pedido, index) => (
                           <TableRow 
                             key={pedido.id} 
                             sx={{ 
@@ -323,9 +401,9 @@ export function ListaPedidos({ docenteId, title, initialEstado, hideFilters, hid
               </Box>
 
               <Box sx={{ display: { xs: "block", md: "none" } }}>
-                {pedidos.length > 0 ? (
+                {pedidosOrdenados.length > 0 ? (
                   <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
-                    {pedidos.map((pedido) => (
+                    {pedidosOrdenados.map((pedido) => (
                       <Paper key={pedido.id} elevation={2} sx={{ p: 2, backgroundColor: "#fff" }}>
                         <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
                           <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
@@ -491,6 +569,17 @@ export function ListaPedidos({ docenteId, title, initialEstado, hideFilters, hid
           lastActiveElementRef={lastActiveElementRef}
           hideEstadoControl={hideEstadoControl}
           hiddenEstadoOption={hiddenEstadoOption}
+        />
+
+        <OrdenarPedidosDialog
+          key={`sort-${sortField}-${sortDirection}`}
+          open={sortModalAbierto}
+          onClose={handleCerrarSortModal}
+          onApply={handleAplicarSort}
+          onClear={handleLimpiarSort}
+          initialField={sortField}
+          initialDirection={sortDirection}
+          lastActiveElementRef={lastActiveElementRef}
         />
       </Box>
     </LocalizationProvider>

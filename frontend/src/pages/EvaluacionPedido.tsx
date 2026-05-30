@@ -5,10 +5,12 @@ import {
   CircularProgress,
   Container,
   Typography,
+  type SelectChangeEvent,
 } from "@mui/material";
 import type { Jornada } from "../types";
 import { useDisponibilidad } from "../hooks/useDisponibilidad";
 import { useEvaluacionPedido } from "../hooks/useEvaluacionPedido";
+import { apiPersonalMantenimiento, type PersonalMantenimiento } from "../services/api";
 import { EvaluacionPedidoContenido } from "../components/EvaluacionPedido/EvaluacionPedidoContenido";
 
 export function EvaluacionPedido() {
@@ -25,6 +27,9 @@ export function EvaluacionPedido() {
   const [accionPendiente, setAccionPendiente] = useState<"aprobado" | "rechazado" | null>(null);
   const [errorSinJustificacion, setErrorSinJustificacion] = useState(false);
   const [mensajeGuardado, setMensajeGuardado] = useState("");
+  const [personalMantenimientoList, setPersonalMantenimientoList] = useState<PersonalMantenimiento[]>([]);
+  const [selectedPersonalMantenimientoId, setSelectedPersonalMantenimientoId] = useState<number | "">("");
+  const [errorPersonalMantenimiento, setErrorPersonalMantenimiento] = useState<string | null>(null);
   const [snackbarEvaluacion, setSnackbarEvaluacion] = useState<{ open: boolean; message: string; severity: "success" | "error" }>({
     open: false,
     message: "",
@@ -37,6 +42,18 @@ export function EvaluacionPedido() {
       lastActiveRef.current = document.activeElement as HTMLElement | null;
     }
   }, [modalRestriccionAbierto, dialogAbierto]);
+
+  useEffect(() => {
+    const fetchPersonalMantenimiento = async () => {
+      try {
+        const list = await apiPersonalMantenimiento.getAll();
+        setPersonalMantenimientoList(list);
+      } catch (err) {
+        console.error("Error al cargar personal de mantenimiento:", err);
+      }
+    };
+    fetchPersonalMantenimiento();
+  }, []);
 
   const jornadaActual = (state.pedido?.jornada ?? "") as Jornada;
 
@@ -56,6 +73,16 @@ export function EvaluacionPedido() {
     const resultadoLaboratorio = await actions.guardarLaboratorio(laboratorio);
     setMensajeGuardado(resultadoLaboratorio.mensaje);
     setTimeout(() => setMensajeGuardado(""), resultadoLaboratorio.éxito ? 3000 : 5000);
+  };
+
+  const handlePersonalMantenimientoChange = (event: SelectChangeEvent<number | "">) => {
+    const value = event.target.value;
+    const selectedId = value === "" ? "" : Number(value);
+
+    setSelectedPersonalMantenimientoId(selectedId);
+    if (selectedId !== "") {
+      setErrorPersonalMantenimiento(null);
+    }
   };
 
   const handleJustificacionChange = async (value: string) => {
@@ -96,7 +123,12 @@ export function EvaluacionPedido() {
 
     try {
       if (accionPendiente === "aprobado") {
-        const resultadoAprobacion = await actions.aceptarPedido();
+        if (!selectedPersonalMantenimientoId) {
+          setErrorPersonalMantenimiento("Debe seleccionar un personal de mantenimiento antes de aprobar el pedido.");
+          return;
+        }
+
+        const resultadoAprobacion = await actions.aceptarPedido(Number(selectedPersonalMantenimientoId));
 
         if (!resultadoAprobacion.éxito) {
           const errores = [
@@ -242,6 +274,10 @@ export function EvaluacionPedido() {
       }}
       onCerrarDialogo={handleCancelarDialog}
       onConfirmarAccion={handleConfirmarAccion}
+      personalMantenimientoList={personalMantenimientoList}
+      personalMantenimientoSeleccionadoId={selectedPersonalMantenimientoId}
+      onPersonalMantenimientoChange={handlePersonalMantenimientoChange}
+      errorPersonalMantenimiento={errorPersonalMantenimiento}
       onCerrarSnackbar={() => setSnackbarEvaluacion({ ...snackbarEvaluacion, open: false })}
     />
   );
