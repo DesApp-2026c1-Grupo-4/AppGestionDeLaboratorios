@@ -152,6 +152,22 @@ export class QueryPedidoDto {
   personalMantenimientoId?: number;
 }
 
+export class CantidadPedidosQueryDto {
+  @ApiProperty({ description: 'Fecha en formato YYYY-MM-DD', example: '2026-05-15' })
+  @IsDateString()
+  fecha!: string;
+
+  @ApiProperty({ description: 'Jornada: Mañana, Tarde o Noche', example: 'Mañana' })
+  @IsString()
+  jornada!: string;
+
+  @ApiProperty({ description: 'ID del personal de mantenimiento', required: false, example: 2 })
+  @IsOptional()
+  @IsNumber()
+  @Type(() => Number)
+  personalMantenimientoId?: number;
+}
+
 export class UpdateEstadoPedidoDto {
   @ApiProperty({
     description: 'Nuevo estado del pedido',

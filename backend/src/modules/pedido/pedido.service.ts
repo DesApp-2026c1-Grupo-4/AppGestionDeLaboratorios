@@ -371,18 +371,20 @@ export class PedidoService {
     const estadoAnterior = pedido.estado;
     await this.pedidoRepository.update(id, { estado });
 
+    // Registrar primero el cambio de estado para que aparezca antes
+    // de la creación automática de reservas/tareas en el historial.
+    await this.historialService.registrarCambio(
+      id,
+      EventoPedido.CAMBIO_ESTADO,
+      `Estado cambiado de ${estadoAnterior} → ${estado}.`,
+    );
+
     if (estado === EstadoPedido.ACEPTADO && estadoAnterior !== EstadoPedido.ACEPTADO) {
       await this.reservaService.createFromPedido(id);
       await this.tareaService.createFromPedido(id);
     } else if (estadoAnterior === EstadoPedido.ACEPTADO && estado !== EstadoPedido.ACEPTADO) {
       await this.reservaService.deleteByPedido(id);
     }
-
-    await this.historialService.registrarCambio(
-      id,
-      EventoPedido.CAMBIO_ESTADO,
-      `Estado cambiado de ${estadoAnterior} → ${estado}.`,
-    );
 
     return (await this.findOne(id))!;
   }
@@ -646,13 +648,28 @@ export class PedidoService {
       await this.pedidoRepository.update(id, { personalMantenimientoId });
     }
 
-    await this.updateEstado(id, EstadoPedido.ACEPTADO);
+    // Actualizamos el estado en la base sin invocar updateEstado
+    // para controlar el orden de los registros en el historial.
+    const estadoAnterior = pedido.estado;
+    await this.pedidoRepository.update(id, { estado: EstadoPedido.ACEPTADO });
+
+    // Registrar el cambio de estado y el mensaje de aprobación antes
+    // de crear reservas y tareas para que los registros aparezcan en orden.
+    await this.historialService.registrarCambio(
+      id,
+      EventoPedido.CAMBIO_ESTADO,
+      `Estado cambiado de ${estadoAnterior} → ${EstadoPedido.ACEPTADO}.`,
+    );
 
     await this.historialService.registrarCambio(
       id,
       EventoPedido.CAMBIO_ESTADO,
       `Pedido aprobado. Stock actualizado automáticamente.`,
     );
+
+    // Ahora creamos reservas y tareas (estas operaciones añadirán sus propios registros de historial)
+    await this.reservaService.createFromPedido(id);
+    await this.tareaService.createFromPedido(id);
 
     return (await this.findOne(id))!;
   }

@@ -76,6 +76,60 @@ async function seed() {
   const reservaEquipoRepo = dataSource.getRepository(ReservaEquipo);
   const personalMantenimientoRepo = dataSource.getRepository(PersonalMantenimiento);
 
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  const baseFutureDate = new Date(today);
+  baseFutureDate.setDate(baseFutureDate.getDate() + 14);
+
+  const basePastDate = new Date(today);
+  basePastDate.setDate(basePastDate.getDate() - 14);
+
+  const addDays = (baseDate: Date, days: number) => {
+    const nextDate = new Date(baseDate);
+    nextDate.setDate(nextDate.getDate() + days);
+    return nextDate;
+  };
+
+  const setTime = (baseDate: Date, hours: number, minutes = 0) => {
+    const nextDate = new Date(baseDate);
+    nextDate.setHours(hours, minutes, 0, 0);
+    return nextDate;
+  };
+
+  const formatDateOnly = (date: Date) => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
+
+  const fechasPedidos = {
+    pedido3: addDays(baseFutureDate, 0),
+    pedido0: addDays(baseFutureDate, 3),
+    pedido1: addDays(baseFutureDate, 4),
+    pedido2: addDays(baseFutureDate, 5),
+    pedido4: addDays(baseFutureDate, 7),
+    pedido5: addDays(baseFutureDate, 8),
+    pedido6: addDays(baseFutureDate, 9),
+    pedido7: addDays(baseFutureDate, 10),
+    pedido8: addDays(baseFutureDate, 11),
+    pedido9: addDays(baseFutureDate, 12),
+  };
+
+  const fechasPasadas = {
+    pedido3: addDays(basePastDate, 0),
+    pedido0: addDays(basePastDate, 3),
+    pedido1: addDays(basePastDate, 4),
+    pedido2: addDays(basePastDate, 5),
+    pedido4: addDays(basePastDate, 7),
+    pedido5: addDays(basePastDate, 8),
+    pedido6: addDays(basePastDate, 9),
+    pedido7: addDays(basePastDate, 10),
+    pedido8: addDays(basePastDate, 11),
+    pedido9: addDays(basePastDate, 12),
+  };
+
   const docentes = await docenteRepo.save([
     { nombre: 'Dr. Juan Pérez' },
     { nombre: 'Dra. María García' },
@@ -146,7 +200,7 @@ async function seed() {
 
 const pedidos = await pedidoRepo.save([
     {
-      fecha: '2026-05-01',
+      fecha: formatDateOnly(fechasPedidos.pedido0),
       jornada: 'Mañana',
       estado: 'Pendiente',
       actividad: 'Práctica de Química Orgánica I',
@@ -156,7 +210,7 @@ const pedidos = await pedidoRepo.save([
       laboratorioId: laboratorios[0].id,
     },
     {
-      fecha: '2026-05-02',
+      fecha: formatDateOnly(fechasPedidos.pedido1),
       jornada: 'Tarde',
       estado: 'En Curso',
       actividad: 'Práctica de Química Analítica',
@@ -166,7 +220,7 @@ const pedidos = await pedidoRepo.save([
       laboratorioId: laboratorios[1].id,
     },
     {
-      fecha: '2026-05-03',
+      fecha: formatDateOnly(fechasPedidos.pedido2),
       jornada: 'Noche',
       estado: 'Aceptado',
       actividad: 'Práctica de Biología Molecular',
@@ -177,7 +231,7 @@ const pedidos = await pedidoRepo.save([
       personalMantenimientoId: personalMantenimiento[0].id,
     },
     {
-      fecha: '2026-04-28',
+      fecha: formatDateOnly(fechasPedidos.pedido3),
       jornada: 'Mañana',
       estado: 'Rechazado',
       actividad: 'Práctica de Bioquímica',
@@ -188,7 +242,7 @@ const pedidos = await pedidoRepo.save([
       laboratorioId: laboratorios[0].id,
     },
     {
-      fecha: '2026-05-05',
+      fecha: formatDateOnly(fechasPedidos.pedido4),
       jornada: 'Mañana',
       estado: 'Aceptado',
       actividad: 'Práctica de Biología Celular',
@@ -199,7 +253,7 @@ const pedidos = await pedidoRepo.save([
       personalMantenimientoId: personalMantenimiento[1].id,
     },
     {
-      fecha: '2026-05-06',
+      fecha: formatDateOnly(fechasPedidos.pedido5),
       jornada: 'Tarde',
       estado: 'Pendiente',
       actividad: 'Práctica de Química Inorgánica',
@@ -209,7 +263,7 @@ const pedidos = await pedidoRepo.save([
       laboratorioId: laboratorios[1].id,
     },
     {
-      fecha: '2026-05-07',
+      fecha: formatDateOnly(fechasPedidos.pedido6),
       jornada: 'Noche',
       estado: 'En Curso',
       actividad: 'Práctica de Microbiología',
@@ -219,7 +273,7 @@ const pedidos = await pedidoRepo.save([
       laboratorioId: laboratorios[2].id,
     },
     {
-      fecha: '2026-05-08',
+      fecha: formatDateOnly(fechasPedidos.pedido7),
       jornada: 'Mañana',
       estado: 'Aceptado',
       actividad: 'Práctica de Titulación',
@@ -230,7 +284,7 @@ const pedidos = await pedidoRepo.save([
       personalMantenimientoId: personalMantenimiento[2].id,
     },
     {
-      fecha: '2026-05-09',
+      fecha: formatDateOnly(fechasPedidos.pedido8),
       jornada: 'Tarde',
       estado: 'Rechazado',
       actividad: 'Práctica de Espectroscopía Avanzada',
@@ -241,7 +295,7 @@ const pedidos = await pedidoRepo.save([
       laboratorioId: laboratorios[2].id,
     },
     {
-      fecha: '2026-05-10',
+      fecha: formatDateOnly(fechasPedidos.pedido9),
       jornada: 'Noche',
       estado: 'Pendiente',
       actividad: 'Práctica de Cultivos Celulares',
@@ -337,232 +391,208 @@ const pedidos = await pedidoRepo.save([
       pedidoId: pedidos[0].id,
       tipoCambio: 'creacion',
       descripcion: `Pedido creado por ${docentes[0].nombre}.\n\nEquipos:\n- Microscopio: 2\nMateriales:\n- Pipetas: 10\nReactivos:\n- Cloruro de sodio: 5`,
-      fecha: new Date('2026-05-01T10:00:00'),
+      fecha: setTime(fechasPasadas.pedido0, 10, 0),
     },
     // Pedido 1 - Química Analítica (En Curso)
     {
       pedidoId: pedidos[1].id,
       tipoCambio: 'creacion',
       descripcion: `Pedido creado por ${docentes[1].nombre}.\n\nEquipos:\n- Balanza analítica: 1\nMateriales:\n- Tubos de ensayo: 20\nReactivos:\n- Ácido sulfúrico: 2`,
-      fecha: new Date('2026-05-02T14:30:00'),
+      fecha: setTime(fechasPasadas.pedido1, 14, 30),
     },
     {
       pedidoId: pedidos[1].id,
       tipoCambio: 'cambio_estado',
       descripcion: 'Estado cambiado de Pendiente → En Curso.',
-      fecha: new Date('2026-05-02T16:30:00'),
-    },
-    {
-      pedidoId: pedidos[1].id,
-      tipoCambio: 'creacion_tarea',
-      descripcion: 'Tarea creada: Preparar soluciones calibradas.',
-      fecha: new Date('2026-05-02T16:45:00'),
-    },
-    {
-      pedidoId: pedidos[1].id,
-      tipoCambio: 'creacion_tarea',
-      descripcion: 'Tarea creada: Verificar calibración de equipos.',
-      fecha: new Date('2026-05-02T17:00:00'),
+      fecha: setTime(fechasPasadas.pedido1, 16, 30),
     },
     // Pedido 2 - Biología Molecular (Aceptado)
     {
       pedidoId: pedidos[2].id,
       tipoCambio: 'creacion',
       descripcion: `Pedido creado por ${docentes[2].nombre}.\n\nEquipos:\n- Centrífuga: 3\nMateriales:\n- Placas de Petri: 25\nReactivos:\n- Hidróxido de sodio: 2`,
-      fecha: new Date('2026-05-03T09:00:00'),
+      fecha: setTime(fechasPasadas.pedido2, 9, 0),
     },
     {
       pedidoId: pedidos[2].id,
       tipoCambio: 'cambio_estado',
       descripcion: 'Estado cambiado de Pendiente → En Curso.',
-      fecha: new Date('2026-05-03T10:00:00'),
+      fecha: setTime(fechasPasadas.pedido2, 10, 0),
     },
     {
       pedidoId: pedidos[2].id,
       tipoCambio: 'cambio_laboratorio',
       descripcion: 'Laboratorio asignado: Laboratorio de Biología Celular.',
-      fecha: new Date('2026-05-03T11:00:00'),
+      fecha: setTime(fechasPasadas.pedido2, 11, 0),
     },
     {
       pedidoId: pedidos[2].id,
       tipoCambio: 'cambio_estado',
       descripcion: 'Estado cambiado de En Curso → Aceptado.',
-      fecha: new Date('2026-05-03T12:00:00'),
+      fecha: setTime(fechasPasadas.pedido2, 12, 0),
     },
     {
       pedidoId: pedidos[2].id,
       tipoCambio: 'creacion_tarea',
       descripcion: 'Tarea creada: Preparar medios de cultivo.',
-      fecha: new Date('2026-05-03T13:00:00'),
+      fecha: setTime(fechasPasadas.pedido2, 13, 0),
     },
     {
       pedidoId: pedidos[2].id,
       tipoCambio: 'creacion_tarea',
       descripcion: 'Tarea creada: Verificar stock de placas de Petri.',
-      fecha: new Date('2026-05-03T13:30:00'),
+      fecha: setTime(fechasPasadas.pedido2, 13, 30),
     },
     {
       pedidoId: pedidos[2].id,
       tipoCambio: 'creacion_tarea',
       descripcion: 'Tarea creada: Esterilizar material de vidrio.',
-      fecha: new Date('2026-05-03T14:00:00'),
+      fecha: setTime(fechasPasadas.pedido2, 14, 0),
     },
     {
       pedidoId: pedidos[2].id,
       tipoCambio: 'cambio_estado_tarea',
       descripcion: 'Tarea completada: Preparar medios de cultivo.',
-      fecha: new Date('2026-05-03T15:00:00'),
+      fecha: setTime(fechasPasadas.pedido2, 15, 0),
     },
     // Pedido 3 - Bioquímica (Rechazado)
     {
       pedidoId: pedidos[3].id,
       tipoCambio: 'creacion',
       descripcion: `Pedido creado por ${docentes[3].nombre}.\n\nEquipos:\n- pH-metro: 5\nMateriales:\n- Vasos de precipitado: 15`,
-      fecha: new Date('2026-04-28T08:00:00'),
+      fecha: setTime(fechasPasadas.pedido3, 8, 0),
     },
     {
       pedidoId: pedidos[3].id,
       tipoCambio: 'cambio_estado',
       descripcion: 'Estado cambiado de Pendiente → En Curso.',
-      fecha: new Date('2026-04-28T10:00:00'),
+      fecha: setTime(fechasPasadas.pedido3, 10, 0),
     },
     {
       pedidoId: pedidos[3].id,
       tipoCambio: 'cambio_estado',
       descripcion: 'Estado cambiado de En Curso → Rechazado.',
-      fecha: new Date('2026-04-28T11:00:00'),
+      fecha: setTime(fechasPasadas.pedido3, 11, 0),
     },
     // Pedido 4 - Biología Celular (Aceptado)
     {
       pedidoId: pedidos[4].id,
       tipoCambio: 'creacion',
       descripcion: `Pedido creado por ${docentes[4].nombre}.\n\nEquipos:\n- Microscopio: 4\nMateriales:\n- Matraces Erlenmeyer: 12\nReactivos:\n- Etanol: 3`,
-      fecha: new Date('2026-05-05T08:00:00'),
+      fecha: setTime(fechasPasadas.pedido4, 8, 0),
     },
     {
       pedidoId: pedidos[4].id,
       tipoCambio: 'cambio_estado',
       descripcion: 'Estado cambiado de Pendiente → En Curso.',
-      fecha: new Date('2026-05-05T09:00:00'),
+      fecha: setTime(fechasPasadas.pedido4, 9, 0),
     },
     {
       pedidoId: pedidos[4].id,
       tipoCambio: 'cambio_laboratorio',
       descripcion: 'Laboratorio asignado: Laboratorio de Biología Celular.',
-      fecha: new Date('2026-05-05T10:00:00'),
+      fecha: setTime(fechasPasadas.pedido4, 10, 0),
     },
     {
       pedidoId: pedidos[4].id,
       tipoCambio: 'cambio_estado',
       descripcion: 'Estado cambiado de En Curso → Aceptado.',
-      fecha: new Date('2026-05-05T11:00:00'),
+      fecha: setTime(fechasPasadas.pedido4, 11, 0),
     },
     {
       pedidoId: pedidos[4].id,
       tipoCambio: 'creacion_tarea',
       descripcion: 'Tarea creada: Preparar soluciones de cultivo.',
-      fecha: new Date('2026-05-05T12:00:00'),
+      fecha: setTime(fechasPasadas.pedido4, 12, 0),
     },
     {
       pedidoId: pedidos[4].id,
       tipoCambio: 'creacion_tarea',
       descripcion: 'Tarea creada: Verificar esterilidad del ambiente.',
-      fecha: new Date('2026-05-05T12:30:00'),
+      fecha: setTime(fechasPasadas.pedido4, 12, 30),
     },
     // Pedido 5 - Química Inorgánica (Pendiente)
     {
       pedidoId: pedidos[5].id,
       tipoCambio: 'creacion',
       descripcion: `Pedido creado por ${docentes[0].nombre}.\n\nEquipos:\n- Balanza analítica: 2\nMateriales:\n- Vasos de precipitado: 8\nReactivos:\n- Cloruro de sodio: 4`,
-      fecha: new Date('2026-05-06T14:00:00'),
+      fecha: setTime(fechasPasadas.pedido5, 14, 0),
     },
     // Pedido 6 - Microbiología (En Curso)
     {
       pedidoId: pedidos[6].id,
       tipoCambio: 'creacion',
       descripcion: `Pedido creado por ${docentes[1].nombre}.\n\nEquipos:\n- Centrífuga: 2\nMateriales:\n- Placas de Petri: 30\nReactivos:\n- Hidróxido de sodio: 1`,
-      fecha: new Date('2026-05-07T18:00:00'),
+      fecha: setTime(fechasPasadas.pedido6, 18, 0),
     },
     {
       pedidoId: pedidos[6].id,
       tipoCambio: 'cambio_estado',
       descripcion: 'Estado cambiado de Pendiente → En Curso.',
-      fecha: new Date('2026-05-07T19:00:00'),
-    },
-    {
-      pedidoId: pedidos[6].id,
-      tipoCambio: 'creacion_tarea',
-      descripcion: 'Tarea creada: Preparar medios selectivos.',
-      fecha: new Date('2026-05-07T19:30:00'),
-    },
-    {
-      pedidoId: pedidos[6].id,
-      tipoCambio: 'creacion_tarea',
-      descripcion: 'Tarea creada: Revisar condiciones de esterilidad.',
-      fecha: new Date('2026-05-07T20:00:00'),
+      fecha: setTime(fechasPasadas.pedido6, 19, 0),
     },
     // Pedido 7 - Titulación (Aceptado)
     {
       pedidoId: pedidos[7].id,
       tipoCambio: 'creacion',
       descripcion: `Pedido creado por ${docentes[2].nombre}.\n\nEquipos:\n- pH-metro: 3\nMateriales:\n- Pipetas: 18\nReactivos:\n- Ácido sulfúrico: 2`,
-      fecha: new Date('2026-05-08T08:00:00'),
+      fecha: setTime(fechasPasadas.pedido7, 8, 0),
     },
     {
       pedidoId: pedidos[7].id,
       tipoCambio: 'cambio_estado',
       descripcion: 'Estado cambiado de Pendiente → En Curso.',
-      fecha: new Date('2026-05-08T09:00:00'),
+      fecha: setTime(fechasPasadas.pedido7, 9, 0),
     },
     {
       pedidoId: pedidos[7].id,
       tipoCambio: 'cambio_laboratorio',
       descripcion: 'Laboratorio asignado: Laboratorio de Química General.',
-      fecha: new Date('2026-05-08T10:00:00'),
+      fecha: setTime(fechasPasadas.pedido7, 10, 0),
     },
     {
       pedidoId: pedidos[7].id,
       tipoCambio: 'cambio_estado',
       descripcion: 'Estado cambiado de En Curso → Aceptado.',
-      fecha: new Date('2026-05-08T11:00:00'),
+      fecha: setTime(fechasPasadas.pedido7, 11, 0),
     },
     {
       pedidoId: pedidos[7].id,
       tipoCambio: 'creacion_tarea',
       descripcion: 'Tarea creada: Preparar patrones de titulación.',
-      fecha: new Date('2026-05-08T12:00:00'),
+      fecha: setTime(fechasPasadas.pedido7, 12, 0),
     },
     {
       pedidoId: pedidos[7].id,
       tipoCambio: 'creacion_tarea',
       descripcion: 'Tarea creada: Calibrar instrumentos de medida.',
-      fecha: new Date('2026-05-08T12:30:00'),
+      fecha: setTime(fechasPasadas.pedido7, 12, 30),
     },
     // Pedido 8 - Espectroscopía Avanzada (Rechazado)
     {
       pedidoId: pedidos[8].id,
       tipoCambio: 'creacion',
       descripcion: `Pedido creado por ${docentes[3].nombre}.\n\nEquipos:\n- Espectrofotómetro: 1\nMateriales:\n- Tubos de ensayo: 10`,
-      fecha: new Date('2026-05-09T14:00:00'),
+      fecha: setTime(fechasPasadas.pedido8, 14, 0),
     },
     {
       pedidoId: pedidos[8].id,
       tipoCambio: 'cambio_estado',
       descripcion: 'Estado cambiado de Pendiente → En Curso.',
-      fecha: new Date('2026-05-09T15:00:00'),
+      fecha: setTime(fechasPasadas.pedido8, 15, 0),
     },
     {
       pedidoId: pedidos[8].id,
       tipoCambio: 'cambio_estado',
       descripcion: 'Estado cambiado de En Curso → Rechazado.',
-      fecha: new Date('2026-05-09T16:00:00'),
+      fecha: setTime(fechasPasadas.pedido8, 16, 0),
     },
     // Pedido 9 - Cultivos Celulares (Pendiente)
     {
       pedidoId: pedidos[9].id,
       tipoCambio: 'creacion',
       descripcion: `Pedido creado por ${docentes[4].nombre}.\n\nEquipos:\n- Centrífuga: 2\nMateriales:\n- Matraces Erlenmeyer: 20\nReactivos:\n- Etanol: 2`,
-      fecha: new Date('2026-05-10T18:00:00'),
+      fecha: setTime(fechasPasadas.pedido9, 18, 0),
     },
   ];
 
@@ -570,17 +600,6 @@ const pedidos = await pedidoRepo.save([
   console.log('Historial de pedidos created');
 
   const tareasData = [
-    // Pedido 1 - Química Analítica (En Curso)
-    {
-      pedidoId: pedidos[1].id,
-      descripcion: 'Preparar soluciones calibradas',
-      estado: 'pendiente',
-    },
-    {
-      pedidoId: pedidos[1].id,
-      descripcion: 'Verificar calibración de equipos',
-      estado: 'pendiente',
-    },
     // Pedido 2 - Biología Molecular (Aceptado)
     {
       pedidoId: pedidos[2].id,
@@ -608,17 +627,6 @@ const pedidos = await pedidoRepo.save([
       descripcion: 'Verificar esterilidad del ambiente',
       estado: 'completada',
     },
-    // Pedido 6 - Microbiología (En Curso)
-    {
-      pedidoId: pedidos[6].id,
-      descripcion: 'Preparar medios selectivos',
-      estado: 'pendiente',
-    },
-    {
-      pedidoId: pedidos[6].id,
-      descripcion: 'Revisar condiciones de esterilidad',
-      estado: 'pendiente',
-    },
     // Pedido 7 - Titulación (Aceptado)
     {
       pedidoId: pedidos[7].id,
@@ -640,19 +648,19 @@ const pedidos = await pedidoRepo.save([
     {
       pedidoId: pedidos[2].id,
       laboratorioId: laboratorios[2].id,
-      fecha: '2026-05-03',
+      fecha: formatDateOnly(fechasPasadas.pedido2),
       jornada: 'Noche',
     },
     {
       pedidoId: pedidos[4].id,
       laboratorioId: laboratorios[2].id,
-      fecha: '2026-05-05',
+      fecha: formatDateOnly(fechasPasadas.pedido4),
       jornada: 'Mañana',
     },
     {
       pedidoId: pedidos[7].id,
       laboratorioId: laboratorios[0].id,
-      fecha: '2026-05-08',
+      fecha: formatDateOnly(fechasPasadas.pedido7),
       jornada: 'Mañana',
     },
   ]);
@@ -660,18 +668,24 @@ const pedidos = await pedidoRepo.save([
 
   // Crear reservas de recursos para pedidos aceptados
   const reservasRecurso: any[] = [];
-  for (const pedidoAceptado of [pedidos[2], pedidos[4], pedidos[7]]) {
+  const pedidosAceptadosConReservas = [
+    { pedido: pedidos[2], fechaReserva: formatDateOnly(fechasPasadas.pedido2) },
+    { pedido: pedidos[4], fechaReserva: formatDateOnly(fechasPasadas.pedido4) },
+    { pedido: pedidos[7], fechaReserva: formatDateOnly(fechasPasadas.pedido7) },
+  ];
+
+  for (const pedidoAceptado of pedidosAceptadosConReservas) {
     const pedidoRecursosPedido = await pedidoRecursoRepo.find({
-      where: { pedidoId: pedidoAceptado.id },
+      where: { pedidoId: pedidoAceptado.pedido.id },
     });
     for (const pr of pedidoRecursosPedido) {
       if (pr.tipoId === tipos[1].id || pr.tipoId === tipos[2].id) {
         reservasRecurso.push({
-          pedidoId: pedidoAceptado.id,
+          pedidoId: pedidoAceptado.pedido.id,
           recursoId: pr.recursoId,
           cantidad: pr.cantidad,
-          fecha: pedidoAceptado.fecha,
-          jornada: pedidoAceptado.jornada,
+          fecha: pedidoAceptado.fechaReserva,
+          jornada: pedidoAceptado.pedido.jornada,
         });
       }
     }
@@ -681,9 +695,9 @@ const pedidos = await pedidoRepo.save([
 
   // Crear reservas de equipos para pedidos aceptados
   const reservasEquipo: any[] = [];
-  for (const pedidoAceptado of [pedidos[2], pedidos[4], pedidos[7]]) {
+  for (const pedidoAceptado of pedidosAceptadosConReservas) {
     const pedidoRecursosPedido = await pedidoRecursoRepo.find({
-      where: { pedidoId: pedidoAceptado.id },
+      where: { pedidoId: pedidoAceptado.pedido.id },
     });
     for (const pr of pedidoRecursosPedido) {
       if (pr.tipoId === tipos[0].id) {
@@ -694,13 +708,13 @@ const pedidos = await pedidoRepo.save([
           },
           take: pr.cantidad,
         });
-        const laboratorio = laboratorios.find((l) => l.id === pedidoAceptado.laboratorioId);
+        const laboratorio = laboratorios.find((l) => l.id === pedidoAceptado.pedido.laboratorioId);
         for (const eq of equiposDisponibles) {
           reservasEquipo.push({
-            pedidoId: pedidoAceptado.id,
+            pedidoId: pedidoAceptado.pedido.id,
             equipoId: eq.id,
-            fecha: pedidoAceptado.fecha,
-            jornada: pedidoAceptado.jornada,
+            fecha: pedidoAceptado.fechaReserva,
+            jornada: pedidoAceptado.pedido.jornada,
           });
           await equipoRepo.update(eq.id, { laboratorioId: laboratorio?.id });
         }
