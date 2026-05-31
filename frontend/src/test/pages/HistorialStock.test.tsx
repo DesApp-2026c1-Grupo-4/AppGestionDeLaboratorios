@@ -105,7 +105,7 @@ function renderHistorial(id = "1") {
 function mockApiSuccess({ recurso, movimientos = movimientosBase, stockActual = 23 }: { recurso: typeof recursoMaterial | typeof recursoReactivo | typeof recursoEquipo; movimientos?: typeof movimientosBase | []; stockActual?: number | null; }) {
   vi.mocked(apiRecursos.getById).mockResolvedValue(recurso as any);
   vi.mocked(apiStock.getHistorial).mockResolvedValue(movimientos as any);
-  vi.mocked(apiStock.getByRecursoId).mockResolvedValue(stockActual === null ? null : { recursoId: recurso.id, cantidadActual: stockActual } as any);
+  vi.mocked(apiStock.getByRecursoId).mockResolvedValue(stockActual === null ? null : [{ recursoId: recurso.id, cantidadActual: stockActual }] as any);
 }
 
 describe("HistorialStock", () => {

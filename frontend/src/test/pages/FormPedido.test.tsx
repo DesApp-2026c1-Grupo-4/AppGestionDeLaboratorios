@@ -191,7 +191,7 @@ beforeEach(() => {
     materiales: [{ id: 2, nombre: "Vasos", tipo: { id: 2, nombre: "Material" }, edificio: { id: 1, nombre: "A", ubicacion: "PB" } }],
     reactivos: [],
   });
-  vi.mocked(apiStock.getByRecursoId).mockResolvedValue({ recursoId: 1, cantidadActual: 10 });
+  vi.mocked(apiStock.getByRecursoId).mockResolvedValue([{ recursoId: 1, cantidadActual: 10 }]);
 
   vi.mocked(useInformacionPedido).mockReturnValue({
     laboratorioDisabled: false,

@@ -14,7 +14,7 @@ import {
 import { ArrowBack, Save } from "@mui/icons-material";
 import { useForm, useWatch } from "react-hook-form";
 import { apiPedidos, apiRecursos, apiLaboratorios, apiStock, type Recurso, type RecursosAgrupados } from "../../services/api";
-import type { PedidoDetalle } from "../../types";
+import type { PedidoDetalle, StockRecurso } from "../../types";
 import { useRecursosForm } from "../../hooks/useRecursosForm";
 import { useInformacionPedido } from "../../hooks/useInformacionPedido";
 import { SECCIONES_RECURSOS, type FormPedidoFormValues } from "../FormPedido/formPedidoConfig";
@@ -198,8 +198,11 @@ export function EdicionPedido() {
         await Promise.all(
           todosRecursos.map(async (r) => {
             try {
-              const stock = await apiStock.getByRecursoId(r.id);
-              stockMap[r.id] = stock?.cantidadActual ?? 0;
+              const stockRecords = await apiStock.getByRecursoId(r.id) as StockRecurso[] | null;
+              const total = Array.isArray(stockRecords)
+                ? stockRecords.reduce((acc, s: StockRecurso) => acc + (s.cantidadActual ?? 0), 0)
+                : 0;
+              stockMap[r.id] = total;
             } catch {
               stockMap[r.id] = 0;
             }

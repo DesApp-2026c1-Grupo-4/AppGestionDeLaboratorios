@@ -35,13 +35,14 @@ export class EquipoService {
       where: { estado: EstadoEquipo.DISPONIBLE },
       relations: ['recurso', 'laboratorio', 'laboratorio.edificio'],
     });
-
+    // Regla: incluir todos los equipos cuyo laboratorio pertenece al edificio
+    // (movibles y no movibles). Además incluir equipos movibles que pertenezcan
+    // a otros edificios si `incluirMovibles` es true.
     const filtered = equipos.filter(eq => {
-      if (eq.esMovible) {
-        return incluirMovibles || true;
-      }
-      const tieneStock = this.tieneStockEnEdificio(eq.recursoId, edificioId);
-      return tieneStock;
+      const eqEdificioId = eq.laboratorio?.edificio?.id;
+      if (eqEdificioId === edificioId) return true;
+      if (eq.esMovible && incluirMovibles) return true;
+      return false;
     });
 
     filtered.sort((a, b) => (a.recurso?.nombre || '').localeCompare(b.recurso?.nombre || ''));

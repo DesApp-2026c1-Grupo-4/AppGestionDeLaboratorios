@@ -155,6 +155,7 @@ export function GestionRecursos() {
               equiposDetallados={equiposDetallados}
               recursos={recursos}
               laboratorios={laboratorios}
+              edificios={edificios}
               onCrear={crearEquipo}
               onEditar={editarEquipo}
               onEliminar={eliminarEquipo}

@@ -260,7 +260,9 @@ export const apiStock = {
   getAgrupados: () => fetchJson<StockAgrupadoResponse>('/stock/agrupados'),
 
   getByRecursoId: (recursoId: number) =>
-    fetchJson<{ recursoId: number; cantidadActual: number } | null>(`/stock/${recursoId}`),
+    // El endpoint ahora puede devolver múltiples registros (uno por edificio).
+    // Retornamos el array de `StockRecurso` y los callers deben sumar `cantidadActual` cuando corresponda.
+    fetchJson<StockRecurso[]>(`/stock/${recursoId}`),
 
   getByTipo: (tipo: 'material' | 'reactivo') =>
     fetchJson<StockRecurso[]>(`/stock/tipo/${tipo}`),

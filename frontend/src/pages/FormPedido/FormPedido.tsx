@@ -15,7 +15,7 @@ import { ArrowBack, Save } from "@mui/icons-material";
 import { useForm, useWatch } from "react-hook-form";
 import { getRoleHome, getCurrentUser } from "../../utils/auth";
 import { apiDocentes, apiLaboratorios, apiRecursos, apiStock, apiPedidos, type Recurso, type RecursosAgrupados } from "../../services/api";
-import type { Docente } from "../../types";
+import type { Docente, StockRecurso } from "../../types";
 import { useRecursosForm } from "../../hooks/useRecursosForm";
 import { useInformacionPedido } from "../../hooks/useInformacionPedido";
 import { SECCIONES_RECURSOS, type FormPedidoFormValues } from "./formPedidoConfig";
@@ -170,8 +170,11 @@ export function FormPedido() {
         await Promise.all(
           todosRecursos.map(async (r) => {
             try {
-              const stock = await apiStock.getByRecursoId(r.id);
-              stockMap[r.id] = stock?.cantidadActual ?? 0;
+              const stockRecords = await apiStock.getByRecursoId(r.id) as StockRecurso[] | null;
+              const total = Array.isArray(stockRecords)
+                ? stockRecords.reduce((acc, s: StockRecurso) => acc + (s.cantidadActual ?? 0), 0)
+                : 0;
+              stockMap[r.id] = total;
             } catch {
               stockMap[r.id] = 0;
             }
