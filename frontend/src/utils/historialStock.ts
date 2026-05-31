@@ -49,6 +49,7 @@ export function sumByTipos(movimientos: MovimientoStock[]): HistorialStockResume
 
 export function buildHistorialStockPdf(params: {
   recurso: Recurso;
+  edificio?: string | null;
   movimientos: MovimientoStock[];
   stockActual: number | null;
   resumenPorTipo: HistorialStockResumen;
@@ -56,7 +57,7 @@ export function buildHistorialStockPdf(params: {
   totalSalidas: number;
   unidad: string;
 }): string {
-  const { recurso, movimientos, stockActual, resumenPorTipo, totalEntradas, totalSalidas, unidad } = params;
+  const { recurso, edificio, movimientos, stockActual, resumenPorTipo, totalEntradas, totalSalidas, unidad } = params;
   const doc = new jsPDF({ unit: "pt", format: "a4" });
   const marginX = 34;
   const marginY = 34;
@@ -168,9 +169,9 @@ export function buildHistorialStockPdf(params: {
     doc.text(`Generado el ${new Date().toLocaleString("es-AR")}`, marginX + 22, cursorY + 66);
 
     const resourceBoxX = marginX + usableWidth - 228;
-    const resourceBoxY = cursorY + 16;
+    const resourceBoxY = cursorY + Math.round((headerHeight - 84) / 2);
     const resourceBoxW = 206;
-    const resourceBoxH = 70;
+    const resourceBoxH = 84;
     doc.setFillColor(255, 255, 255);
     doc.setDrawColor(203, 213, 225);
     doc.roundedRect(resourceBoxX, resourceBoxY, resourceBoxW, resourceBoxH, 6, 6, "FD");
@@ -184,6 +185,9 @@ export function buildHistorialStockPdf(params: {
     doc.setTextColor(71, 85, 105);
     doc.setFontSize(9);
     doc.text(`${recurso.tipo?.nombre ?? "Sin tipo"}`, resourceBoxX + 14, resourceBoxY + 56);
+    if (edificio) {
+      doc.text(edificio, resourceBoxX + 14, resourceBoxY + 68);
+    }
 
     cursorY += headerHeight + 22;
   };

@@ -31,6 +31,7 @@ export function HistorialStock() {
     try {
       buildHistorialStockPdf({
         recurso: historial.recurso,
+        edificio: historial.stockRecurso?.edificio?.nombre ?? null,
         movimientos: historial.movimientos,
         stockActual: historial.stockActual,
         resumenPorTipo: historial.resumenPorTipo,
@@ -81,6 +82,7 @@ export function HistorialStock() {
 
       <HistorialStockHeader
         recurso={historial.recurso}
+        edificio={historial.stockRecurso?.edificio?.nombre ?? null}
         esMaterial={historial.esMaterial}
         descargandoPdf={descargandoPdf}
         onVolver={handleVolver}

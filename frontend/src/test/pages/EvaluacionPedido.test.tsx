@@ -44,6 +44,10 @@ vi.mock("../../components/EvaluacionPedido/EvaluacionPedidoContenido", () => ({
     snackbarEvaluacion: { open: boolean; message: string };
     puedeAprobar: boolean;
     hayConflictosCriticos: boolean;
+    onPersonalMantenimientoChange: (event: any) => void;
+    errorPersonalMantenimiento?: string | null;
+    personalMantenimientoList?: any;
+    personalMantenimientoSeleccionadoId?: number | "";
   }) => (
     <div>
       <button
@@ -72,6 +76,14 @@ vi.mock("../../components/EvaluacionPedido/EvaluacionPedidoContenido", () => ({
           } catch (e) {}
         }}
       >confirmar</button>
+      <button
+        type="button"
+        onClick={async () => {
+          try {
+            await Promise.resolve(props.onPersonalMantenimientoChange({ target: { value: 1 } } as any));
+          } catch (e) {}
+        }}
+      >select-personal</button>
       <button
         type="button"
         onClick={async () => {
@@ -299,6 +311,8 @@ describe("EvaluacionPedido page", () => {
     render(<EvaluacionPedido />);
 
     await user.click(screen.getByRole("button", { name: "aprobar" }));
+    await user.click(screen.getByRole("button", { name: "select-personal" }));
+    await user.click(screen.getByRole("button", { name: "select-personal" }));
     await user.click(screen.getByRole("button", { name: "confirmar" }));
 
     await waitFor(() => {
@@ -327,6 +341,7 @@ describe("EvaluacionPedido page", () => {
     render(<EvaluacionPedido />);
 
     await user.click(screen.getByRole("button", { name: "aprobar" }));
+    await user.click(screen.getByRole("button", { name: "select-personal" }));
     await user.click(screen.getByRole("button", { name: "confirmar" }));
 
     await waitFor(() => {
@@ -398,6 +413,7 @@ describe("EvaluacionPedido page", () => {
     render(<EvaluacionPedido />);
 
     await user.click(screen.getByRole("button", { name: "aprobar" }));
+    await user.click(screen.getByRole("button", { name: "select-personal" }));
     await user.click(screen.getByRole("button", { name: "confirmar" }));
 
     await waitFor(() => {
@@ -471,6 +487,7 @@ describe("EvaluacionPedido page", () => {
     render(<EvaluacionPedido />);
 
     await user.click(screen.getByRole("button", { name: "aprobar" }));
+    await user.click(screen.getByRole("button", { name: "select-personal" }));
     await user.click(screen.getByRole("button", { name: "confirmar" }));
 
     await waitFor(() => {

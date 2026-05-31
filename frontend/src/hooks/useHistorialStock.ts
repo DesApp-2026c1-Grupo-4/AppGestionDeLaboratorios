@@ -9,6 +9,7 @@ export interface UseHistorialStockResult {
   idInvalido: boolean;
   accesoRestringido: boolean;
   recurso: Recurso | null;
+  stockRecurso: StockRecurso | null;
   movimientos: MovimientoStock[];
   stockActual: number | null;
   esMaterial: boolean;
@@ -27,6 +28,7 @@ export function useHistorialStock(id?: string): UseHistorialStockResult {
 
   const [loading, setLoading] = useState(true);
   const [recurso, setRecurso] = useState<Recurso | null>(null);
+  const [stockRecurso, setStockRecurso] = useState<StockRecurso | null>(null);
   const [movimientos, setMovimientos] = useState<MovimientoStock[]>([]);
   const [stockActual, setStockActual] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -50,6 +52,7 @@ export function useHistorialStock(id?: string): UseHistorialStockResult {
         setIdInvalido(false);
         setAccesoRestringido(false);
         setRecurso(null);
+        setStockRecurso(null);
         setMovimientos([]);
         setStockActual(null);
 
@@ -77,6 +80,12 @@ export function useHistorialStock(id?: string): UseHistorialStockResult {
         const totalStock = Array.isArray(stockData)
           ? stockData.reduce((acc, s: StockRecurso) => acc + (s?.cantidadActual ?? 0), 0)
           : 0;
+        const stockConUbicacionUnica = Array.isArray(stockData)
+          && stockData.length > 0
+          && new Set(stockData.map((stock) => stock.edificio?.id).filter((id): id is number => typeof id === "number")).size === 1
+          ? stockData[0]
+          : null;
+        setStockRecurso(stockConUbicacionUnica);
         setStockActual(totalStock);
       } catch (err) {
         if (!activo) return;
@@ -114,6 +123,7 @@ export function useHistorialStock(id?: string): UseHistorialStockResult {
     recurso,
     movimientos,
     stockActual,
+    stockRecurso,
     esMaterial,
     esReactivo,
     esPermitido,
