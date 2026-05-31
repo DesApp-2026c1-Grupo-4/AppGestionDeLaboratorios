@@ -4,6 +4,7 @@ import { Repository } from 'typeorm';
 import { Equipo } from './equipo.entity';
 import { Recurso } from '../recurso/recurso.entity';
 import { Laboratorio } from '../laboratorio/laboratorio.entity';
+import { Stock } from '../stock/stock.entity';
 import { EquipoService } from './equipo.service';
 import { EquipoController } from './equipo.controller';
 import { ValidateEntityExistsMiddleware } from '../../common/middlewares/validate-entity-exists.middleware';
@@ -37,7 +38,7 @@ export class EquipoLaboratorioIdMiddleware extends ValidateForeignKeyMiddleware 
 }
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Equipo, Recurso, Laboratorio])],
+  imports: [TypeOrmModule.forFeature([Equipo, Recurso, Laboratorio, Stock])],
   providers: [
     EquipoService,
     EquiposExistsMiddleware,

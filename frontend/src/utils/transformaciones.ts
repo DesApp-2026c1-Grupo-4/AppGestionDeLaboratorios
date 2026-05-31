@@ -13,7 +13,6 @@ export interface Recurso {
   nombre: string;
   tipo_id?: number;
   tipo_nombre?: string;
-  edificio_id: number;
   unidad: string;
   requiere_preparacion: boolean;
   es_reutilizable: boolean;
@@ -25,7 +24,6 @@ export function toLocalRecurso(r: RecursoExtendido): Recurso {
     nombre: r.nombre,
     tipo_id: r.tipo?.id ?? 0,
     tipo_nombre: r.tipo?.nombre ?? '',
-    edificio_id: r.edificio?.id ?? 0,
     unidad: r.unidad || 'unidades',
     requiere_preparacion: r.requierePreparacion ?? r.requiere_preparacion ?? false,
     es_reutilizable: r.esReutilizable ?? false,

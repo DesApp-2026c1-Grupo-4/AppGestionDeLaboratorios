@@ -2,7 +2,6 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Recurso } from './recurso.entity';
-import { Edificio } from '../edificio/edificio.entity';
 
 @Injectable()
 export class RecursoService {
@@ -19,25 +18,25 @@ export class RecursoService {
 
   async findAll(): Promise<Recurso[]> {
     const recursos = await this.recursoRepository.find({ 
-      relations: ['tipo', 'edificio'],
+      relations: ['tipo'],
       order: { nombre: 'ASC' },
     });
-    return recursos.map(r => this.excludeKeys(r, ['tipoId', 'edificioId']));
+    return recursos.map(r => this.excludeKeys(r, ['tipoId']));
   }
 
   async findOne(id: number): Promise<Recurso | null> {
     const recurso = await this.recursoRepository.findOne({
       where: { id },
-      relations: ['tipo', 'edificio'],
+      relations: ['tipo'],
     });
     if (!recurso) return null;
-    return this.excludeKeys(recurso, ['tipoId', 'edificioId']);
+    return this.excludeKeys(recurso, ['tipoId']);
   }
 
   async create(data: Partial<Recurso>): Promise<Recurso> {
     const recurso = this.recursoRepository.create(data);
     const saved = await this.recursoRepository.save(recurso);
-    return this.excludeKeys(saved, ['tipoId', 'edificioId']);
+    return this.excludeKeys(saved, ['tipoId']);
   }
 
   async update(id: number, data: Partial<Recurso>): Promise<Recurso> {
@@ -62,7 +61,7 @@ export class RecursoService {
     reactivos: Recurso[];
   }> {
     const recursos = await this.recursoRepository.find({
-      relations: ['tipo', 'edificio'],
+      relations: ['tipo'],
       order: { nombre: 'ASC' },
     });
 
@@ -71,7 +70,7 @@ export class RecursoService {
     const reactivos: Recurso[] = [];
 
     for (const recurso of recursos) {
-      const mapped = this.excludeKeys(recurso, ['tipoId', 'edificioId']);
+      const mapped = this.excludeKeys(recurso, ['tipoId']);
       if (recurso.tipo?.nombre === 'equipo') {
         equipos.push(mapped);
       } else if (recurso.tipo?.nombre === 'material') {

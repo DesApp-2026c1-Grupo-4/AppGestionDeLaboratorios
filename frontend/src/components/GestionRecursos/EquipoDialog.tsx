@@ -11,7 +11,7 @@ interface EquipoDialogProps {
   onGuardar: (
     equipoData: Omit<Equipo, "id">,
     id?: number,
-    nuevoRecurso?: Pick<Recurso, "nombre" | "unidad" | "edificio_id" | "requiere_preparacion"> & { tipo_nombre: string }
+    nuevoRecurso?: Pick<Recurso, "nombre" | "unidad" | "requiere_preparacion"> & { tipo_nombre: string }
   ) => void;
 }
 
@@ -87,7 +87,6 @@ export function EquipoDialog({ open, equipo, recursos, laboratorios, onClose, on
           nombre: rec.nombre,
           unidad: "unidades",
           requiere_preparacion: rec.requiere_preparacion,
-          edificio_id: laboratorioAsignado.edificio_id,
           tipo_nombre: "equipo",
         }
       );

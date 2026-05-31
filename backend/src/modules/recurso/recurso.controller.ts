@@ -18,8 +18,7 @@ export class RecursoController {
       example: [{
         id: 1,
         nombre: 'Balanza Analítica',
-        tipo: { id: 1, nombre: 'equipo' },
-        edificio: { id: 1, nombre: 'Edificio de Ciencias', ubicacion: 'Campus Principal' }
+        tipo: { id: 1, nombre: 'equipo' }
       }]
     }
   })
@@ -35,7 +34,7 @@ export class RecursoController {
     schema: {
       type: 'object',
       example: {
-        equipos: [{ id: 1, nombre: 'Microscopio', tipo: { id: 1, nombre: 'equipo' }, edificio: { id: 1, nombre: 'Edificio A' } }],
+        equipos: [{ id: 1, nombre: 'Microscopio', tipo: { id: 1, nombre: 'equipo' } }],
         materiales: [{ id: 3, nombre: 'Tubos de ensayo', tipo: { id: 2, nombre: 'material' } }],
         reactivos: [{ id: 5, nombre: 'Cloruro de sodio', tipo: { id: 3, nombre: 'reactivo' } }]
       }
@@ -55,8 +54,7 @@ export class RecursoController {
       example: {
         id: 1,
         nombre: 'Balanza Analítica',
-        tipo: { id: 1, nombre: 'equipo' },
-        edificio: { id: 1, nombre: 'Edificio de Ciencias', ubicacion: 'Campus Principal' }
+        tipo: { id: 1, nombre: 'equipo' }
       }
     }
   })
@@ -76,8 +74,7 @@ export class RecursoController {
       example: {
         id: 1,
         nombre: 'Balanza Analítica',
-        tipo: { id: 1, nombre: 'equipo' },
-        edificio: { id: 1, nombre: 'Edificio de Ciencias', ubicacion: 'Campus Principal' }
+        tipo: { id: 1, nombre: 'equipo' }
       }
     }
   })
@@ -87,8 +84,7 @@ export class RecursoController {
       type: 'object',
       example: {
         nombre: 'Balanza Analítica',
-        tipoId: 1,
-        edificioId: 1
+        tipoId: 1
       }
     }
   })
@@ -106,8 +102,7 @@ export class RecursoController {
       example: {
         id: 1,
         nombre: 'Balanza Actualizada',
-        tipo: { id: 1, nombre: 'equipo' },
-        edificio: { id: 2, nombre: 'Edificio B', ubicacion: 'Campus Norte' }
+        tipo: { id: 1, nombre: 'equipo' }
       }
     }
   })
@@ -117,8 +112,7 @@ export class RecursoController {
       type: 'object',
       example: {
         nombre: 'Balanza Actualizada',
-        tipoId: 1,
-        edificioId: 2
+        tipoId: 1
       }
     }
   })

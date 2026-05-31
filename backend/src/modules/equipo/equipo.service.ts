@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Equipo, EstadoEquipo } from './equipo.entity';
 import { Laboratorio } from '../laboratorio/laboratorio.entity';
+import { Stock } from '../stock/stock.entity';
 
 @Injectable()
 export class EquipoService {
@@ -11,6 +12,8 @@ export class EquipoService {
     private equipoRepository: Repository<Equipo>,
     @InjectRepository(Laboratorio)
     private laboratorioRepository: Repository<Laboratorio>,
+    @InjectRepository(Stock)
+    private stockRepository: Repository<Stock>,
   ) {}
 
   private excludeKeys(obj: any, keys: string[]): any {
@@ -34,16 +37,11 @@ export class EquipoService {
     });
 
     const filtered = equipos.filter(eq => {
-      const equipoEdificioId = eq.recurso?.edificioId;
-      
-      if (incluirMovibles) {
-        if (eq.esMovible) {
-          return true;
-        }
-        return equipoEdificioId === edificioId;
-      } else {
-        return !eq.esMovible && equipoEdificioId === edificioId;
+      if (eq.esMovible) {
+        return incluirMovibles || true;
       }
+      const tieneStock = this.tieneStockEnEdificio(eq.recursoId, edificioId);
+      return tieneStock;
     });
 
     filtered.sort((a, b) => (a.recurso?.nombre || '').localeCompare(b.recurso?.nombre || ''));
@@ -64,6 +62,13 @@ export class EquipoService {
         } : undefined,
       } : undefined,
     }));
+  }
+
+  private async tieneStockEnEdificio(recursoId: number, edificioId: number): Promise<boolean> {
+    const stocks = await this.stockRepository.find({
+      where: { recursoId, edificioId },
+    });
+    return stocks.some(s => s.cantidadActual > 0);
   }
 
   async findOne(id: number): Promise<Equipo | null> {
@@ -136,7 +141,7 @@ export class EquipoService {
 
     const equipos = await this.equipoRepository.find({
       where: { recursoId },
-      relations: ['recurso', 'recurso.edificio'],
+      relations: ['recurso'],
     });
 
     if (equipos.length === 0) {
@@ -150,27 +155,27 @@ export class EquipoService {
     const equiposDisponibles = equipos.filter(e => e.estado === EstadoEquipo.DISPONIBLE);
 
     if (equiposDisponibles.length === 0) {
-      const edificios = [...new Set(equipos.map(e => e.recurso?.edificio?.nombre).filter(Boolean))];
       return {
         disponible: false,
         mensaje: 'No hay equipos disponibles del recurso solicitado',
-        edificios,
+        edificios: [],
       };
     }
 
+    const tieneStockEnEdificio = await this.tieneStockEnEdificio(recursoId, laboratorio.edificioId);
+
     const equiposEnEdificio = equiposDisponibles.filter(
-      e => e.recurso?.edificioId === laboratorio.edificioId || e.esMovible
+      e => tieneStockEnEdificio || e.esMovible
     );
 
     if (equiposEnEdificio.length >= cantidadSolicitada) {
       return { disponible: true };
     }
 
-    const edificios = [...new Set(equipos.map(e => e.recurso?.edificio?.nombre).filter(Boolean))];
     return {
       disponible: false,
       mensaje: `No hay suficientes equipos disponibles en el edificio (${equiposEnEdificio.length}) para la cantidad solicitada (${cantidadSolicitada})`,
-      edificios,
+      edificios: [],
     };
   }
 
@@ -194,14 +199,14 @@ export class EquipoService {
           nombre: e.recurso.tipo.nombre,
         } : undefined,
       } : undefined,
-laboratorio: e.laboratorio ? {
-          id: e.laboratorio.id,
-          nombre: e.laboratorio.nombre,
-          edificio: e.laboratorio.edificio ? {
-            id: e.laboratorio.edificio.id,
-            nombre: e.laboratorio.edificio.nombre,
-          } : undefined,
+      laboratorio: e.laboratorio ? {
+        id: e.laboratorio.id,
+        nombre: e.laboratorio.nombre,
+        edificio: e.laboratorio.edificio ? {
+          id: e.laboratorio.edificio.id,
+          nombre: e.laboratorio.edificio.nombre,
         } : undefined,
+      } : undefined,
     }));
   }
 }

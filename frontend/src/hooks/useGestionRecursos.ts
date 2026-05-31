@@ -93,7 +93,6 @@ export function useGestionRecursos() {
       const res = await apiRecursos.create({
         nombre: data.nombre,
         tipoId,
-        edificioId: data.edificio_id,
         unidad: data.unidad,
         requierePreparacion: data.requiere_preparacion,
         esReutilizable: data.es_reutilizable,
@@ -103,7 +102,6 @@ export function useGestionRecursos() {
         nombre: res.nombre,
         tipo_id: tipoId,
         tipo_nombre: tipoRecurso?.nombre ?? data.tipo_nombre ?? "",
-        edificio_id: data.edificio_id,
         unidad: data.unidad,
         requiere_preparacion: data.requiere_preparacion ?? false,
         es_reutilizable: data.es_reutilizable ?? false,
@@ -122,7 +120,6 @@ export function useGestionRecursos() {
       await apiRecursos.update(id, {
         nombre: data.nombre,
         tipoId,
-        edificioId: data.edificio_id,
         unidad: data.unidad,
         requierePreparacion: data.requiere_preparacion,
         esReutilizable: data.es_reutilizable,
@@ -132,7 +129,6 @@ export function useGestionRecursos() {
         nombre: data.nombre,
         tipo_id: tipoId,
         tipo_nombre: tipoRecurso?.nombre ?? data.tipo_nombre ?? r.tipo_nombre ?? "",
-        edificio_id: data.edificio_id,
         unidad: data.unidad,
         requiere_preparacion: data.requiere_preparacion ?? false,
         es_reutilizable: data.es_reutilizable ?? false,
@@ -157,11 +153,17 @@ export function useGestionRecursos() {
       type MovimientoTipo = 'ingreso' | 'en_uso' | 'desecho' | 'rotura' | 'expirado';
       const tipo: MovimientoTipo = op === 'sumar' ? 'ingreso' : ((tipoMovimiento as MovimientoTipo) || 'desecho');
       await apiStock.createMovimiento({ recursoId, cantidad, tipo });
-      setStock(prev => prev.map(s =>
-        s.recurso_id === recursoId
-          ? { ...s, cantidad_actual: op === "sumar" ? s.cantidad_actual + cantidad : s.cantidad_actual - cantidad }
-          : s
-      ));
+      setStock(prev => {
+        const existingIdx = prev.findIndex(s => s.recurso_id === recursoId);
+        if (existingIdx >= 0) {
+          return prev.map(s =>
+            s.recurso_id === recursoId
+              ? { ...s, cantidad_actual: op === "sumar" ? s.cantidad_actual + cantidad : s.cantidad_actual - cantidad }
+              : s
+          );
+        }
+        return [...prev, { recurso_id: recursoId, cantidad_actual: op === "sumar" ? cantidad : 0 }];
+      });
     } catch (error) {
       console.error("Error al actualizar stock:", error);
     }
@@ -220,7 +222,7 @@ export function useGestionRecursos() {
   };
 
   const crearEquipoConNuevoRecurso = async (
-    recursoData: Pick<Recurso, "nombre" | "unidad" | "edificio_id" | "requiere_preparacion"> & { tipo_nombre: string },
+    recursoData: Pick<Recurso, "nombre" | "unidad" | "requiere_preparacion"> & { tipo_nombre: string },
     equipoData: Omit<Equipo, "id" | "recurso_id">
   ) => {
     try {
@@ -229,7 +231,6 @@ export function useGestionRecursos() {
       const resRecurso = await apiRecursos.create({
         nombre: recursoData.nombre,
         tipoId,
-        edificioId: recursoData.edificio_id,
         unidad: recursoData.unidad,
         requierePreparacion: recursoData.requiere_preparacion,
       });
@@ -238,7 +239,6 @@ export function useGestionRecursos() {
         nombre: resRecurso.nombre,
         tipo_id: tipoId,
         tipo_nombre: recursoData.tipo_nombre,
-        edificio_id: recursoData.edificio_id,
         unidad: recursoData.unidad,
         requiere_preparacion: recursoData.requiere_preparacion ?? false,
         es_reutilizable: false,
@@ -330,7 +330,7 @@ export function useGestionRecursos() {
   };
 
   const getStock = (recursoId: number) => {
-    return stock.find(s => s.recurso_id === recursoId)?.cantidad_actual ?? 0;
+    return stock.filter(s => s.recurso_id === recursoId).reduce((sum, s) => sum + s.cantidad_actual, 0);
   };
 
   return {

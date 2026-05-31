@@ -131,7 +131,6 @@ export function GestionRecursos() {
               tipoId="material"
               recursos={recursos}
               stock={stock}
-              edificios={edificios}
               onCrear={crearRecurso}
               onEditar={editarRecurso}
               onEliminar={eliminarRecurso}
@@ -144,7 +143,6 @@ export function GestionRecursos() {
               tipoId="reactivo"
               recursos={recursos}
               stock={stock}
-              edificios={edificios}
               onCrear={crearRecurso}
               onEditar={editarRecurso}
               onEliminar={eliminarRecurso}

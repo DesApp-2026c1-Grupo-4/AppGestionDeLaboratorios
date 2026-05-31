@@ -183,7 +183,7 @@ export function buildHistorialStockPdf(params: {
     doc.setFont("helvetica", "normal");
     doc.setTextColor(71, 85, 105);
     doc.setFontSize(9);
-    doc.text(`${recurso.tipo?.nombre ?? "Sin tipo"} · ${recurso.edificio?.nombre ?? "Sin edificio"}`, resourceBoxX + 14, resourceBoxY + 56);
+    doc.text(`${recurso.tipo?.nombre ?? "Sin tipo"}`, resourceBoxX + 14, resourceBoxY + 56);
 
     cursorY += headerHeight + 22;
   };

@@ -7,7 +7,7 @@ import { Recurso } from '../../recurso/recurso.entity';
 
 const ERROR_MESSAGES = {
   RECURSO_NO_EXISTE: 'El recurso no existe en el sistema',
-  STOCK_NO_CONFIGURADO: 'El recurso no tiene stock configurado',
+  STOCK_NO_CONFIGURADO: 'El recurso no tiene stock configurado en este edificio',
   CANTIDAD_INVALIDA: 'La cantidad debe ser mayor a 0',
   TIPO_INVALIDO: 'El tipo de movimiento debe ser: ingreso, en_uso, desecho, rotura o expirado',
   STOCK_INSUFICIENTE: 'Stock insuficiente para realizar el movimiento',
@@ -44,6 +44,7 @@ export class ValidateStockRecursoMiddleware implements NestMiddleware {
   async use(req: Request, res: Response, next: NextFunction) {
     const recursoId = req.body.recursoId || req.params.recursoId;
     const tipo = req.body.tipo;
+    const edificioId = req.body.edificioId;
 
     if (!recursoId) return next();
 
@@ -52,7 +53,9 @@ export class ValidateStockRecursoMiddleware implements NestMiddleware {
       throw new NotFoundException(ERROR_MESSAGES.RECURSO_NO_EXISTE);
     }
 
-    const stock = await this.stockRepository.findOneBy({ recursoId: Number(recursoId) });
+    const where: any = { recursoId: Number(recursoId) };
+    if (edificioId) where.edificioId = Number(edificioId);
+    const stock = await this.stockRepository.findOneBy(where);
     const esIngreso = tipo === 'ingreso';
     const tieneStock = stock !== null;
 
@@ -91,6 +94,7 @@ export class ValidateStockSuficienteMiddleware implements NestMiddleware {
     const recursoId = req.body.recursoId;
     const cantidad = req.body.cantidad;
     const tipo = req.body.tipo;
+    const edificioId = req.body.edificioId;
 
     if (!recursoId || !cantidad || !tipo) return next();
 
@@ -100,7 +104,9 @@ export class ValidateStockSuficienteMiddleware implements NestMiddleware {
     const esConsumo = tipo === 'en_uso' || tipo === 'desecho' || tipo === 'rotura' || tipo === 'expirado';
     if (!esConsumo) return next();
 
-    const stock = await this.stockRepository.findOneBy({ recursoId: Number(recursoId) });
+    const where: any = { recursoId: Number(recursoId) };
+    if (edificioId) where.edificioId = Number(edificioId);
+    const stock = await this.stockRepository.findOneBy(where);
     if (!stock || stock.cantidadActual < cantidad) {
       throw new BadRequestException(ERROR_MESSAGES.STOCK_INSUFICIENTE);
     }
@@ -124,8 +130,8 @@ export class ValidateStockExistsMiddleware implements NestMiddleware {
       return next();
     }
 
-    const stock = await this.stockRepository.findOneBy({ recursoId: numericId });
-    if (!stock) {
+    const stocks = await this.stockRepository.findBy({ recursoId: numericId });
+    if (stocks.length === 0) {
       throw new NotFoundException('Stock no encontrado para este recurso');
     }
 

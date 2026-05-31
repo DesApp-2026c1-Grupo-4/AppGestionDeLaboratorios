@@ -6,6 +6,11 @@ export class CreateMovimientoStockDto {
   @IsNumber()
   recursoId!: number;
 
+  @ApiPropertyOptional({ description: 'ID del edificio', example: 1 })
+  @IsOptional()
+  @IsNumber()
+  edificioId?: number;
+
   @ApiProperty({ description: 'Cantidad del movimiento', example: 20 })
   @IsNumber()
   @Min(1)
@@ -23,13 +28,15 @@ export class StockResponseDto {
   @ApiProperty({ description: 'Cantidad actual' })
   cantidadActual!: number;
 
-  @ApiProperty({ description: 'Información del recurso', required: false })
+  @ApiPropertyOptional({ description: 'Información del edificio' })
+  edificio?: { id: number; nombre: string };
+
+  @ApiPropertyOptional({ description: 'Información del recurso' })
   @IsOptional()
   recurso?: {
     id: number;
     nombre: string;
     tipo?: { id: number; nombre: string };
-    edificio?: { id: number; nombre: string };
   };
 }
 
@@ -39,6 +46,9 @@ export class MovimientoResponseDto {
 
   @ApiProperty({ description: 'ID del recurso' })
   recursoId!: number;
+
+  @ApiPropertyOptional({ description: 'ID del edificio' })
+  edificioId?: number;
 
   @ApiProperty({ description: 'Cantidad' })
   cantidad!: number;

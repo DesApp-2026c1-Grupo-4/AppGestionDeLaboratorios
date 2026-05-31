@@ -19,28 +19,26 @@ export class StockService {
     private recursoRepository: Repository<Recurso>,
   ) {}
 
-  private excludeKeys(obj: any, keys: string[]): any {
-    const result = { ...obj };
-    keys.forEach(key => delete result[key]);
-    return result;
-  }
-
   async findAll(): Promise<Stock[]> {
     return this.stockRepository.find({
-      relations: ['recurso', 'recurso.tipo', 'recurso.edificio'],
+      relations: ['recurso', 'recurso.tipo', 'edificio'],
     });
   }
 
-  async findByRecursoId(recursoId: number): Promise<Stock | null> {
-    return this.stockRepository.findOne({
-      where: { recursoId },
-      relations: ['recurso', 'recurso.tipo'],
+  async findByRecursoId(recursoId: number, edificioId?: number): Promise<Stock[]> {
+    const where: any = { recursoId };
+    if (edificioId !== undefined) {
+      where.edificioId = edificioId;
+    }
+    return this.stockRepository.find({
+      where,
+      relations: ['recurso', 'recurso.tipo', 'edificio'],
     });
   }
 
-  async getCantidadDisponible(recursoId: number): Promise<number> {
-    const stock = await this.findByRecursoId(recursoId);
-    return stock?.cantidadActual ?? 0;
+  async getCantidadDisponible(recursoId: number, edificioId?: number): Promise<number> {
+    const stocks = await this.findByRecursoId(recursoId, edificioId);
+    return stocks.reduce((sum, s) => sum + s.cantidadActual, 0);
   }
 
   async findByTipo(tipo: string): Promise<Stock[]> {
@@ -53,6 +51,7 @@ export class StockService {
       .createQueryBuilder('stock')
       .innerJoinAndSelect('stock.recurso', 'recurso')
       .innerJoinAndSelect('recurso.tipo', 'tipo')
+      .leftJoinAndSelect('stock.edificio', 'edificio')
       .andWhere('recurso.deletedAt IS NULL')
       .andWhere('tipo.nombre = :tipo', { tipo: tipo.toLowerCase() })
       .getMany();
@@ -64,9 +63,14 @@ export class StockService {
       throw new NotFoundException(`Recurso con ID ${dto.recursoId} no encontrado`);
     }
 
-    let stock = await this.findByRecursoId(dto.recursoId);
+    const stocks = await this.findByRecursoId(dto.recursoId, dto.edificioId);
+    let stock = stocks.length > 0 ? stocks[0] : null;
     if (!stock) {
-      stock = this.stockRepository.create({ recursoId: dto.recursoId, cantidadActual: 0 });
+      stock = this.stockRepository.create({
+        recursoId: dto.recursoId,
+        edificioId: dto.edificioId,
+        cantidadActual: 0,
+      });
       await this.stockRepository.save(stock);
     }
 
@@ -88,6 +92,7 @@ export class StockService {
 
     const movimiento = this.movimientoStockRepository.create({
       recursoId: dto.recursoId,
+      edificioId: dto.edificioId,
       cantidad: dto.cantidad,
       tipo: tipoEnum,
     });
@@ -104,26 +109,36 @@ export class StockService {
   }
 
   async getStockConDetalles(recursoId: number) {
-    const stock = await this.stockRepository.findOne({
-      where: { recursoId },
-      relations: ['recurso', 'recurso.tipo'],
-    });
-    if (!stock) return null;
-    return this.excludeKeys(stock, ['recursoId']);
-  }
-
-  async getStockWithRelations(): Promise<any[]> {
     const stocks = await this.stockRepository.find({
-      relations: ['recurso', 'recurso.tipo', 'recurso.edificio'],
+      where: { recursoId },
+      relations: ['recurso', 'recurso.tipo', 'edificio'],
     });
+    if (stocks.length === 0) return null;
     return stocks.map(s => ({
       recursoId: s.recursoId,
+      edificioId: s.edificioId,
       cantidadActual: s.cantidadActual,
+      edificio: s.edificio ? { id: s.edificio.id, nombre: s.edificio.nombre } : undefined,
       recurso: s.recurso ? {
         id: s.recurso.id,
         nombre: s.recurso.nombre,
         tipo: s.recurso.tipo ? { id: s.recurso.tipo.id, nombre: s.recurso.tipo.nombre } : undefined,
-        edificio: s.recurso.edificio ? { id: s.recurso.edificio.id, nombre: s.recurso.edificio.nombre } : undefined,
+      } : undefined,
+    }));
+  }
+
+  async getStockWithRelations(): Promise<any[]> {
+    const stocks = await this.stockRepository.find({
+      relations: ['recurso', 'recurso.tipo', 'edificio'],
+    });
+    return stocks.map(s => ({
+      recursoId: s.recursoId,
+      cantidadActual: s.cantidadActual,
+      edificio: s.edificio ? { id: s.edificio.id, nombre: s.edificio.nombre } : undefined,
+      recurso: s.recurso ? {
+        id: s.recurso.id,
+        nombre: s.recurso.nombre,
+        tipo: s.recurso.tipo ? { id: s.recurso.tipo.id, nombre: s.recurso.tipo.nombre } : undefined,
       } : undefined,
     }));
   }
@@ -200,7 +215,7 @@ export class StockService {
     const query = this.movimientoStockRepository
       .createQueryBuilder('ms')
       .innerJoin(Recurso, 'r', 'r.id = ms.recursoId')
-      .leftJoin(Edificio, 'e', 'e.id = r.edificioId')
+      .leftJoin(Edificio, 'e', 'e.id = ms.edificioId')
       .select('ms.recursoId', 'recursoId')
       .addSelect('r.nombre', 'recurso')
       .addSelect('e.id', 'edificioId')
