@@ -67,12 +67,14 @@ export function toLocalLaboratorio(l: LaboratorioBackend): Laboratorio {
 export interface Stock {
   recurso_id: number;
   cantidad_actual: number;
+  edificio?: { id: number; nombre: string } | null;
 }
 
 export function toLocalStock(s: StockRecurso): Stock {
   return {
     recurso_id: s.recursoId,
     cantidad_actual: s.cantidadActual,
+    edificio: s.edificio ? { id: s.edificio.id, nombre: s.edificio.nombre } : null,
   };
 }
 

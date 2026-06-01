@@ -26,6 +26,7 @@ import type { Recurso, Stock, RecursoSinId } from "../../utils/transformaciones"
 import { RecursoDialog } from "./RecursoDialog";
 import { DeleteDialog } from "./DeleteDialog";
 import { StockDialog } from "./StockDialog";
+import { StockByEdificioDialog } from "./StockByEdificioDialog";
 import { FiltrosBuscador } from "./FiltrosBuscador";
 import { useNavigate } from "react-router-dom";
 
@@ -33,6 +34,7 @@ interface RecursosTablaProps {
   tipoId: "material" | "reactivo";
   recursos: Recurso[];
   stock: Stock[];
+  edificios?: { id: number; nombre: string; ubicacion?: string }[];
   onCrear: (data: RecursoSinId) => void;
   onEditar: (id: number, data: RecursoSinId) => void;
   onEliminar: (id: number) => void;
@@ -51,8 +53,10 @@ export function RecursosTabla({ tipoId, recursos, stock, onCrear, onEditar, onEl
   const [editTarget, setEditTarget] = useState<Recurso | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Recurso | null>(null);
   const [stockTarget, setStockTarget] = useState<{ recurso: Recurso; operacion: "sumar" | "restar" } | null>(null);
+  const [stockByEdificioOpen, setStockByEdificioOpen] = useState<{ recurso: Recurso } | null>(null);
 
   const getStock = (id: number) => stock.filter(s => s.recurso_id === id).reduce((sum, s) => sum + s.cantidad_actual, 0);
+  const getStockEntries = (id: number) => stock.filter(s => s.recurso_id === id);
 
   const filtrados = useMemo(() => {
     return recursos.filter(r => {
@@ -152,7 +156,8 @@ export function RecursosTabla({ tipoId, recursos, stock, onCrear, onEditar, onEl
                           label={`${stockActual} ${r.unidad || "unidades"}`}
                           size="small"
                           color={stockActual === 0 ? "error" : stockActual < 5 ? "warning" : "default"}
-                          sx={{ minWidth: 64 }}
+                          sx={{ minWidth: 64, cursor: 'pointer' }}
+                          onClick={() => setStockByEdificioOpen({ recurso: r })}
                         />
                         <Tooltip title="Sumar stock">
                           <IconButton
@@ -215,6 +220,15 @@ export function RecursosTabla({ tipoId, recursos, stock, onCrear, onEditar, onEl
         initialOperacion={stockTarget?.operacion}
         onClose={() => setStockTarget(null)}
         onGuardar={(recursoId, op, cantidad, tipoMovimiento) => { onStock(recursoId, op, cantidad, tipoMovimiento); setStockTarget(null); }}
+      />
+
+      <StockByEdificioDialog
+        open={!!stockByEdificioOpen}
+        recurso={stockByEdificioOpen?.recurso ?? null}
+        stockEntries={stockByEdificioOpen ? getStockEntries(stockByEdificioOpen.recurso.id) : []}
+        edificios={[]}
+        onClose={() => setStockByEdificioOpen(null)}
+        onGuardar={(recursoId, op, cantidad, tipoMovimiento) => { onStock(recursoId, op, cantidad, tipoMovimiento); setStockByEdificioOpen(null); }}
       />
     </>
   );
