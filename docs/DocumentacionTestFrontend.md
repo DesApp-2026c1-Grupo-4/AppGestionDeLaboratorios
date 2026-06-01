@@ -1,290 +1,253 @@
-# Documentacion de Test Frontend
+# Documentación de Tests — Frontend
 
-## Objetivo
-Definir los test funcionales y de integracion a ejecutar en el frontend para validar los flujos criticos del sistema.
-
-## Alcance
-- Evaluacion de pedido
-- Creacion de pedido
-- Gestion de recursos
-- Paginas adicionales recomendadas:
-  - Lista de pedidos
-  - Detalle de pedido
-  - Login y rutas protegidas
-  - Calendario de reservas
-
-## Estrategia recomendada
-- Test unitarios de componentes y hooks con React Testing Library.
-- Test de integracion por pagina con mocks de API.
-- Test end-to-end (E2E) para flujos completos con datos realistas.
-- Validar estados de carga, error y exito en cada caso.
-
-## Entorno de pruebas sugerido
-- Navegadores: Chrome y Firefox (ultima version estable).
-- Resoluciones:
-  - Desktop: 1366x768 y 1920x1080
-  - Mobile: 390x844
-- Datos minimos:
-  - Pedidos en estados: Pendiente, En Curso, Aceptado, Rechazado.
-  - Recursos de tipo equipo, material y reactivo.
-  - Usuario gestor, docente y mantenimiento.
+**Proyecto:** Sistema de Gestión de Laboratorios  
+**Tecnologías:** React + Vite + TypeScript + MUI v9  
+**Framework de tests:** Vitest + React Testing Library + jsdom  
 
 ---
 
-## 1) Evaluacion de Pedido
+## 1. Objetivo
 
-### 1.1 Carga inicial de pantalla
-**Objetivo:** verificar renderizado correcto al entrar a evaluar un pedido.
-
-**Casos:**
-1. Carga spinner mientras se obtiene el pedido.
-2. Muestra datos del pedido (docente, jornada, alumnos, laboratorio, recursos).
-3. Si falla la API, muestra mensaje de error y no rompe la UI.
-
-### 1.2 Reglas de estados y botones
-**Objetivo:** validar habilitacion/deshabilitacion de acciones segun estado.
-
-**Casos:**
-1. Boton Aprobar habilitado solo si estado es En Curso y no hay conflictos.
-2. Boton Aprobar deshabilitado si hay cambios sin guardar.
-3. Boton Rechazar habilitado cuando estado es En Curso.
-4. En estados no permitidos, acciones de evaluacion no deben ejecutarse.
-
-### 1.3 Edicion de laboratorio y recursos
-**Objetivo:** validar persistencia y reglas de negocio en la evaluacion.
-
-**Casos:**
-1. Cambiar laboratorio y guardar correctamente.
-2. Modificar cantidad de equipo/material/reactivo y guardar.
-3. Eliminar recurso asignado y reflejar cambios en UI.
-4. Si falla el guardado, mantener cambios locales y mostrar error.
-
-### 1.4 Conflictos de disponibilidad
-**Objetivo:** verificar comportamiento ante choques de disponibilidad.
-
-**Casos:**
-1. Mostrar alertas cuando no hay disponibilidad.
-2. Bloquear aprobacion ante conflictos activos.
-3. Al resolver conflicto, re-habilitar aprobacion.
-
-### 1.5 Justificacion de evaluacion
-**Objetivo:** validar guardado de justificacion.
-
-**Casos:**
-1. Guardar justificacion con contenido valido.
-2. Mostrar error para justificacion vacia si es obligatoria.
-3. Persistir texto luego de recargar la pantalla.
-
-### 1.6 Flujo final de aprobar/rechazar
-**Objetivo:** asegurar transicion de estado y feedback al usuario.
-
-**Casos:**
-1. Aprobar cambia estado y muestra confirmacion.
-2. Rechazar cambia estado y registra motivo/justificacion.
-3. No permitir doble envio por multiples clicks rapidos.
+Validar el correcto funcionamiento de los flujos críticos del sistema desde la capa de presentación, asegurando que los componentes y páginas se comporten según las reglas de negocio definidas. Los tests cubren tanto casos de éxito como escenarios de error, estados de carga y restricciones de UI.
 
 ---
 
-## 2) Crear Pedido
+## 2. Alcance
 
-### 2.1 Renderizado del formulario
-**Objetivo:** validar carga de campos y datos iniciales.
-
-**Casos:**
-1. Se muestran secciones de informacion general y recursos.
-2. Carga listas (docentes, laboratorios, recursos) desde API.
-3. Si una lista falla, mostrar error sin bloquear toda la vista.
-
-### 2.2 Validaciones obligatorias
-**Objetivo:** evitar envios incompletos o invalidos.
-
-**Casos:**
-1. Docente obligatorio.
-2. Jornada obligatoria.
-3. Cantidad de alumnos mayor o igual a 1.
-4. Laboratorio obligatorio.
-5. Recursos obligatorios por seccion (si aplica la regla).
-6. Mostrar mensajes de error via Snackbar con formato esperado.
-
-### 2.3 Gestion dinamica de recursos
-**Objetivo:** validar logica de alta, edicion y eliminacion de recursos.
-
-**Casos:**
-1. No permitir agregar recurso sin seleccionar item.
-2. No permitir cantidad menor a 1.
-3. No permitir recursos duplicados por recursoId.
-4. Editar cantidad y reflejar total en UI.
-5. Eliminar recurso y actualizar disponibilidad.
-
-### 2.4 Envio del pedido
-**Objetivo:** validar creacion exitosa y manejo de errores.
-
-**Casos:**
-1. Crear pedido exitoso redirige o muestra feedback correcto.
-2. Error 400/500 muestra mensaje entendible.
-3. Boton enviar se bloquea durante submit para evitar doble envio.
-
-### 2.5 Salida con cambios sin guardar
-**Objetivo:** prevenir perdida accidental de datos.
-
-**Casos:**
-1. Navegar fuera con cambios dispara advertencia.
-2. Confirmar salida descarta cambios.
-3. Cancelar salida mantiene formulario intacto.
+| Área | Archivo de test |
+|---|---|
+| Evaluación de pedidos | `EvaluacionPedido.test.tsx` |
+| Creación de pedidos | `FormPedido.test.tsx` |
+| Gestión de recursos | `GestionRecursos.test.tsx` |
+| Historial de stock | `HistorialStock.test.tsx` |
+| Lista de pedidos | `ListaPedidos.test.tsx` |
+| Detalle de pedido | `DetallePedido.test.tsx` |
+| Inicio de sesión | `Login.test.tsx` |
+| Rutas protegidas | `ProtectedRoute.test.tsx` |
+| Calendario de reservas | `CalendarioReservas.test.tsx` |
 
 ---
 
-## 3) Gestion de Recursos
+## 3. Estrategia de pruebas
 
-### 3.1 Listado y filtros
-**Objetivo:** validar consulta, filtros y orden.
+### 3.1 Niveles
 
-**Casos:**
-1. Carga listado inicial de recursos.
-2. Filtrar por tipo (equipo/material/reactivo).
-3. Filtrar por texto (nombre/codigo).
-4. Limpiar filtros restaura listado completo.
+- **Tests unitarios de componentes:** Verifican el renderizado y comportamiento de componentes aislados.
+- **Tests de integración por página:** Simulan la interacción del usuario sobre una página completa, con todas las llamadas a API mockeadas.
+- **Validación de estados:** Cada test cubre estados de carga (*loading*), error y éxito.
 
-### 3.2 Alta de recurso
-**Objetivo:** validar formulario de creacion.
+### 3.2 Mocks
 
-**Casos:**
-1. Crear recurso con campos validos.
-2. No permitir guardar con datos obligatorios faltantes.
-3. Validar formato y rango de stock/cantidad.
-4. Mostrar confirmacion al crear.
+- Los servicios de API (`src/services/api.ts`) se reemplazan con `vi.mock` para retornar datos controlados en cada escenario.
+- Los iconos de MUI se mockean para evitar problemas de resolución de módulos en el entorno de test.
+- La librería `jspdf` se mockea para verificar la generación de PDFs sin ejecutarla realmente.
+- El enrutador se envuelve con `MemoryRouter` para controlar las rutas sin dependencia del navegador.
 
-### 3.3 Edicion y baja
-**Objetivo:** validar mantenimiento del inventario.
+### 3.3 Herramientas
 
-**Casos:**
-1. Editar recurso existente y persistir cambios.
-2. Cancelar edicion no debe guardar cambios.
-3. Eliminar recurso con confirmacion previa.
-4. Manejar error de eliminacion cuando el recurso esta en uso.
-
-### 3.4 Movimientos de stock e historial
-**Objetivo:** validar trazabilidad de stock.
-
-**Casos:**
-1. Registrar ingreso/egreso de stock con motivo.
-2. No permitir egreso mayor al stock disponible.
-3. Actualizar stock visible despues del movimiento.
-4. Mostrar historial por recurso de forma consistente.
+- **Vitest:** Ejecutor de tests con soporte nativo para TypeScript y Vite.
+- **React Testing Library:** Renderizado de componentes y consultas sobre el DOM.
+- **jsdom:** Entorno de navegador simulado para las pruebas.
+- **@testing-library/user-event:** Simulación de interacciones reales del usuario (clicks, escritura, selección).
 
 ---
 
-## 4) Paginas adicionales recomendadas
+## 4. Casos de prueba
 
-### 4.1 Lista de Pedidos
-**Casos clave:**
-1. Ver detalle disponible para todos los estados.
-2. Boton Editar visible solo en estado Pendiente.
-3. Boton Evaluar visible y navegacion correcta.
-4. Boton Ver tareas visible solo para estado Aceptado.
-5. Filtro por estado y busqueda por texto.
+### 4.1 Evaluación de Pedido (`EvaluacionPedido.test.tsx`)
 
-### 4.2 Detalle de Pedido
-**Casos clave:**
-1. Muestra informacion general, recursos e historial.
-2. Manejo de pedido inexistente (404) con error controlado.
-3. Visualizacion correcta de cambios de estado.
+| # | Caso | Descripción |
+|---|---|---|
+| 1 | Carga inicial con spinner | Mientras se obtiene el pedido, se muestra un indicador de progreso. |
+| 2 | Renderizado de datos del pedido | Se visualiza correctamente la información del docente, jornada, alumnos, laboratorio y recursos. |
+| 3 | Error al cargar pedido | Si la API falla, se muestra un mensaje de error y la UI no se rompe. |
+| 4 | Botón Aprobar habilitado | Solo se habilita cuando el estado es "En Curso" y no hay conflictos de disponibilidad. |
+| 5 | Botón Aprobar deshabilitado con cambios sin guardar | Si hay modificaciones pendientes, el botón se desactiva. |
+| 6 | Botón Rechazar habilitado | Siempre está habilitado cuando el estado es "En Curso". |
+| 7 | Cambio de laboratorio | Modificar el laboratorio asignado y persistir el cambio. |
+| 8 | Modificar cantidad de equipo | Editar la cantidad de un equipo y guardar correctamente. |
+| 9 | Modificar cantidad de material | Editar la cantidad de un material y guardar correctamente. |
+| 10 | Modificar cantidad de reactivo | Editar la cantidad de un reactivo y guardar correctamente. |
+| 11 | Eliminar recurso asignado | Remover un recurso y reflejar el cambio en la UI. |
+| 12 | Error al guardar cambios | Si falla la persistencia, se mantienen los cambios locales y se muestra un error. |
+| 13 | Conflictos de disponibilidad | Se muestran alertas cuando no hay stock suficiente. |
+| 14 | Resolución de conflicto | Al corregir la disponibilidad, se rehabilita la aprobación. |
+| 15 | Guardar justificación | Persistir el texto de justificación correctamente. |
+| 16 | Aprobar pedido | Cambia el estado a "Aceptado" y muestra confirmación. |
+| 17 | Rechazar pedido | Cambia el estado a "Rechazado" y registra el motivo. |
 
-### 4.3 Login y rutas protegidas
-**Casos clave:**
-1. Login exitoso guarda sesion/token y redirige.
-2. Credenciales invalidas muestran error.
-3. Ruta protegida sin sesion redirige a login.
-4. Cierre de sesion limpia estado y bloquea acceso privado.
+### 4.2 Creación de Pedido (`FormPedido.test.tsx`)
 
-### 4.4 Calendario de Reservas
-**Casos clave:**
-1. Renderiza eventos de reservas por fecha.
-2. Cambio de vista (dia/semana/mes) mantiene consistencia.
-3. Filtros por laboratorio o tipo de recurso.
-4. Error de carga de reservas no rompe el calendario.
+| # | Caso | Descripción |
+|---|---|---|
+| 1 | Renderizado del formulario | Se muestran las secciones de información general y recursos. |
+| 2 | Carga de listas desde API | Se obtienen docentes, laboratorios y recursos correctamente. |
+| 3 | Error al cargar listas | Si una lista falla, se muestra el error sin bloquear la vista. |
+| 4 | Docente obligatorio | Validación impide enviar sin seleccionar docente. |
+| 5 | Jornada obligatoria | Validación impide enviar sin seleccionar jornada. |
+| 6 | Cantidad de alumnos >= 1 | Validación rechaza valores menores a 1. |
+| 7 | Laboratorio obligatorio | Validación impide enviar sin seleccionar laboratorio. |
+| 8 | Recursos obligatorios | Validación exige al menos un recurso por sección. |
+| 9 | Mensajes de error via Snackbar | Los errores se muestran con el formato esperado. |
+| 10 | Agregar recurso sin selección | No se permite agregar sin elegir un recurso. |
+| 11 | Cantidad menor a 1 | No se permite agregar con cantidad inválida. |
+| 12 | Recursos duplicados | No se permite el mismo `recursoId` dos veces. |
+| 13 | Editar cantidad | Modificar la cantidad de un recurso y ver el total actualizado. |
+| 14 | Eliminar recurso | Remover un recurso y ver la disponibilidad actualizada. |
+| 15 | Envío exitoso | Crear pedido redirige o muestra feedback correcto. |
+| 16 | Error en envío | Error 400/500 muestra mensaje entendible. |
+| 17 | Bloqueo de doble envío | El botón se deshabilita durante el submit. |
+
+### 4.3 Gestión de Recursos (`GestionRecursos.test.tsx`)
+
+| # | Caso | Descripción |
+|---|---|---|
+| 1 | Listado inicial | Se cargan y muestran los recursos disponibles. |
+| 2 | Filtro por tipo | Filtrar por equipo, material o reactivo. |
+| 3 | Filtro por texto | Filtrar por nombre o código. |
+| 4 | Limpiar filtros | Restaurar el listado completo. |
+| 5 | Crear recurso | Alta exitosa con campos válidos. |
+| 6 | Validación de campos obligatorios | No permitir guardar con datos faltantes. |
+| 7 | Editar recurso | Modificar y persistir cambios. |
+| 8 | Cancelar edición | Descartar cambios sin persistir. |
+| 9 | Eliminar recurso | Baja con confirmación previa. |
+| 10 | Error al eliminar recurso en uso | Manejar error cuando el recurso está referenciado. |
+| 11 | Registrar ingreso de stock | Movimiento de ingreso con motivo y edificio. |
+| 12 | Registrar egreso de stock | Movimiento de egreso validando stock disponible. |
+| 13 | Actualización de stock visible | El stock se refleja inmediatamente después del movimiento. |
+| 14 | Historial por recurso | Navegación al historial con datos consistentes. |
+
+### 4.4 Historial de Stock (`HistorialStock.test.tsx`)
+
+| # | Caso | Descripción |
+|---|---|---|
+| 1 | Spinner de carga | Indicador de progreso mientras se obtienen los datos. |
+| 2 | Error al cargar recurso | Mensaje de error si falla la API. |
+| 3 | Estado vacío sin movimientos | Se muestra "Sin movimientos registrados." y stock en 0. |
+| 4 | Encabezado y resumen con movimientos | Se renderizan correctamente nombre, stock, entradas, salidas y movimientos. |
+| 5 | Desglose por edificio | Tarjetas con métricas individuales por cada edificio. |
+| 6 | Navegación "Volver" | Botón de retorno a gestión de recursos. |
+| 7 | Breadcrumb "Inicio" | Navegación a la raíz del sistema. |
+| 8 | Descarga de PDF | Generación del PDF historial-stock-{nombre}.pdf. |
+| 9 | Paginación de PDF | División del bloque de movimientos en varias páginas cuando es extenso. |
+| 10 | Restricción a equipos | Mensaje informando que el historial solo aplica a materiales y reactivos. |
+| 11 | ID inválido | Mensaje de advertencia para identificadores no válidos. |
+| 12 | Recursos reactivos | Renderizado correcto para recursos de tipo reactivo. |
+| 13 | Columna Edificio en tabla | La columna de edificio se muestra en cada movimiento. |
+| 14 | Filtro por edificio | Al seleccionar un edificio, los movimientos se filtran correctamente. |
+
+### 4.5 Lista de Pedidos (`ListaPedidos.test.tsx`)
+
+| # | Caso | Descripción |
+|---|---|---|
+| 1 | Ver detalle disponible | Botón visible para todos los estados. |
+| 2 | Editar solo en Pendiente | Botón Editar visible únicamente para pedidos pendientes. |
+| 3 | Evaluar navegación | Botón Evaluar visible y navegación correcta. |
+| 4 | Ver tareas solo en Aceptado | Botón Ver tareas visible solo para pedidos aceptados. |
+| 5 | Filtro por estado | Filtrado correcto de la lista por estado del pedido. |
+| 6 | Error al evaluar pendiente | Cuando falla `updateEstado`, no navega a evaluación. |
+| 7 | Limpieza de filtros | Reset de filtros manteniendo estado y limpiando fecha. |
+
+### 4.6 Detalle de Pedido (`DetallePedido.test.tsx`)
+
+| # | Caso | Descripción |
+|---|---|---|
+| 1 | Información general | Muestra datos del pedido, recursos e historial de cambios. |
+| 2 | Pedido inexistente (404) | Manejo de error controlado. |
+| 3 | Estados | Visualización correcta de cambios de estado. |
+| 4 | Justificación | Muestra justificación solo cuando corresponde. |
+| 5 | Volver según rol | Navegación de retorno diferenciada para rol Docente. |
+| 6 | Estado no mapeado | Renderizado de etiqueta para estado desconocido. |
+| 7 | Copiar ID al portapapeles | Botón de copia del identificador del pedido. |
+
+### 4.7 Inicio de Sesión (`Login.test.tsx`)
+
+| # | Caso | Descripción |
+|---|---|---|
+| 1 | Login exitoso | Guarda sesión y redirige. |
+| 2 | Credenciales inválidas | Muestra mensaje de error. |
+| 3 | Limpieza de error al cambiar rol | Al cambiar de rol, se limpia el mensaje de error previo. |
+| 4 | Login como Mantenimiento | Inicio de sesión exitoso para rol Mantenimiento. |
+| 5 | Cierre de sesión | Limpia estado y bloquea acceso privado. |
+
+### 4.8 Rutas Protegidas (`ProtectedRoute.test.tsx`)
+
+| # | Caso | Descripción |
+|---|---|---|
+| 1 | Redirección sin sesión | Ruta protegida redirige al login. |
+| 2 | Rol no permitido | Redirección a inicio si el rol no está autorizado. |
+| 3 | Acceso permitido | Renderizado del contenido si el rol es válido. |
+
+### 4.9 Calendario de Reservas (`CalendarioReservas.test.tsx`)
+
+| # | Caso | Descripción |
+|---|---|---|
+| 1 | Renderizado de eventos | Visualización de reservas por fecha. |
+| 2 | Cambio de vista | Navegación entre día, semana y mes. |
+| 3 | Filtros | Filtrado por laboratorio o tipo de recurso. |
+| 4 | Error de carga | Manejo de error sin romper el calendario. |
 
 ---
 
-## 5) Casos no funcionales frontend
+## 5. Resultados actuales
 
-### 5.1 Usabilidad y accesibilidad
-1. Navegacion por teclado en formularios y dialogs.
-2. Labels y mensajes de error asociados a inputs.
-3. Contraste y visibilidad de estados de error/exito.
+### 5.1 Resumen de ejecución
 
-### 5.2 Performance basica
-1. Pantallas criticas con tiempo de carga razonable bajo red media.
-2. Evitar renders excesivos al editar recursos.
+| Métrica | Valor |
+|---|---|
+| Archivos de test | 9 |
+| Tests totales | 81 |
+| Tests pasados | 81 (100%) |
+| Tests fallidos | 0 |
 
-### 5.3 Resiliencia
-1. Reintento manual ante fallas temporales de API.
-2. Mensajes de error consistentes y accionables.
+### 5.2 Cobertura de código
+
+| Métrica | Porcentaje |
+|---|---|
+| Statements (sentencias) | 80.83% |
+| Branches (ramas condicionales) | 69.68% |
+| Functions (funciones) | 60.51% |
+| Lines (líneas) | 83.07% |
+
+### 5.3 Desglose por módulo
+
+| Módulo | Statements | Branches | Functions | Lines |
+|---|---|---|---|---|
+| `HistorialStockView.tsx` | 97.29% | 79.41% | 100% | 100% |
+| `DetallePedido.tsx` | 98.03% | 71.42% | 92.85% | 100% |
+| `EvaluacionPedido.tsx` | 84.61% | 75.71% | 66.66% | 88.99% |
+| `GestionRecursos.tsx` | 94.11% | 100% | 88.88% | 94.11% |
+| `HistorialStock.tsx` | 93.10% | 75% | 83.33% | 96.15% |
+| `Login.tsx` | 88.57% | 85.29% | 100% | 88.23% |
+| `CalendarioReservas.tsx` | 87.17% | 72.72% | 91.30% | 90.82% |
+| `FormPedido.tsx` | 82.35% | 76.56% | 56.25% | 85.08% |
+| `ListaPedidos.tsx` | 74.21% | 64.70% | 64.70% | 76.22% |
 
 ---
 
-## 6) Criterios de aceptacion globales
-1. Ningun flujo critico bloqueado por errores de UI.
-2. Validaciones obligatorias funcionando en crear y evaluar pedido.
-3. Reglas de negocio de estados y disponibilidad respetadas.
-4. Mensajes de exito/error visibles y claros.
-5. Navegacion entre paginas sin perdida inesperada de estado.
+## 6. Ejecución
 
-## 7) Priorizacion de ejecucion
-1. Alta prioridad:
-   - Evaluacion de pedido (acciones de aprobar/rechazar y disponibilidad)
-   - Crear pedido (validaciones y submit)
-   - Gestion de recursos (stock y edicion)
-2. Media prioridad:
-   - Lista y detalle de pedidos
-   - Login y rutas protegidas
-3. Baja prioridad:
-   - Calendario de reservas (si no hay cambios recientes en ese modulo)
-
----
-
-## Estado actual de tests (2026-05-29)
-
-- **Tests implementados:** Evaluacion de pedido, Crear pedido, Gestion de recursos, Lista de pedidos, Detalle de pedido, Login, Calendario de reservas y ProtectedRoute.
-- **Ubicación de tests:** `frontend/src/test/pages/` (casos por página) y `frontend/src/test/setup.ts` (setup global).
-- **Comandos para ejecutar tests:**
+### 6.1 Comandos
 
 ```bash
 cd frontend
-npm run test          # ejecutar suite en modo desarrollo
-npm run test:coverage # ejecutar y generar reporte de coverage
+npm run test           # Ejecutar suite completa en modo desarrollo
+npm run test:coverage  # Ejecutar y generar reporte de cobertura
+npm run test:watch     # Ejecutar en modo watch (reejecución ante cambios)
 ```
 
-- **Coverage global actual (resultado local):**
-  - Statements: 86.9%
-  - Branches: 78.77%
-  - Functions: 75.91%
-  - Lines: 89.74%
+### 6.2 Requisitos del entorno
 
-- **Nuevos casos agregados (2026-05-29):**
-  - `ListaPedidos.test.tsx`
-    - Error al evaluar pedido pendiente cuando falla `updateEstado` (no navega a evaluacion).
-    - Limpieza de filtros con `hideEstadoControl` manteniendo estado y limpiando fecha.
-  - `Login.test.tsx`
-    - Limpieza de mensaje de error al cambiar de rol.
-    - Login exitoso para rol Mantenimiento.
-  - `DetallePedido.test.tsx`
-    - Navegacion de volver segun rol Docente.
-    - Render de etiqueta para estado no mapeado.
+- Node.js >= 18
+- Todas las dependencias instaladas (`npm install`)
+- Sin dependencia de backend: todas las llamadas API son mockeadas
 
-- **Coverage focal por suites actualizadas (ejecucion local 2026-05-29):**
-  - Comando: `npm run test:coverage -- src/test/pages/ListaPedidos.test.tsx src/test/pages/Login.test.tsx src/test/pages/DetallePedido.test.tsx`
-  - All files (subset ejecutado):
-    - Statements: 91.09%
-    - Branches: 82.8%
-    - Functions: 85.18%
-    - Lines: 92.73%
-  - Archivos de pagina incluidos en esa ejecucion:
-    - `src/pages/ListaPedidos.tsx`: Stmts 85.71%, Branch 84.37%, Funcs 74.07%, Lines 88.37%
-    - `src/pages/DetallePedido.tsx`: Stmts 98%, Branch 74.19%, Funcs 92.85%, Lines 100%
-    - `src/pages/Login.tsx`: Stmts 93.33%, Branch 89.28%, Funcs 100%, Lines 93.18%
+---
 
-- **Notas técnicas relevantes:**
-  - Se añadieron mocks para módulos pesados (`@mui/icons-material`) para evitar errores de descriptores de fichero (EMFILE) en Windows.
-  - `vite.config.ts` fue ajustado para la configuración de `vitest` (workers/entorno jsdom) y `package.json` incluye los scripts `test` y `test:coverage`.
-  - Muchos tests usan `vi.mock` para reemplazar hooks y servicios (`src/services/api.ts`) y permitir pruebas deterministas de rutas de error/éxito.
+## 7. Notas técnicas
+
+- Los módulos pesados (`@mui/icons-material`, `jspdf`) se mockean para evitar errores de resolución y mejorar la velocidad de ejecución.
+- El archivo `src/test/setup.ts` contiene la configuración global del entorno jsdom.
+- Los estilos y animaciones de MUI se resuelven automáticamente gracias a jsdom; no requieren mockeo adicional.
+- Los tests se ejecutan en un entorno headless, sin necesidad de navegador gráfico.
+- La configuración de Vitest reside en `vite.config.ts` con el plugin `@vitest/plugin-vue` (o el correspondiente para React) y entorno `jsdom`.

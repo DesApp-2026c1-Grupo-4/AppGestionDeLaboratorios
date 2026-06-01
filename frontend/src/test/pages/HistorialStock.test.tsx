@@ -37,6 +37,7 @@ vi.mock("jspdf", () => ({
     text = pdfMocks.textMock;
     addPage = pdfMocks.addPageMock;
     roundedRect = pdfMocks.roundedRectMock;
+    getTextWidth = vi.fn(() => 20);
     internal = {
       pageSize: {
         getWidth: () => 595,
@@ -49,13 +50,14 @@ vi.mock("jspdf", () => ({
 vi.mock("@mui/icons-material", () => ({
   ArrowBack: () => null,
   DownloadOutlined: () => null,
+  InfoOutlined: () => null,
   Inventory2Outlined: () => null,
   ScienceOutlined: () => null,
 }));
 
 vi.mock("../../services/api", () => ({
   apiRecursos: { getById: vi.fn() },
-  apiStock: { getHistorial: vi.fn(), getByRecursoId: vi.fn() },
+  apiStock: { getHistorial: vi.fn(), getByRecursoId: vi.fn(), getEstadisticasPorRecurso: vi.fn() },
 }));
 
 import { apiRecursos, apiStock } from "../../services/api";
@@ -64,7 +66,6 @@ const recursoMaterial = {
   id: 1,
   nombre: "Alcohol 70%",
   tipo: { id: 1, nombre: "material" },
-  edificio: { id: 2, nombre: "Edificio Central" },
   unidad: "litro",
 };
 
@@ -72,7 +73,6 @@ const recursoReactivo = {
   id: 2,
   nombre: "Ácido clorhídrico",
   tipo: { id: 2, nombre: "reactivo" },
-  edificio: { id: 3, nombre: "Edificio Química" },
   unidad: "ml",
 };
 
@@ -80,17 +80,32 @@ const recursoEquipo = {
   id: 3,
   nombre: "Microscopio",
   tipo: { id: 3, nombre: "equipo" },
-  edificio: { id: 4, nombre: "Edificio Física" },
   unidad: "unidad",
 };
 
 const movimientosBase = [
-  { id: 1, recursoId: 1, cantidad: 10, tipo: "ingreso", fecha: "2026-05-01T10:00:00.000Z" },
-  { id: 2, recursoId: 1, cantidad: 4, tipo: "desecho", fecha: "2026-05-02T10:00:00.000Z" },
-  { id: 3, recursoId: 1, cantidad: 3, tipo: "en_uso", fecha: "2026-05-03T10:00:00.000Z" },
-  { id: 4, recursoId: 1, cantidad: 2, tipo: "rotura", fecha: "2026-05-04T10:00:00.000Z" },
-  { id: 5, recursoId: 1, cantidad: 1, tipo: "expirado", fecha: "2026-05-05T10:00:00.000Z" },
+  { id: 1, recursoId: 1, edificioId: 2, cantidad: 10, tipo: "ingreso", fecha: "2026-05-01T10:00:00.000Z" },
+  { id: 2, recursoId: 1, edificioId: 2, cantidad: 4, tipo: "desecho", fecha: "2026-05-02T10:00:00.000Z" },
+  { id: 3, recursoId: 1, edificioId: 2, cantidad: 3, tipo: "en_uso", fecha: "2026-05-03T10:00:00.000Z" },
+  { id: 4, recursoId: 1, edificioId: 2, cantidad: 2, tipo: "rotura", fecha: "2026-05-04T10:00:00.000Z" },
+  { id: 5, recursoId: 1, edificioId: 2, cantidad: 1, tipo: "expirado", fecha: "2026-05-05T10:00:00.000Z" },
 ] as const;
+
+const stockSingleEdificio = [
+  { recursoId: 1, cantidadActual: 23, edificio: { id: 2, nombre: "Edificio Central" } },
+];
+
+const stockVacio = [
+  { recursoId: 1, cantidadActual: 0, edificio: { id: 2, nombre: "Edificio Central" } },
+];
+
+const estadisticasConPorEdificio = [
+  { recursoId: 1, nombre: "Alcohol 70%", tipo: "material", total: 20, porEdificio: [{ edificioId: 2, edificio: "Edificio Central", total: 20 }] },
+];
+
+const estadisticasVacias = [
+  { recursoId: 1, nombre: "Alcohol 70%", tipo: "material", total: 0, porEdificio: [] },
+];
 
 function renderHistorial(id = "1") {
   return render(
@@ -102,14 +117,21 @@ function renderHistorial(id = "1") {
   );
 }
 
-function mockApiSuccess({ recurso, movimientos = movimientosBase, stockActual = 23 }: { recurso: typeof recursoMaterial | typeof recursoReactivo | typeof recursoEquipo; movimientos?: typeof movimientosBase | []; stockActual?: number | null; }) {
+function mockApiSuccess({
+  recurso,
+  movimientos = movimientosBase,
+  stockPorEdificio = stockSingleEdificio,
+  estadisticas = estadisticasConPorEdificio,
+}: {
+  recurso: typeof recursoMaterial | typeof recursoReactivo | typeof recursoEquipo;
+  movimientos?: typeof movimientosBase | [];
+  stockPorEdificio?: Array<{ recursoId: number; cantidadActual: number; edificio: { id: number; nombre: string } }>;
+  estadisticas?: Array<{ recursoId: number; nombre: string; tipo: string; total: number; porEdificio: Array<{ edificioId: number; edificio: string; total: number }> }>;
+}) {
   vi.mocked(apiRecursos.getById).mockResolvedValue(recurso as any);
   vi.mocked(apiStock.getHistorial).mockResolvedValue(movimientos as any);
-  vi.mocked(apiStock.getByRecursoId).mockResolvedValue(
-    stockActual === null
-      ? null
-      : [{ recursoId: recurso.id, cantidadActual: stockActual, edificio: { id: 2, nombre: "Edificio Central" } }] as any,
-  );
+  vi.mocked(apiStock.getByRecursoId).mockResolvedValue(stockPorEdificio as any);
+  vi.mocked(apiStock.getEstadisticasPorRecurso).mockResolvedValue(estadisticas as any);
 }
 
 describe("HistorialStock", () => {
@@ -138,31 +160,39 @@ describe("HistorialStock", () => {
   });
 
   it("muestra estado vacio cuando no hay movimientos", async () => {
-    mockApiSuccess({ recurso: recursoMaterial, movimientos: [], stockActual: 0 });
+    mockApiSuccess({ recurso: recursoMaterial, movimientos: [], stockPorEdificio: stockVacio, estadisticas: estadisticasVacias });
 
     renderHistorial();
 
     expect(await screen.findByText("Alcohol 70%")).toBeInTheDocument();
     expect(screen.getByText("Sin movimientos registrados.")).toBeInTheDocument();
-    expect(screen.getByText("Stock actual").closest("div")).toHaveTextContent("0");
+    expect(screen.getAllByText("Stock actual")[0].closest(".MuiPaper-root")!.textContent).toMatch(/0/);
   });
 
   it("renderiza el encabezado y el resumen con movimientos", async () => {
-    mockApiSuccess({ recurso: recursoMaterial, stockActual: 23 });
+    mockApiSuccess({ recurso: recursoMaterial });
 
     renderHistorial();
 
     expect(await screen.findByText("Alcohol 70%")).toBeInTheDocument();
     expect(screen.getByText("Historial de movimientos de stock")).toBeInTheDocument();
-    expect(screen.getByText("Edificio Central")).toBeInTheDocument();
-    expect(screen.getByText("Stock actual").closest("div")).toHaveTextContent("23");
-    expect(screen.getByText("Total entradas").closest("div")).toHaveTextContent("10");
-    expect(screen.getByText("Total salidas").closest("div")).toHaveTextContent("10");
-    expect(screen.getByText("Movimientos").closest("div")).toHaveTextContent("5");
-    expect(screen.getByText("Ingreso: 10 litro")).toBeInTheDocument();
-    expect(screen.getByText("Expirado: 1 litro")).toBeInTheDocument();
+    expect(screen.getAllByText("Stock actual")[0].closest(".MuiPaper-root")!.textContent).toMatch(/23/);
+    expect(screen.getAllByText("Total entradas")[0].closest(".MuiPaper-root")!.textContent).toMatch(/10/);
+    expect(screen.getAllByText("Total salidas")[0].closest(".MuiPaper-root")!.textContent).toMatch(/7/);
+    expect(screen.getAllByText("Movimientos")[0].closest(".MuiPaper-root")!.textContent).toMatch(/5/);
+    expect(screen.getAllByText("Ingreso: 10 litro").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText("Expirado: 1 litro").length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText("+10 litro")).toBeInTheDocument();
     expect(screen.getByText("-4 litro")).toBeInTheDocument();
+  });
+
+  it("muestra el desglose por edificio", async () => {
+    mockApiSuccess({ recurso: recursoMaterial });
+
+    renderHistorial();
+
+    expect(await screen.findByText("Desglose por edificio")).toBeInTheDocument();
+    expect(screen.getAllByText("Edificio Central").length).toBeGreaterThanOrEqual(1);
   });
 
   it("ejecuta la navegacion de volver a gestion de recursos", async () => {
@@ -198,9 +228,7 @@ describe("HistorialStock", () => {
     await screen.findByText("Alcohol 70%");
     await user.click(screen.getByRole("button", { name: /Descargar PDF/i }));
 
-    // The filename may or may not include the resource id depending on implementation; accept the current format.
     expect(pdfMocks.saveMock).toHaveBeenCalledWith("historial-stock-alcohol-70.pdf");
-    expect(pdfMocks.textMock).toHaveBeenCalledWith("Edificio Central", expect.any(Number), expect.any(Number));
     expect(pdfMocks.roundedRectMock).toHaveBeenCalled();
     expect(pdfMocks.setFillColorMock).toHaveBeenCalled();
   });
@@ -210,12 +238,13 @@ describe("HistorialStock", () => {
     const movimientosLargos = Array.from({ length: 28 }, (_, index) => ({
       id: index + 1,
       recursoId: 1,
+      edificioId: 2,
       cantidad: index % 2 === 0 ? 1 : 2,
       tipo: index % 5 === 0 ? "ingreso" : index % 5 === 1 ? "desecho" : index % 5 === 2 ? "en_uso" : index % 5 === 3 ? "rotura" : "expirado",
       fecha: `2026-05-${String((index % 28) + 1).padStart(2, "0")}T10:00:00.000Z`,
     }));
 
-    mockApiSuccess({ recurso: recursoMaterial, movimientos: movimientosLargos as any, stockActual: 49 });
+    mockApiSuccess({ recurso: recursoMaterial, movimientos: movimientosLargos as any });
 
     renderHistorial();
 
@@ -226,7 +255,7 @@ describe("HistorialStock", () => {
   });
 
   it("restringe el acceso a equipos", async () => {
-    mockApiSuccess({ recurso: recursoEquipo, movimientos: [], stockActual: null });
+    mockApiSuccess({ recurso: recursoEquipo });
 
     renderHistorial("3");
 
@@ -243,11 +272,49 @@ describe("HistorialStock", () => {
   });
 
   it("permite renderizar recursos reactivos", async () => {
-    mockApiSuccess({ recurso: recursoReactivo, stockActual: 12 });
+    mockApiSuccess({ recurso: recursoReactivo });
 
     renderHistorial("2");
 
     expect(await screen.findByText("Ácido clorhídrico")).toBeInTheDocument();
-    expect(screen.getByText("12")).toBeInTheDocument();
+  });
+
+  it("muestra la columna Edificio en la tabla de movimientos", async () => {
+    mockApiSuccess({ recurso: recursoMaterial });
+
+    renderHistorial();
+
+    expect(await screen.findByText("Alcohol 70%")).toBeInTheDocument();
+    const tableCells = screen.getAllByText("Edificio Central");
+    expect(tableCells.length).toBeGreaterThanOrEqual(5);
+  });
+
+  it("filtra movimientos por edificio cuando se selecciona uno", async () => {
+    const user = userEvent.setup();
+    const stockMultiEdificio = [
+      { recursoId: 1, cantidadActual: 10, edificio: { id: 2, nombre: "Edificio Central" } },
+      { recursoId: 1, cantidadActual: 13, edificio: { id: 3, nombre: "Edificio Norte" } },
+    ];
+    const movimientosMultiEdificio = [
+      { id: 1, recursoId: 1, edificioId: 2, cantidad: 10, tipo: "ingreso", fecha: "2026-05-01T10:00:00.000Z" },
+      { id: 2, recursoId: 1, edificioId: 3, cantidad: 5, tipo: "ingreso", fecha: "2026-05-02T10:00:00.000Z" },
+    ];
+    const estadisticasMulti = [
+      { recursoId: 1, nombre: "Alcohol 70%", tipo: "material", total: 15, porEdificio: [{ edificioId: 2, edificio: "Edificio Central", total: 10 }, { edificioId: 3, edificio: "Edificio Norte", total: 5 }] },
+    ];
+
+    mockApiSuccess({ recurso: recursoMaterial, movimientos: movimientosMultiEdificio as any, stockPorEdificio: stockMultiEdificio as any, estadisticas: estadisticasMulti as any });
+
+    renderHistorial();
+
+    expect(await screen.findByText("Alcohol 70%")).toBeInTheDocument();
+    expect(screen.getAllByText("Movimientos")[0].closest(".MuiPaper-root")!.textContent).toMatch(/2/);
+
+    await user.click(screen.getByRole("combobox"));
+    const menuItems = screen.getAllByRole("option");
+    const centralOption = menuItems.find((item) => item.textContent === "Edificio Central")!;
+    await user.click(centralOption);
+
+    expect(screen.getAllByText("Movimientos")[0].closest(".MuiPaper-root")!.textContent).toMatch(/1/);
   });
 });

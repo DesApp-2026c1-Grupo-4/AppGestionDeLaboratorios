@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Select, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, ToggleButton, ToggleButtonGroup, Typography } from "@mui/material";
 import { AddCircleOutlined, RemoveCircleOutlined } from "@mui/icons-material";
 import type { Recurso, Stock } from "../../utils/transformaciones";
@@ -21,22 +21,29 @@ interface Props {
 }
 
 export function StockByEdificioDialog({ open, recurso, stockEntries, edificios, initialOperacion = "sumar", onClose, onGuardar }: Props) {
+  const dialogKey = `${open ? "open" : "closed"}-${initialOperacion}`;
+
+  if (!open) {
+    return null;
+  }
+
+  return (
+    <StockByEdificioDialogContent
+      key={dialogKey}
+      recurso={recurso}
+      stockEntries={stockEntries}
+      edificios={edificios}
+      initialOperacion={initialOperacion}
+      onClose={onClose}
+      onGuardar={onGuardar}
+    />
+  );
+}
+
+function StockByEdificioDialogContent({ recurso, stockEntries, edificios, initialOperacion = "sumar", onClose, onGuardar }: Omit<Props, "open">) {
   const [localAmount, setLocalAmount] = useState(0);
-  const [localOp, setLocalOp] = useState<"sumar" | "restar">("sumar");
+  const [localOp, setLocalOp] = useState<"sumar" | "restar">(initialOperacion);
   const [selectedEdificio, setSelectedEdificio] = useState<number | "">("");
-
-  const resetState = () => {
-    setLocalAmount(0);
-    setLocalOp(initialOperacion);
-    setSelectedEdificio("");
-  };
-
-  useEffect(() => {
-    if (!open) return;
-    setLocalAmount(0);
-    setLocalOp(initialOperacion);
-    setSelectedEdificio("");
-  }, [open, initialOperacion]);
 
   const selectedStockEntry = selectedEdificio === ""
     ? null
@@ -53,19 +60,17 @@ export function StockByEdificioDialog({ open, recurso, stockEntries, edificios, 
       : "";
 
   const handleClose = () => {
-    resetState();
     onClose();
   };
 
   const handleApply = () => {
     if (!recurso || localAmount <= 0 || selectedEdificio === "" || validationError) return;
     onGuardar(recurso.id, localOp, localAmount, undefined, selectedEdificio);
-    resetState();
     onClose();
   };
 
   return (
-    <Dialog open={open} onClose={handleClose} fullWidth maxWidth="sm">
+    <Dialog open onClose={handleClose} fullWidth maxWidth="sm">
       <DialogTitle>Stock por edificio</DialogTitle>
       <DialogContent>
         <Typography variant="subtitle2" sx={{ mb: 1 }}>{recurso?.nombre}</Typography>

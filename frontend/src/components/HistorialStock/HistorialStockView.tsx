@@ -1,6 +1,7 @@
-import { Alert, Box, Button, Chip, CircularProgress, Container, IconButton, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tooltip, Typography } from "@mui/material";
-import { ArrowBack, DownloadOutlined, Inventory2Outlined, ScienceOutlined } from "@mui/icons-material";
-import type { MovimientoStock, Recurso } from "../../types";
+import { Alert, Box, Button, Chip, CircularProgress, Container, FormControl, IconButton, InputLabel, MenuItem, Paper, Select, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tooltip, Typography } from "@mui/material";
+import { ArrowBack, DownloadOutlined, InfoOutlined, Inventory2Outlined, ScienceOutlined } from "@mui/icons-material";
+import type { Edificio, MovimientoStock, Recurso } from "../../types";
+import type { PerEdificioStats } from "../../utils/historialStock";
 import { TIPO_CONFIG, TIPOS_ORDEN, formatFecha } from "../../utils/historialStock";
 
 export function HistorialStockLoading() {
@@ -105,29 +106,41 @@ export function HistorialStockHeader({
 
 export function HistorialStockResumen({
   stockActual,
+  stockReservado,
   totalEntradas,
   totalSalidas,
   totalMovimientos,
   unidad,
 }: {
   stockActual: number | null;
+  stockReservado: number;
   totalEntradas: number;
   totalSalidas: number;
   totalMovimientos: number;
   unidad: string;
 }) {
   const cards = [
-    { label: "Stock actual", value: `${stockActual ?? 0}`, detail: unidad, color: "primary.main" },
+    { label: "Stock actual", value: `${stockActual ?? 0}`, detail: unidad, color: "primary.main",
+      tooltip: "Para materiales y reactivos no reutilizables, el stock disponible ya descuenta las cantidades reservadas. Muestra lo que hay físicamente menos lo comprometido." },
+    { label: "Stock reservado", value: `${stockReservado}`, detail: unidad, color: "warning.main",
+      tooltip: "Cantidad actualmente en uso o reservada en pedidos activos." },
     { label: "Total entradas", value: `${totalEntradas}`, detail: unidad, color: "success.main" },
     { label: "Total salidas", value: `${totalSalidas}`, detail: unidad, color: "error.main" },
     { label: "Movimientos", value: `${totalMovimientos}`, detail: "registros", color: "text.primary" },
   ];
 
   return (
-    <Box sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", md: "repeat(4, minmax(0, 1fr))" }, gap: 2, mb: 3 }}>
+    <Box sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", sm: "repeat(3, minmax(0, 1fr))", md: "repeat(5, minmax(0, 1fr))" }, gap: 2, mb: 3 }}>
       {cards.map((card) => (
         <Paper key={card.label} variant="outlined" sx={{ p: 2, borderRadius: 2, textAlign: "center" }}>
-          <Typography variant="caption" color="text.secondary">{card.label}</Typography>
+          <Box sx={{ display: "inline-flex", alignItems: "center", gap: 0.25 }}>
+            <Typography variant="caption" color="text.secondary">{card.label}</Typography>
+            {card.tooltip ? (
+              <Tooltip title={card.tooltip} arrow>
+                <InfoOutlined sx={{ fontSize: 12, color: "text.disabled", cursor: "help" }} />
+              </Tooltip>
+            ) : null}
+          </Box>
           <Typography variant="h5" sx={{ fontWeight: 700, color: card.color }}>{card.value}</Typography>
           <Typography variant="caption" color="text.secondary">{card.detail}</Typography>
         </Paper>
@@ -136,11 +149,11 @@ export function HistorialStockResumen({
   );
 }
 
-export function HistorialStockResumenTipos({ resumenPorTipo, unidad }: { resumenPorTipo: Record<string, number>; unidad: string }) {
+export function HistorialStockResumenTipos({ resumenPorTipo, unidad, label }: { resumenPorTipo: Record<string, number>; unidad: string; label?: string }) {
   return (
     <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, mb: 3 }}>
       <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1 }}>
-        Resumen por tipo de movimiento
+        {label ?? "Resumen por tipo de movimiento"}
       </Typography>
       <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap" }} useFlexGap>
         {TIPOS_ORDEN.map((tipo) => {
@@ -160,7 +173,103 @@ export function HistorialStockResumenTipos({ resumenPorTipo, unidad }: { resumen
   );
 }
 
-export function HistorialStockTabla({ movimientos, unidad }: { movimientos: MovimientoStock[]; unidad: string }) {
+export function HistorialStockFilterEdificio({
+  edificioId,
+  edificiosDisponibles,
+  onChange,
+}: {
+  edificioId: number | undefined;
+  edificiosDisponibles: Edificio[];
+  onChange: (id: number | undefined) => void;
+}) {
+  if (edificiosDisponibles.length <= 1) return null;
+
+  return (
+    <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mb: 3 }}>
+      <Typography variant="body2" color="text.secondary" sx={{ minWidth: 80 }}>
+        Filtrar por:
+      </Typography>
+      <FormControl size="small" sx={{ minWidth: 200 }}>
+        <InputLabel id="edificio-filter-label">Edificio</InputLabel>
+        <Select
+          labelId="edificio-filter-label"
+          label="Edificio"
+          value={edificioId !== undefined ? String(edificioId) : ""}
+          onChange={(e) => {
+            const val = e.target.value;
+            onChange(val === "" ? undefined : Number(val));
+          }}
+        >
+          <MenuItem value="">Todos los edificios</MenuItem>
+          {edificiosDisponibles.map((ed) => (
+            <MenuItem key={ed.id} value={String(ed.id)}>{ed.nombre}</MenuItem>
+          ))}
+        </Select>
+      </FormControl>
+    </Box>
+  );
+}
+
+const EDIFICIO_ACCENT_COLORS: Record<number, string> = {};
+let colorIdx = 0;
+const COLORS = ["#1976d2", "#388e3c", "#f57c00", "#d32f2f", "#7b1fa2", "#00796b", "#5d4037", "#c2185b"];
+
+function getColorForEdificio(id: number): string {
+  if (!EDIFICIO_ACCENT_COLORS[id]) {
+    EDIFICIO_ACCENT_COLORS[id] = COLORS[colorIdx % COLORS.length];
+    colorIdx++;
+  }
+  return EDIFICIO_ACCENT_COLORS[id];
+}
+
+export function HistorialStockPorEdificio({
+  perEdificioStats,
+  unidad,
+}: {
+  perEdificioStats: PerEdificioStats[];
+  unidad: string;
+}) {
+  if (perEdificioStats.length === 0) return null;
+
+  return (
+    <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, mb: 3 }}>
+      <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1 }}>
+        Desglose por edificio
+      </Typography>
+      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "repeat(auto-fill, minmax(280px, 1fr))" }, gap: 2 }}>
+        {perEdificioStats.map((entry) => {
+        const accent = getColorForEdificio(entry.edificioId);
+        const cards = [
+          { label: "Stock actual", value: `${entry.stockActual}`, detail: unidad, color: "primary.main" },
+          { label: "Total entradas", value: `${entry.totalEntradas}`, detail: unidad, color: "success.main" },
+          { label: "Total salidas", value: `${entry.totalSalidas}`, detail: unidad, color: "error.main" },
+          { label: "Movimientos", value: `${entry.totalMovimientos}`, detail: "registros", color: "text.primary" },
+        ];
+        return (
+          <Paper key={entry.edificioId} variant="outlined" sx={{ borderRadius: 2, overflow: "hidden" }}>
+            <Box sx={{ bgcolor: accent, color: "#fff", px: 2, py: 1 }}>
+              <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>{entry.nombre}</Typography>
+            </Box>
+            <Box sx={{ p: 1.5, display: "flex", flexDirection: "column", gap: 1 }}>
+              {cards.map((card) => (
+                <Box key={card.label} sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <Typography variant="caption" color="text.secondary">{card.label}</Typography>
+                  <Box sx={{ textAlign: "right" }}>
+                    <Typography variant="body2" sx={{ fontWeight: 700, color: card.color, lineHeight: 1.2 }}>{card.value}</Typography>
+                    <Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.65rem" }}>{card.detail}</Typography>
+                  </Box>
+                </Box>
+              ))}
+            </Box>
+          </Paper>
+        );
+      })}
+      </Box>
+    </Paper>
+  );
+}
+
+export function HistorialStockTabla({ movimientos, unidad, edificioNombreMap }: { movimientos: MovimientoStock[]; unidad: string; edificioNombreMap: Record<number, string> }) {
   return (
     <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
       <Table size="small">
@@ -169,18 +278,22 @@ export function HistorialStockTabla({ movimientos, unidad }: { movimientos: Movi
             <TableCell sx={{ fontWeight: 600 }}>Fecha</TableCell>
             <TableCell sx={{ fontWeight: 600 }} align="center">Tipo</TableCell>
             <TableCell sx={{ fontWeight: 600 }} align="right">Cantidad</TableCell>
+            <TableCell sx={{ fontWeight: 600 }}>Edificio</TableCell>
           </TableRow>
         </TableHead>
         <TableBody>
           {movimientos.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={3} sx={{ textAlign: "center", py: 4, color: "text.secondary" }}>
+              <TableCell colSpan={4} sx={{ textAlign: "center", py: 4, color: "text.secondary" }}>
                 Sin movimientos registrados.
               </TableCell>
             </TableRow>
           ) : (
             movimientos.map((movimiento) => {
               const cfg = TIPO_CONFIG[movimiento.tipo];
+              const nombreEdificio = movimiento.edificioId !== undefined
+                ? edificioNombreMap[movimiento.edificioId] ?? `Edificio ${movimiento.edificioId}`
+                : null;
               return (
                 <TableRow key={movimiento.id} hover>
                   <TableCell>
@@ -199,6 +312,13 @@ export function HistorialStockTabla({ movimientos, unidad }: { movimientos: Movi
                     <Typography variant="body2" sx={{ fontWeight: 600, color: cfg.color === "success" ? "success.main" : "error.main" }}>
                       {cfg.signo}{movimiento.cantidad} {unidad}
                     </Typography>
+                  </TableCell>
+                  <TableCell>
+                    {nombreEdificio ? (
+                      <Typography variant="body2" color="text.secondary">{nombreEdificio}</Typography>
+                    ) : (
+                      <Typography variant="body2" color="text.disabled">—</Typography>
+                    )}
                   </TableCell>
                 </TableRow>
               );

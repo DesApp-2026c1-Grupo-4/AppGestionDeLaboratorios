@@ -151,7 +151,7 @@ Salida esperada:
 - Se puede operar stock por edificio sin romper la vista agregada.
 - La pantalla muestra el total y el desglose sin cambios de concepto.
 
-### Fase 5 - HistorialStock
+### Fase 5 - HistorialStock ✅
 
 Objetivo: exponer historial y estadísticas por recurso con filtro por edificio cuando haga falta.
 
@@ -164,17 +164,22 @@ Páginas y hooks:
 Cambios:
 
 - Mantener el historial total del recurso como vista por defecto.
-- Permitir filtrar por edificio con `?edificioId=`.
+- Permitir filtrar por edificio con `?edificioId=` (filtro client-side, visible solo con 2+ edificios).
 - Mostrar el desglose `porEdificio` en estadísticas por recurso.
 - Actualizar la UI de estadísticas para el nuevo formato con `total` + detalle por edificio.
 - Mostrar el filtro de edificio solo cuando la vista tenga sentido para el recurso seleccionado.
+- `HistorialStockPorEdificio` ahora muestra tarjetas por edificio con Stock actual, Total entradas, Total salidas (excluye `en_uso`) y Movimientos.
+- Se agregó `Stock reservado` a las estadísticas generales (suma de movimientos `en_uso`).
+- PDF actualizado con per-building stats y stock reservado.
+- Se corrigió bug de distribución de stock multi-edificio en `pedido.service.ts` para movimientos `"en_uso"`.
 
 Salida esperada:
 
 - La pantalla permite revisar historial global y por edificio.
-- Las estadísticas siguen siendo útiles con el nuevo contrato.
+- Cada edificio muestra sus propias métricas (stock, entradas, salidas, movs).
+- El PDF incluye desglose por edificio con todas las métricas.
 
-### Fase 6 - Cierre y validación
+### Fase 6 - Cierre y validación ✅
 
 Objetivo: cerrar el refactor con cobertura mínima y sin regresiones visibles.
 
@@ -194,30 +199,37 @@ Validaciones mínimas:
 - Verificar que historial filtra correctamente por edificio cuando se envía el query param.
 - Ajustar tests si ya existen coberturas para estas pantallas.
 
+Resultado:
+
+- 81 tests pasan en 9 archivos.
+- Build sin errores (`tsc -b && vite build`).
+- Backend compila correctamente.
+- Comportamiento visual verificado en todas las pantallas del refactor.
+
 ## Estado del trabajo
 
 - Backend: cerrado y documentado en `docs/pendienteBackend.md`.
-- Frontend: pendiente por fases en este documento.
+- Frontend: **completado** (Fases 1 a 6 implementadas y validadas).
 - Equipos: sin cambios de stock para este refactor.
 
 ## Resumen por pantalla
 
 | Pantalla | Fase | Resultado esperado |
 |---|---|---|
-| `FormPedido` | Fase 2 | Stock total por recurso, sin detalle por edificio. |
-| `EdicionPedido` | Fase 2 | Mismo comportamiento que alta, con stock agregado. |
-| `EvaluacionPedido` | Fase 3 | Disponibilidad agregada y aprobación consistente. |
-| `GestionRecursos` | Fase 4 | Total por recurso + detalle por edificio + movimientos con `edificioId`. |
-| `HistorialStock` | Fase 5 | Historial global y por edificio, con estadísticas actualizadas. |
+| `FormPedido` | Fase 2 ✅ | Stock total por recurso, sin detalle por edificio. |
+| `EdicionPedido` | Fase 2 ✅ | Mismo comportamiento que alta, con stock agregado. |
+| `EvaluacionPedido` | Fase 3 ✅ | Disponibilidad agregada y aprobación consistente. |
+| `GestionRecursos` | Fase 4 ✅ | Total por recurso + detalle por edificio + movimientos con `edificioId`. |
+| `HistorialStock` | Fase 5 ✅ | Historial global y por edificio, con estadísticas actualizadas. |
 
 ## Prioridad de trabajo
 
 Si hay que ejecutarlo en orden corto, la secuencia sugerida es:
 
-1. Base compartida.
-2. FormPedido y EdicionPedido.
-3. EvaluacionPedido.
-4. GestionRecursos.
-5. HistorialStock.
-6. Tests y validación final.
+1. Base compartida. ✅
+2. FormPedido y EdicionPedido. ✅
+3. EvaluacionPedido. ✅
+4. GestionRecursos. ✅
+5. HistorialStock. ✅
+6. Tests y validación final. ✅
 

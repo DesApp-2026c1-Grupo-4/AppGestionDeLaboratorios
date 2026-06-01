@@ -622,7 +622,7 @@ export class PedidoService {
         tipoMovimiento = 'desecho';
       }
 
-      if (tipoMovimiento === 'desecho' && (tipoRecurso === 'material' || tipoRecurso === 'reactivo')) {
+      if (tipoRecurso === 'material' || tipoRecurso === 'reactivo') {
         const stocks = await this.stockService.findByRecursoId(pr.recursoId);
         stocks.sort((a, b) => {
           if (a.edificioId === edificioIdLab) return -1;

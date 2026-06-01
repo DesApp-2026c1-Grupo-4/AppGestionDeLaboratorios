@@ -1,6 +1,15 @@
 import { jsPDF } from "jspdf";
 import type { MovimientoStock, Recurso, TipoMovimientoStock } from "../types";
 
+export interface PerEdificioStats {
+  edificioId: number;
+  nombre: string;
+  stockActual: number;
+  totalEntradas: number;
+  totalSalidas: number;
+  totalMovimientos: number;
+}
+
 export type HistorialStockResumen = Record<TipoMovimientoStock, number>;
 
 export const TIPO_CONFIG: Record<TipoMovimientoStock, { label: string; color: "success" | "info" | "warning" | "error" | "default"; signo: "+" | "-" }> = {
@@ -52,12 +61,14 @@ export function buildHistorialStockPdf(params: {
   edificio?: string | null;
   movimientos: MovimientoStock[];
   stockActual: number | null;
+  stockReservado: number;
   resumenPorTipo: HistorialStockResumen;
   totalEntradas: number;
   totalSalidas: number;
   unidad: string;
+  perEdificioStats?: PerEdificioStats[];
 }): string {
-  const { recurso, edificio, movimientos, stockActual, resumenPorTipo, totalEntradas, totalSalidas, unidad } = params;
+  const { recurso, edificio, movimientos, stockActual, stockReservado, resumenPorTipo, totalEntradas, totalSalidas, unidad, perEdificioStats } = params;
   const doc = new jsPDF({ unit: "pt", format: "a4" });
   const marginX = 34;
   const marginY = 34;
@@ -210,12 +221,13 @@ export function buildHistorialStockPdf(params: {
   renderHeader();
 
   drawSectionTitle("Resumen general", "Indicadores clave del comportamiento del stock");
-  const cardWidth = (usableWidth - gap * 3) / 4;
+  const cardWidth5 = (usableWidth - gap * 4) / 5;
   const cardHeight = 76;
-  drawSmallCard(marginX, cursorY, cardWidth, cardHeight, "Stock actual", `${stockActual ?? 0}`, unidad, [37, 99, 235]);
-  drawSmallCard(marginX + cardWidth + gap, cursorY, cardWidth, cardHeight, "Total entradas", `${totalEntradas}`, unidad, [21, 128, 61]);
-  drawSmallCard(marginX + (cardWidth + gap) * 2, cursorY, cardWidth, cardHeight, "Total salidas", `${totalSalidas}`, unidad, [185, 28, 28]);
-  drawSmallCard(marginX + (cardWidth + gap) * 3, cursorY, cardWidth, cardHeight, "Movimientos", `${movimientos.length}`, "registros", [15, 23, 42]);
+  drawSmallCard(marginX, cursorY, cardWidth5, cardHeight, "Stock actual", `${stockActual ?? 0}`, unidad, [37, 99, 235]);
+  drawSmallCard(marginX + cardWidth5 + gap, cursorY, cardWidth5, cardHeight, "Stock reservado", `${stockReservado}`, unidad, [180, 83, 9]);
+  drawSmallCard(marginX + (cardWidth5 + gap) * 2, cursorY, cardWidth5, cardHeight, "Total entradas", `${totalEntradas}`, unidad, [21, 128, 61]);
+  drawSmallCard(marginX + (cardWidth5 + gap) * 3, cursorY, cardWidth5, cardHeight, "Total salidas", `${totalSalidas}`, unidad, [185, 28, 28]);
+  drawSmallCard(marginX + (cardWidth5 + gap) * 4, cursorY, cardWidth5, cardHeight, "Movimientos", `${movimientos.length}`, "registros", [15, 23, 42]);
   cursorY += cardHeight + 28;
 
   drawSectionTitle("Resumen por tipo de movimiento", "Cantidad total acumulada por categoría");
@@ -233,6 +245,51 @@ export function buildHistorialStockPdf(params: {
     });
   });
   cursorY += pillHeight * 2 + 34;
+
+  if (perEdificioStats && perEdificioStats.length > 0) {
+    drawSectionTitle("Desglose por edificio", "Indicadores de stock y movimientos por edificio");
+    const edCardW = (usableWidth - gap) / 2;
+    const edCardH = 100;
+    ensureSpace(edCardH + 12);
+    perEdificioStats.slice(0, 4).forEach((entry, i) => {
+      const col = i % 2;
+      const row = Math.floor(i / 2);
+      const x = marginX + col * (edCardW + gap);
+      const y = cursorY + row * (edCardH + gap);
+      drawCard(x, y, edCardW, edCardH, [255, 255, 255], [203, 213, 225]);
+      doc.setFillColor(37, 99, 235);
+      doc.roundedRect(x, y, edCardW, 22, 4, 4, "F");
+      doc.setTextColor(255, 255, 255);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(9);
+      doc.text(entry.nombre, x + 12, y + 14);
+      const stats: { label: string; value: number; color: [number, number, number] }[] = [
+        { label: "Stock actual", value: entry.stockActual, color: [37, 99, 235] },
+        { label: "Total entradas", value: entry.totalEntradas, color: [21, 128, 61] },
+        { label: "Total salidas", value: entry.totalSalidas, color: [185, 28, 28] },
+        { label: "Movimientos", value: entry.totalMovimientos, color: [15, 23, 42] },
+      ];
+      stats.forEach((s, si) => {
+        const sx = x + 10 + (si % 2) * ((edCardW - 24) / 2 + 8);
+        const sy = y + 32 + Math.floor(si / 2) * 34;
+        doc.setTextColor(71, 85, 105);
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(7);
+        doc.text(s.label.toUpperCase(), sx, sy);
+        doc.setTextColor(s.color[0], s.color[1], s.color[2]);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(11);
+        doc.text(String(s.value), sx, sy + 12);
+        doc.setTextColor(100, 116, 139);
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(7);
+        doc.text(unidad, sx + doc.getTextWidth(String(s.value)) + 10, sy + 12);
+      });
+    });
+    const numRows = Math.ceil(Math.min(perEdificioStats.length, 4) / 2);
+    cursorY += numRows * (edCardH + gap) + 6;
+  }
+
 
   drawSectionTitle("Movimientos", "Detalle cronológico con el tipo y la cantidad asociada");
   const tableHeaderHeight = 24;

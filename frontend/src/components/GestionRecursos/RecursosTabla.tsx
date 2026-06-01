@@ -4,10 +4,12 @@ import {
   AddCircleOutlined,
   DeleteOutlined,
   Edit,
+  InfoOutlined,
   RemoveCircleOutlined,
 } from "@mui/icons-material";
 import { History } from "@mui/icons-material";
 import {
+  Alert,
   Box,
   Button,
   Chip,
@@ -110,6 +112,12 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear
           Nuevo {tipoLabel}
         </Button>
       </Box>
+
+      <Alert severity="info" icon={<InfoOutlined fontSize="small" />} sx={{ mb: 2, py: 0, px: 1.5, "& .MuiAlert-message": { py: 1 } }}>
+        <Typography variant="caption">
+          Para materiales y reactivos no reutilizables, el stock mostrado es el disponible (lo reservado ya está descontado).
+        </Typography>
+      </Alert>
 
       <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
         <Table size="small">
