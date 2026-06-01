@@ -176,6 +176,7 @@ export function useGestionRecursos() {
         estado: data.estado,
         laboratorioId: data.laboratorio_id,
         esMovible: data.es_movible,
+        cantidadUsos: data.cantidad_usos ?? 10,
       });
       setEquipos(prev => [...prev, {
         id: res.id,
@@ -183,6 +184,7 @@ export function useGestionRecursos() {
         estado: data.estado,
         laboratorio_id: data.laboratorio_id,
         es_movible: data.es_movible,
+        cantidad_usos: data.cantidad_usos ?? 10,
       }]);
       await inicializar();
     } catch (error) {
@@ -204,6 +206,7 @@ export function useGestionRecursos() {
         estado: data.estado,
         laboratorio_id: data.laboratorio_id,
         es_movible: data.es_movible,
+        cantidad_usos: data.cantidad_usos ?? e.cantidad_usos,
       } : e));
       await inicializar();
     } catch (error) {
@@ -249,6 +252,7 @@ export function useGestionRecursos() {
         estado: equipoData.estado,
         laboratorioId: equipoData.laboratorio_id,
         esMovible: equipoData.es_movible,
+        cantidadUsos: equipoData.cantidad_usos ?? 10,
       });
       setEquipos(prev => [...prev, {
         id: resEquipo.id,
@@ -256,7 +260,9 @@ export function useGestionRecursos() {
         estado: equipoData.estado,
         laboratorio_id: equipoData.laboratorio_id,
         es_movible: equipoData.es_movible,
+        cantidad_usos: equipoData.cantidad_usos ?? 10,
       }]);
+      await inicializar();
     } catch (error) {
       console.error("Error al crear equipo con nuevo recurso:", error);
     }

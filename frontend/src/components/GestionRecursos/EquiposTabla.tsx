@@ -34,6 +34,7 @@ function toLocalEquipo(detallado: EquipoDetallado): Equipo {
     estado: detallado.estado as Equipo["estado"],
     laboratorio_id: detallado.laboratorio?.id ?? 0,
     es_movible: detallado.esMovible,
+    cantidad_usos: detallado.usosRestantes,
   };
 }
 

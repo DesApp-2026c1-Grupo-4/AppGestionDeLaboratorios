@@ -412,6 +412,7 @@ export interface EquipoInput {
   estado: 'disponible' | 'mantenimiento' | 'fuera_servicio';
   laboratorioId: number;
   esMovible?: boolean;
+  cantidadUsos: number;
 }
 
 export interface LaboratorioInput {

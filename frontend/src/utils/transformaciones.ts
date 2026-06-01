@@ -36,15 +36,19 @@ export interface Equipo {
   estado: 'disponible' | 'mantenimiento' | 'fuera_servicio';
   laboratorio_id: number;
   es_movible: boolean;
+  cantidad_usos?: number;
 }
 
-export function toLocalEquipo(e: EquipoBackend): Equipo {
+type EquipoBackendExtendido = EquipoBackend & { cantidadUsos?: number; usosRestantes?: number };
+
+export function toLocalEquipo(e: EquipoBackendExtendido): Equipo {
   return {
     id: e.id,
     recurso_id: e.recurso?.id ?? 0,
     estado: e.estado,
     laboratorio_id: e.laboratorio?.id ?? 0,
     es_movible: e.esMovible || false,
+    cantidad_usos: e.cantidadUsos ?? e.usosRestantes ?? 10,
   };
 }
 
