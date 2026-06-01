@@ -267,25 +267,29 @@ export const apiStock = {
   getByTipo: (tipo: 'material' | 'reactivo') =>
     fetchJson<StockRecurso[]>(`/stock/tipo/${tipo}`),
 
-  createMovimiento: (data: { recursoId: number; cantidad: number; tipo: 'ingreso' | 'en_uso' | 'desecho' | 'rotura' | 'expirado' }) =>
+  createMovimiento: (data: { recursoId: number; edificioId?: number; cantidad: number; tipo: 'ingreso' | 'en_uso' | 'desecho' | 'rotura' | 'expirado' }) =>
     fetchJson<MovimientoStock>('/stock/movimiento', {
       method: 'POST',
       body: JSON.stringify(data),
     }),
 
-  getHistorial: (recursoId: number) =>
-    fetchJson<MovimientoStock[]>(`/stock/${recursoId}/historial`),
+  getHistorial: (recursoId: number, edificioId?: number) => {
+    const query = edificioId ? `?edificioId=${encodeURIComponent(String(edificioId))}` : '';
+    return fetchJson<MovimientoStock[]>(`/stock/${recursoId}/historial${query}`);
+  },
 
-  getEstadisticasPorTipo: () =>
-    fetchJson<EstadisticasMovimientoStockPorTipo>('/stock/movimientos/estadisticas/tipos'),
+  getEstadisticasPorTipo: (edificioId?: number) => {
+    const query = edificioId ? `?edificioId=${encodeURIComponent(String(edificioId))}` : '';
+    return fetchJson<EstadisticasMovimientoStockPorTipo>(`/stock/movimientos/estadisticas/tipos${query}`);
+  },
 
-  getEstadisticasPorRecurso: (tipo?: MovimientoStock['tipo']) => {
-    const query = tipo ? `?tipo=${encodeURIComponent(tipo)}` : '';
+  getEstadisticasPorRecurso: (edificioId?: number) => {
+    const query = edificioId ? `?edificioId=${encodeURIComponent(String(edificioId))}` : '';
     return fetchJson<EstadisticasMovimientoStockPorRecurso[]>(`/stock/movimientos/estadisticas/recursos${query}`);
   },
 
-  getEstadisticasPorRecursoEdificio: (tipo?: MovimientoStock['tipo']) => {
-    const query = tipo ? `?tipo=${encodeURIComponent(tipo)}` : '';
+  getEstadisticasPorRecursoEdificio: (edificioId?: number) => {
+    const query = edificioId ? `?edificioId=${encodeURIComponent(String(edificioId))}` : '';
     return fetchJson<EstadisticasMovimientoStockPorRecursoEdificio[]>(`/stock/movimientos/estadisticas/recursos-edificio${query}`);
   },
 };

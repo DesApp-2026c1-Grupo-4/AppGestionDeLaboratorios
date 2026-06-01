@@ -1,540 +1,206 @@
-# Pendiente Frontend - Refactor `edificioId` de Recurso a Stock
+# Plan de implementación del frontend - Refactor `edificioId` de Recurso a Stock
 
-## Resumen
+## Contexto
 
-El backend pasó a asociar el edificio al `Stock` en lugar del `Recurso`. Eso permite tener stock de un mismo recurso en múltiples edificios y obliga a actualizar tipos, hooks, componentes y tests del frontend.
+El backend ya quedó alineado con el nuevo modelo y ese trabajo está cerrado. El edificio vive en `Stock` y no en `Recurso`, así que en frontend solo queda implementar el consumo del contrato final y los ajustes de UI que dependen de eso.
 
-**Importante:** los cambios de este refactor solo aplican a **materiales y reactivos**. Los equipos no usan stock (se gestionan mediante reservas), por lo que no se ven afectados. Los endpoints de disponibilidad de equipos se listan solo como referencia.
+Este documento organiza la implementación por fases para avanzar de forma ordenada y validar cada página sin mezclar responsabilidades.
 
-## Cambios de API esperados
+## Contratos que debe consumir el frontend
 
-### `GET /stock`
+No hace falta reescribir todo el cliente, pero sí ajustar estos puntos:
 
-```diff
-// ANTES
-{
-  recursoId: 1,
-  cantidadActual: 50,
-  recurso: {
-    id: 1,
-    nombre: 'Tubos de ensayo',
-    tipo: { id: 2, nombre: 'material' },
-    edificio: { id: 1, nombre: 'Edificio de Ciencias' }
-  }
-}
+- `GET /stock` devuelve stock total por recurso, sin `edificio`.
+- `GET /stock/:recursoId` devuelve el detalle por edificio.
+- `POST /stock/movimiento` acepta `edificioId` y crea stock si no existe cuando el movimiento es de ingreso.
+- `GET /stock/:recursoId/historial` acepta `?edificioId=`.
+- `GET /stock/movimientos/estadisticas/tipos` acepta `?edificioId=`.
+- `GET /stock/movimientos/estadisticas/recursos` acepta `?edificioId=` y devuelve `total` + `porEdificio`.
+- `GET /stock/movimientos/estadisticas/recursos-edificio` se mantiene como legado.
+- `GET /recursos` y `GET /recursos/:id` ya no devuelven `edificio`.
+- `GET /reservas/disponibilidad/materiales` y `GET /reservas/disponibilidad/reactivos` deben seguir usando stock agregado.
+- `GET /reservas/disponibilidad/equipos` no cambia.
 
-// DESPUÉS — total por recurso (suma de todos los edificios), sin `edificio`
-{
-  recursoId: 1,
-  cantidadActual: 50,
-  recurso: {
-    id: 1,
-    nombre: 'Tubos de ensayo',
-    tipo: { id: 2, nombre: 'material' }
-  }
-}
-```
+Todo lo que sigue en este documento es frontend. La referencia de backend es `docs/pendienteBackend.md`, que ya marca el refactor como implementado.
 
-### `GET /recursos`
+## Fases de implementación
 
-```diff
-// ANTES
-{
-  id: 1,
-  nombre: 'Microscopio',
-  tipo: { id: 1, nombre: 'equipo' },
-  edificio: { id: 1, nombre: 'Edificio A', ubicacion: 'Campus Central' }
-}
+### Fase 1 - Base compartida ✅
 
-// DESPUÉS
-{
-  id: 1,
-  nombre: 'Microscopio',
-  tipo: { id: 1, nombre: 'equipo' }
-}
-```
+Objetivo: dejar listos los tipos, servicios y hooks base para que el resto de pantallas trabaje sobre el contrato nuevo sin duplicar lógica.
 
-### Ajustes del frontend que dependen del backend
+Archivos principales:
 
-Estos son los comportamientos que deben mantenerse o ajustarse ahora que el backend expone el nuevo contrato de stock por edificio:
+- `frontend/src/services/api.ts`
+- `frontend/src/types.ts`
+- `frontend/src/hooks/useRecursosForm.ts`
+- `frontend/src/hooks/useDisponibilidad.ts`
 
-- `FormPedido` y `EdicionPedido`
-  - Seguir sumando el stock de todos los edificios para cada recurso.
-  - Mantener la suma total como valor de referencia para la carga y edición de recursos.
+Cambios:
 
-- `EvaluacionPedido`
-  - Continuar calculando la disponibilidad con el total agregado por recurso.
-  - Las APIs de disponibilidad de materiales/reactivos deben consultar stock total sumando todos los edificios.
-  - `GET /reservas/disponibilidad/equipos` no requiere cambios.
+- Agregar `edificioId?: number` a `apiStock.createMovimiento`.
+- Agregar `edificioId?: number` a `apiStock.getHistorial`.
+- Agregar `edificioId?: number` a `apiStock.getEstadisticasPorTipo`.
+- Ajustar `apiStock.getEstadisticasPorRecurso` para el formato con `total` y `porEdificio`.
+- Verificar que los tipos de recurso no esperen `edificio`.
+- Mantener la suma agregada para disponibilidad de materiales y reactivos.
 
-- `GestionRecursos`
-  - La tabla muestra stock **total** por recurso → `getAgrupados()` ahora devuelve total sin `edificio` ✓
-  - `StockByEdificioDialog` ya recibe `stockEntries` por props desde `RecursosTabla` (vía `getStockEntries`) y muestra el detalle por edificio correctamente. Lo pendiente es que el botón "Aplicar" envíe el `edificioId` seleccionado a `onGuardar`, y que `actualizarStock` lo pase a `createMovimiento`.
-  - Conectar `apiStock.createMovimiento()` con `edificioId` para operar sobre stock por edificio.
-  - `apiStock.createMovimiento()` auto-crea stock si no existe para `(recursoId, edificioId)` en ingresos.
+Estado:
 
-- `HistorialStock`
-  - Mantener el historial total del recurso.
-  - Los endpoints de estadísticas ahora devuelven `total` + `porEdificio` y aceptan `?edificioId=` para filtrar.
-  - `getEstadisticasPorRecurso` ahora incluye `porEdificio` (desglose).
-  - `getHistorial(recursoId, edificioId?)` acepta `?edificioId=` opcional.
+- Completada.
+- `useRecursosForm` y `useDisponibilidad` ya eran compatibles con el contrato final, así que no requerían cambios adicionales.
 
-- `EvaluacionPedido` / Aprobación
-  - `pedidos.aprobar()` — al aprobar, el backend descuenta stock priorizando edificio del laboratorio.
+Salida esperada:
 
-### Implementaciones frontend que podrían quedar pendientes si el backend cambia el contrato final
+- El cliente compila con el nuevo contrato.
+- Las pantallas todavía se comportan igual, pero ya pueden recibir stock por edificio cuando lo necesiten.
 
-- Enviar `edificioId` en `apiStock.createMovimiento()` en `useGestionRecursos.actualizarStock`.
-- Añadir selección de edificio al crear stock inicial o transferencias entre edificios.
-- `StockByEdificioDialog` — enviar `selectedEdificio` en `onGuardar` y que `actualizarStock` pase `edificioId` a `createMovimiento`.
-- Actualizar `apiStock.getEstadisticasPorRecurso()` para consumir el nuevo formato con `porEdificio`.
-- Ampliar tests de `GestionRecursos`, `HistorialStock`, `FormPedido`, `EdicionPedido` y `EvaluacionPedido` si el contrato del backend cambia en forma adicional.
+### Fase 2 - Pedido y edición
 
-### Bodies y respuestas del frontend
+Objetivo: conservar el flujo de alta y edición de pedidos usando stock total agregado por recurso.
 
-Estos son los payloads y shapes que el frontend usa, agrupados por servicio para que queden juntos con su endpoint.
+Páginas afectadas:
 
-- `apiStock.getByRecursoId(recursoId)`
-  - No envía body.
-  - Respuesta esperada:
-    ```json
-    [
-      {
-        "recursoId": 1,
-        "cantidadActual": 20,
-        "edificio": { "id": 1, "nombre": "Edificio A" },
-        "recurso": {
-          "id": 1,
-          "nombre": "Tubos de ensayo",
-          "tipo": { "id": 2, "nombre": "material" }
-        }
-      },
-      {
-        "recursoId": 1,
-        "cantidadActual": 30,
-        "edificio": { "id": 2, "nombre": "Edificio B" },
-        "recurso": {
-          "id": 1,
-          "nombre": "Tubos de ensayo",
-          "tipo": { "id": 2, "nombre": "material" }
-        }
-      },
-      {
-        "recursoId": 1,
-        "cantidadActual": 12,
-        "edificio": { "id": 3, "nombre": "Edificio Norte" },
-        "recurso": {
-          "id": 1,
-          "nombre": "Tubos de ensayo",
-          "tipo": { "id": 2, "nombre": "material" }
-        }
-      }
-    ]
-    ```
+- `frontend/src/pages/FormPedido/`
+- `frontend/src/pages/EdicionPedido/`
 
-- `apiStock.getAgrupados()`
-  - No envía body.
-  - Devuelve stock **total** por recurso (suma de todos los edificios), sin `edificio`.
-  - Respuesta esperada:
-    ```json
-    {
-      "materiales": [
-        {
-          "recursoId": 1,
-          "cantidadActual": 50,
-          "recurso": {
-            "id": 1,
-            "nombre": "Tubos de ensayo",
-            "tipo": { "id": 2, "nombre": "material" }
-          }
-        },
-        {
-          "recursoId": 2,
-          "cantidadActual": 18,
-          "recurso": {
-            "id": 2,
-            "nombre": "Pipetas",
-            "tipo": { "id": 2, "nombre": "material" }
-          }
-        }
-      ],
-      "reactivos": []
-    }
-    ```
+Componentes y hooks relacionados:
 
-- `apiStock.createMovimiento()`
-  - Ruta existente `POST /stock/movimiento`, se actualiza para aceptar `edificioId`.
-  - Según `tipo`: suma stock (`ingreso`) o resta (`desecho`, `rotura`, `expirado`).
-  - Si no existe stock para `(recursoId, edificioId)`, se crea automáticamente al hacer ingreso.
-  - En egresos valida que haya stock suficiente.
-  - Request body:
-    ```json
-    {
-      "recursoId": 1,
-      "edificioId": 2,
-      "cantidad": 10,
-      "tipo": "ingreso"
-    }
-    ```
-  - Response esperada:
-    ```json
-    {
-      "id": 55,
-      "recursoId": 1,
-      "edificioId": 2,
-      "cantidad": 10,
-      "tipo": "ingreso",
-      "fecha": "2026-05-31T12:00:00.000Z",
-      "nuevoStock": 60
-    }
-    ```
+- `frontend/src/components/FormPedidoYEditarPedido/`
+- `frontend/src/components/SeccionRecursos.tsx`
+- `frontend/src/hooks/useRecursosForm.ts`
 
-- `apiStock.getHistorial(recursoId, edificioId?)`
-  - Por defecto devuelve todos los movimientos del recurso (todos los edificios).
-  - Si se pasa `edificioId`, filtra solo los movimientos de ese edificio.
-  - Respuesta esperada:
-    ```json
-    [
-      {
-        "id": 55,
-        "recursoId": 1,
-        "edificioId": 2,
-        "cantidad": 10,
-        "tipo": "ingreso",
-        "fecha": "2026-05-31T12:00:00.000Z"
-      },
-      {
-        "id": 56,
-        "recursoId": 1,
-        "edificioId": 2,
-        "cantidad": 5,
-        "tipo": "desecho",
-        "fecha": "2026-05-31T13:00:00.000Z"
-      }
-    ]
-    ```
+Cambios:
 
-- `apiStock.getEstadisticasPorTipo(edificioId?)`
-  - Acepta `?edificioId=` opcional para filtrar por edificio.
-  - Respuesta esperada (global):
-    ```json
-    {
-      "ingreso": 100,
-      "desecho": 12,
-      "rotura": 3,
-      "expirado": 1
-    }
-    ```
-  - Con `?edificioId=2`:
-    ```json
-    {
-      "ingreso": 45,
-      "desecho": 5,
-      "rotura": 1,
-      "expirado": 0
-    }
-    ```
+- Seguir mostrando el stock total por recurso, sumando todos los edificios.
+- No introducir selección de edificio en esta fase.
+- Mantener la validación de cantidades contra stock global.
+- Alinear cualquier consumo de `GET /stock` o `GET /stock/agrupados` con el formato sin `edificio`.
 
-- `apiStock.getEstadisticasPorRecurso(edificioId?)`
-  - Acepta `?edificioId=` opcional para filtrar por edificio.
-  - Devuelve total global + desglose por edificio.
-  - Respuesta esperada:
-    ```json
-    [
-      {
-        "recursoId": 1,
-        "nombre": "Tubos de ensayo",
-        "tipo": "material",
-        "total": 50,
-        "porEdificio": [
-          { "edificioId": 2, "edificio": "Edificio de Ciencias", "total": 30 },
-          { "edificioId": 3, "edificio": "Edificio Norte", "total": 20 }
-        ]
-      },
-      {
-        "recursoId": 2,
-        "nombre": "Pipetas",
-        "tipo": "material",
-        "total": 18,
-        "porEdificio": [
-          { "edificioId": 4, "edificio": "Edificio Química", "total": 18 }
-        ]
-      }
-    ]
-    ```
+Salida esperada:
 
-- `apiStock.getEstadisticasPorRecursoEdificio(edificioId?)`
-  - Endpoint legacy, se mantiene por compatibilidad.
-  - Acepta `?edificioId=` opcional para filtrar por edificio.
-  - Respuesta esperada:
-    ```json
-    [
-      {
-        "recursoId": 1,
-        "nombre": "Tubos de ensayo",
-        "edificio": { "id": 2, "nombre": "Edificio de Ciencias" },
-        "tipo": "material",
-        "total": 30
-      },
-      {
-        "recursoId": 1,
-        "nombre": "Tubos de ensayo",
-        "edificio": { "id": 3, "nombre": "Edificio Norte" },
-        "tipo": "material",
-        "total": 20
-      }
-    ]
-    ```
+- Crear y editar pedidos sigue funcionando sin cambios visibles para el usuario.
+- La UI de recursos usa únicamente stock agregado.
 
-- `apiRecursos.getAll()`
-  - No envía body.
-  - Respuesta esperada:
-    ```json
-    [
-      {
-        "id": 1,
-        "nombre": "Microscopio",
-        "tipo": { "id": 1, "nombre": "equipo" },
-        "unidad": "unidades",
-        "requierePreparacion": false,
-        "esReutilizable": true
-      },
-      {
-        "id": 2,
-        "nombre": "Centrifuga",
-        "tipo": { "id": 1, "nombre": "equipo" },
-        "unidad": "unidades",
-        "requierePreparacion": false,
-        "esReutilizable": true
-      }
-    ]
-    ```
+### Fase 3 - EvaluacionPedido
 
-- `apiRecursos.getById()`
-  - No envía body.
-  - Respuesta esperada:
-    ```json
-    {
-      "id": 1,
-      "nombre": "Microscopio",
-      "tipo": { "id": 1, "nombre": "equipo" },
-      "unidad": "unidades",
-      "requierePreparacion": false,
-      "esReutilizable": true
-    }
-    ```
+Objetivo: mantener la evaluación contra stock total y no contra un edificio específico.
 
-- `apiRecursos.create()`
-  - Request body:
-    ```json
-    {
-      "nombre": "Microscopio",
-      "tipoId": 1,
-      "unidad": "unidades",
-      "requierePreparacion": false,
-      "esReutilizable": true
-    }
-    ```
-  - Response esperada:
-    ```json
-    {
-      "id": 1,
-      "nombre": "Microscopio",
-      "tipo": { "id": 1, "nombre": "equipo" },
-      "unidad": "unidades",
-      "requierePreparacion": false,
-      "esReutilizable": true
-    }
-    ```
+Páginas y hooks:
 
-- `apiRecursos.update()`
-  - Request body:
-    ```json
-    {
-      "nombre": "Microscopio digital",
-      "tipoId": 1,
-      "unidad": "unidades",
-      "requierePreparacion": false,
-      "esReutilizable": true
-    }
-    ```
-  - Response esperada:
-    ```json
-    {
-      "id": 1,
-      "nombre": "Microscopio digital",
-      "tipo": { "id": 1, "nombre": "equipo" },
-      "unidad": "unidades",
-      "requierePreparacion": false,
-      "esReutilizable": true
-    }
-    ```
+- `frontend/src/pages/EvaluacionPedido.tsx`
+- `frontend/src/hooks/useEvaluacionPedido.ts`
+- `frontend/src/components/EvaluacionPedido/`
 
-- `apiPedidos.getAll()`
-  - No envía body; usa query params.
-  - Respuesta esperada:
-    ```json
-    {
-      "data": [],
-      "meta": {
-        "total": 0,
-        "page": 1,
-        "limit": 10,
-        "totalPages": 0
-      }
-    }
-    ```
+Cambios:
 
-- `apiPedidos.getRecursosAgrupadosPedido(id)`
-  - No envía body.
-  - Usado por `useEvaluacionPedido` para obtener los recursos del pedido agrupados por tipo.
-  - Respuesta esperada:
-    ```json
-    {
-      "id": 1,
-      "estado": "En Curso",
-      "equipos": [
-        { "recursoId": 1, "nombre": "Microscopio", "cantidad": 3 }
-      ],
-      "materiales": [
-        { "recursoId": 5, "nombre": "Tubos de ensayo", "cantidad": 50 }
-      ],
-      "reactivos": []
-    }
-    ```
+- Seguir calculando disponibilidad de materiales y reactivos con stock agregado.
+- No tocar el cálculo de equipos.
+- Mantener la validación final al aprobar el pedido sobre el total disponible.
+- Asegurar que la aprobación siga enviando el mismo payload funcional, sin acoplar la UI a la distribución por edificio.
 
-- `apiPedidos.getStockRecursosPedido(id)`
-  - No envía body.
-  - Usado por `useEvaluacionPedido` para obtener el stock actual de cada recurso del pedido.
-  - Respuesta esperada (stock total por recurso, sumando todos los edificios):
-    ```json
-    {
-      "pedidoId": 1,
-      "stockPorRecurso": [
-        { "recursoId": 1, "cantidadActual": 10 },
-        { "recursoId": 5, "cantidadActual": 50 }
-      ]
-    }
-    ```
+Salida esperada:
 
-- `apiDisponibilidad.getLaboratorios(fecha, jornada)`
-  - Query params: `fecha`, `jornada`.
-  - Respuesta esperada:
-    ```json
-    {
-      "fecha": "2026-06-15",
-      "jornada": "manana",
-      "laboratorios": [
-        { "id": 1, "nombre": "Lab A", "capacidad": 30, "edificio": { "id": 2, "nombre": "Edificio de Ciencias" }, "disponible": true },
-        { "id": 2, "nombre": "Lab B", "capacidad": 25, "edificio": { "id": 2, "nombre": "Edificio de Ciencias" }, "disponible": false }
-      ]
-    }
-    ```
+- La evaluación muestra disponibilidad correcta aunque el stock esté repartido entre edificios.
+- La aprobación sigue siendo consistente con el backend nuevo.
 
-- `apiDisponibilidad.getEquipos(fecha, jornada)`
-  - **Sin cambios** para este refactor (equipos no usan stock).
-  - Query params: `fecha`, `jornada`.
-  - Respuesta esperada:
-    ```json
-    {
-      "fecha": "2026-06-15",
-      "jornada": "manana",
-      "equipos": [
-        { "recursoId": 1, "nombre": "Microscopio", "cantidadTotal": 10, "cantidadComprometida": 3, "cantidadDisponible": 7 }
-      ]
-    }
-    ```
+### Fase 4 - GestionRecursos
 
-- `apiDisponibilidad.getMateriales(fecha, jornada)`
-  - Consulta stock total sumando todos los edificios del recurso.
-  - Query params: `fecha`, `jornada`.
-  - Respuesta esperada:
-    ```json
-    {
-      "fecha": "2026-06-15",
-      "jornada": "manana",
-      "materiales": [
-        { "recursoId": 1, "nombre": "Tubos de ensayo", "stockActual": 50, "comprometido": 10, "disponible": 40 }
-      ]
-    }
-    ```
+Objetivo: habilitar la parte que sí necesita conocer el detalle por edificio.
 
-- `apiDisponibilidad.getReactivos(fecha, jornada)`
-  - Consulta stock total sumando todos los edificios del recurso.
-  - Query params: `fecha`, `jornada`.
-  - Respuesta esperada:
-    ```json
-    {
-      "fecha": "2026-06-15",
-      "jornada": "manana",
-      "reactivos": [
-        { "recursoId": 1, "nombre": "Acido sulfurico", "stockActual": 20, "comprometido": 5, "disponible": 15, "requierePreparacion": true }
-      ]
-    }
-    ```
+Páginas y componentes:
 
-- `pedidos.validarDisponibilidad(id, payload)`
-  - Validación final al aprobar un pedido.
-  - Request body (`POST /pedidos/:id/validar-disponibilidad`):
-    ```json
-    {
-      "laboratorioId": 1,
-      "fecha": "2026-06-15",
-      "jornada": "manana"
-    }
-    ```
-  - Respuesta esperada:
-    ```json
-    {
-      "valido": false,
-      "conflictos": ["El laboratorio no está disponible"],
-      "recursosInsuficientes": [
-        { "recursoId": 1, "nombre": "Tubos de ensayo", "tipo": "material", "solicitado": 50, "disponible": 40 }
-      ]
-    }
-    ```
+- `frontend/src/pages/GestionRecursos.tsx`
+- `frontend/src/components/GestionRecursos/`
+- `frontend/src/hooks/useGestionRecursos.ts`
 
-- `pedidos.aprobar(id, payload)`
-  - Aprueba el pedido y descuenta stock de recursos no reutilizables.
-  - El backend descuenta primero del edificio del laboratorio asignado, y si no alcanza del resto.
-  - Request body (`POST /pedidos/:id/aprobar`):
-    ```json
-    {
-      "personalMantenimientoId": 1
-    }
-    ```
-  - Respuesta esperada:
-    ```json
-    {
-      "id": 1,
-      "estado": "Aceptado",
-      "laboratorio": { "id": 2, "nombre": "Lab A", "edificio": { "id": 2, "nombre": "Edificio de Ciencias" } }
-    }
-    ```
+Cambios:
 
----
+- Mantener la tabla principal mostrando stock total por recurso.
+- Conservar el detalle por edificio dentro de `StockByEdificioDialog`.
+- Hacer que el botón de aplicar del diálogo envíe el `edificioId` seleccionado.
+- Pasar ese `edificioId` desde `useGestionRecursos.actualizarStock` hacia `apiStock.createMovimiento`.
+- Consumir correctamente el auto-creado de stock en ingresos cuando no exista combinación `recursoId + edificioId`.
 
-## Impacto en frontend luego del refactor backend
+Orden recomendado dentro de la fase:
 
-Una vez que los endpoints del backend estén actualizados, el frontend debe seguir consumiendo:
+1. Ajustar `StockByEdificioDialog`.
+2. Ajustar `useGestionRecursos`.
+3. Ajustar `api.ts`.
+4. Validar la tabla y el modal con datos reales.
 
-- `FormPedido` y `EdicionPedido`: stock **total** por recurso (suma de todos los edificios).
-- `EvaluacionPedido`: disponibilidad agregada por todos los edificios.
-- `GestionRecursos`: tabla con total + detalle por edificio y acciones sobre stock por edificio.
-- `HistorialStock`: historial y estadísticas por recurso y por edificio.
+Salida esperada:
 
-El frontend ya tiene la estructura preparada para estos casos; lo pendiente es que el backend entregue el contrato final y que se ajusten los payloads de stock con `edificioId` donde corresponda.
+- Se puede operar stock por edificio sin romper la vista agregada.
+- La pantalla muestra el total y el desglose sin cambios de concepto.
 
-### Resumen de cambios puntuales requeridos
+### Fase 5 - HistorialStock
 
-| Archivo | Cambio |
-|---------|--------|
-| `services/api.ts` — `apiStock.createMovimiento` | Agregar `edificioId?: number` al parámetro `data` |
-| `services/api.ts` — `apiStock.getHistorial` | Agregar `edificioId?: number` |
-| `services/api.ts` — `apiStock.getEstadisticasPorTipo` | Agregar `edificioId?: number` |
-| `services/api.ts` — `apiStock.getEstadisticasPorRecurso` | Agregar `edificioId?: number`, ajustar tipo de respuesta para nuevo formato con `total` + `porEdificio[]` |
-| `hooks/useGestionRecursos.ts` — `actualizarStock` | Pasar `edificioId` a `createMovimiento` |
-| `components/GestionRecursos/StockByEdificioDialog.tsx` | Propagar `edificioId` seleccionado en `onGuardar` |
-| `hooks/useHistorialStock.ts` | Pasar `edificioId` opcional a `getHistorial` |
-| `components/HistorialStock/HistorialStockView.tsx` | Mostrar filtro de edificio si hay múltiples |
+Objetivo: exponer historial y estadísticas por recurso con filtro por edificio cuando haga falta.
+
+Páginas y hooks:
+
+- `frontend/src/pages/HistorialStock.tsx`
+- `frontend/src/components/HistorialStock/`
+- `frontend/src/hooks/useHistorialStock.ts`
+
+Cambios:
+
+- Mantener el historial total del recurso como vista por defecto.
+- Permitir filtrar por edificio con `?edificioId=`.
+- Mostrar el desglose `porEdificio` en estadísticas por recurso.
+- Actualizar la UI de estadísticas para el nuevo formato con `total` + detalle por edificio.
+- Mostrar el filtro de edificio solo cuando la vista tenga sentido para el recurso seleccionado.
+
+Salida esperada:
+
+- La pantalla permite revisar historial global y por edificio.
+- Las estadísticas siguen siendo útiles con el nuevo contrato.
+
+### Fase 6 - Cierre y validación
+
+Objetivo: cerrar el refactor con cobertura mínima y sin regresiones visibles.
+
+Archivos de prueba a revisar:
+
+- `frontend/src/pages/FormPedido/`
+- `frontend/src/pages/EdicionPedido/`
+- `frontend/src/pages/EvaluacionPedido.tsx`
+- `frontend/src/pages/GestionRecursos.tsx`
+- `frontend/src/pages/HistorialStock.tsx`
+
+Validaciones mínimas:
+
+- Verificar que pedidos y edición siguen leyendo stock total.
+- Verificar que evaluación sigue calculando disponibilidad agregada.
+- Verificar que gestión de recursos guarda movimientos con `edificioId`.
+- Verificar que historial filtra correctamente por edificio cuando se envía el query param.
+- Ajustar tests si ya existen coberturas para estas pantallas.
+
+## Estado del trabajo
+
+- Backend: cerrado y documentado en `docs/pendienteBackend.md`.
+- Frontend: pendiente por fases en este documento.
+- Equipos: sin cambios de stock para este refactor.
+
+## Resumen por pantalla
+
+| Pantalla | Fase | Resultado esperado |
+|---|---|---|
+| `FormPedido` | Fase 2 | Stock total por recurso, sin detalle por edificio. |
+| `EdicionPedido` | Fase 2 | Mismo comportamiento que alta, con stock agregado. |
+| `EvaluacionPedido` | Fase 3 | Disponibilidad agregada y aprobación consistente. |
+| `GestionRecursos` | Fase 4 | Total por recurso + detalle por edificio + movimientos con `edificioId`. |
+| `HistorialStock` | Fase 5 | Historial global y por edificio, con estadísticas actualizadas. |
+
+## Prioridad de trabajo
+
+Si hay que ejecutarlo en orden corto, la secuencia sugerida es:
+
+1. Base compartida.
+2. FormPedido y EdicionPedido.
+3. EvaluacionPedido.
+4. GestionRecursos.
+5. HistorialStock.
+6. Tests y validación final.
 
