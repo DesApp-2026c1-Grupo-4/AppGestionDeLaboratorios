@@ -19,10 +19,30 @@ export class StockService {
     private recursoRepository: Repository<Recurso>,
   ) {}
 
-  async findAll(): Promise<Stock[]> {
-    return this.stockRepository.find({
-      relations: ['recurso', 'recurso.tipo', 'edificio'],
+  async findAll(): Promise<any[]> {
+    const stocks = await this.stockRepository.find({
+      relations: ['recurso', 'recurso.tipo'],
     });
+
+    const grouped = new Map<number, any>();
+    for (const s of stocks) {
+      const existing = grouped.get(s.recursoId);
+      if (existing) {
+        existing.cantidadActual += s.cantidadActual;
+      } else {
+        grouped.set(s.recursoId, {
+          recursoId: s.recursoId,
+          cantidadActual: s.cantidadActual,
+          recurso: s.recurso ? {
+            id: s.recurso.id,
+            nombre: s.recurso.nombre,
+            tipo: s.recurso.tipo ? { id: s.recurso.tipo.id, nombre: s.recurso.tipo.nombre } : undefined,
+          } : undefined,
+        });
+      }
+    }
+
+    return Array.from(grouped.values());
   }
 
   async findByRecursoId(recursoId: number, edificioId?: number): Promise<Stock[]> {
@@ -101,19 +121,27 @@ export class StockService {
     return this.movimientoStockRepository.save(movimiento);
   }
 
-  async getHistorial(recursoId: number): Promise<MovimientoStock[]> {
+  async getHistorial(recursoId: number, edificioId?: number): Promise<MovimientoStock[]> {
+    const where: any = { recursoId };
+    if (edificioId !== undefined) {
+      where.edificioId = edificioId;
+    }
     return this.movimientoStockRepository.find({
-      where: { recursoId },
+      where,
       order: { fecha: 'DESC' },
     });
   }
 
-  async getStockConDetalles(recursoId: number) {
+  async getStockConDetalles(recursoId: number, edificioId?: number) {
+    const where: any = { recursoId };
+    if (edificioId !== undefined) {
+      where.edificioId = edificioId;
+    }
     const stocks = await this.stockRepository.find({
-      where: { recursoId },
+      where,
       relations: ['recurso', 'recurso.tipo', 'edificio'],
     });
-    if (stocks.length === 0) return null;
+    if (stocks.length === 0) return [];
     return stocks.map(s => ({
       recursoId: s.recursoId,
       edificioId: s.edificioId,
@@ -129,27 +157,43 @@ export class StockService {
 
   async getStockWithRelations(): Promise<any[]> {
     const stocks = await this.stockRepository.find({
-      relations: ['recurso', 'recurso.tipo', 'edificio'],
+      relations: ['recurso', 'recurso.tipo'],
     });
-    return stocks.map(s => ({
-      recursoId: s.recursoId,
-      cantidadActual: s.cantidadActual,
-      edificio: s.edificio ? { id: s.edificio.id, nombre: s.edificio.nombre } : undefined,
-      recurso: s.recurso ? {
-        id: s.recurso.id,
-        nombre: s.recurso.nombre,
-        tipo: s.recurso.tipo ? { id: s.recurso.tipo.id, nombre: s.recurso.tipo.nombre } : undefined,
-      } : undefined,
-    }));
+
+    const grouped = new Map<number, any>();
+    for (const s of stocks) {
+      const existing = grouped.get(s.recursoId);
+      if (existing) {
+        existing.cantidadActual += s.cantidadActual;
+      } else {
+        grouped.set(s.recursoId, {
+          recursoId: s.recursoId,
+          cantidadActual: s.cantidadActual,
+          recurso: s.recurso ? {
+            id: s.recurso.id,
+            nombre: s.recurso.nombre,
+            tipo: s.recurso.tipo ? { id: s.recurso.tipo.id, nombre: s.recurso.tipo.nombre } : undefined,
+          } : undefined,
+        });
+      }
+    }
+
+    return Array.from(grouped.values());
   }
 
-  async getEstadisticasPorTipo(): Promise<Record<string, number>> {
-    const rows = await this.movimientoStockRepository
+  async getEstadisticasPorTipo(edificioId?: number): Promise<Record<string, number>> {
+    const query = this.movimientoStockRepository
       .createQueryBuilder('ms')
       .select('ms.tipo', 'tipo')
-      .addSelect('SUM(ms.cantidad)', 'total')
-      .groupBy('ms.tipo')
-      .getRawMany();
+      .addSelect('SUM(ms.cantidad)', 'total');
+
+    if (edificioId !== undefined) {
+      query.where('ms.edificioId = :edificioId', { edificioId });
+    }
+
+    query.groupBy('ms.tipo');
+
+    const rows = await query.getRawMany();
 
     const result: Record<string, number> = {};
     for (const t of Object.values(TipoMovimiento)) {
@@ -169,47 +213,66 @@ export class StockService {
     }
   }
 
-  async getEstadisticasPorRecurso(tipo?: string): Promise<any[]> {
+  async getEstadisticasPorRecurso(tipo?: string, edificioId?: number): Promise<any[]> {
     this.validateTipoMovimiento(tipo);
 
     const query = this.movimientoStockRepository
       .createQueryBuilder('ms')
       .innerJoin(Recurso, 'r', 'r.id = ms.recursoId')
+      .innerJoin(TipoRecurso, 'tr', 'tr.id = r.tipoId')
       .select('ms.recursoId', 'recursoId')
-      .addSelect('r.nombre', 'recurso');
+      .addSelect('r.nombre', 'nombre')
+      .addSelect('tr.nombre', 'tipo')
+      .addSelect('ms.edificioId', 'edificioId')
+      .addSelect('e.nombre', 'edificio')
+      .addSelect('SUM(ms.cantidad)', 'total')
+      .leftJoin(Edificio, 'e', 'e.id = ms.edificioId');
 
     if (tipo) {
-      query.addSelect('SUM(ms.cantidad)', tipo);
       query.where('ms.tipo = :tipo', { tipo });
-    } else {
-      for (const t of Object.values(TipoMovimiento)) {
-        const param = `tipo_${t}`;
-        query.addSelect(
-          `SUM(CASE WHEN ms.tipo = :${param} THEN ms.cantidad ELSE 0 END)`,
-          t,
-        );
-        query.setParameter(param, t);
-      }
+    }
+    if (edificioId !== undefined) {
+      query.andWhere('ms.edificioId = :edificioId', { edificioId });
     }
 
-    query.groupBy('ms.recursoId').addGroupBy('r.nombre').orderBy('r.nombre');
+    query
+      .groupBy('ms.recursoId')
+      .addGroupBy('r.nombre')
+      .addGroupBy('tr.nombre')
+      .addGroupBy('ms.edificioId')
+      .addGroupBy('e.nombre')
+      .orderBy('r.nombre');
 
     const rows = await query.getRawMany();
 
-    return rows.map((row: any) => {
-      const item: any = { recursoId: parseInt(row.recursoId, 10), recurso: row.recurso };
-      if (tipo) {
-        item[tipo] = parseInt(row[tipo], 10) || 0;
-      } else {
-        for (const t of Object.values(TipoMovimiento)) {
-          item[t] = parseInt(row[t], 10) || 0;
-        }
+    const recursoMap = new Map<number, any>();
+    for (const row of rows) {
+      const recursoId = parseInt(row.recursoId, 10);
+      if (!recursoMap.has(recursoId)) {
+        recursoMap.set(recursoId, {
+          recursoId,
+          nombre: row.nombre,
+          tipo: row.tipo,
+          total: 0,
+          porEdificio: [],
+        });
       }
-      return item;
-    });
+      const item = recursoMap.get(recursoId);
+      const edificioTotal = parseInt(row.total, 10) || 0;
+      item.total += edificioTotal;
+      if (row.edificioId !== null) {
+        item.porEdificio.push({
+          edificioId: parseInt(row.edificioId, 10),
+          edificio: row.edificio || null,
+          total: edificioTotal,
+        });
+      }
+    }
+
+    return Array.from(recursoMap.values());
   }
 
-  async getEstadisticasPorRecursoEdificio(tipo?: string): Promise<any[]> {
+  async getEstadisticasPorRecursoEdificio(tipo?: string, edificioId?: number): Promise<any[]> {
     this.validateTipoMovimiento(tipo);
 
     const query = this.movimientoStockRepository
@@ -233,6 +296,10 @@ export class StockService {
         );
         query.setParameter(param, t);
       }
+    }
+
+    if (edificioId !== undefined) {
+      query.andWhere('ms.edificioId = :edificioId', { edificioId });
     }
 
     query
@@ -270,22 +337,34 @@ export class StockService {
       relations: ['recurso', 'recurso.tipo'],
     });
 
+    const grouped = new Map<number, { recursoId: number; nombre: string | undefined; cantidadActual: number; tipo: string }>();
+    for (const stock of stocks) {
+      const existing = grouped.get(stock.recursoId);
+      if (existing) {
+        existing.cantidadActual += stock.cantidadActual;
+      } else {
+        grouped.set(stock.recursoId, {
+          recursoId: stock.recursoId,
+          nombre: stock.recurso?.nombre,
+          cantidadActual: stock.cantidadActual,
+          tipo: stock.recurso?.tipo?.nombre || '',
+        });
+      }
+    }
+
     const materiales: any[] = [];
     const reactivos: any[] = [];
 
-    for (const stock of stocks) {
-      const item = {
-        recursoId: stock.recursoId,
-        recurso: stock.recurso ? {
-          nombre: stock.recurso.nombre,
-        } : undefined,
-        cantidadActual: stock.cantidadActual,
+    for (const item of grouped.values()) {
+      const entry = {
+        recursoId: item.recursoId,
+        recurso: { nombre: item.nombre },
+        cantidadActual: item.cantidadActual,
       };
-
-      if (stock.recurso?.tipo?.nombre === 'material') {
-        materiales.push(item);
-      } else if (stock.recurso?.tipo?.nombre === 'reactivo') {
-        reactivos.push(item);
+      if (item.tipo === 'material') {
+        materiales.push(entry);
+      } else if (item.tipo === 'reactivo') {
+        reactivos.push(entry);
       }
     }
 

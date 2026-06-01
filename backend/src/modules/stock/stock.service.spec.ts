@@ -16,12 +16,13 @@ describe('StockService', () => {
     findBy: jest.fn(),
     create: jest.fn(),
     save: jest.fn(),
-    createQueryBuilder: jest.fn(() => ({
-      innerJoinAndSelect: jest.fn().mockReturnThis(),
-      leftJoinAndSelect: jest.fn().mockReturnThis(),
-      where: jest.fn().mockReturnThis(),
-      getMany: jest.fn().mockResolvedValue([]),
-    })),
+      createQueryBuilder: jest.fn(() => ({
+        innerJoinAndSelect: jest.fn().mockReturnThis(),
+        leftJoinAndSelect: jest.fn().mockReturnThis(),
+        where: jest.fn().mockReturnThis(),
+        andWhere: jest.fn().mockReturnThis(),
+        getMany: jest.fn().mockResolvedValue([]),
+      })),
   };
 
   const mockMovimientoStockRepository = {
@@ -52,17 +53,22 @@ describe('StockService', () => {
   });
 
   describe('findAll', () => {
-    it('should return an array of stocks', async () => {
+    it('should return grouped stock totals by recurso', async () => {
       const mockStocks = [
-        { id: 1, recursoId: 1, cantidadActual: 50, recurso: { id: 1, nombre: 'Tubos', tipo: { id: 2, nombre: 'material' } } },
+        { id: 1, recursoId: 1, cantidadActual: 30, recurso: { id: 1, nombre: 'Tubos', tipo: { id: 2, nombre: 'material' } } },
+        { id: 2, recursoId: 1, cantidadActual: 20, recurso: { id: 1, nombre: 'Tubos', tipo: { id: 2, nombre: 'material' } } },
       ];
       mockStockRepository.find.mockResolvedValue(mockStocks);
 
       const result = await service.findAll();
 
-      expect(result).toEqual(mockStocks);
+      expect(result).toHaveLength(1);
+      expect(result[0].recursoId).toBe(1);
+      expect(result[0].cantidadActual).toBe(50);
+      expect(result[0].recurso.nombre).toBe('Tubos');
+      expect(result[0].edificio).toBeUndefined();
       expect(mockStockRepository.find).toHaveBeenCalledWith({
-        relations: ['recurso', 'recurso.tipo', 'edificio'],
+        relations: ['recurso', 'recurso.tipo'],
       });
     });
   });
@@ -113,7 +119,7 @@ describe('StockService', () => {
       const mockQueryBuilder = {
         innerJoinAndSelect: jest.fn().mockReturnThis(),
         leftJoinAndSelect: jest.fn().mockReturnThis(),
-        where: jest.fn().mockReturnThis(),
+        andWhere: jest.fn().mockReturnThis(),
         getMany: jest.fn().mockResolvedValue(mockStocks),
       };
       mockStockRepository.createQueryBuilder.mockReturnValue(mockQueryBuilder);
@@ -128,7 +134,7 @@ describe('StockService', () => {
       const mockQueryBuilder = {
         innerJoinAndSelect: jest.fn().mockReturnThis(),
         leftJoinAndSelect: jest.fn().mockReturnThis(),
-        where: jest.fn().mockReturnThis(),
+        andWhere: jest.fn().mockReturnThis(),
         getMany: jest.fn().mockResolvedValue(mockStocks),
       };
       mockStockRepository.createQueryBuilder.mockReturnValue(mockQueryBuilder);
@@ -208,16 +214,36 @@ describe('StockService', () => {
         order: { fecha: 'DESC' },
       });
     });
+
+    it('should filter historial by edificioId when provided', async () => {
+      const mockHistorial = [
+        { id: 1, recursoId: 1, edificioId: 2, cantidad: 10, tipo: 'ingreso', fecha: new Date() },
+      ];
+      mockMovimientoStockRepository.find.mockResolvedValue(mockHistorial);
+
+      const result = await service.getHistorial(1, 2);
+
+      expect(result).toEqual(mockHistorial);
+      expect(mockMovimientoStockRepository.find).toHaveBeenCalledWith({
+        where: { recursoId: 1, edificioId: 2 },
+        order: { fecha: 'DESC' },
+      });
+    });
   });
 
   describe('getStockWithRelations', () => {
-    it('should return stocks with relations', async () => {
+    it('should return grouped stocks without edificio', async () => {
       const mockStocks = [
         {
           id: 1,
           recursoId: 1,
-          cantidadActual: 50,
-          edificio: { id: 1, nombre: 'Edificio A' },
+          cantidadActual: 30,
+          recurso: { id: 1, nombre: 'Tubos', tipo: { id: 2, nombre: 'material' } },
+        },
+        {
+          id: 2,
+          recursoId: 1,
+          cantidadActual: 20,
           recurso: { id: 1, nombre: 'Tubos', tipo: { id: 2, nombre: 'material' } },
         },
       ];
@@ -227,8 +253,9 @@ describe('StockService', () => {
 
       expect(result).toHaveLength(1);
       expect(result[0].recursoId).toBe(1);
+      expect(result[0].cantidadActual).toBe(50);
       expect(result[0].recurso.nombre).toBe('Tubos');
-      expect(result[0].edificio.nombre).toBe('Edificio A');
+      expect(result[0].edificio).toBeUndefined();
     });
   });
 });

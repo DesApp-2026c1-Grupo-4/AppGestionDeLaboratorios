@@ -458,14 +458,11 @@ export class PedidoService {
       });
     }
 
-    const stockDisponible = await this.stockService.getCantidadDisponible(
-      recursoId,
-      pedido.laboratorio?.edificioId,
-    );
+    const stockDisponible = await this.stockService.getCantidadDisponible(recursoId);
     if (cantidad > stockDisponible) {
       throw new BadRequestException({
         statusCode: 400,
-        message: `Cantidad solicitada (${cantidad}) excede el stock disponible (${stockDisponible})`,
+        message: `Cantidad solicitada (${cantidad}) excede el stock disponible total (${stockDisponible})`,
         error: 'Bad Request',
       });
     }
@@ -598,7 +595,7 @@ export class PedidoService {
       });
     }
 
-    const edificioId = pedido.laboratorio?.edificioId;
+    const edificioIdLab = pedido.laboratorio?.edificioId;
 
     const pedidoRecursos = await this.pedidoRecursoRepository.find({
       where: { pedidoId: id },
@@ -606,14 +603,14 @@ export class PedidoService {
     });
 
     const recursosSinStock: string[] = [];
-    const movimientosPorRecurso: { recursoId: number; cantidad: number; tipo: string; nombre: string }[] = [];
+    const movimientosPorRecurso: { recursoId: number; cantidad: number; tipo: string; nombre: string; edificioId?: number }[] = [];
 
     for (const pr of pedidoRecursos) {
       const tipoRecurso = pr.recurso?.tipo?.nombre?.toLowerCase();
-      const stockDisponible = await this.stockService.getCantidadDisponible(pr.recursoId, edificioId);
+      const stockTotal = await this.stockService.getCantidadDisponible(pr.recursoId);
 
-      if (pr.cantidad > stockDisponible) {
-        recursosSinStock.push(`${pr.recurso?.nombre} (solicitado: ${pr.cantidad}, disponible: ${stockDisponible})`);
+      if (pr.cantidad > stockTotal) {
+        recursosSinStock.push(`${pr.recurso?.nombre} (solicitado: ${pr.cantidad}, disponible total: ${stockTotal})`);
       }
 
       let tipoMovimiento: string;
@@ -625,12 +622,38 @@ export class PedidoService {
         tipoMovimiento = 'desecho';
       }
 
-      movimientosPorRecurso.push({
-        recursoId: pr.recursoId,
-        cantidad: pr.cantidad,
-        tipo: tipoMovimiento,
-        nombre: pr.recurso?.nombre || `Recurso ${pr.recursoId}`,
-      });
+      if (tipoMovimiento === 'desecho' && (tipoRecurso === 'material' || tipoRecurso === 'reactivo')) {
+        const stocks = await this.stockService.findByRecursoId(pr.recursoId);
+        stocks.sort((a, b) => {
+          if (a.edificioId === edificioIdLab) return -1;
+          if (b.edificioId === edificioIdLab) return 1;
+          return (b.cantidadActual ?? 0) - (a.cantidadActual ?? 0);
+        });
+
+        let remaining = pr.cantidad;
+        for (const stock of stocks) {
+          if (remaining <= 0) break;
+          const deduct = Math.min(remaining, stock.cantidadActual);
+          if (deduct > 0) {
+            movimientosPorRecurso.push({
+              recursoId: pr.recursoId,
+              edificioId: stock.edificioId,
+              cantidad: deduct,
+              tipo: tipoMovimiento,
+              nombre: pr.recurso?.nombre || `Recurso ${pr.recursoId}`,
+            });
+            remaining -= deduct;
+          }
+        }
+      } else {
+        movimientosPorRecurso.push({
+          recursoId: pr.recursoId,
+          edificioId: edificioIdLab,
+          cantidad: pr.cantidad,
+          tipo: tipoMovimiento,
+          nombre: pr.recurso?.nombre || `Recurso ${pr.recursoId}`,
+        });
+      }
     }
 
     if (recursosSinStock.length > 0) {
@@ -644,7 +667,7 @@ export class PedidoService {
     for (const mov of movimientosPorRecurso) {
       await this.stockService.createMovimiento({
         recursoId: mov.recursoId,
-        edificioId,
+        edificioId: mov.edificioId,
         cantidad: mov.cantidad,
         tipo: mov.tipo as 'ingreso' | 'en_uso' | 'desecho' | 'rotura' | 'expirado',
       });
@@ -749,10 +772,7 @@ export class PedidoService {
         tipoMovimiento = 'desecho';
       }
 
-      const stockActual = await this.stockService.getCantidadDisponible(
-        pr.recursoId,
-        pedido.laboratorio?.edificioId,
-      );
+      const stockActual = await this.stockService.getCantidadDisponible(pr.recursoId);
 
       recursos.push({
         recursoId: pr.recursoId,

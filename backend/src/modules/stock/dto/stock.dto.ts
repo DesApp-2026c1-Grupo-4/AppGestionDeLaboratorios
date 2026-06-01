@@ -90,3 +90,31 @@ export class EstadisticasRecursoEdificioDto extends EstadisticasRecursoDto {
   @ApiPropertyOptional({ description: 'Nombre del edificio' })
   edificio?: string;
 }
+
+export class EstadisticasPorEdificioDto {
+  @ApiProperty({ description: 'ID del edificio' })
+  edificioId!: number;
+
+  @ApiProperty({ description: 'Nombre del edificio' })
+  edificio!: string;
+
+  @ApiProperty({ description: 'Total de movimientos en este edificio' })
+  total!: number;
+}
+
+export class EstadisticasRecursoConEdificiosDto {
+  @ApiProperty({ description: 'ID del recurso' })
+  recursoId!: number;
+
+  @ApiProperty({ description: 'Nombre del recurso' })
+  nombre!: string;
+
+  @ApiProperty({ description: 'Tipo del recurso (material/reactivo)' })
+  tipo!: string;
+
+  @ApiProperty({ description: 'Total de movimientos (todos los edificios)' })
+  total!: number;
+
+  @ApiProperty({ description: 'Desglose por edificio', type: [EstadisticasPorEdificioDto] })
+  porEdificio!: EstadisticasPorEdificioDto[];
+}

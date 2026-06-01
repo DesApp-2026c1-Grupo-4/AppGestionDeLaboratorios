@@ -10,16 +10,15 @@ export class StockController {
   constructor(private readonly stockService: StockService) {}
 
   @Get()
-  @ApiOperation({ summary: 'Obtener todo el stock disponible' })
+  @ApiOperation({ summary: 'Obtener todo el stock disponible (total por recurso, suma de todos los edificios)' })
   @ApiResponse({
     status: 200,
-    description: 'Lista de stock',
+    description: 'Lista de stock (total por recurso, sin edificio)',
     schema: {
       type: 'array',
       example: [{
         recursoId: 1,
         cantidadActual: 50,
-        edificio: { id: 1, nombre: 'Edificio de Ciencias' },
         recurso: {
           id: 1,
           nombre: 'Tubos de ensayo',
@@ -33,10 +32,10 @@ export class StockController {
   }
 
   @Get('agrupados')
-  @ApiOperation({ summary: 'Obtener stock agrupado por tipo (materiales y reactivos)' })
+  @ApiOperation({ summary: 'Obtener stock agrupado por tipo (materiales y reactivos) — total por recurso (suma de todos los edificios)' })
   @ApiResponse({ 
     status: 200, 
-    description: 'Stock agrupado por tipo',
+    description: 'Stock agrupado por tipo (total por recurso, sin edificio)',
     schema: {
       type: 'object',
       example: {
@@ -52,10 +51,11 @@ export class StockController {
   @Get(':recursoId')
   @ApiOperation({ summary: 'Obtener stock de un recurso específico' })
   @ApiParam({ name: 'recursoId', description: 'ID del recurso', type: Number })
+  @ApiQuery({ name: 'edificioId', required: false, type: Number, description: 'Filtrar por edificio' })
   @ApiResponse({ status: 200, description: 'Stock del recurso (puede tener múltiples entries por edificio)' })
   @ApiResponse({ status: 404, description: 'Recurso no encontrado' })
-  findOne(@Param('recursoId') recursoId: string) {
-    return this.stockService.getStockConDetalles(+recursoId);
+  findOne(@Param('recursoId') recursoId: string, @Query('edificioId') edificioId?: string) {
+    return this.stockService.getStockConDetalles(+recursoId, edificioId ? +edificioId : undefined);
   }
 
   @Get('tipo/:tipo')
@@ -94,6 +94,7 @@ export class StockController {
 
   @Get('movimientos/estadisticas/tipos')
   @ApiOperation({ summary: 'Obtener suma total de cantidad por tipo de movimiento' })
+  @ApiQuery({ name: 'edificioId', required: false, type: Number, description: 'Filtrar por edificio' })
   @ApiResponse({
     status: 200,
     description: 'Totales por tipo',
@@ -102,40 +103,54 @@ export class StockController {
       example: { ingreso: 1500, en_uso: 340, desecho: 120, rotura: 15, expirado: 8 },
     },
   })
-  getEstadisticasPorTipo() {
-    return this.stockService.getEstadisticasPorTipo();
+  getEstadisticasPorTipo(@Query('edificioId') edificioId?: string) {
+    return this.stockService.getEstadisticasPorTipo(edificioId ? +edificioId : undefined);
   }
 
   @Get('movimientos/estadisticas/recursos')
   @ApiOperation({ summary: 'Obtener estadísticas de movimientos agrupadas por recurso' })
   @ApiQuery({ name: 'tipo', required: false, enum: Object.values(TipoMovimiento), description: 'Filtrar por tipo de movimiento' })
+  @ApiQuery({ name: 'edificioId', required: false, type: Number, description: 'Filtrar por edificio' })
   @ApiResponse({
     status: 200,
-    description: 'Estadísticas por recurso',
-    type: [EstadisticasRecursoDto],
+    description: 'Estadísticas por recurso con total global y desglose por edificio',
+    schema: {
+      type: 'array',
+      example: [{
+        recursoId: 1,
+        nombre: 'Tubos de ensayo',
+        tipo: 'material',
+        total: 50,
+        porEdificio: [
+          { edificioId: 2, edificio: 'Edificio de Ciencias', total: 30 },
+        ],
+      }],
+    },
   })
-  getEstadisticasPorRecurso(@Query('tipo') tipo?: string) {
-    return this.stockService.getEstadisticasPorRecurso(tipo);
+  getEstadisticasPorRecurso(@Query('tipo') tipo?: string, @Query('edificioId') edificioId?: string) {
+    return this.stockService.getEstadisticasPorRecurso(tipo, edificioId ? +edificioId : undefined);
   }
 
   @Get('movimientos/estadisticas/recursos-edificio')
   @ApiOperation({ summary: 'Obtener estadísticas de movimientos agrupadas por recurso y edificio' })
   @ApiQuery({ name: 'tipo', required: false, enum: Object.values(TipoMovimiento), description: 'Filtrar por tipo de movimiento' })
+  @ApiQuery({ name: 'edificioId', required: false, type: Number, description: 'Filtrar por edificio' })
   @ApiResponse({
     status: 200,
     description: 'Estadísticas por recurso y edificio',
     type: [EstadisticasRecursoEdificioDto],
   })
-  getEstadisticasPorRecursoEdificio(@Query('tipo') tipo?: string) {
-    return this.stockService.getEstadisticasPorRecursoEdificio(tipo);
+  getEstadisticasPorRecursoEdificio(@Query('tipo') tipo?: string, @Query('edificioId') edificioId?: string) {
+    return this.stockService.getEstadisticasPorRecursoEdificio(tipo, edificioId ? +edificioId : undefined);
   }
 
   @Get(':recursoId/historial')
   @ApiOperation({ summary: 'Obtener historial de movimientos de un recurso' })
   @ApiParam({ name: 'recursoId', description: 'ID del recurso', type: Number })
+  @ApiQuery({ name: 'edificioId', required: false, type: Number, description: 'Filtrar por edificio' })
   @ApiResponse({ status: 200, description: 'Historial de movimientos' })
   @ApiResponse({ status: 404, description: 'Recurso no encontrado' })
-  getHistorial(@Param('recursoId') recursoId: string) {
-    return this.stockService.getHistorial(+recursoId);
+  getHistorial(@Param('recursoId') recursoId: string, @Query('edificioId') edificioId?: string) {
+    return this.stockService.getHistorial(+recursoId, edificioId ? +edificioId : undefined);
   }
 }

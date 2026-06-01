@@ -512,3 +512,29 @@ Estos son los payloads y shapes que el frontend usa, agrupados por servicio para
     }
     ```
 
+---
+
+## Impacto en frontend luego del refactor backend
+
+Una vez que los endpoints del backend estén actualizados, el frontend debe seguir consumiendo:
+
+- `FormPedido` y `EdicionPedido`: stock **total** por recurso (suma de todos los edificios).
+- `EvaluacionPedido`: disponibilidad agregada por todos los edificios.
+- `GestionRecursos`: tabla con total + detalle por edificio y acciones sobre stock por edificio.
+- `HistorialStock`: historial y estadísticas por recurso y por edificio.
+
+El frontend ya tiene la estructura preparada para estos casos; lo pendiente es que el backend entregue el contrato final y que se ajusten los payloads de stock con `edificioId` donde corresponda.
+
+### Resumen de cambios puntuales requeridos
+
+| Archivo | Cambio |
+|---------|--------|
+| `services/api.ts` — `apiStock.createMovimiento` | Agregar `edificioId?: number` al parámetro `data` |
+| `services/api.ts` — `apiStock.getHistorial` | Agregar `edificioId?: number` |
+| `services/api.ts` — `apiStock.getEstadisticasPorTipo` | Agregar `edificioId?: number` |
+| `services/api.ts` — `apiStock.getEstadisticasPorRecurso` | Agregar `edificioId?: number`, ajustar tipo de respuesta para nuevo formato con `total` + `porEdificio[]` |
+| `hooks/useGestionRecursos.ts` — `actualizarStock` | Pasar `edificioId` a `createMovimiento` |
+| `components/GestionRecursos/StockByEdificioDialog.tsx` | Propagar `edificioId` seleccionado en `onGuardar` |
+| `hooks/useHistorialStock.ts` | Pasar `edificioId` opcional a `getHistorial` |
+| `components/HistorialStock/HistorialStockView.tsx` | Mostrar filtro de edificio si hay múltiples |
+

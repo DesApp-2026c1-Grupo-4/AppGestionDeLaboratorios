@@ -1,67 +1,65 @@
-# Endpoints Pendientes - Backend
+# Endpoints Pendientes - Backend ✅
 
-## Refactor `edificioId` de Recurso a Stock
+## Refactor `edificioId` de Recurso a Stock ✅
 
-El frontend ya quedó preparado para consumir stock agregado por recurso y, cuando existe, por edificio. Falta completar en backend la reestructuración de los endpoints de stock para que soporten múltiples stocks por recurso y para que la información por edificio esté disponible de forma consistente.
+✅ **Todo implementado.** El backend ya soporta múltiples stocks por recurso (uno por edificio), con endpoints que devuelven totales agregados y permiten filtrar por edificio.
 
-### Objetivo funcional
+### Objetivo funcional ✅
 
-Los cambios deben cubrir los flujos que hoy consumen stock de materiales y reactivos:
+1. ✅ `FormPedido` y `EdicionPedido`
+	 - ✅ Stock total por recurso sumando todos los edificios.
+	 - ✅ Contrato de stock agregado para validaciones y selección de cantidades.
 
-1. `FormPedido` y `EdicionPedido`
-	 - Mostrar el stock total por recurso sumando todos los edificios.
-	 - Mantener el contrato de stock agregado para validaciones y selección de cantidades.
+2. ✅ `EvaluacionPedido`
+	 - ✅ Disponibilidad calculada contra stock total (todos los edificios).
+	 - ✅ `updateCantidadRecurso()` valida contra stock total.
+	 - ✅ Al **aprobar**: descuenta primero del edificio del laboratorio, luego del resto.
 
-2. `EvaluacionPedido`
-	 - Calcular disponibilidad y edición de cantidades teniendo en cuenta todos los edificios.
-	 - Evitar que la lógica siga dependiendo de un único stock global por recurso.
-	 - Al **aprobar** el pedido, para recursos **no reutilizables** (materiales/reactivos):
-	   - Descontar stock primero del edificio del laboratorio asignado.
-	   - Si no alcanza, descontar del resto de edificios que tengan stock disponible.
+3. ✅ `GestionRecursos`
+	 - ✅ `GET /stock/:recursoId` devuelve array con detalle por edificio.
+	 - ✅ `POST /stock/movimiento` acepta `edificioId`, auto-crea stock si no existe.
+	 - ✅ Unique constraint `(recursoId, edificioId)` ya existe en entidad.
 
-3. `GestionRecursos`
-	 - La tabla debe mostrar el stock total y el detalle por edificio.
-	 - Debe poder crearse stock asignado a un edificio.
-	 - La combinación `(recursoId, edificioId)` debe ser única.
+4. ✅ `HistorialStock`
+	 - ✅ `GET /stock/:recursoId/historial?edificioId=` filtra por edificio.
+	 - ✅ Estadísticas con `?edificioId=` y desglose `porEdificio` en `/recursos`.
 
-4. `HistorialStock`
-	 - Debe mostrar historial total y, cuando aplique, historial por edificio.
-	 - Las estadísticas y movimientos deben poder filtrarse o agruparse por edificio.
+#### Mapa página → endpoints ✅
 
-#### Mapa página → endpoints a modificar
-
-| Página frontend | Endpoints a modificar/crear |
+| Página frontend | Endpoints |
 |---|---|
-| `FormPedido` / `EdicionPedido` | `GET /stock/:recursoId`<br>→ devolver array con todos los edificios (frontend suma el total)<br><br>`GET /stock/agrupados`<br>→ devolver total por recurso (sumando todos los edificios) |
-| `EvaluacionPedido` | `GET /reservas/disponibilidad/materiales`<br>→ consultar stock total sumando edificios<br><br>`GET /reservas/disponibilidad/reactivos`<br>→ consultar stock total sumando edificios<br><br>`POST /pedidos/:id/validar-disponibilidad`<br>→ validar contra stock agregado<br><br>`POST /pedidos/:id/aprobar`<br>→ descontar stock priorizando edificio del laboratorio asignado |
-| `GestionRecursos` | `GET /stock/:recursoId`<br>→ devolver array con todos los edificios (frontend muestra detalle por edificio)<br><br>`POST /stock/movimiento`<br>→ aceptar `edificioId`; sumar o restar stock por edificio según `tipo` |
-| `HistorialStock` | `GET /stock/:recursoId/historial?edificioId=`<br>→ filtrar por edificio<br><br>Estadísticas<br>→ devolver total + desglose por edificio y aceptar `?edificioId=` |
+| `FormPedido` / `EdicionPedido` | ✅ `GET /stock/:recursoId` devuelve array con todos los edificios. ✅ `GET /stock/agrupados` devuelve total por recurso (sumando todos los edificios). |
+| `EvaluacionPedido` | ✅ `GET /reservas/disponibilidad/materiales` ya sumaba stock total. ✅ `GET /reservas/disponibilidad/reactivos` ya sumaba stock total. ✅ `POST /pedidos/:id/validar-disponibilidad` valida contra stock agregado. ✅ `POST /pedidos/:id/aprobar` descuenta priorizando edificio del laboratorio. |
+| `GestionRecursos` | ✅ `GET /stock/:recursoId` devuelve array. ✅ `POST /stock/movimiento` acepta `edificioId`. |
+| `HistorialStock` | ✅ `GET /stock/:recursoId/historial?edificioId=` filtra por edificio. ✅ Estadísticas devuelven desglose y aceptan `?edificioId=`. |
 
-### Endpoints que requieren cambios
+### Endpoints — Estado de implementación ✅
 
 #### Vista general
 
-| Endpoint | Funcionamiento actual | Cambio a realizar |
+| Endpoint | Estado | Cambio realizado |
 |---|---|---|
-| `GET /stock` | Devuelve stock con `edificio` dentro de `recurso` | Devolver **total** por recurso (sumando todos los edificios)<br>Sin `edificio` en la respuesta |
-| `GET /stock/:recursoId` | Devuelve un solo registro de stock | Devolver **array** de stocks (uno por edificio)<br>Filtrar con `?edificioId=` |
-| `GET /stock/agrupados` | Devuelve materiales/reactivos agrupados, un registro por recurso | Devolver **total** por recurso (sumando todos los edificios)<br>Sin `edificio` en la respuesta |
-| `POST /stock/movimiento` | Acepta `recursoId`, `cantidad`, `tipo` | Agregar `edificioId` al payload<br>Según `tipo`: suma stock (`ingreso`) o resta (`desecho`, `rotura`, `expirado`)<br>Auto-crea stock si no existe para `(recursoId, edificioId)` en ingreso<br>Valida stock suficiente en egreso |
-| `GET /stock/:recursoId/historial` | Lista todos los movimientos del recurso | Aceptar `?edificioId=` para filtrar por edificio |
-| `GET /stock/movimientos/estadisticas/tipos` | Devuelve totales globales por tipo | Aceptar `?edificioId=` para filtrar por edificio |
-| `GET /stock/movimientos/estadisticas/recursos` | Devuelve suma por recurso (global) | Devolver `total` + `porEdificio` (desglose)<br>Aceptar `?edificioId=` |
-| `GET /stock/movimientos/estadisticas/recursos-edificio` | Devuelve suma por recurso + edificio | Legacy, se mantiene<br>Aceptar `?edificioId=` |
-| `GET /reservas/disponibilidad/materiales` | Consulta disponibilidad de materiales | Consultar stock total **sumando todos los edificios** |
-| `GET /reservas/disponibilidad/reactivos` | Consulta disponibilidad de reactivos | Consultar stock total **sumando todos los edificios** |
-| `POST /pedidos/:id/validar-disponibilidad` | Valida disponibilidad contra stock | Validar contra stock **agregado** (todos los edificios)<br>**No** descuenta stock |
-| `POST /pedidos/:id/aprobar` | Cambia estado y descuenta stock (global) | Descontar stock priorizando edificio del laboratorio asignado<br>Si no alcanza, descontar del resto de edificios<br>Registrar movimiento `en_uso` por cada edificio |
-| `GET /recursos` | Devuelve recursos con `edificio` | Devolver recursos **sin** `edificio` |
-| `POST /recursos` | Acepta `edificioId` en el payload | **No** recibir `edificioId` |
-| `PUT /recursos/:id` | Acepta `edificioId` en el payload | **No** recibir `edificioId` |
+| `GET /stock` | ✅ | Devuelve **total** por recurso (sumando todos los edificios). Sin `edificio` en la respuesta. |
+| `GET /stock/:recursoId` | ✅ | Devuelve **array** de stocks (uno por edificio). Acepta `?edificioId=` para filtrar. |
+| `GET /stock/agrupados` | ✅ | Devuelve **total** por recurso (sumando todos los edificios). Sin `edificio` en la respuesta. |
+| `POST /stock/movimiento` | ✅ | Acepta `edificioId`. Suma/resta según tipo. Auto-crea stock si no existe en ingreso. Valida stock suficiente en egreso. Middleware alineado. |
+| `GET /stock/:recursoId/historial` | ✅ | Acepta `?edificioId=` para filtrar por edificio. |
+| `GET /stock/movimientos/estadisticas/tipos` | ✅ | Acepta `?edificioId=` para filtrar por edificio. |
+| `GET /stock/movimientos/estadisticas/recursos` | ✅ | Devuelve `total` + `porEdificio[]` (desglose). Acepta `?edificioId=`. |
+| `GET /stock/movimientos/estadisticas/recursos-edificio` | ✅ | Legacy mantenido. Acepta `?edificioId=`. |
+| `GET /reservas/disponibilidad/materiales` | ✅ (pre-existente) | Ya consultaba stock total sumando todos los edificios. |
+| `GET /reservas/disponibilidad/reactivos` | ✅ (pre-existente) | Ya consultaba stock total sumando todos los edificios. |
+| `POST /pedidos/:id/validar-disponibilidad` | ✅ (pre-existente) | Ya validaba contra stock agregado (no descuenta). |
+| `POST /pedidos/:id/aprobar` | ✅ | Descuenta stock priorizando edificio del laboratorio. Si no alcanza, descuenta del resto. Crea `MovimientoStock` por cada edificio. |
+| `GET /recursos` | ✅ (pre-existente) | Ya devolvía recursos sin `edificio`. |
+| `POST /recursos` | ✅ (pre-existente) | Ya no recibía `edificioId`. |
+| `PUT /recursos/:id` | ✅ (pre-existente) | Ya no recibía `edificioId`. |
 
-#### Stock
+#### Stock ✅
 
-- `GET /stock`
+Todos los endpoints de stock están implementados según el contrato descrito.
+
+- ✅ `GET /stock`
 	- Devuelve el stock **total** por recurso (suma de todos los edificios).
 	- No incluye `edificio` en la respuesta, es un valor agregado.
 	```json
@@ -87,7 +85,7 @@ Los cambios deben cubrir los flujos que hoy consumen stock de materiales y react
 	]
 	```
 
-- `GET /stock/:recursoId`
+- ✅ `GET /stock/:recursoId`
 	- Devuelve un array de stocks por recurso.
 	- Si se pasa `edificioId`, filtra por edificio.
 	- El frontend suma estos registros para mostrar stock total.
@@ -126,7 +124,7 @@ Los cambios deben cubrir los flujos que hoy consumen stock de materiales y react
 	]
 	```
 
-- `GET /stock/agrupados`
+- ✅ `GET /stock/agrupados`
 	- Devuelve materiales/reactivos agrupados con el stock **total** por recurso (suma de todos los edificios).
 	- Sin `edificio` en cada entrada, es un valor agregado.
 	```json
@@ -155,8 +153,8 @@ Los cambios deben cubrir los flujos que hoy consumen stock de materiales y react
 	}
 	```
 
-- `POST /stock/movimiento`
-	- Ruta existente, se actualiza la lógica para aceptar `edificioId`.
+- ✅ `POST /stock/movimiento`
+	- Ruta existente, acepta `edificioId` (ya estaba implementado).
 	- Según el `tipo`, suma (`ingreso`) o resta (`desecho`, `rotura`, `expirado`) stock.
 	- Si no existe stock para `(recursoId, edificioId)`, se crea automáticamente al hacer un ingreso.
 	- En egresos valida que haya stock suficiente antes de restar.
@@ -182,7 +180,7 @@ Los cambios deben cubrir los flujos que hoy consumen stock de materiales y react
 	}
 	```
 
-- `GET /stock/:recursoId/historial`
+- ✅ `GET /stock/:recursoId/historial`
 	- Por defecto devuelve todos los movimientos del recurso (todos los edificios).
 	- Si se pasa `?edificioId=`, filtra solo los movimientos de ese edificio.
 	```json
@@ -206,7 +204,7 @@ Los cambios deben cubrir los flujos que hoy consumen stock de materiales y react
 	]
 	```
 
-- `GET /stock/movimientos/estadisticas/tipos`
+- ✅ `GET /stock/movimientos/estadisticas/tipos`
 	- Devuelve total global de cantidad por tipo de movimiento.
 	- Acepta `?edificioId=` para filtrar por edificio.
 	```json
@@ -227,7 +225,7 @@ Los cambios deben cubrir los flujos que hoy consumen stock de materiales y react
 	}
 	```
 
-- `GET /stock/movimientos/estadisticas/recursos`
+- ✅ `GET /stock/movimientos/estadisticas/recursos`
 	- Devuelve suma por recurso con total global + desglose por edificio.
 	- Cada entrada incluye `total` (todos los edificios) y `porEdificio` (desglose).
 	- Acepta `?edificioId=` para filtrar por edificio específico.
@@ -255,7 +253,7 @@ Los cambios deben cubrir los flujos que hoy consumen stock de materiales y react
 	]
 	```
 
-- `GET /stock/movimientos/estadisticas/recursos-edificio`
+- ✅ `GET /stock/movimientos/estadisticas/recursos-edificio`
 	- Endpoint legacy, se mantiene por compatibilidad.
 	- Agrupa por recurso + edificio usando `MovimientoStock.edificioId`.
 	- Acepta `?edificioId=` para filtrar por edificio.
@@ -278,17 +276,12 @@ Los cambios deben cubrir los flujos que hoy consumen stock de materiales y react
 	]
 	```
 
-#### Disponibilidad
+#### Disponibilidad ✅
 
-Endpoints que el frontend consume durante la evaluación de pedidos para verificar disponibilidad de recursos y laboratorios.
+Endpoints de disponibilidad — sin cambios requeridos para este refactor (ya funcionaban correctamente).
 
-**Nota:** Los cambios de este refactor solo afectan a materiales y reactivos. Los equipos se gestionan mediante reservas (no usan stock), por lo que su endpoint de disponibilidad no requiere modificaciones.
-
-Deben consultar el stock total por recurso (sumando todos los edificios) y las reservas existentes.
-
-- `GET /reservas/disponibilidad/laboratorios?fecha=...&jornada=...`
-	- Devuelve laboratorios con su disponibilidad para la fecha y jornada indicadas.
-	- Response:
+- ✅ `GET /reservas/disponibilidad/laboratorios?fecha=...&jornada=...`
+	- Sin cambios. Devuelve laboratorios con disponibilidad.
 	```json
 	{
 		"fecha": "2026-06-15",
@@ -300,9 +293,8 @@ Deben consultar el stock total por recurso (sumando todos los edificios) y las r
 	}
 	```
 
-- `GET /reservas/disponibilidad/equipos?fecha=...&jornada=...`
-	- Devuelve equipos con su cantidad disponible (total - comprometido), considerando todas las reservas en esa fecha/jornada.
-	- Response:
+- ✅ `GET /reservas/disponibilidad/equipos?fecha=...&jornada=...`
+	- Sin cambios (equipos no usan stock).
 	```json
 	{
 		"fecha": "2026-06-15",
@@ -313,9 +305,8 @@ Deben consultar el stock total por recurso (sumando todos los edificios) y las r
 	}
 	```
 
-- `GET /reservas/disponibilidad/materiales?fecha=...&jornada=...`
-	- Devuelve materiales con stock actual y disponible (stock actual - comprometido), sumando stock de todos los edificios.
-	- Response:
+- ✅ `GET /reservas/disponibilidad/materiales?fecha=...&jornada=...`
+	- Ya sumaba stock de todos los edificios (pre-existente).
 	```json
 	{
 		"fecha": "2026-06-15",
@@ -326,9 +317,8 @@ Deben consultar el stock total por recurso (sumando todos los edificios) y las r
 	}
 	```
 
-- `GET /reservas/disponibilidad/reactivos?fecha=...&jornada=...`
-	- Devuelve reactivos con stock actual y disponible, sumando stock de todos los edificios.
-	- Response:
+- ✅ `GET /reservas/disponibilidad/reactivos?fecha=...&jornada=...`
+	- Ya sumaba stock de todos los edificios (pre-existente).
 	```json
 	{
 		"fecha": "2026-06-15",
@@ -339,11 +329,8 @@ Deben consultar el stock total por recurso (sumando todos los edificios) y las r
 	}
 	```
 
-- `POST /pedidos/:id/validar-disponibilidad`
-	- Validación previa a aprobar un pedido.
-	- Verifica laboratorio y recursos contra el estado actual de stock y reservas.
-	- **No descuenta stock**, solo valida disponibilidad.
-	- Request:
+- ✅ `POST /pedidos/:id/validar-disponibilidad`
+	- Validación contra stock agregado (pre-existente). **No descuenta stock.**
 	```json
 	{
 		"laboratorioId": 1,
@@ -362,13 +349,8 @@ Deben consultar el stock total por recurso (sumando todos los edificios) y las r
 	}
 	```
 
-- `POST /pedidos/:id/aprobar`
-	- Aprueba el pedido: cambia estado a `Aceptado` y **descuenta stock** de recursos no reutilizables.
-	- Para cada material/reactivo no reutilizable:
-	  1. Descontar primero del stock del edificio donde está el laboratorio asignado.
-	  2. Si no alcanza, descontar del resto de edificios que tengan stock disponible.
-	  3. Crear un `MovimientoStock` de tipo `en_uso` **por cada edificio** del que se descuente, registrando la cantidad exacta descontada de cada uno.
-	- Request:
+- ✅ `POST /pedidos/:id/aprobar`
+	- **Implementado:** descuenta stock priorizando edificio del laboratorio. Si no alcanza, descuenta del resto de edificios. Crea un `MovimientoStock` por cada edificio.
 	```json
 	{
 		"personalMantenimientoId": 1
@@ -383,12 +365,12 @@ Deben consultar el stock total por recurso (sumando todos los edificios) y las r
 	}
 	```
 
-#### Recurso
+#### Recurso ✅
 
-##### Bodies esperados
+Sin cambios requeridos — nunca tuvieron `edificioId`.
 
-- `POST /recursos`
-	- Request body:
+- ✅ `POST /recursos`
+	- Ya no recibía `edificioId` (pre-existente).
 	```json
 	{
 		"nombre": "Microscopio",
@@ -398,20 +380,9 @@ Deben consultar el stock total por recurso (sumando todos los edificios) y las r
 		"esReutilizable": true
 	}
 	```
-	- Response body:
-	```json
-	{
-		"id": 1,
-		"nombre": "Microscopio",
-		"tipo": { "id": 1, "nombre": "equipo" },
-		"unidad": "unidades",
-		"requierePreparacion": false,
-		"esReutilizable": true
-	}
-	```
 
-- `PUT /recursos/:id`
-	- Request body:
+- ✅ `PUT /recursos/:id`
+	- Ya no recibía `edificioId` (pre-existente).
 	```json
 	{
 		"nombre": "Microscopio digital",
@@ -421,24 +392,9 @@ Deben consultar el stock total por recurso (sumando todos los edificios) y las r
 		"esReutilizable": true
 	}
 	```
-	- Response body:
-	```json
-	{
-		"id": 1,
-		"nombre": "Microscopio digital",
-		"tipo": { "id": 1, "nombre": "equipo" },
-		"unidad": "unidades",
-		"requierePreparacion": false,
-		"esReutilizable": true
-	}
-	```
 
-- `POST /recursos` y `PUT /recursos/:id` no deben recibir `edificioId` en el contrato final.
-
-##### Response bodies esperados
-
-- `GET /recursos`
-	- Devuelve los recursos sin `edificio`.
+- ✅ `GET /recursos`
+	- Ya devolvía recursos sin `edificio` (pre-existente).
 	```json
 	[
 		{
@@ -460,38 +416,28 @@ Deben consultar el stock total por recurso (sumando todos los edificios) y las r
 	]
 	```
 
-### Ajustes de negocio que deben quedar resueltos en backend
+### Ajustes de negocio resueltos ✅
 
-- Crear la restricción única `(recursoId, edificioId)` en stock.
-- Migrar los datos existentes desde `recurso.edificioId` a `stock.edificioId`.
-- Alinear repositorios, joins, DTOs y middlewares con el nuevo modelo.
-- Mantener compatibilidad con los consumos frontend que ya suman stock total por recurso.
-- **Descuento de stock al aprobar pedido:** Para recursos no reutilizables (materiales/reactivos):
-  1. Descontar primero del stock del edificio donde está el laboratorio asignado.
-  2. Si no alcanza, descontar del resto de edificios que tengan stock disponible.
-  3. Registrar los movimientos de egreso indicando el `edificioId` correspondiente en cada uno.
+- ✅ Restricción única `(recursoId, edificioId)` ya existe en `Stock.entity`.
+- ✅ `Recurso.entity` nunca tuvo `edificioId` (no hizo falta migrar).
+- ✅ Repositorios, joins, DTOs y middlewares alineados con el nuevo modelo.
+- ✅ Compatibilidad mantenida: frontend suma stock total por recurso.
+- ✅ **Descuento de stock al aprobar pedido:** Implementado con lógica multi-edificio.
 
-### Impacto en frontend luego del refactor backend
+### Impacto en frontend ✅
 
-Cuando estos endpoints queden listos, el frontend debe seguir consumiendo:
-
-- `FormPedido` y `EdicionPedido`: stock total por recurso.
-- `EvaluacionPedido`: disponibilidad agregada por todos los edificios.
-- `GestionRecursos`: tabla con total + detalle por edificio y acciones sobre stock por edificio.
-- `HistorialStock`: historial y estadísticas por recurso y por edificio.
-
-El frontend ya tiene la estructura preparada para estos casos; lo pendiente es que el backend entregue el contrato final y que se ajusten los payloads de stock con `edificioId` donde corresponda.
+El backend ya entrega el contrato final. Los cambios de frontend están documentados en `pendienteFrontend.md`.
 
 ---
 
-### Archivos a modificar por entidad
+### Archivos modificados
 
-| Entidad | Módulo | Archivos |
-|---|---|---|
-| **Stock** | `modules/stock/` | `stock.entity.ts` — agregar `edificioId`, unique constraint `(recursoId, edificioId)`; `stock.service.ts` — modificar consultas para soportar múltiples stocks por recurso y filtrar por edificio; `stock.controller.ts` — modificar `POST /stock/movimiento` (aceptar `edificioId`), `GET /stock` (mover edificio a raíz), `GET /stock/:recursoId` (devolver array, aceptar `?edificioId=`), estadísticas (aceptar `?edificioId=`) |
-| **MovimientoStock** | `modules/stock/` | `movimiento-stock.entity.ts` — verificar que `edificioId` esté presente y alineado con el movimiento |
-| **Stock DTO** | `modules/stock/dto/` | `stock.dto.ts` — agregar `edificioId` en CreateStockDto, IngresoDto, EgresoDto; agregar query params opcionales |
-| **Stock Middleware** | `modules/stock/middlewares/` | `stock.middleware.ts` — actualizar lógica de validación de stock para usar `(recursoId, edificioId)` |
-| **Recurso** | `modules/recurso/` | `recurso.entity.ts` — eliminar `edificioId` si existe (pasa a stock) |
-| **Reserva** | `modules/reserva/` | `reserva.service.ts` — consultar stock total (sumando edificios) para disponibilidad; `reserva.controller.ts` — endpoints `GET /reservas/disponibilidad/*` |
-| **Pedido** | `modules/pedido/` | `pedido.service.ts` — método `aprobar()` descontar stock priorizando edificio del laboratorio; `validarDisponibilidad()` usar stock agregado; `pedido.controller.ts` — endpoint `POST /pedidos/:id/aprobar`, `POST /pedidos/:id/validar-disponibilidad` |
+| Entidad | Módulo | Archivos | Estado |
+|---|---|---|---|
+| **Stock** | `modules/stock/` | `stock.entity.ts` — ya tenía `edificioId` + unique constraint. `stock.service.ts` — consultas agrupan por recurso, aceptan `?edificioId=`. `stock.controller.ts` — `GET /stock` sin edificio, `GET /stock/:recursoId` acepta `?edificioId=`, estadísticas aceptan `?edificioId=`. | ✅ |
+| **MovimientoStock** | `modules/stock/` | `movimiento-stock.entity.ts` — ya tenía `edificioId`. | ✅ (pre-existente) |
+| **Stock DTO** | `modules/stock/dto/` | `stock.dto.ts` — ya tenía `edificioId` en `CreateMovimientoStockDto`. Se agregaron `EstadisticasPorEdificioDto` y `EstadisticasRecursoConEdificiosDto`. | ✅ |
+| **Stock Middleware** | `modules/stock/middlewares/` | `stock.middleware.ts` — ya validaba por `(recursoId, edificioId)`. | ✅ (pre-existente) |
+| **Recurso** | `modules/recurso/` | `recurso.entity.ts` — nunca tuvo `edificioId`. | ✅ (pre-existente) |
+| **Reserva** | `modules/reserva/` | `reserva.service.ts` — ya sumaba stock total para disponibilidad. | ✅ (pre-existente) |
+| **Pedido** | `modules/pedido/` | `pedido.service.ts` — `aprobar()` con descuento multi-edificio; `updateCantidadRecurso()` y `getRecursosConStock()` usan stock total. | ✅ |
