@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Button, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, MenuItem, Select, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from "@mui/material";
+import { useEffect, useState } from "react";
+import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Select, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, ToggleButton, ToggleButtonGroup, Typography } from "@mui/material";
 import { AddCircleOutlined, RemoveCircleOutlined } from "@mui/icons-material";
 import type { Recurso, Stock } from "../../utils/transformaciones";
 import type { Edificio } from "../../utils/transformaciones";
@@ -9,20 +9,48 @@ interface Props {
   recurso: Recurso | null;
   stockEntries: Stock[];
   edificios: Edificio[];
+  initialOperacion?: "sumar" | "restar";
   onClose: () => void;
-  onGuardar: (recursoId: number, operacion: "sumar" | "restar", cantidad: number, tipoMovimiento?: string) => void;
+  onGuardar: (
+    recursoId: number,
+    operacion: "sumar" | "restar",
+    cantidad: number,
+    tipoMovimiento?: string,
+    edificioId?: number
+  ) => void;
 }
 
-export function StockByEdificioDialog({ open, recurso, stockEntries, edificios, onClose, onGuardar }: Props) {
+export function StockByEdificioDialog({ open, recurso, stockEntries, edificios, initialOperacion = "sumar", onClose, onGuardar }: Props) {
   const [localAmount, setLocalAmount] = useState(0);
   const [localOp, setLocalOp] = useState<"sumar" | "restar">("sumar");
   const [selectedEdificio, setSelectedEdificio] = useState<number | "">("");
 
   const resetState = () => {
     setLocalAmount(0);
-    setLocalOp("sumar");
+    setLocalOp(initialOperacion);
     setSelectedEdificio("");
   };
+
+  useEffect(() => {
+    if (!open) return;
+    setLocalAmount(0);
+    setLocalOp(initialOperacion);
+    setSelectedEdificio("");
+  }, [open, initialOperacion]);
+
+  const selectedStockEntry = selectedEdificio === ""
+    ? null
+    : stockEntries.find((entry) => entry.edificio?.id === selectedEdificio) ?? null;
+
+  const availableStock = selectedStockEntry?.cantidad_actual ?? 0;
+  const validationError =
+    localOp === "restar" && selectedEdificio !== ""
+      ? availableStock <= 0
+        ? "El edificio seleccionado no tiene stock asignado para restar."
+        : localAmount > 0 && localAmount > availableStock
+          ? `No puedes restar ${localAmount} porque el edificio seleccionado solo tiene ${availableStock}.`
+          : ""
+      : "";
 
   const handleClose = () => {
     resetState();
@@ -30,8 +58,8 @@ export function StockByEdificioDialog({ open, recurso, stockEntries, edificios, 
   };
 
   const handleApply = () => {
-    if (!recurso || localAmount <= 0) return;
-    onGuardar(recurso.id, localOp, localAmount);
+    if (!recurso || localAmount <= 0 || selectedEdificio === "" || validationError) return;
+    onGuardar(recurso.id, localOp, localAmount, undefined, selectedEdificio);
     resetState();
     onClose();
   };
@@ -64,33 +92,70 @@ export function StockByEdificioDialog({ open, recurso, stockEntries, edificios, 
           </TableBody>
         </Table>
 
-        <Stack direction="row" spacing={1} sx={{ mt: 2, alignItems: 'center' }}>
-          <Select
-            displayEmpty
-            value={selectedEdificio}
-            onChange={(e) => setSelectedEdificio(e.target.value as number | "")}
+        <Stack spacing={1.5} sx={{ mt: 2 }}>
+          <ToggleButtonGroup
+            exclusive
+            value={localOp}
+            onChange={(_, value: "sumar" | "restar" | null) => {
+              if (value) setLocalOp(value);
+            }}
+            fullWidth
             size="small"
-            sx={{ minWidth: 200 }}
           >
-            <MenuItem value="">Seleccionar edificio...</MenuItem>
-            {edificios.map(ed => (
-              <MenuItem key={ed.id} value={ed.id}>{ed.nombre}</MenuItem>
-            ))}
-          </Select>
+            <ToggleButton value="restar" color="error">
+              <RemoveCircleOutlined fontSize="small" style={{ marginRight: 8 }} />
+              Restar
+            </ToggleButton>
+            <ToggleButton value="sumar" color="success">
+              <AddCircleOutlined fontSize="small" style={{ marginRight: 8 }} />
+              Sumar
+            </ToggleButton>
+          </ToggleButtonGroup>
 
-          <TextField type="number" size="small" value={localAmount} onChange={(e) => setLocalAmount(Number(e.target.value))} sx={{ width: 120 }} />
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: { xs: "1fr", sm: "minmax(0, 1fr) 140px" },
+              gap: 1.5,
+              alignItems: "center",
+            }}
+          >
+            <Select
+              displayEmpty
+              value={selectedEdificio}
+              onChange={(e) => setSelectedEdificio(e.target.value as number | "")}
+              size="small"
+              fullWidth
+            >
+              <MenuItem value="">Seleccionar edificio...</MenuItem>
+              {edificios.map(ed => (
+                <MenuItem key={ed.id} value={ed.id}>{ed.nombre}</MenuItem>
+              ))}
+            </Select>
 
-          <IconButton color="success" onClick={() => setLocalOp("sumar")} aria-label="sumar">
-            <AddCircleOutlined />
-          </IconButton>
-          <IconButton color="error" onClick={() => setLocalOp("restar")} aria-label="restar">
-            <RemoveCircleOutlined />
-          </IconButton>
+            <TextField
+              type="number"
+              size="small"
+              value={localAmount}
+              onChange={(e) => setLocalAmount(Number(e.target.value))}
+              fullWidth
+            />
+          </Box>
 
-          <Button variant="contained" onClick={handleApply} disabled={!recurso || localAmount <= 0}>Aplicar</Button>
+          {validationError ? (
+            <Alert severity="error">{validationError}</Alert>
+          ) : null}
+
+          <Box sx={{ display: "flex", justifyContent: "flex-end" }}>
+            <Button variant="contained" onClick={handleApply} disabled={!recurso || localAmount <= 0 || selectedEdificio === "" || !!validationError} sx={{ minWidth: 140 }}>
+              Aplicar
+            </Button>
+          </Box>
         </Stack>
 
-        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>Nota: por ahora las modificaciones aplican al stock global; el backend aún controla la asignación por edificio.</Typography>
+        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
+          La operación se aplicará al edificio seleccionado.
+        </Typography>
       </DialogContent>
       <DialogActions>
         <Button onClick={handleClose}>Cerrar</Button>

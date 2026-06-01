@@ -55,7 +55,7 @@ Salida esperada:
 - El cliente compila con el nuevo contrato.
 - Las pantallas todavía se comportan igual, pero ya pueden recibir stock por edificio cuando lo necesiten.
 
-### Fase 2 - Pedido y edición
+### Fase 2 - Pedido y edición ✅
 
 Objetivo: conservar el flujo de alta y edición de pedidos usando stock total agregado por recurso.
 
@@ -77,12 +77,17 @@ Cambios:
 - Mantener la validación de cantidades contra stock global.
 - Alinear cualquier consumo de `GET /stock` o `GET /stock/agrupados` con el formato sin `edificio`.
 
+Estado:
+
+- Completada.
+- `FormPedido` y `EdicionPedido` ya consumen stock agregado por recurso mediante `getByRecursoId` y validan contra el total disponible.
+
 Salida esperada:
 
 - Crear y editar pedidos sigue funcionando sin cambios visibles para el usuario.
 - La UI de recursos usa únicamente stock agregado.
 
-### Fase 3 - EvaluacionPedido
+### Fase 3 - EvaluacionPedido ✅
 
 Objetivo: mantener la evaluación contra stock total y no contra un edificio específico.
 
@@ -99,12 +104,17 @@ Cambios:
 - Mantener la validación final al aprobar el pedido sobre el total disponible.
 - Asegurar que la aprobación siga enviando el mismo payload funcional, sin acoplar la UI a la distribución por edificio.
 
+Estado:
+
+- Completada.
+- `EvaluacionPedido` y `useEvaluacionPedido` ya consumen stock agregado por recurso y validan/aprueban con el contrato actual del backend.
+
 Salida esperada:
 
 - La evaluación muestra disponibilidad correcta aunque el stock esté repartido entre edificios.
 - La aprobación sigue siendo consistente con el backend nuevo.
 
-### Fase 4 - GestionRecursos
+### Fase 4 - GestionRecursos ✅
 
 Objetivo: habilitar la parte que sí necesita conocer el detalle por edificio.
 
@@ -128,6 +138,13 @@ Orden recomendado dentro de la fase:
 2. Ajustar `useGestionRecursos`.
 3. Ajustar `api.ts`.
 4. Validar la tabla y el modal con datos reales.
+
+Estado:
+
+- Completada.
+- `StockByEdificioDialog` ya envía el `edificioId` seleccionado.
+- `useGestionRecursos.actualizarStock` ya lo pasa a `apiStock.createMovimiento`.
+- `RecursosTabla` ya pide el detalle por edificio al abrir el diálogo.
 
 Salida esperada:
 

@@ -148,11 +148,27 @@ export function useGestionRecursos() {
     }
   };
 
-  const actualizarStock = async (recursoId: number, op: "sumar" | "restar", cantidad: number, tipoMovimiento?: string) => {
+  const actualizarStock = async (
+    recursoId: number,
+    op: "sumar" | "restar",
+    cantidad: number,
+    tipoMovimiento?: string,
+    edificioId?: number
+  ) => {
     try {
       type MovimientoTipo = 'ingreso' | 'en_uso' | 'desecho' | 'rotura' | 'expirado';
       const tipo: MovimientoTipo = op === 'sumar' ? 'ingreso' : ((tipoMovimiento as MovimientoTipo) || 'desecho');
-      await apiStock.createMovimiento({ recursoId, cantidad, tipo });
+      const payload: { recursoId: number; cantidad: number; tipo: MovimientoTipo; edificioId?: number } = {
+        recursoId,
+        cantidad,
+        tipo,
+      };
+
+      if (edificioId !== undefined) {
+        payload.edificioId = edificioId;
+      }
+
+      await apiStock.createMovimiento(payload);
       setStock(prev => {
         const existingIdx = prev.findIndex(s => s.recurso_id === recursoId);
         if (existingIdx >= 0) {

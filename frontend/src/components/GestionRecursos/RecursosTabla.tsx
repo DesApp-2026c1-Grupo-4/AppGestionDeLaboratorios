@@ -25,10 +25,11 @@ import {
 import type { Recurso, Stock, RecursoSinId } from "../../utils/transformaciones";
 import { RecursoDialog } from "./RecursoDialog";
 import { DeleteDialog } from "./DeleteDialog";
-import { StockDialog } from "./StockDialog";
 import { StockByEdificioDialog } from "./StockByEdificioDialog";
 import { FiltrosBuscador } from "./FiltrosBuscador";
 import { useNavigate } from "react-router-dom";
+import { apiStock } from "../../services/api";
+import { toLocalStock } from "../../utils/transformaciones";
 
 interface RecursosTablaProps {
   tipoId: "material" | "reactivo";
@@ -38,11 +39,11 @@ interface RecursosTablaProps {
   onCrear: (data: RecursoSinId) => void;
   onEditar: (id: number, data: RecursoSinId) => void;
   onEliminar: (id: number) => void;
-  onStock: (recursoId: number, op: "sumar" | "restar", cantidad: number, tipoMovimiento?: string) => void;
+  onStock: (recursoId: number, op: "sumar" | "restar", cantidad: number, tipoMovimiento?: string, edificioId?: number) => void;
   onHistorial?: (recursoId: number) => void;
 }
 
-export function RecursosTabla({ tipoId, recursos, stock, onCrear, onEditar, onEliminar, onStock, onHistorial }: RecursosTablaProps) {
+export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear, onEditar, onEliminar, onStock, onHistorial }: RecursosTablaProps) {
   const tipoLabel = tipoId === "material" ? "Material" : "Reactivo";
   const navigate = useNavigate();
 
@@ -52,12 +53,9 @@ export function RecursosTabla({ tipoId, recursos, stock, onCrear, onEditar, onEl
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<Recurso | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Recurso | null>(null);
-  const [stockTarget, setStockTarget] = useState<{ recurso: Recurso; operacion: "sumar" | "restar" } | null>(null);
-  const [stockByEdificioOpen, setStockByEdificioOpen] = useState<{ recurso: Recurso } | null>(null);
+  const [stockByEdificioOpen, setStockByEdificioOpen] = useState<{ recurso: Recurso; stockEntries: Stock[]; operacion: "sumar" | "restar" } | null>(null);
 
   const getStock = (id: number) => stock.filter(s => s.recurso_id === id).reduce((sum, s) => sum + s.cantidad_actual, 0);
-  const getStockEntries = (id: number) => stock.filter(s => s.recurso_id === id);
-
   const filtrados = useMemo(() => {
     return recursos.filter(r => {
       if (r.tipo_nombre !== tipoId) return false;
@@ -73,6 +71,17 @@ export function RecursosTabla({ tipoId, recursos, stock, onCrear, onEditar, onEl
 
   const handleEditar = (r: Recurso) => { setEditTarget(r); setDialogOpen(true); };
   const handleNuevo = () => { setEditTarget(null); setDialogOpen(true); };
+
+  const handleOpenStockByEdificio = async (recurso: Recurso, operacion: "sumar" | "restar") => {
+    setStockByEdificioOpen({ recurso, stockEntries: [], operacion });
+    try {
+      const stockEntries = await apiStock.getByRecursoId(recurso.id);
+      setStockByEdificioOpen({ recurso, stockEntries: stockEntries.map(toLocalStock), operacion });
+    } catch (error) {
+      console.error("Error al cargar el stock por edificio:", error);
+      setStockByEdificioOpen({ recurso, stockEntries: [], operacion });
+    }
+  };
 
   const handleGuardar = (data: RecursoSinId, id?: number) => {
     if (id !== undefined) onEditar(id, data);
@@ -145,7 +154,7 @@ export function RecursosTabla({ tipoId, recursos, stock, onCrear, onEditar, onEl
                             <IconButton
                               size="small"
                               color="error"
-                              onClick={() => setStockTarget({ recurso: r, operacion: "restar" })}
+                              onClick={() => void handleOpenStockByEdificio(r, "restar")}
                               sx={{ p: 0.25 }}
                             >
                               <RemoveCircleOutlined fontSize="small" />
@@ -157,13 +166,13 @@ export function RecursosTabla({ tipoId, recursos, stock, onCrear, onEditar, onEl
                           size="small"
                           color={stockActual === 0 ? "error" : stockActual < 5 ? "warning" : "default"}
                           sx={{ minWidth: 64, cursor: 'pointer' }}
-                          onClick={() => setStockByEdificioOpen({ recurso: r })}
+                          onClick={() => void handleOpenStockByEdificio(r, "sumar")}
                         />
                         <Tooltip title="Sumar stock">
                           <IconButton
                             size="small"
                             color="success"
-                            onClick={() => setStockTarget({ recurso: r, operacion: "sumar" })}
+                            onClick={() => void handleOpenStockByEdificio(r, "sumar")}
                             sx={{ p: 0.25 }}
                           >
                             <AddCircleOutlined fontSize="small" />
@@ -213,22 +222,18 @@ export function RecursosTabla({ tipoId, recursos, stock, onCrear, onEditar, onEl
         onClose={() => setDeleteTarget(null)}
       />
 
-      <StockDialog
-        open={!!stockTarget}
-        recurso={stockTarget?.recurso ?? null}
-        stockActual={stockTarget ? getStock(stockTarget.recurso.id) : 0}
-        initialOperacion={stockTarget?.operacion}
-        onClose={() => setStockTarget(null)}
-        onGuardar={(recursoId, op, cantidad, tipoMovimiento) => { onStock(recursoId, op, cantidad, tipoMovimiento); setStockTarget(null); }}
-      />
-
       <StockByEdificioDialog
         open={!!stockByEdificioOpen}
         recurso={stockByEdificioOpen?.recurso ?? null}
-        stockEntries={stockByEdificioOpen ? getStockEntries(stockByEdificioOpen.recurso.id) : []}
-        edificios={[]}
+        stockEntries={stockByEdificioOpen?.stockEntries ?? []}
+        edificios={(edificios ?? []).map((edificio) => ({
+          id: edificio.id,
+          nombre: edificio.nombre,
+          ubicacion: edificio.ubicacion ?? "",
+        }))}
+        initialOperacion={stockByEdificioOpen?.operacion}
         onClose={() => setStockByEdificioOpen(null)}
-        onGuardar={(recursoId, op, cantidad, tipoMovimiento) => { onStock(recursoId, op, cantidad, tipoMovimiento); setStockByEdificioOpen(null); }}
+        onGuardar={(recursoId, op, cantidad, tipoMovimiento, edificioId) => { onStock(recursoId, op, cantidad, tipoMovimiento, edificioId); setStockByEdificioOpen(null); }}
       />
     </>
   );
