@@ -127,7 +127,7 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
 
     fetchPedidos();
     return () => { mounted = false; };
-  }, [page, filtroFecha, filtroEstado, limit, docenteId, initialEstado]);
+  }, [page, filtroFecha, filtroEstado, limit, docenteId, initialEstado, personalMantenimientoId]);
 
   const pedidosOrdenados = useMemo(() => {
     const sorted = [...pedidos];

@@ -11,7 +11,7 @@ interface EquipoDialogProps {
   onGuardar: (
     equipoData: Omit<Equipo, "id">,
     id?: number,
-    nuevoRecurso?: Pick<Recurso, "nombre" | "unidad" | "edificio_id" | "requiere_preparacion"> & { tipo_nombre: string }
+    nuevoRecurso?: Pick<Recurso, "nombre" | "unidad" | "requiere_preparacion"> & { tipo_nombre: string }
   ) => void;
 }
 
@@ -26,6 +26,7 @@ export function EquipoDialog({ open, equipo, recursos, laboratorios, onClose, on
     estado: "disponible" as Equipo["estado"],
     laboratorio_id: 0,
     es_movible: false,
+    cantidad_usos: 10,
   }), [recursos]);
   const [inst, setInst] = useState(emptyInst);
 
@@ -53,6 +54,7 @@ export function EquipoDialog({ open, equipo, recursos, laboratorios, onClose, on
             estado: equipo.estado,
             laboratorio_id: equipo.laboratorio_id,
             es_movible: equipo.es_movible,
+            cantidad_usos: equipo.cantidad_usos ?? 10,
           });
         } else {
           setInst(emptyInst);
@@ -67,10 +69,11 @@ export function EquipoDialog({ open, equipo, recursos, laboratorios, onClose, on
     recurso_id: !modoNuevo && inst.recurso_id === 0,
     laboratorio_id: inst.laboratorio_id === 0,
   };
+  const errorsCantidadUsos = !isEdit && inst.cantidad_usos <= 0;
   const errorsRec = {
     nombre: modoNuevo && !rec.nombre.trim(),
   };
-  const hasErrors = Object.values({ ...errorsInst, ...errorsRec }).some(Boolean);
+  const hasErrors = errorsCantidadUsos || Object.values({ ...errorsInst, ...errorsRec }).some(Boolean);
 
   const laboratorioAsignado = laboratorios.find(l => l.id === inst.laboratorio_id);
 
@@ -87,7 +90,6 @@ export function EquipoDialog({ open, equipo, recursos, laboratorios, onClose, on
           nombre: rec.nombre,
           unidad: "unidades",
           requiere_preparacion: rec.requiere_preparacion,
-          edificio_id: laboratorioAsignado.edificio_id,
           tipo_nombre: "equipo",
         }
       );
@@ -208,6 +210,18 @@ export function EquipoDialog({ open, equipo, recursos, laboratorios, onClose, on
               <MenuItem key={l.id} value={l.id}>{l.nombre}</MenuItem>
             ))}
           </TextField>
+          {!isEdit && (
+            <TextField
+              label="Cantidad total de usos"
+              type="number"
+              fullWidth
+              value={inst.cantidad_usos}
+              onChange={e => setInst(f => ({ ...f, cantidad_usos: Number(e.target.value) }))}
+              error={errorsCantidadUsos}
+              helperText={errorsCantidadUsos ? "Debe ser mayor a 0" : ""}
+              slotProps={{ htmlInput: { min: 1 } }}
+            />
+          )}
           <FormControlLabel
             control={
               <Switch

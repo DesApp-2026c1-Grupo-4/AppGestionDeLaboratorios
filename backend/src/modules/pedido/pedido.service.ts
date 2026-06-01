@@ -458,7 +458,10 @@ export class PedidoService {
       });
     }
 
-    const stockDisponible = await this.stockService.getCantidadDisponible(recursoId);
+    const stockDisponible = await this.stockService.getCantidadDisponible(
+      recursoId,
+      pedido.laboratorio?.edificioId,
+    );
     if (cantidad > stockDisponible) {
       throw new BadRequestException({
         statusCode: 400,
@@ -595,6 +598,8 @@ export class PedidoService {
       });
     }
 
+    const edificioId = pedido.laboratorio?.edificioId;
+
     const pedidoRecursos = await this.pedidoRecursoRepository.find({
       where: { pedidoId: id },
       relations: ['recurso', 'recurso.tipo'],
@@ -605,7 +610,7 @@ export class PedidoService {
 
     for (const pr of pedidoRecursos) {
       const tipoRecurso = pr.recurso?.tipo?.nombre?.toLowerCase();
-      const stockDisponible = await this.stockService.getCantidadDisponible(pr.recursoId);
+      const stockDisponible = await this.stockService.getCantidadDisponible(pr.recursoId, edificioId);
 
       if (pr.cantidad > stockDisponible) {
         recursosSinStock.push(`${pr.recurso?.nombre} (solicitado: ${pr.cantidad}, disponible: ${stockDisponible})`);
@@ -639,6 +644,7 @@ export class PedidoService {
     for (const mov of movimientosPorRecurso) {
       await this.stockService.createMovimiento({
         recursoId: mov.recursoId,
+        edificioId,
         cantidad: mov.cantidad,
         tipo: mov.tipo as 'ingreso' | 'en_uso' | 'desecho' | 'rotura' | 'expirado',
       });
@@ -743,7 +749,10 @@ export class PedidoService {
         tipoMovimiento = 'desecho';
       }
 
-      const stockActual = await this.stockService.getCantidadDisponible(pr.recursoId);
+      const stockActual = await this.stockService.getCantidadDisponible(
+        pr.recursoId,
+        pedido.laboratorio?.edificioId,
+      );
 
       recursos.push({
         recursoId: pr.recursoId,
@@ -968,7 +977,10 @@ export class PedidoService {
     const stocks = await this.stockRepository.find();
 
     const stockPorRecurso: { recursoId: number; cantidadActual: number }[] = [];
-    const stockMap = new Map(stocks.map(s => [s.recursoId, s.cantidadActual]));
+    const stockMap = new Map<number, number>();
+    for (const s of stocks) {
+      stockMap.set(s.recursoId, (stockMap.get(s.recursoId) || 0) + s.cantidadActual);
+    }
 
     for (const recursoId of recursoIds) {
       stockPorRecurso.push({

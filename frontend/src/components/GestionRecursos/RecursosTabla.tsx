@@ -23,10 +23,10 @@ import {
   Typography,
 } from "@mui/material";
 import type { Recurso, Stock, RecursoSinId } from "../../utils/transformaciones";
-import type { Edificio } from "../../types";
 import { RecursoDialog } from "./RecursoDialog";
 import { DeleteDialog } from "./DeleteDialog";
 import { StockDialog } from "./StockDialog";
+import { StockByEdificioDialog } from "./StockByEdificioDialog";
 import { FiltrosBuscador } from "./FiltrosBuscador";
 import { useNavigate } from "react-router-dom";
 
@@ -34,7 +34,7 @@ interface RecursosTablaProps {
   tipoId: "material" | "reactivo";
   recursos: Recurso[];
   stock: Stock[];
-  edificios: Edificio[];
+  edificios?: { id: number; nombre: string; ubicacion?: string }[];
   onCrear: (data: RecursoSinId) => void;
   onEditar: (id: number, data: RecursoSinId) => void;
   onEliminar: (id: number) => void;
@@ -42,31 +42,26 @@ interface RecursosTablaProps {
   onHistorial?: (recursoId: number) => void;
 }
 
-export function RecursosTabla({ tipoId, recursos, stock, edificios, onCrear, onEditar, onEliminar, onStock, onHistorial }: RecursosTablaProps) {
+export function RecursosTabla({ tipoId, recursos, stock, onCrear, onEditar, onEliminar, onStock, onHistorial }: RecursosTablaProps) {
   const tipoLabel = tipoId === "material" ? "Material" : "Reactivo";
   const navigate = useNavigate();
 
   const [busqueda, setBusqueda] = useState("");
-  const [filtrosEdificio, setFiltrosEdificio] = useState<string[]>([]);
   const [filtroPrep, setFiltroPrep] = useState<string>("");
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<Recurso | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Recurso | null>(null);
   const [stockTarget, setStockTarget] = useState<{ recurso: Recurso; operacion: "sumar" | "restar" } | null>(null);
+  const [stockByEdificioOpen, setStockByEdificioOpen] = useState<{ recurso: Recurso } | null>(null);
 
-  const getStock = (id: number) => stock.find(s => s.recurso_id === id)?.cantidad_actual ?? 0;
-  const getEdificio = (id: number) => edificios.find(e => e.id === id)?.nombre ?? `Edificio ${id}`;
-
-  const filtrosEdificioOpciones = useMemo(() =>
-    edificios.map(e => ({ label: e.nombre, value: String(e.id) })),
-  [edificios]);
+  const getStock = (id: number) => stock.filter(s => s.recurso_id === id).reduce((sum, s) => sum + s.cantidad_actual, 0);
+  const getStockEntries = (id: number) => stock.filter(s => s.recurso_id === id);
 
   const filtrados = useMemo(() => {
     return recursos.filter(r => {
       if (r.tipo_nombre !== tipoId) return false;
       if (busqueda && !r.nombre.toLowerCase().includes(busqueda.toLowerCase())) return false;
-      if (filtrosEdificio.length > 0 && !filtrosEdificio.includes(String(r.edificio_id))) return false;
       if (filtroPrep) {
         const necesitaPrep = r.requiere_preparacion;
         if (filtroPrep === "si" && !necesitaPrep) return false;
@@ -74,7 +69,7 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios, onCrear, onE
       }
       return true;
     });
-  }, [recursos, tipoId, busqueda, filtrosEdificio, filtroPrep]);
+  }, [recursos, tipoId, busqueda, filtroPrep]);
 
   const handleEditar = (r: Recurso) => { setEditTarget(r); setDialogOpen(true); };
   const handleNuevo = () => { setEditTarget(null); setDialogOpen(true); };
@@ -92,15 +87,12 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios, onCrear, onE
           onSearchChange={setBusqueda}
           searchPlaceholder={`Buscar ${tipoLabel.toLowerCase()}...`}
           filtros={[
-            ...filtrosEdificioOpciones,
             { label: "Con prep.", value: "si" },
             { label: "Sin prep.", value: "no" },
           ]}
-          valoresFiltros={[...filtrosEdificio, filtroPrep ? filtroPrep : ""].filter(Boolean)}
+          valoresFiltros={[filtroPrep].filter(Boolean)}
           onFiltroChange={(vals) => {
-            const eds = vals.filter(v => !isNaN(Number(v)));
             const prep = vals.find(v => v === "si" || v === "no") || "";
-            setFiltrosEdificio(eds);
             setFiltroPrep(prep);
           }}
           tituloBooleano="Preparación previa"
@@ -115,7 +107,6 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios, onCrear, onE
           <TableHead>
             <TableRow sx={{ bgcolor: "grey.50" }}>
               <TableCell sx={{ fontWeight: 600 }}>Nombre</TableCell>
-              <TableCell sx={{ fontWeight: 600 }}>Edificio</TableCell>
               <TableCell sx={{ fontWeight: 600 }}>Prep. previa</TableCell>
               <TableCell sx={{ fontWeight: 600 }}>Reutilizable</TableCell>
               <TableCell sx={{ fontWeight: 600 }} align="center">Stock</TableCell>
@@ -125,7 +116,7 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios, onCrear, onE
           <TableBody>
             {filtrados.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6} sx={{ textAlign: "center", py: 4, color: "text.secondary" }}>
+                <TableCell colSpan={5} sx={{ textAlign: "center", py: 4, color: "text.secondary" }}>
                   Sin {tipoLabel.toLowerCase()}s registrados.
                 </TableCell>
               </TableRow>
@@ -136,9 +127,6 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios, onCrear, onE
                   <TableRow key={r.id} hover>
                     <TableCell>
                       <Typography variant="body2" sx={{ fontWeight: 500 }}>{r.nombre}</Typography>
-                    </TableCell>
-                    <TableCell>
-                      <Typography variant="body2" color="text.secondary">{getEdificio(r.edificio_id)}</Typography>
                     </TableCell>
                     <TableCell>
                       {r.requiere_preparacion
@@ -168,7 +156,8 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios, onCrear, onE
                           label={`${stockActual} ${r.unidad || "unidades"}`}
                           size="small"
                           color={stockActual === 0 ? "error" : stockActual < 5 ? "warning" : "default"}
-                          sx={{ minWidth: 64 }}
+                          sx={{ minWidth: 64, cursor: 'pointer' }}
+                          onClick={() => setStockByEdificioOpen({ recurso: r })}
                         />
                         <Tooltip title="Sumar stock">
                           <IconButton
@@ -213,7 +202,6 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios, onCrear, onE
         open={dialogOpen}
         recurso={editTarget}
         tipoId={tipoId}
-        edificios={edificios}
         onClose={() => setDialogOpen(false)}
         onGuardar={handleGuardar}
       />
@@ -232,6 +220,15 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios, onCrear, onE
         initialOperacion={stockTarget?.operacion}
         onClose={() => setStockTarget(null)}
         onGuardar={(recursoId, op, cantidad, tipoMovimiento) => { onStock(recursoId, op, cantidad, tipoMovimiento); setStockTarget(null); }}
+      />
+
+      <StockByEdificioDialog
+        open={!!stockByEdificioOpen}
+        recurso={stockByEdificioOpen?.recurso ?? null}
+        stockEntries={stockByEdificioOpen ? getStockEntries(stockByEdificioOpen.recurso.id) : []}
+        edificios={[]}
+        onClose={() => setStockByEdificioOpen(null)}
+        onGuardar={(recursoId, op, cantidad, tipoMovimiento) => { onStock(recursoId, op, cantidad, tipoMovimiento); setStockByEdificioOpen(null); }}
       />
     </>
   );

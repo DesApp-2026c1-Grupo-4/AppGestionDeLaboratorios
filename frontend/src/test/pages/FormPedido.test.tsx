@@ -187,11 +187,11 @@ beforeEach(() => {
     { id: 1, nombre: "Lab A", capacidad: 30, edificio: { id: 1, nombre: "A", ubicacion: "PB" } },
   ]);
   vi.mocked(apiRecursos.getAgrupados).mockResolvedValue({
-    equipos: [{ id: 1, nombre: "Microscopio", tipo: { id: 1, nombre: "Equipo" }, edificio: { id: 1, nombre: "A", ubicacion: "PB" } }],
-    materiales: [{ id: 2, nombre: "Vasos", tipo: { id: 2, nombre: "Material" }, edificio: { id: 1, nombre: "A", ubicacion: "PB" } }],
+    equipos: [{ id: 1, nombre: "Microscopio", tipo: { id: 1, nombre: "Equipo" } }],
+    materiales: [{ id: 2, nombre: "Vasos", tipo: { id: 2, nombre: "Material" } }],
     reactivos: [],
   });
-  vi.mocked(apiStock.getByRecursoId).mockResolvedValue({ recursoId: 1, cantidadActual: 10 });
+  vi.mocked(apiStock.getByRecursoId).mockResolvedValue([{ recursoId: 1, cantidadActual: 10 }]);
 
   vi.mocked(useInformacionPedido).mockReturnValue({
     laboratorioDisabled: false,
@@ -202,7 +202,7 @@ beforeEach(() => {
     ],
     equiposDisabled: false,
     equiposDisabledMessage: "",
-    equiposDisponibles: [{ id: 1, nombre: "Microscopio", tipo: { id: 1, nombre: "Equipo" }, edificio: { id: 1, nombre: "A", ubicacion: "PB" } }],
+    equiposDisponibles: [{ id: 1, nombre: "Microscopio", tipo: { id: 1, nombre: "Equipo" } }],
     equiposStockPorRecurso: { 1: 10 },
     validateFecha: vi.fn(() => true),
     validateJornada: vi.fn(() => true),

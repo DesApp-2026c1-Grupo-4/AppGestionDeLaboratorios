@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { UseFormGetValues, UseFormSetValue } from "react-hook-form";
 import { apiDisponibilidad, apiEquipos, type Recurso } from "../services/api";
+import type { RecursoItemForm } from "../types";
 import type { FormPedidoFormValues } from "../pages/FormPedido/formPedidoConfig";
 
 type LaboratorioConEdificio = {
@@ -125,9 +126,10 @@ export function useInformacionPedido({
 
   // Efecto: Cargar equipos del edificio del laboratorio seleccionado
   useEffect(() => {
-    const laboratorioSeleccionado = laboratorios.find((laboratorio) => laboratorio.id === laboratorioId);
+    const laboratorioIdNum = Number(laboratorioId);
+    const laboratorioSeleccionado = laboratorios.find((laboratorio) => Number(laboratorio.id) === laboratorioIdNum);
 
-    if (!laboratorioId || laboratorioId === 0) {
+    if (!laboratorioIdNum || laboratorioIdNum === 0) {
       setEquiposDisabled(true);
       setEquiposDisabledMessage("Seleccione un laboratorio para agregar equipos");
       setEquiposDisponibles([]);
@@ -154,7 +156,7 @@ export function useInformacionPedido({
       setEquiposDisabledMessage("Cargando equipos disponibles...");
 
       try {
-        const equiposResponse = await apiEquipos.getByEdificio(laboratorioSeleccionado.edificio.id);
+        const equiposResponse = await apiEquipos.getByEdificio(Number(laboratorioSeleccionado.edificio.id));
         if (cancelado) return;
 
         const equiposUnicos = new Map<number, Recurso>();
@@ -177,9 +179,9 @@ export function useInformacionPedido({
         setEquiposDisabled(false);
         setEquiposDisabledMessage("");
 
-        const equiposSeleccionados = getValues("equipos");
-        const idsDisponibles = new Set(equiposDisponiblesNuevos.map((equipo) => equipo.id));
-        const equiposFiltrados = equiposSeleccionados.filter((equipo) => idsDisponibles.has(equipo.recursoId));
+        const equiposSeleccionados = getValues("equipos") as RecursoItemForm[];
+        const idsDisponibles = new Set(equiposDisponiblesNuevos.map((equipo) => Number(equipo.id)));
+        const equiposFiltrados = equiposSeleccionados.filter((equipo) => idsDisponibles.has(Number(equipo.recursoId)));
 
         if (equiposFiltrados.length !== equiposSeleccionados.length) {
           setValue("equipos", equiposFiltrados, { shouldDirty: true, shouldValidate: true });

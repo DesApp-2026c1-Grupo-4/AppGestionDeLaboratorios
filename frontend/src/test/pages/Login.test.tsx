@@ -2,7 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Login } from "../../pages/Login";
-import { apiDocentes } from "../../services/api";
+import { apiDocentes, apiPersonalMantenimiento } from "../../services/api";
 import { getCurrentUser } from "../../utils/auth";
 
 const mockNavigate = vi.fn();
@@ -19,6 +19,9 @@ vi.mock("../../services/api", () => ({
   apiDocentes: {
     getAll: vi.fn(),
   },
+  apiPersonalMantenimiento: {
+    getAll: vi.fn(),
+  },
 }));
 
 vi.mock("../../utils/auth", () => ({
@@ -33,6 +36,10 @@ describe("Login page", () => {
     vi.mocked(apiDocentes.getAll).mockResolvedValue([
       { id: 1, nombre: "Docente A" },
       { id: 2, nombre: "Docente B" },
+    ]);
+    vi.mocked(apiPersonalMantenimiento.getAll).mockResolvedValue([
+      { id: 1, nombre: "Juan" },
+      { id: 2, nombre: "María" },
     ]);
     vi.mocked(getCurrentUser).mockReturnValue(null);
   });
@@ -81,6 +88,9 @@ describe("Login page", () => {
     render(<Login />);
 
     await user.click(screen.getByText("Mantenimiento"));
+    // select a maintenance profile before starting session
+    await user.click(screen.getByLabelText("Personal de mantenimiento"));
+    await user.click(screen.getByRole("option", { name: "Juan" }));
     await user.click(screen.getByRole("button", { name: "Iniciar como Mantenimiento" }));
 
     await waitFor(() => {

@@ -49,12 +49,14 @@ export function HistorialStockRestricted({ onVolver }: { onVolver: () => void })
 
 export function HistorialStockHeader({
   recurso,
+  edificio,
   esMaterial,
   descargandoPdf,
   onVolver,
   onDescargarPdf,
 }: {
   recurso: Recurso | null;
+  edificio?: string | null;
   esMaterial: boolean;
   descargandoPdf: boolean;
   onVolver: () => void;
@@ -80,8 +82,13 @@ export function HistorialStockHeader({
             Historial de movimientos de stock
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-            {recurso?.tipo?.nombre} · {recurso?.edificio?.nombre ?? "Sin edificio"}
+            {recurso?.tipo?.nombre}
           </Typography>
+          {edificio ? (
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
+              {edificio}
+            </Typography>
+          ) : null}
         </Box>
         <Button
           variant="contained"

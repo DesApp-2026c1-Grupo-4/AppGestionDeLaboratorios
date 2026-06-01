@@ -23,7 +23,6 @@ export interface Recurso {
   id: number;
   nombre: string;
   tipo: TipoRecurso;
-  edificio: Edificio;
   unidad?: string;
   requierePreparacion?: boolean;
   esReutilizable?: boolean;
@@ -187,13 +186,14 @@ export interface StockRecurso {
     id: number;
     nombre: string;
     tipo?: { id: number; nombre: string };
-    edificio?: { id: number; nombre: string };
   };
+  edificio?: { id: number; nombre: string };
 }
 
 export interface MovimientoStock {
   id: number;
   recursoId: number;
+  edificioId?: number;
   cantidad: number;
   tipo: "ingreso" | "en_uso" | "desecho" | "rotura" | "expirado";
   fecha: string;
@@ -377,7 +377,6 @@ export interface CreateReservaPayload {
 export interface RecursoInput {
   nombre: string;
   tipoId: number;
-  edificioId: number;
   unidad?: string;
   requierePreparacion?: boolean;
   esReutilizable?: boolean;
@@ -413,6 +412,7 @@ export interface EquipoInput {
   estado: 'disponible' | 'mantenimiento' | 'fuera_servicio';
   laboratorioId: number;
   esMovible?: boolean;
+  cantidadUsos: number;
 }
 
 export interface LaboratorioInput {

@@ -637,7 +637,7 @@ export class ReservaService {
 
     const stockPorRecurso = new Map<number, number>();
     for (const s of stocks) {
-      stockPorRecurso.set(s.recursoId, s.cantidadActual);
+      stockPorRecurso.set(s.recursoId, (stockPorRecurso.get(s.recursoId) || 0) + s.cantidadActual);
     }
 
     const result: {
@@ -710,7 +710,7 @@ export class ReservaService {
 
     const stockPorRecurso = new Map<number, number>();
     for (const s of stocks) {
-      stockPorRecurso.set(s.recursoId, s.cantidadActual);
+      stockPorRecurso.set(s.recursoId, (stockPorRecurso.get(s.recursoId) || 0) + s.cantidadActual);
     }
 
     const result: {
@@ -719,7 +719,6 @@ export class ReservaService {
       stockActual: number;
       comprometido: number;
       disponible: number;
-      requierePreparacion: boolean;
     }[] = [];
 
     for (const recurso of recursosReactivos) {
@@ -737,7 +736,6 @@ export class ReservaService {
         stockActual,
         comprometido,
         disponible: Math.max(0, disponible),
-        requierePreparacion: false,
       });
     }
 

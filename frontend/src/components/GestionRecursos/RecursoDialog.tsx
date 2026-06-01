@@ -6,32 +6,30 @@ import {
   DialogContent,
   DialogTitle,
   FormControlLabel,
-  MenuItem,
   Stack,
   Switch,
   TextField,
   useMediaQuery,
   useTheme,
 } from "@mui/material";
-import type { Recurso, Edificio, RecursoSinId } from "../../utils/transformaciones";
+import type { Recurso, RecursoSinId } from "../../utils/transformaciones";
 
 interface RecursoDialogProps {
   open: boolean;
   tipoId: "material" | "reactivo";
   recurso: Recurso | null;
-  edificios: Edificio[];
   onClose: () => void;
   onGuardar: (data: RecursoSinId, id?: number) => void;
 }
 
-export function RecursoDialog({ open, tipoId, recurso, edificios, onClose, onGuardar }: RecursoDialogProps) {
+export function RecursoDialog({ open, tipoId, recurso, onClose, onGuardar }: RecursoDialogProps) {
   const isEdit = !!recurso;
   const tipoLabel = tipoId === "material" ? "Material" : "Reactivo";
   const isMobile = useMediaQuery(useTheme().breakpoints.down("sm"));
 
-  const emptyForm = useMemo(() => ({ nombre: "", edificio_id: 0, requiere_preparacion: false, es_reutilizable: false, unidad: "" }), []);
-  const [form, setForm] = useState(isEdit ? { nombre: recurso!.nombre, edificio_id: recurso!.edificio_id, requiere_preparacion: recurso!.requiere_preparacion, es_reutilizable: recurso!.es_reutilizable, unidad: recurso!.unidad } : emptyForm);
-  const [touched, setTouched] = useState({ nombre: false, unidad: false, edificio_id: false });
+  const emptyForm = useMemo(() => ({ nombre: "", requiere_preparacion: false, es_reutilizable: false, unidad: "" }), []);
+  const [form, setForm] = useState(isEdit ? { nombre: recurso!.nombre, requiere_preparacion: recurso!.requiere_preparacion, es_reutilizable: recurso!.es_reutilizable, unidad: recurso!.unidad } : emptyForm);
+  const [touched, setTouched] = useState({ nombre: false, unidad: false });
   const wasOpen = useRef(false);
   const lastActiveRef = useRef<HTMLElement | null>(null);
 
@@ -46,7 +44,6 @@ export function RecursoDialog({ open, tipoId, recurso, edificios, onClose, onGua
         if (recurso) {
           setForm({
             nombre: recurso.nombre,
-            edificio_id: recurso.edificio_id,
             requiere_preparacion: recurso.requiere_preparacion,
             es_reutilizable: recurso.es_reutilizable,
             unidad: recurso.unidad,
@@ -54,7 +51,7 @@ export function RecursoDialog({ open, tipoId, recurso, edificios, onClose, onGua
         } else {
           setForm(emptyForm);
         }
-        setTouched({ nombre: false, unidad: false, edificio_id: false });
+        setTouched({ nombre: false, unidad: false });
       }, 0);
     }
     wasOpen.current = open;
@@ -64,12 +61,11 @@ export function RecursoDialog({ open, tipoId, recurso, edificios, onClose, onGua
   const errors = {
     nombre: !form.nombre.trim(),
     unidad: !form.unidad.trim(),
-    edificio_id: form.edificio_id === 0,
   };
   const hasErrors = Object.values(errors).some(Boolean);
 
   const handleGuardar = () => {
-    setTouched({ nombre: true, unidad: true, edificio_id: true });
+    setTouched({ nombre: true, unidad: true });
     if (hasErrors) return;
     onGuardar({ ...form, tipo_nombre: tipoId }, recurso?.id);
     onClose();
@@ -112,21 +108,6 @@ export function RecursoDialog({ open, tipoId, recurso, edificios, onClose, onGua
             error={touched.unidad && errors.unidad}
             helperText={touched.unidad && errors.unidad ? "Requerido" : ""}
           />
-          <TextField
-            select
-            label="Edificio"
-            fullWidth
-            value={form.edificio_id || ""}
-            onChange={e => setForm(f => ({ ...f, edificio_id: Number(e.target.value) }))}
-            onBlur={() => handleBlur('edificio_id')}
-            error={touched.edificio_id && errors.edificio_id}
-            helperText={touched.edificio_id && errors.edificio_id ? "Requerido" : ""}
-          >
-            <MenuItem value={0}>Seleccionar edificio...</MenuItem>
-            {edificios.map(e => (
-              <MenuItem key={e.id} value={e.id}>{e.nombre} — {e.ubicacion}</MenuItem>
-            ))}
-          </TextField>
           <FormControlLabel
             control={
               <Switch

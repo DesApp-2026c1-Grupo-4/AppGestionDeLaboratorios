@@ -19,11 +19,11 @@ export class StockController {
       example: [{
         recursoId: 1,
         cantidadActual: 50,
+        edificio: { id: 1, nombre: 'Edificio de Ciencias' },
         recurso: {
           id: 1,
           nombre: 'Tubos de ensayo',
-          tipo: { id: 2, nombre: 'material' },
-          edificio: { id: 1, nombre: 'Edificio de Ciencias' }
+          tipo: { id: 2, nombre: 'material' }
         }
       }]
     }
@@ -52,7 +52,7 @@ export class StockController {
   @Get(':recursoId')
   @ApiOperation({ summary: 'Obtener stock de un recurso específico' })
   @ApiParam({ name: 'recursoId', description: 'ID del recurso', type: Number })
-  @ApiResponse({ status: 200, description: 'Stock del recurso' })
+  @ApiResponse({ status: 200, description: 'Stock del recurso (puede tener múltiples entries por edificio)' })
   @ApiResponse({ status: 404, description: 'Recurso no encontrado' })
   findOne(@Param('recursoId') recursoId: string) {
     return this.stockService.getStockConDetalles(+recursoId);
@@ -79,6 +79,7 @@ export class StockController {
       type: 'object',
       example: {
         recursoId: 1,
+        edificioId: 1,
         cantidad: 20,
         tipo: 'ingreso'
       }

@@ -1,6 +1,7 @@
 import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, CreateDateColumn } from 'typeorm';
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Recurso } from '../recurso/recurso.entity';
+import { Edificio } from '../edificio/edificio.entity';
 
 export enum TipoMovimiento {
   INGRESO = 'ingreso',
@@ -20,6 +21,10 @@ export class MovimientoStock {
   @Column()
   recursoId!: number;
 
+  @ApiPropertyOptional({ description: 'ID del edificio donde ocurrió el movimiento' })
+  @Column({ nullable: true })
+  edificioId?: number;
+
   @ApiProperty({ description: 'Tipo de movimiento', enum: TipoMovimiento })
   @Column({ type: 'varchar', length: 30 })
   tipo!: TipoMovimiento;
@@ -35,4 +40,8 @@ export class MovimientoStock {
   @ManyToOne(() => Recurso, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'recursoId' })
   recurso!: Recurso;
+
+  @ManyToOne(() => Edificio, { nullable: true })
+  @JoinColumn({ name: 'edificioId' })
+  edificio?: Edificio;
 }
