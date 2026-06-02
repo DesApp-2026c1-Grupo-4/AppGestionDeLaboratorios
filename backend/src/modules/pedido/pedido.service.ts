@@ -368,6 +368,14 @@ export class PedidoService {
       });
     }
 
+    if (estado === EstadoPedido.ACEPTADO && !pedido.personalMantenimientoId) {
+      throw new BadRequestException({
+        statusCode: 400,
+        message: 'No se puede cambiar a "Aceptado" sin asignar un personal de mantenimiento. Use el endpoint de aprobación.',
+        error: 'Bad Request',
+      });
+    }
+
     const estadoAnterior = pedido.estado;
     await this.pedidoRepository.update(id, { estado });
 
@@ -595,6 +603,14 @@ export class PedidoService {
       });
     }
 
+    if (!personalMantenimientoId) {
+      throw new BadRequestException({
+        statusCode: 400,
+        message: 'Debe asignar un personal de mantenimiento para aprobar el pedido.',
+        error: 'Bad Request',
+      });
+    }
+
     const edificioIdLab = pedido.laboratorio?.edificioId;
 
     const pedidoRecursos = await this.pedidoRecursoRepository.find({
@@ -673,9 +689,7 @@ export class PedidoService {
       });
     }
 
-    if (personalMantenimientoId !== undefined) {
-      await this.pedidoRepository.update(id, { personalMantenimientoId });
-    }
+    await this.pedidoRepository.update(id, { personalMantenimientoId });
 
     // Actualizamos el estado en la base sin invocar updateEstado
     // para controlar el orden de los registros en el historial.
