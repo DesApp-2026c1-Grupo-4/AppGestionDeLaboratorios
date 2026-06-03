@@ -127,7 +127,7 @@ export function useHistorialStock(id?: string): UseHistorialStockResult {
     return () => {
       activo = false;
     };
-  }, [id, idValido, recursoId]);
+  }, [id, idValido, recursoId, edificioId]);
 
   const edificiosDisponibles: Edificio[] = useMemo(() => {
     return stockData
