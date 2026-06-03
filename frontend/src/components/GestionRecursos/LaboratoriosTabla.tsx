@@ -51,7 +51,12 @@ export function LaboratoriosTabla({ laboratorios, edificios, onCrear, onEditar, 
           searchValue={busqueda}
           onSearchChange={setBusqueda}
           searchPlaceholder="Buscar laboratorio..."
-          filtros={filtrosEdificioOpciones}
+          grupos={[
+            {
+              titulo: "Edificio",
+              opciones: filtrosEdificioOpciones,
+            },
+          ]}
           valoresFiltros={filtrosEdificio}
           onFiltroChange={setFiltrosEdificio}
         />

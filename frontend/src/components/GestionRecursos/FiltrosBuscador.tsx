@@ -1,62 +1,51 @@
-import { useState, useMemo, useRef, useEffect } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Search, FilterList, Close } from "@mui/icons-material";
-import { Box, Button, TextField, InputAdornment, Dialog, DialogTitle, DialogContent, DialogActions, Checkbox, FormControlLabel, FormLabel, Radio, RadioGroup, Paper, Grid, Divider, Typography, IconButton } from "@mui/material";
+import { Box, Button, TextField, InputAdornment, Dialog, DialogTitle, DialogContent, DialogActions, Checkbox, FormControlLabel, FormLabel, Paper, Grid, Divider, Typography, IconButton } from "@mui/material";
 
 export interface FiltroOpcion {
   label: string;
   value: string;
 }
 
+export interface GrupoFiltro {
+  titulo: string;
+  opciones: FiltroOpcion[];
+}
+
 interface FiltrosBuscadorProps {
   searchValue: string;
   onSearchChange: (value: string) => void;
   searchPlaceholder?: string;
-  filtros?: FiltroOpcion[];
+  grupos: GrupoFiltro[];
   valoresFiltros?: string[];
   onFiltroChange?: (filtros: string[]) => void;
-  tituloBooleano?: string;
 }
 
 export function FiltrosBuscador({
   searchValue,
   onSearchChange,
   searchPlaceholder = "Buscar...",
-  filtros,
+  grupos,
   valoresFiltros = [],
   onFiltroChange,
-  tituloBooleano = "Preparación",
 }: FiltrosBuscadorProps) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [filtrosSeleccionados, setFiltrosSeleccionados] = useState<string[]>(valoresFiltros);
-  const [filtroBooleanoSeleccionado, setFiltroBooleanoSeleccionado] = useState<string>("");
-
-  const filtrosSimples = useMemo(() => {
-    return filtros?.filter(f => f.value !== "si" && f.value !== "no") ?? [];
-  }, [filtros]);
-
-  const tieneBooleanos = useMemo(() => {
-    return filtros?.some(f => f.value === "si" || f.value === "no") ?? false;
-  }, [filtros]);
 
   const handleOpenDialog = () => {
-    setFiltrosSeleccionados(valoresFiltros.filter(v => v !== "si" && v !== "no"));
-    const boolSel = valoresFiltros.find(v => v === "si" || v === "no") ?? "";
-    setFiltroBooleanoSeleccionado(boolSel);
+    setFiltrosSeleccionados(valoresFiltros);
     setDialogOpen(true);
   };
 
   const handleCloseDialog = () => setDialogOpen(false);
 
   const handleApply = () => {
-    const nuevos: string[] = [...filtrosSeleccionados];
-    if (filtroBooleanoSeleccionado) nuevos.push(filtroBooleanoSeleccionado);
-    if (onFiltroChange) onFiltroChange(nuevos);
+    if (onFiltroChange) onFiltroChange(filtrosSeleccionados);
     setDialogOpen(false);
   };
 
   const handleLimpiarFiltros = () => {
     setFiltrosSeleccionados([]);
-    setFiltroBooleanoSeleccionado("");
     if (onFiltroChange) onFiltroChange([]);
   };
 
@@ -68,12 +57,7 @@ export function FiltrosBuscador({
     if (dialogOpen) lastActiveRef.current = document.activeElement as HTMLElement | null;
   }, [dialogOpen]);
 
-  const filtrosBooleanos = useMemo(() => {
-    return filtros?.filter(f => f.value === "si" || f.value === "no") ?? [];
-  }, [filtros]);
-
-  const labelSi = filtrosBooleanos.find(f => f.value === "si")?.label ?? "Sí";
-  const labelNo = filtrosBooleanos.find(f => f.value === "no")?.label ?? "No";
+  const totalOpciones = grupos.reduce((sum, g) => sum + g.opciones.length, 0);
 
   return (
     <Box sx={{ display: "flex", flexWrap: "wrap", gap: 2, mb: 2, alignItems: "center" }}>
@@ -93,7 +77,7 @@ export function FiltrosBuscador({
           },
         }}
       />
-      {filtros && filtros.length > 0 && (
+      {totalOpciones > 0 && (
         <Button
           variant={tieneFiltrosActivos ? "contained" : "outlined"}
           size="small"
@@ -126,13 +110,14 @@ export function FiltrosBuscador({
         </DialogTitle>
         <Divider />
         <DialogContent sx={{ pt: 2 }}>
-          {filtrosSimples.length > 0 && (
-            <Box sx={{ mb: tieneBooleanos ? 3 : 0 }}>
+          {grupos.map((grupo, idx) => (
+            <Box key={grupo.titulo} sx={{ mb: idx < grupos.length - 1 ? 3 : 0 }}>
+              {idx > 0 && <Divider sx={{ mb: 2 }} />}
               <FormLabel sx={{ fontWeight: 600, color: "text.primary", mb: 1.5, display: "block", fontSize: "0.9rem" }}>
-                {tieneBooleanos ? "Opciones" : "Filtros disponibles"}
+                {grupo.titulo}
               </FormLabel>
               <Grid container spacing={1.5}>
-                {filtrosSimples.map(f => (
+                {grupo.opciones.map(f => (
                   <Grid size={{ xs: 6, sm: 4 }} key={f.value}>
                     <Paper
                       variant="outlined"
@@ -164,35 +149,7 @@ export function FiltrosBuscador({
                 ))}
               </Grid>
             </Box>
-          )}
-
-          {tieneBooleanos && (
-            <Box sx={{ mt: filtrosSimples.length > 0 ? 2 : 0 }}>
-              <Divider sx={{ mb: 2 }} />
-              <FormLabel sx={{ fontWeight: 600, color: "text.primary", mb: 1.5, display: "block", fontSize: "0.9rem" }}>
-                {tituloBooleano}
-              </FormLabel>
-              <RadioGroup
-                row
-                value={filtroBooleanoSeleccionado}
-                onChange={e => setFiltroBooleanoSeleccionado(e.target.value)}
-                sx={{ gap: 2, "& .MuiFormControlLabel-root": { mr: 3 } }}
-              >
-                <FormControlLabel
-                  value="si"
-                  control={<Radio size="small" color="primary" />}
-                  label={labelSi}
-                  sx={{ "& .MuiFormControlLabel-label": { fontWeight: 500 } }}
-                />
-                <FormControlLabel
-                  value="no"
-                  control={<Radio size="small" color="primary" />}
-                  label={labelNo}
-                  sx={{ "& .MuiFormControlLabel-label": { fontWeight: 500 } }}
-                />
-              </RadioGroup>
-            </Box>
-          )}
+          ))}
         </DialogContent>
         <Divider />
         <DialogActions sx={{ px: 3, py: 2 }}>

@@ -221,14 +221,15 @@ export function buildHistorialStockPdf(params: {
   renderHeader();
 
   drawSectionTitle("Resumen general", "Indicadores clave del comportamiento del stock");
-  const cardWidth5 = (usableWidth - gap * 4) / 5;
+  const cardWidth3 = (usableWidth - gap * 2) / 3;
+  const cardWidth2 = (usableWidth - gap) / 2;
   const cardHeight = 76;
-  drawSmallCard(marginX, cursorY, cardWidth5, cardHeight, "Stock actual", `${stockActual ?? 0}`, unidad, [37, 99, 235]);
-  drawSmallCard(marginX + cardWidth5 + gap, cursorY, cardWidth5, cardHeight, "Stock reservado", `${stockReservado}`, unidad, [180, 83, 9]);
-  drawSmallCard(marginX + (cardWidth5 + gap) * 2, cursorY, cardWidth5, cardHeight, "Total entradas", `${totalEntradas}`, unidad, [21, 128, 61]);
-  drawSmallCard(marginX + (cardWidth5 + gap) * 3, cursorY, cardWidth5, cardHeight, "Total salidas", `${totalSalidas}`, unidad, [185, 28, 28]);
-  drawSmallCard(marginX + (cardWidth5 + gap) * 4, cursorY, cardWidth5, cardHeight, "Movimientos", `${movimientos.length}`, "registros", [15, 23, 42]);
-  cursorY += cardHeight + 28;
+  drawSmallCard(marginX, cursorY, cardWidth3, cardHeight, "Stock actual", `${stockActual ?? 0}`, unidad, [37, 99, 235]);
+  drawSmallCard(marginX + cardWidth3 + gap, cursorY, cardWidth3, cardHeight, "Stock reservado", `${stockReservado}`, unidad, [180, 83, 9]);
+  drawSmallCard(marginX + (cardWidth3 + gap) * 2, cursorY, cardWidth3, cardHeight, "Total entradas", `${totalEntradas}`, unidad, [21, 128, 61]);
+  drawSmallCard(marginX, cursorY + cardHeight + gap, cardWidth2, cardHeight, "Total salidas", `${totalSalidas}`, unidad, [185, 28, 28]);
+  drawSmallCard(marginX + cardWidth2 + gap, cursorY + cardHeight + gap, cardWidth2, cardHeight, "Movimientos", `${movimientos.length}`, "registros", [15, 23, 42]);
+  cursorY += cardHeight * 2 + gap + 28;
 
   drawSectionTitle("Resumen por tipo de movimiento", "Cantidad total acumulada por categoría");
   const pillGap = 12;

@@ -131,11 +131,11 @@ async function seed() {
   };
 
   const docentes = await docenteRepo.save([
-    { nombre: 'Dr. Juan Pérez' },
-    { nombre: 'Dra. María García' },
-    { nombre: 'Dr. Carlos López' },
-    { nombre: 'Dra. Ana Martínez' },
-    { nombre: 'Dr. Roberto Sánchez' },
+    { nombre: 'Juan Pérez' },
+    { nombre: 'María García' },
+    { nombre: 'Carlos López' },
+    { nombre: 'Ana Martínez' },
+    { nombre: 'Roberto Sánchez' },
   ]);
   console.log('Docentes created');
 

@@ -143,16 +143,7 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
         case "laboratorio":
           cmp = (a.laboratorio?.nombre ?? "").localeCompare(b.laboratorio?.nombre ?? "");
           break;
-        case "jornada": {
-          const order = { Mañana: 0, Tarde: 1, Noche: 2 } as Record<string, number>;
-          cmp = (order[a.jornada] ?? 0) - (order[b.jornada] ?? 0);
-          break;
-        }
-        case "estado": {
-          const order = { Pendiente: 0, "En Curso": 1, Aceptado: 2, Rechazado: 3 } as Record<string, number>;
-          cmp = (order[a.estado] ?? 0) - (order[b.estado] ?? 0);
-          break;
-        }
+
       }
       return sortDirection === "asc" ? cmp : -cmp;
     });
@@ -264,7 +255,7 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
               )}
               {haySortActivo && (
                 <Chip
-                  label={`Orden: ${sortField === "fecha" ? "Fecha" : sortField === "docente" ? "Docente" : sortField === "laboratorio" ? "Laboratorio" : sortField === "jornada" ? "Jornada" : "Estado"} ${sortDirection === "asc" ? "↑" : "↓"}`}
+                  label={`Orden: ${sortField === "fecha" ? "Fecha" : sortField === "docente" ? "Docente" : "Laboratorio"} ${sortDirection === "asc" ? "↑" : "↓"}`}
                   color="secondary"
                   variant="outlined"
                   onDelete={handleLimpiarSort}

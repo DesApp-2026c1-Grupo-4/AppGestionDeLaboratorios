@@ -14,7 +14,7 @@ import {
 } from "@mui/material";
 import SortIcon from "@mui/icons-material/Sort";
 
-export type SortField = "docente" | "fecha" | "laboratorio" | "jornada" | "estado";
+export type SortField = "docente" | "fecha" | "laboratorio";
 export type SortDirection = "asc" | "desc";
 
 export interface SortConfig {
@@ -26,8 +26,6 @@ const fieldLabels: Record<SortField, string> = {
   docente: "Docente",
   fecha: "Fecha",
   laboratorio: "Laboratorio",
-  jornada: "Jornada",
-  estado: "Estado",
 };
 
 interface Props {

@@ -42,7 +42,7 @@ export function EquiposTabla({ equiposDetallados, recursos, laboratorios, edific
   const [busqueda, setBusqueda] = useState("");
   const [filtrosEstado, setFiltrosEstado] = useState<string[]>([]);
   const [filtrosLaboratorio, setFiltrosLaboratorio] = useState<string[]>([]);
-  const [filtroMovible, setFiltroMovible] = useState<string>("");
+  const [filtroMovible, setFiltroMovible] = useState<string[]>([]);
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<Equipo | null>(null);
@@ -64,9 +64,11 @@ export function EquiposTabla({ equiposDetallados, recursos, laboratorios, edific
       if (busqueda && !nombreRecurso.includes(busqueda.toLowerCase())) return false;
       if (filtrosEstado.length > 0 && !filtrosEstado.includes(eq.estado)) return false;
       if (filtrosLaboratorio.length > 0 && !filtrosLaboratorio.includes(String(eq.laboratorio?.id ?? 0))) return false;
-      if (filtroMovible) {
-        if (filtroMovible === "si" && !eq.esMovible) return false;
-        if (filtroMovible === "no" && eq.esMovible) return false;
+      if (filtroMovible.length > 0) {
+        const soloMovible = filtroMovible.includes("movible") && !filtroMovible.includes("no_movible");
+        const soloNoMovible = filtroMovible.includes("no_movible") && !filtroMovible.includes("movible");
+        if (soloMovible && !eq.esMovible) return false;
+        if (soloNoMovible && eq.esMovible) return false;
       }
       return true;
     });
@@ -101,22 +103,32 @@ export function EquiposTabla({ equiposDetallados, recursos, laboratorios, edific
           searchValue={busqueda}
           onSearchChange={setBusqueda}
           searchPlaceholder="Buscar equipo..."
-          filtros={[
-            ...filtrosEstadoOpciones,
-            ...filtrosLaboratorioOpciones,
-            { label: "Movible", value: "si" },
-            { label: "No movible", value: "no" },
+          grupos={[
+            {
+              titulo: "Estado",
+              opciones: filtrosEstadoOpciones,
+            },
+            {
+              titulo: "Laboratorio",
+              opciones: filtrosLaboratorioOpciones,
+            },
+            {
+              titulo: "Movilidad",
+              opciones: [
+                { label: "Movible", value: "movible" },
+                { label: "No movible", value: "no_movible" },
+              ],
+            },
           ]}
-          valoresFiltros={[...filtrosEstado, ...filtrosLaboratorio, filtroMovible ? filtroMovible : ""].filter(Boolean)}
+          valoresFiltros={[...filtrosEstado, ...filtrosLaboratorio, ...filtroMovible]}
           onFiltroChange={(vals) => {
             const est = vals.filter(v => ["disponible", "mantenimiento", "fuera_servicio"].includes(v));
-            const labs = vals.filter(v => !isNaN(Number(v)) && !["si", "no"].includes(v));
-            const mov = vals.find(v => v === "si" || v === "no") || "";
+            const labs = vals.filter(v => !isNaN(Number(v)) && !["movible", "no_movible"].includes(v));
+            const mov = vals.filter(v => v === "movible" || v === "no_movible");
             setFiltrosEstado(est);
             setFiltrosLaboratorio(labs);
             setFiltroMovible(mov);
           }}
-          tituloBooleano="Movilidad"
         />
         <Button variant="contained" startIcon={<Add />} onClick={handleNuevo}>
           Nuevo Equipo

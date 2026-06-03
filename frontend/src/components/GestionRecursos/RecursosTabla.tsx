@@ -50,7 +50,8 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear
   const navigate = useNavigate();
 
   const [busqueda, setBusqueda] = useState("");
-  const [filtroPrep, setFiltroPrep] = useState<string>("");
+  const [filtroPrep, setFiltroPrep] = useState<string[]>([]);
+  const [filtroReutilizable, setFiltroReutilizable] = useState<string[]>([]);
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<Recurso | null>(null);
@@ -62,14 +63,21 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear
     return recursos.filter(r => {
       if (r.tipo_nombre !== tipoId) return false;
       if (busqueda && !r.nombre.toLowerCase().includes(busqueda.toLowerCase())) return false;
-      if (filtroPrep) {
-        const necesitaPrep = r.requiere_preparacion;
-        if (filtroPrep === "si" && !necesitaPrep) return false;
-        if (filtroPrep === "no" && necesitaPrep) return false;
+      if (filtroPrep.length > 0) {
+        const soloConPrep = filtroPrep.includes("con_prep") && !filtroPrep.includes("sin_prep");
+        const soloSinPrep = filtroPrep.includes("sin_prep") && !filtroPrep.includes("con_prep");
+        if (soloConPrep && !r.requiere_preparacion) return false;
+        if (soloSinPrep && r.requiere_preparacion) return false;
+      }
+      if (filtroReutilizable.length > 0) {
+        const soloReutilizable = filtroReutilizable.includes("reutilizable") && !filtroReutilizable.includes("no_reutilizable");
+        const soloNoReutilizable = filtroReutilizable.includes("no_reutilizable") && !filtroReutilizable.includes("reutilizable");
+        if (soloReutilizable && !r.es_reutilizable) return false;
+        if (soloNoReutilizable && r.es_reutilizable) return false;
       }
       return true;
     });
-  }, [recursos, tipoId, busqueda, filtroPrep]);
+  }, [recursos, tipoId, busqueda, filtroPrep, filtroReutilizable]);
 
   const handleEditar = (r: Recurso) => { setEditTarget(r); setDialogOpen(true); };
   const handleNuevo = () => { setEditTarget(null); setDialogOpen(true); };
@@ -97,16 +105,29 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear
           searchValue={busqueda}
           onSearchChange={setBusqueda}
           searchPlaceholder={`Buscar ${tipoLabel.toLowerCase()}...`}
-          filtros={[
-            { label: "Con prep.", value: "si" },
-            { label: "Sin prep.", value: "no" },
+          grupos={[
+            {
+              titulo: "Preparación previa",
+              opciones: [
+                { label: "Con prep.", value: "con_prep" },
+                { label: "Sin prep.", value: "sin_prep" },
+              ],
+            },
+            {
+              titulo: "Reutilizable",
+              opciones: [
+                { label: "Reutilizable", value: "reutilizable" },
+                { label: "No reutilizable", value: "no_reutilizable" },
+              ],
+            },
           ]}
-          valoresFiltros={[filtroPrep].filter(Boolean)}
+          valoresFiltros={[...filtroPrep, ...filtroReutilizable]}
           onFiltroChange={(vals) => {
-            const prep = vals.find(v => v === "si" || v === "no") || "";
+            const prep = vals.filter(v => v === "con_prep" || v === "sin_prep");
+            const reutilizable = vals.filter(v => v === "reutilizable" || v === "no_reutilizable");
             setFiltroPrep(prep);
+            setFiltroReutilizable(reutilizable);
           }}
-          tituloBooleano="Preparación previa"
         />
         <Button variant="contained" startIcon={<Add />} onClick={handleNuevo}>
           Nuevo {tipoLabel}

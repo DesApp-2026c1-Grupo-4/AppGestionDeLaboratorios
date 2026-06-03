@@ -44,6 +44,7 @@ export function EdificiosTabla({ edificios, onCrear, onEditar, onEliminar }: Edi
           searchValue={busqueda}
           onSearchChange={setBusqueda}
           searchPlaceholder="Buscar edificio..."
+          grupos={[]}
         />
         <Button variant="contained" startIcon={<Add />} onClick={handleNuevo}>
           Nuevo Edificio
