@@ -648,19 +648,19 @@ const pedidos = await pedidoRepo.save([
     {
       pedidoId: pedidos[2].id,
       laboratorioId: laboratorios[2].id,
-      fecha: formatDateOnly(fechasPasadas.pedido2),
+      fecha: formatDateOnly(fechasPedidos.pedido2),
       jornada: 'Noche',
     },
     {
       pedidoId: pedidos[4].id,
       laboratorioId: laboratorios[2].id,
-      fecha: formatDateOnly(fechasPasadas.pedido4),
+      fecha: formatDateOnly(fechasPedidos.pedido4),
       jornada: 'Mañana',
     },
     {
       pedidoId: pedidos[7].id,
       laboratorioId: laboratorios[0].id,
-      fecha: formatDateOnly(fechasPasadas.pedido7),
+      fecha: formatDateOnly(fechasPedidos.pedido7),
       jornada: 'Mañana',
     },
   ]);
@@ -669,9 +669,9 @@ const pedidos = await pedidoRepo.save([
   // Crear reservas de recursos para pedidos aceptados
   const reservasRecurso: any[] = [];
   const pedidosAceptadosConReservas = [
-    { pedido: pedidos[2], fechaReserva: formatDateOnly(fechasPasadas.pedido2) },
-    { pedido: pedidos[4], fechaReserva: formatDateOnly(fechasPasadas.pedido4) },
-    { pedido: pedidos[7], fechaReserva: formatDateOnly(fechasPasadas.pedido7) },
+    { pedido: pedidos[2], fechaReserva: formatDateOnly(fechasPedidos.pedido2) },
+    { pedido: pedidos[4], fechaReserva: formatDateOnly(fechasPedidos.pedido4) },
+    { pedido: pedidos[7], fechaReserva: formatDateOnly(fechasPedidos.pedido7) },
   ];
 
   for (const pedidoAceptado of pedidosAceptadosConReservas) {
