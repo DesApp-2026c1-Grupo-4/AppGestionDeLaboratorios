@@ -44,6 +44,7 @@ function StockByEdificioDialogContent({ recurso, stockEntries, edificios, initia
   const [localAmount, setLocalAmount] = useState(0);
   const [localOp, setLocalOp] = useState<"sumar" | "restar">(initialOperacion);
   const [selectedEdificio, setSelectedEdificio] = useState<number | "">("");
+  const [tipoSalida, setTipoSalida] = useState<'desecho' | 'rotura' | 'expirado'>('desecho');
 
   const selectedStockEntry = selectedEdificio === ""
     ? null
@@ -65,7 +66,8 @@ function StockByEdificioDialogContent({ recurso, stockEntries, edificios, initia
 
   const handleApply = () => {
     if (!recurso || localAmount <= 0 || selectedEdificio === "" || validationError) return;
-    onGuardar(recurso.id, localOp, localAmount, undefined, selectedEdificio);
+    const tipo = localOp === 'restar' ? tipoSalida : undefined;
+    onGuardar(recurso.id, localOp, localAmount, tipo, selectedEdificio);
     onClose();
   };
 
@@ -146,6 +148,24 @@ function StockByEdificioDialogContent({ recurso, stockEntries, edificios, initia
               fullWidth
             />
           </Box>
+
+          {localOp === 'restar' && (recurso?.tipo_nombre === 'material' || recurso?.tipo_nombre === 'reactivo') && (
+            <Box>
+              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>
+                Motivo de la resta *
+              </Typography>
+              <ToggleButtonGroup
+                fullWidth
+                value={tipoSalida}
+                exclusive
+                onChange={(_, v: 'desecho' | 'rotura' | 'expirado' | null) => { if (v) setTipoSalida(v); }}
+              >
+                <ToggleButton value="desecho">Desecho</ToggleButton>
+                <ToggleButton value="rotura">Rotura</ToggleButton>
+                <ToggleButton value="expirado">Expirado</ToggleButton>
+              </ToggleButtonGroup>
+            </Box>
+          )}
 
           {validationError ? (
             <Alert severity="error">{validationError}</Alert>
