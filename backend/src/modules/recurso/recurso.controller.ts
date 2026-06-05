@@ -27,7 +27,7 @@ export class RecursoController {
   }
 
   @Get('agrupados')
-  @ApiOperation({ summary: 'Obtener recursos agrupados por tipo (equipos, materiales, reactivos)' })
+  @ApiOperation({ summary: 'Obtener recursos agrupados por tipo (equipos, materiales, reactivos, sustancias_basicas)' })
   @ApiResponse({ 
     status: 200, 
     description: 'Recursos agrupados por tipo',
@@ -36,7 +36,8 @@ export class RecursoController {
       example: {
         equipos: [{ id: 1, nombre: 'Microscopio', tipo: { id: 1, nombre: 'equipo' } }],
         materiales: [{ id: 3, nombre: 'Tubos de ensayo', tipo: { id: 2, nombre: 'material' } }],
-        reactivos: [{ id: 5, nombre: 'Cloruro de sodio', tipo: { id: 3, nombre: 'reactivo' } }]
+        reactivos: [{ id: 5, nombre: 'Cloruro de sodio', tipo: { id: 3, nombre: 'reactivo' } }],
+        sustanciasBasicas: [{ id: 15, nombre: 'Agua destilada', tipo: { id: 4, nombre: 'sustancia_basica' } }]
       }
     }
   })

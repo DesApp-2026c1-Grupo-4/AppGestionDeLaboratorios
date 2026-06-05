@@ -165,6 +165,7 @@ async function seed() {
     { nombre: 'equipo' },
     { nombre: 'material' },
     { nombre: 'reactivo' },
+    { nombre: 'sustancia_basica' },
   ]);
   console.log('Tipos de recurso created');
 
@@ -185,6 +186,14 @@ async function seed() {
     { nombre: 'Etanol', tipoId: tipos[2].id, requierePreparacion: false, unidad: 'litros', esReutilizable: false },
   ]);
   console.log('Recursos created');
+
+  const sustanciasBasicas = await recursoRepo.save([
+    { nombre: 'Agua destilada', tipoId: tipos[3].id, unidad: 'litros', esReutilizable: false },
+    { nombre: 'Solución buffer pH 7', tipoId: tipos[3].id, unidad: 'litros', esReutilizable: false },
+    { nombre: 'Solución salina', tipoId: tipos[3].id, unidad: 'litros', esReutilizable: false },
+    { nombre: 'Alcohol 70%', tipoId: tipos[3].id, unidad: 'litros', esReutilizable: false },
+  ]);
+  console.log('Sustancias básicas created');
 
   const recursosEquipos = await recursoRepo.find({ where: { tipoId: tipos[0].id } });
   await equipoRepo.save([
