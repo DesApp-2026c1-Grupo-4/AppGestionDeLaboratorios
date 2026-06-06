@@ -1,13 +1,16 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Recurso } from './recurso.entity';
+import { ReactivoSustancia } from '../reactivo-sustancia/reactivo-sustancia.entity';
 
 @Injectable()
 export class RecursoService {
   constructor(
     @InjectRepository(Recurso)
     private recursoRepository: Repository<Recurso>,
+    @InjectRepository(ReactivoSustancia)
+    private reactivoSustanciaRepository: Repository<ReactivoSustancia>,
   ) {}
 
   private excludeKeys(obj: any, keys: string[]): any {
@@ -33,7 +36,7 @@ export class RecursoService {
     return this.excludeKeys(recurso, ['tipoId']);
   }
 
-  async create(data: Partial<Recurso>): Promise<Recurso> {
+  async create(data: Partial<Recurso> & { tipoId: number }): Promise<Recurso> {
     const recurso = this.recursoRepository.create(data);
     const saved = await this.recursoRepository.save(recurso);
     return this.excludeKeys(saved, ['tipoId']);
@@ -44,6 +47,24 @@ export class RecursoService {
     if (!entity) {
       throw new NotFoundException(`Recurso con ID ${id} no encontrado`);
     }
+
+    if (data.requierePreparacion === true) {
+      const reactivo = await this.recursoRepository.findOne({
+        where: { id },
+        relations: ['tipo'],
+      });
+      if (reactivo?.tipo?.nombre === 'reactivo') {
+        const vinculos = await this.reactivoSustanciaRepository.count({
+          where: { reactivoId: id },
+        });
+        if (vinculos === 0) {
+          throw new BadRequestException(
+            'No se puede activar requierePreparacion sin sustancias básicas vinculadas. Agregue sustancias primero.',
+          );
+        }
+      }
+    }
+
     await this.recursoRepository.update(id, data);
     return (await this.findOne(id))!;
   }

@@ -30,7 +30,7 @@ export class MovimientoStock {
   tipo!: TipoMovimiento;
 
   @ApiProperty({ description: 'Cantidad del movimiento' })
-  @Column()
+  @Column({ type: 'decimal', precision: 10, scale: 3 })
   cantidad!: number;
 
   @ApiProperty({ description: 'Fecha del movimiento' })
