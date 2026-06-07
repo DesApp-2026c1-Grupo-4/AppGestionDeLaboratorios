@@ -1,443 +1,129 @@
-# Endpoints Pendientes - Backend ✅
+# Pendientes Backend - Página Post-Clase
 
-## Refactor `edificioId` de Recurso a Stock ✅
+## 1. MovimientoStock — pedidoId opcional, sin duplicados por material
 
-✅ **Todo implementado.** El backend ya soporta múltiples stocks por recurso (uno por edificio), con endpoints que devuelven totales agregados y permiten filtrar por edificio.
+- Agregar `pedidoId` como columna **opcional** (nullable) en la tabla `movimiento_stock`.
+- Crear una **unique constraint** compuesta por `(recursoId, pedidoId, tipo)` para que exista un único registro de `expirado` y/o `rotura` por cada material en un mismo pedido (usando los tipos ya existentes).
+- Al crear un movimiento de tipo `rotura` o `expirado` con `pedidoId` presente, debe **actualizarse el stock** del recurso (descontar la cantidad).
+- Si el movimiento ya existe (mismo recursoId + pedidoId + tipo), debe **rechazarse la creación** (409 Conflict) o mejor: usar **UPSERT** para que directamente actualice la cantidad.
 
-### Objetivo funcional ✅
+### Paso a paso — Item 1
 
-1. ✅ `FormPedido` y `EdicionPedido`
-	 - ✅ Stock total por recurso sumando todos los edificios.
-	 - ✅ Contrato de stock agregado para validaciones y selección de cantidades.
+1. **Migración BD**: Agregar columna `pedidoId` nullable + unique constraint `(recursoId, pedidoId, tipo)` en `movimiento_stock`.
+2. **Entity**: Actualizar `MovimientoStockEntity` agregando `pedidoId?: number` y la anotación `@Unique`.
+3. **DTO**: Agregar `pedidoId?: number` opcional en el DTO de creación de movimiento.
+4. **Service — crear**: En `stock.service.ts`, al recibir tipo `rotura` o `expirado` con `pedidoId`:
+   - Buscar si ya existe un movimiento con ese `(recursoId, pedidoId, tipo)`.
+   - Si existe → lanzar `ConflictException` o actualizar la cantidad (UPSERT).
+   - Si no existe → crear y descontar del stock.
+5. **Controller**: El endpoint `POST /stock/movimiento` ya existe, validar que funciona con el nuevo campo.
 
-2. ✅ `EvaluacionPedido`
-	 - ✅ Disponibilidad calculada contra stock total (todos los edificios).
-	 - ✅ `updateCantidadRecurso()` valida contra stock total.
-	 - ✅ Al **aprobar**: descuenta primero del edificio del laboratorio, luego del resto.
+### Middlewares — Item 1
 
-3. ✅ `GestionRecursos`
-	 - ✅ `GET /stock/:recursoId` devuelve array con detalle por edificio.
-	 - ✅ `POST /stock/movimiento` acepta `edificioId`, auto-crea stock si no existe.
-	 - ✅ Unique constraint `(recursoId, edificioId)` ya existe en entidad.
+Los middlewares existentes del módulo Stock ya cubren `POST /stock/movimiento`:
+- `ValidateStockRecursoMiddleware` — valida que el recurso existe y tiene stock configurado
+- `ValidateMovimientoStockMiddleware` — valida `cantidad > 0` y `tipo` válido
+- `ValidateStockSuficienteMiddleware` — valida stock suficiente para movimientos de consumo
 
-4. ✅ `HistorialStock`
-	 - ✅ `GET /stock/:recursoId/historial?edificioId=` filtra por edificio.
-	 - ✅ Estadísticas con `?edificioId=` y desglose `porEdificio` en `/recursos`.
+Además, si se decide validar la FK de `pedidoId`:
+- Agregar en `stock.middleware.ts` un `ValidatePedidoIdMiddleware` que extienda `ValidateForeignKeyMiddleware` con `(pedidoRepository, 'pedidoId', 'Pedido')`.
+- Aplicarlo a `POST /stock/movimiento` en `stock.module.ts`.
 
-#### Mapa página → endpoints ✅
+## 2. Editar cantidad de MovimientoStock — actualizar stock
 
-| Página frontend | Endpoints |
-|---|---|
-| `FormPedido` / `EdicionPedido` | ✅ `GET /stock/:recursoId` devuelve array con todos los edificios. ✅ `GET /stock/agrupados` devuelve total por recurso (sumando todos los edificios). |
-| `EvaluacionPedido` | ✅ `GET /reservas/disponibilidad/materiales` ya sumaba stock total. ✅ `GET /reservas/disponibilidad/reactivos` ya sumaba stock total. ✅ `POST /pedidos/:id/validar-disponibilidad` valida contra stock agregado. ✅ `POST /pedidos/:id/aprobar` descuenta priorizando edificio del laboratorio. |
-| `GestionRecursos` | ✅ `GET /stock/:recursoId` devuelve array. ✅ `POST /stock/movimiento` acepta `edificioId`. |
-| `HistorialStock` | ✅ `GET /stock/:recursoId/historial?edificioId=` filtra por edificio. ✅ Estadísticas devuelven desglose y aceptan `?edificioId=`. |
+- Implementar un endpoint `PUT /stock/movimiento/:id` (o `PATCH`) que permita actualizar la `cantidad` de un movimiento de stock.
+- Al actualizar la cantidad, debe **recalcular el stock** del recurso:
+  - Si la nueva cantidad es **mayor**, descontar la diferencia del stock.
+  - Si la nueva cantidad es **menor**, reponer la diferencia al stock.
+- No debe permitir cambiar el `tipo` ni el `recursoId` del movimiento.
 
-### Endpoints — Estado de implementación ✅
+### Paso a paso — Item 2
 
-#### Vista general
+1. **DTO**: Crear `UpdateMovimientoStockDto` con `cantidad: number` (solo ese campo).
+2. **Service — editar**: En `stock.service.ts`, agregar método `updateMovimiento(id, dto)`:
+   - Obtener el movimiento existente con su `recursoId` y `cantidad` anterior.
+   - Calcular diferencia: `diferencia = dto.cantidad - cantidadAnterior`.
+   - Si `diferencia > 0` → descontar `diferencia` del stock.
+   - Si `diferencia < 0` → reponer `abs(diferencia)` al stock.
+   - Actualizar `cantidad` en el movimiento.
+   - No permitir cambiar `tipo` ni `recursoId` (ignorarlos en el update).
+3. **Controller**: Agregar endpoint `PUT /stock/movimiento/:id` que use el nuevo método.
+4. **Validar**: Solo actualizable si el movimiento tiene `pedidoId` presente (movimientos sin pedido no se editan).
 
-| Endpoint | Estado | Cambio realizado |
-|---|---|---|
-| `GET /stock` | ✅ | Devuelve **total** por recurso (sumando todos los edificios). Sin `edificio` en la respuesta. |
-| `GET /stock/:recursoId` | ✅ | Devuelve **array** de stocks (uno por edificio). Acepta `?edificioId=` para filtrar. |
-| `GET /stock/agrupados` | ✅ | Devuelve **total** por recurso (sumando todos los edificios). Sin `edificio` en la respuesta. |
-| `POST /stock/movimiento` | ✅ | Acepta `edificioId`. Suma/resta según tipo. Auto-crea stock si no existe en ingreso. Valida stock suficiente en egreso. Middleware alineado. |
-| `GET /stock/:recursoId/historial` | ✅ | Acepta `?edificioId=` para filtrar por edificio. |
-| `GET /stock/movimientos/estadisticas/tipos` | ✅ | Acepta `?edificioId=` para filtrar por edificio. |
-| `GET /stock/movimientos/estadisticas/recursos` | ✅ | Devuelve `total` + `porEdificio[]` (desglose). Acepta `?edificioId=`. |
-| `GET /stock/movimientos/estadisticas/recursos-edificio` | ✅ | Legacy mantenido. Acepta `?edificioId=`. |
-| `GET /reservas/disponibilidad/materiales` | ✅ (pre-existente) | Ya consultaba stock total sumando todos los edificios. |
-| `GET /reservas/disponibilidad/reactivos` | ✅ (pre-existente) | Ya consultaba stock total sumando todos los edificios. |
-| `POST /pedidos/:id/validar-disponibilidad` | ✅ (pre-existente) | Ya validaba contra stock agregado (no descuenta). |
-| `POST /pedidos/:id/aprobar` | ✅ | Descuenta stock priorizando edificio del laboratorio. Si no alcanza, descuenta del resto. Crea `MovimientoStock` por cada edificio. |
-| `GET /recursos` | ✅ (pre-existente) | Ya devolvía recursos sin `edificio`. |
-| `POST /recursos` | ✅ (pre-existente) | Ya no recibía `edificioId`. |
-| `PUT /recursos/:id` | ✅ (pre-existente) | Ya no recibía `edificioId`. |
+### Middlewares — Item 2
 
-#### Stock ✅
+Para `PUT /stock/movimiento/:id`:
+- **`MovimientoStockExistsMiddleware`**: Extender `ValidateEntityExistsMiddleware` con `(movimientoStockRepository, 'MovimientoStock')` para validar que el movimiento existe.
+- **`ValidateMovimientoStockMiddleware`** (ya existe): Reutilizar para validar `cantidad > 0`.
+- **`ValidateStockSuficienteMiddleware`** (ya existe): Reutilizar para validar stock suficiente si la nueva cantidad es mayor.
+- Aplicarlos en `stock.module.ts` para `{ path: 'stock/movimiento/:id', method: RequestMethod.PUT }`.
 
-Todos los endpoints de stock están implementados según el contrato descrito.
+## 3. Tabla historial_equipos — registro de cambios de estado de equipos
 
-- ✅ `GET /stock`
-	- Devuelve el stock **total** por recurso (suma de todos los edificios).
-	- No incluye `edificio` en la respuesta, es un valor agregado.
-	```json
-	[
-		{
-			"recursoId": 1,
-			"cantidadActual": 50,
-			"recurso": {
-				"id": 1,
-				"nombre": "Tubos de ensayo",
-				"tipo": { "id": 2, "nombre": "material" }
-			}
-		},
-		{
-			"recursoId": 2,
-			"cantidadActual": 18,
-			"recurso": {
-				"id": 2,
-				"nombre": "Pipetas",
-				"tipo": { "id": 2, "nombre": "material" }
-			}
-		}
-	]
-	```
+- Crear tabla `historial_equipos` (o `equipo_historial`) con las siguientes columnas:
+  - `id` (PK, autoincremental)
+  - `equipoId` (FK → equipos.id, NOT NULL)
+  - `pedidoId` (FK → pedidos.id, **nullable**) — opcional; `NULL` cuando el cambio es automático por usosRestantes = 0
+  - `estadoNuevo` (VARCHAR, NOT NULL) — estado al cual cambió
+  - `createdAt` (timestamp, default now)
+  - `updatedAt` (timestamp, on update)
+- **Unique constraint** compuesta por `(equipoId, pedidoId)`. Dado que `pedidoId` es nullable, en PostgreSQL se permiten múltiples registros con `pedidoId = NULL` para el mismo equipo (porque NULL != NULL en SQL).
+- Al crear un registro en esta tabla:
+  - Se debe **actualizar el estado** del equipo en la tabla `equipos` al valor de `estadoNuevo`.
+  - Se deben **reiniciar los usos restantes** del equipo (`usosRestantes`) a su valor original (ej. el definido en el recurso).
+  - Si ya existe un registro para ese `(equipoId, pedidoId)` con `pedidoId` no nulo, rechazar la creación (409) o implementar UPSERT.
+- **Cambio automático por usosRestantes**: Cuando `usosRestantes` de un equipo llegue a 0 (al actualizar el equipo o en un proceso programado), se debe:
+  1. Crear un registro en `historial_equipos` con `pedidoId = NULL`, `estadoAnterior` = estado actual, `estadoNuevo = 'mantenimiento'`.
+  2. Actualizar `equipos.estado = 'mantenimiento'`.
+  3. Reiniciar `equipos.usosRestantes` al valor original del recurso.
+- Endpoints necesarios:
+  - `POST /equipos/historial` — Crear registro (actualiza estado del equipo automáticamente)
+  - `PUT /equipos/historial/:id` — Editar registro (actualiza `estadoNuevo` y el estado del equipo en `equipos`; también reinicia los usos restantes)
+  - `GET /equipos/historial?pedidoId=:id` — Obtener historial de equipos de un pedido
+  - `GET /equipos/:equipoId/historial` — Obtener todo el historial de un equipo específico (para mostrar en Gestión de Recursos)
 
-- ✅ `GET /stock/:recursoId`
-	- Devuelve un array de stocks por recurso.
-	- Si se pasa `edificioId`, filtra por edificio.
-	- El frontend suma estos registros para mostrar stock total.
-	```json
-	[
-		{
-			"recursoId": 1,
-			"cantidadActual": 20,
-			"edificio": { "id": 1, "nombre": "Edificio A" },
-			"recurso": {
-				"id": 1,
-				"nombre": "Tubos de ensayo",
-				"tipo": { "id": 2, "nombre": "material" }
-			}
-		},
-		{
-			"recursoId": 1,
-			"cantidadActual": 30,
-			"edificio": { "id": 2, "nombre": "Edificio B" },
-			"recurso": {
-				"id": 1,
-				"nombre": "Tubos de ensayo",
-				"tipo": { "id": 2, "nombre": "material" }
-			}
-		},
-		{
-			"recursoId": 1,
-			"cantidadActual": 12,
-			"edificio": { "id": 3, "nombre": "Edificio Norte" },
-			"recurso": {
-				"id": 1,
-				"nombre": "Tubos de ensayo",
-				"tipo": { "id": 2, "nombre": "material" }
-			}
-		}
-	]
-	```
+### Paso a paso — Item 3
 
-- ✅ `GET /stock/agrupados`
-	- Devuelve materiales/reactivos agrupados con el stock **total** por recurso (suma de todos los edificios).
-	- Sin `edificio` en cada entrada, es un valor agregado.
-	```json
-	{
-		"materiales": [
-			{
-				"recursoId": 1,
-				"cantidadActual": 50,
-				"recurso": {
-					"id": 1,
-					"nombre": "Tubos de ensayo",
-					"tipo": { "id": 2, "nombre": "material" }
-				}
-			},
-			{
-				"recursoId": 2,
-				"cantidadActual": 18,
-				"recurso": {
-					"id": 2,
-					"nombre": "Pipetas",
-					"tipo": { "id": 2, "nombre": "material" }
-				}
-			}
-		],
-		"reactivos": []
-	}
-	```
+1. **Crear entities**: Crear `EquipoHistorialEntity` con columnas `id`, `equipoId`, `pedidoId` nullable, `estadoAnterior`, `estadoNuevo`, `createdAt`, `updatedAt` + unique constraint `(equipoId, pedidoId)`.
+2. **Crear módulo**: `historial-equipo/` con entity, service, controller, module.
+3. **Service — crear (con pedidoId)**:
+   - Buscar si ya existe registro para `(equipoId, pedidoId)`.
+   - Si existe → `ConflictException` o UPSERT.
+   - Guardar el historial con el `estadoNuevo` recibido.
+   - Actualizar `equipos.estado` = `estadoNuevo`.
+   - Reiniciar `equipos.usosRestantes` al valor del recurso asociado (`equipo.recurso.usosMaximos` o similar).
+4. **Service — crear automático (sin pedidoId)**:
+   - Cuando `usosRestantes` llegue a 0 (en la lógica de negocio al actualizar equipo):
+     - Crear historial con `pedidoId = NULL`.
+     - Actualizar `equipos.estado = 'mantenimiento'`.
+     - Reiniciar `usosRestantes`.
+   - No hay validación de duplicado porque `pedidoId = NULL` permite múltiples registros.
+5. **Service — editar**:
+   - Buscar el historial por id.
+   - Actualizar `estadoNuevo`.
+   - Actualizar `equipos.estado` al nuevo `estadoNuevo`.
+   - Reiniciar `usosRestantes` nuevamente.
+6. **Service — listar**:
+   - Por `pedidoId` → solo registros con ese `pedidoId` (excluye los automáticos con NULL).
+   - Por `equipoId` → todos los registros del equipo (incluye automáticos y de pedidos).
+7. **Controller**: Exponer `POST`, `PUT /:id`, `GET ?pedidoId=`, `GET /equipos/:equipoId/historial`.
+8. **Registrar módulo**: Importar en el módulo principal de la aplicación.
 
-- ✅ `POST /stock/movimiento`
-	- Ruta existente, acepta `edificioId` (ya estaba implementado).
-	- Según el `tipo`, suma (`ingreso`) o resta (`desecho`, `rotura`, `expirado`) stock.
-	- Si no existe stock para `(recursoId, edificioId)`, se crea automáticamente al hacer un ingreso.
-	- En egresos valida que haya stock suficiente antes de restar.
-	- Request:
-	```json
-	{
-		"recursoId": 1,
-		"edificioId": 2,
-		"cantidad": 10,
-		"tipo": "ingreso"
-	}
-	```
-	- Response:
-	```json
-	{
-		"id": 55,
-		"recursoId": 1,
-		"edificioId": 2,
-		"cantidad": 10,
-		"tipo": "ingreso",
-		"fecha": "2026-05-31T12:00:00.000Z",
-		"nuevoStock": 60
-	}
-	```
+### Middlewares — Item 3
 
-- ✅ `GET /stock/:recursoId/historial`
-	- Por defecto devuelve todos los movimientos del recurso (todos los edificios).
-	- Si se pasa `?edificioId=`, filtra solo los movimientos de ese edificio.
-	```json
-	[
-		{
-			"id": 55,
-			"recursoId": 1,
-			"edificioId": 2,
-			"cantidad": 10,
-			"tipo": "ingreso",
-			"fecha": "2026-05-31T12:00:00.000Z"
-		},
-		{
-			"id": 56,
-			"recursoId": 1,
-			"edificioId": 2,
-			"cantidad": 5,
-			"tipo": "desecho",
-			"fecha": "2026-05-31T13:00:00.000Z"
-		}
-	]
-	```
+Para `POST /equipos/historial`:
+- **`ValidateEquipoExistsMiddleware`**: Extender `ValidateForeignKeyMiddleware` con `(equipoRepository, 'equipoId', 'Equipo')`.
+- **`ValidatePedidoExistsMiddleware`** (condicional): Validar la FK de `pedidoId` **solo si está presente** en el body. Si `pedidoId` es null/undefined, omitir la validación. Crear un middleware custom que extienda `ValidateForeignKeyMiddleware` pero que saltee la validación si el campo no está presente.
+- Aplicar ambos en `historial-equipo.module.ts` para `{ path: 'equipos/historial', method: RequestMethod.POST }`.
 
-- ✅ `GET /stock/movimientos/estadisticas/tipos`
-	- Devuelve total global de cantidad por tipo de movimiento.
-	- Acepta `?edificioId=` para filtrar por edificio.
-	```json
-	{
-		"ingreso": 100,
-		"desecho": 12,
-		"rotura": 3,
-		"expirado": 1
-	}
-	```
-	- Con `?edificioId=2`:
-	```json
-	{
-		"ingreso": 45,
-		"desecho": 5,
-		"rotura": 1,
-		"expirado": 0
-	}
-	```
+Para `PUT /equipos/historial/:id`:
+- **`HistorialEquipoExistsMiddleware`**: Extender `ValidateEntityExistsMiddleware` con `(historialEquipoRepository, 'HistorialEquipo')`.
+- Aplicar en `historial-equipo.module.ts` para `{ path: 'equipos/historial/:id', method: RequestMethod.PUT }`.
 
-- ✅ `GET /stock/movimientos/estadisticas/recursos`
-	- Devuelve suma por recurso con total global + desglose por edificio.
-	- Cada entrada incluye `total` (todos los edificios) y `porEdificio` (desglose).
-	- Acepta `?edificioId=` para filtrar por edificio específico.
-	```json
-	[
-		{
-			"recursoId": 1,
-			"nombre": "Tubos de ensayo",
-			"tipo": "material",
-			"total": 50,
-			"porEdificio": [
-				{ "edificioId": 2, "edificio": "Edificio de Ciencias", "total": 30 },
-				{ "edificioId": 3, "edificio": "Edificio Norte", "total": 20 }
-			]
-		},
-		{
-			"recursoId": 2,
-			"nombre": "Pipetas",
-			"tipo": "material",
-			"total": 18,
-			"porEdificio": [
-				{ "edificioId": 4, "edificio": "Edificio Química", "total": 18 }
-			]
-		}
-	]
-	```
+Para `GET /equipos/historial?pedidoId=:id`:
+- **`ValidatePedidoExistsMiddleware`** (condicional): Validar que el `pedidoId` query param corresponde a un pedido existente **solo si está presente**. Si no se envía `pedidoId`, devolver todos los registros (sin filtro).
+- Aplicar en `historial-equipo.module.ts` para `{ path: 'equipos/historial', method: RequestMethod.GET }`.
 
-- ✅ `GET /stock/movimientos/estadisticas/recursos-edificio`
-	- Endpoint legacy, se mantiene por compatibilidad.
-	- Agrupa por recurso + edificio usando `MovimientoStock.edificioId`.
-	- Acepta `?edificioId=` para filtrar por edificio.
-	```json
-	[
-		{
-			"recursoId": 1,
-			"nombre": "Tubos de ensayo",
-			"edificio": { "id": 2, "nombre": "Edificio de Ciencias" },
-			"tipo": "material",
-			"total": 30
-		},
-		{
-			"recursoId": 1,
-			"nombre": "Tubos de ensayo",
-			"edificio": { "id": 3, "nombre": "Edificio Norte" },
-			"tipo": "material",
-			"total": 20
-		}
-	]
-	```
-
-#### Disponibilidad ✅
-
-Endpoints de disponibilidad — sin cambios requeridos para este refactor (ya funcionaban correctamente).
-
-- ✅ `GET /reservas/disponibilidad/laboratorios?fecha=...&jornada=...`
-	- Sin cambios. Devuelve laboratorios con disponibilidad.
-	```json
-	{
-		"fecha": "2026-06-15",
-		"jornada": "manana",
-		"laboratorios": [
-			{ "id": 1, "nombre": "Lab A", "capacidad": 30, "edificio": { "id": 2, "nombre": "Edificio de Ciencias" }, "disponible": true },
-			{ "id": 2, "nombre": "Lab B", "capacidad": 25, "edificio": { "id": 2, "nombre": "Edificio de Ciencias" }, "disponible": false }
-		]
-	}
-	```
-
-- ✅ `GET /reservas/disponibilidad/equipos?fecha=...&jornada=...`
-	- Sin cambios (equipos no usan stock).
-	```json
-	{
-		"fecha": "2026-06-15",
-		"jornada": "manana",
-		"equipos": [
-			{ "recursoId": 1, "nombre": "Microscopio", "cantidadTotal": 10, "cantidadComprometida": 3, "cantidadDisponible": 7 }
-		]
-	}
-	```
-
-- ✅ `GET /reservas/disponibilidad/materiales?fecha=...&jornada=...`
-	- Ya sumaba stock de todos los edificios (pre-existente).
-	```json
-	{
-		"fecha": "2026-06-15",
-		"jornada": "manana",
-		"materiales": [
-			{ "recursoId": 1, "nombre": "Tubos de ensayo", "stockActual": 50, "comprometido": 10, "disponible": 40 }
-		]
-	}
-	```
-
-- ✅ `GET /reservas/disponibilidad/reactivos?fecha=...&jornada=...`
-	- Ya sumaba stock de todos los edificios (pre-existente).
-	```json
-	{
-		"fecha": "2026-06-15",
-		"jornada": "manana",
-		"reactivos": [
-			{ "recursoId": 1, "nombre": "Acido sulfurico", "stockActual": 20, "comprometido": 5, "disponible": 15, "requierePreparacion": true }
-		]
-	}
-	```
-
-- ✅ `POST /pedidos/:id/validar-disponibilidad`
-	- Validación contra stock agregado (pre-existente). **No descuenta stock.**
-	```json
-	{
-		"laboratorioId": 1,
-		"fecha": "2026-06-15",
-		"jornada": "manana"
-	}
-	```
-	- Response:
-	```json
-	{
-		"valido": false,
-		"conflictos": ["El laboratorio no está disponible"],
-		"recursosInsuficientes": [
-			{ "recursoId": 1, "nombre": "Tubos de ensayo", "tipo": "material", "solicitado": 50, "disponible": 40 }
-		]
-	}
-	```
-
-- ✅ `POST /pedidos/:id/aprobar`
-	- **Implementado:** descuenta stock priorizando edificio del laboratorio. Si no alcanza, descuenta del resto de edificios. Crea un `MovimientoStock` por cada edificio.
-	```json
-	{
-		"personalMantenimientoId": 1
-	}
-	```
-	- Response:
-	```json
-	{
-		"id": 1,
-		"estado": "Aceptado",
-		"laboratorio": { "id": 2, "nombre": "Lab A", "edificio": { "id": 2, "nombre": "Edificio de Ciencias" } }
-	}
-	```
-
-#### Recurso ✅
-
-Sin cambios requeridos — nunca tuvieron `edificioId`.
-
-- ✅ `POST /recursos`
-	- Ya no recibía `edificioId` (pre-existente).
-	```json
-	{
-		"nombre": "Microscopio",
-		"tipoId": 1,
-		"unidad": "unidades",
-		"requierePreparacion": false,
-		"esReutilizable": true
-	}
-	```
-
-- ✅ `PUT /recursos/:id`
-	- Ya no recibía `edificioId` (pre-existente).
-	```json
-	{
-		"nombre": "Microscopio digital",
-		"tipoId": 1,
-		"unidad": "unidades",
-		"requierePreparacion": false,
-		"esReutilizable": true
-	}
-	```
-
-- ✅ `GET /recursos`
-	- Ya devolvía recursos sin `edificio` (pre-existente).
-	```json
-	[
-		{
-			"id": 1,
-			"nombre": "Microscopio",
-			"tipo": { "id": 1, "nombre": "equipo" },
-			"unidad": "unidades",
-			"requierePreparacion": false,
-			"esReutilizable": true
-		},
-		{
-			"id": 2,
-			"nombre": "Centrifuga",
-			"tipo": { "id": 1, "nombre": "equipo" },
-			"unidad": "unidades",
-			"requierePreparacion": false,
-			"esReutilizable": true
-		}
-	]
-	```
-
-### Ajustes de negocio resueltos ✅
-
-- ✅ Restricción única `(recursoId, edificioId)` ya existe en `Stock.entity`.
-- ✅ `Recurso.entity` nunca tuvo `edificioId` (no hizo falta migrar).
-- ✅ Repositorios, joins, DTOs y middlewares alineados con el nuevo modelo.
-- ✅ Compatibilidad mantenida: frontend suma stock total por recurso.
-- ✅ **Descuento de stock al aprobar pedido:** Implementado con lógica multi-edificio.
-
-### Impacto en frontend ✅
-
-El backend ya entrega el contrato final. Los cambios de frontend están documentados en `pendienteFrontend.md`.
-
----
-
-### Archivos modificados
-
-| Entidad | Módulo | Archivos | Estado |
-|---|---|---|---|
-| **Stock** | `modules/stock/` | `stock.entity.ts` — ya tenía `edificioId` + unique constraint. `stock.service.ts` — consultas agrupan por recurso, aceptan `?edificioId=`. `stock.controller.ts` — `GET /stock` sin edificio, `GET /stock/:recursoId` acepta `?edificioId=`, estadísticas aceptan `?edificioId=`. | ✅ |
-| **MovimientoStock** | `modules/stock/` | `movimiento-stock.entity.ts` — ya tenía `edificioId`. | ✅ (pre-existente) |
-| **Stock DTO** | `modules/stock/dto/` | `stock.dto.ts` — ya tenía `edificioId` en `CreateMovimientoStockDto`. Se agregaron `EstadisticasPorEdificioDto` y `EstadisticasRecursoConEdificiosDto`. | ✅ |
-| **Stock Middleware** | `modules/stock/middlewares/` | `stock.middleware.ts` — ya validaba por `(recursoId, edificioId)`. | ✅ (pre-existente) |
-| **Recurso** | `modules/recurso/` | `recurso.entity.ts` — nunca tuvo `edificioId`. | ✅ (pre-existente) |
-| **Reserva** | `modules/reserva/` | `reserva.service.ts` — ya sumaba stock total para disponibilidad. | ✅ (pre-existente) |
-| **Pedido** | `modules/pedido/` | `pedido.service.ts` — `aprobar()` con descuento multi-edificio; `updateCantidadRecurso()` y `getRecursosConStock()` usan stock total. | ✅ |
+Para `GET /equipos/:equipoId/historial`:
+- **`EquipoExistsMiddleware`** (ya existe): Validar que el equipo existe. Si el middleware existente usa `:id`, ajustar para que funcione con `:equipoId` o crear uno específico `ValidateEquipoPathMiddleware` que extienda `ValidateEntityExistsMiddleware` contra `EquipoRepository`.
+- Aplicar en `historial-equipo.module.ts` para `{ path: 'equipos/:equipoId/historial', method: RequestMethod.GET }`.
