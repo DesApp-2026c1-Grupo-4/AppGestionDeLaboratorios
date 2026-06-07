@@ -389,9 +389,17 @@ export interface RecursoInput {
   esReutilizable?: boolean;
 }
 
+export type EstadoEquipo = 'disponible' | 'mantenimiento' | 'fuera_servicio';
+
+export interface EquipoInstancia {
+  id: number;
+  recurso_id: number;
+  estado: EstadoEquipo;
+}
+
 export interface Equipo {
   id: number;
-  estado: 'disponible' | 'mantenimiento' | 'fuera_servicio';
+  estado: EstadoEquipo;
   recurso: Recurso;
   laboratorio: Laboratorio;
   esMovible?: boolean;
