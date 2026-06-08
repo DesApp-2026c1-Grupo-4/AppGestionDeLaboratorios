@@ -80,16 +80,8 @@ export function HistorialStockHeader({
             {recurso?.nombre}
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            Historial de movimientos de stock
+            {esMaterial ? "Material" : "Reactivo"} - {edificio ?? "Sin edificio"}
           </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-            {recurso?.tipo?.nombre}
-          </Typography>
-          {edificio ? (
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
-              {edificio}
-            </Typography>
-          ) : null}
         </Box>
         <Button
           variant="contained"

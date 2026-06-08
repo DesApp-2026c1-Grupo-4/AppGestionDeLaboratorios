@@ -25,6 +25,12 @@ Validar el correcto funcionamiento de los flujos críticos del sistema desde la 
 | Inicio de sesión | `Login.test.tsx` |
 | Rutas protegidas | `ProtectedRoute.test.tsx` |
 | Calendario de reservas | `CalendarioReservas.test.tsx` |
+| PostClase — Reportar estado equipos | `EstadoEquipoDialog.test.tsx` |
+| PostClase — Tabla de estado de equipos | `EquiposEstadoTable.test.tsx` |
+| PostClase — Descartes de materiales | `DescarteDialog.test.tsx` |
+| PostClase — Tabla de descartes de materiales | `MaterialesDescarteTable.test.tsx` |
+| PostClase — Sección de recursos | `SeccionRecursos.test.tsx` |
+| PostClase — Hook usePostClase | `usePostClase.test.ts` |
 
 ---
 
@@ -187,6 +193,83 @@ Validar el correcto funcionamiento de los flujos críticos del sistema desde la 
 | 3 | Filtros | Filtrado por laboratorio o tipo de recurso. |
 | 4 | Error de carga | Manejo de error sin romper el calendario. |
 
+### 4.10 PostClase — Reportar estado de equipos (`EstadoEquipoDialog.test.tsx`)
+
+| # | Caso | Descripción |
+|---|---|---|
+| 1 | Instancia nula | Retorna null si `instancia` es null. |
+| 2 | Título crear reporte | Muestra "Reportar estado" cuando no hay `historialEditando`. |
+| 3 | Título editar reporte | Muestra "Editar reporte" cuando hay `historialEditando`. |
+| 4 | Selección de estado | Permite seleccionar estado en ToggleButtonGroup. |
+| 5 | Confirmar con comentario | Llama a `onConfirmar` con estado y comentario. |
+| 6 | Confirmar sin comentario | Llama a `onConfirmar` sin comentario si está vacío. |
+| 7 | Botón Eliminar en edición | Muestra botón "Eliminar reporte" solo en modo edición. |
+| 8 | Ejecutar eliminación | Llama a `onEliminar` con el id del historial. |
+| 9 | Cancelar | Llama a `onClose` al hacer clic en Cancelar. |
+
+### 4.11 PostClase — Tabla de estado de equipos (`EquiposEstadoTable.test.tsx`)
+
+| # | Caso | Descripción |
+|---|---|---|
+| 1 | Sin equipos en pedido | Muestra mensaje "Este pedido no tiene equipos". |
+| 2 | Sin instancias | Muestra "No se encontraron instancias". |
+| 3 | Reportar (sin historial) | Muestra botón "Reportar" para instancia sin historial. |
+| 4 | Reportado (con historial) | Muestra botón "Reportado" para instancia con historial. |
+| 5 | Click en Reportar | Llama a `onReportar` con la instancia. |
+| 6 | Click en Reportado | Llama a `onReportar` con la instancia. |
+
+### 4.12 PostClase — Descartes de materiales (`DescarteDialog.test.tsx`)
+
+| # | Caso | Descripción |
+|---|---|---|
+| 1 | Título con tipo y recurso | Muestra título con tipo (expirado/rotura) y nombre del recurso. |
+| 2 | Tres botones de modo | Muestra Crear, Editar y Eliminar en ToggleButtonGroup. |
+| 3 | Editar deshabilitado sin entradas | Botón Editar deshabilitado cuando no hay `existingEntries`. |
+| 4 | Crear deshabilitado completo | Crear deshabilitado cuando todos los edificios tienen registro. |
+| 5 | Editar habilitado con entradas | Editar habilitado cuando hay `existingEntries`. |
+| 6 | Eliminar edificio | Llama a `onEliminar` al hacer clic en un edificio en modo eliminar. |
+| 7 | Navegar a paso form | Navega al paso formulario al hacer clic en un edificio en modo crear. |
+| 8 | Campo cantidad visible | Muestra campo de cantidad en paso formulario. |
+| 9 | Confirmar crear | Llama a `onConfirmar` con cantidad y edificioId en modo crear. |
+| 10 | Volver del paso form | Llama a `onClose` al hacer clic en Volver. |
+| 11 | Cantidad cero deshabilitado | Botón Registrar deshabilitado cuando cantidad es 0. |
+| 12 | Cantidad excede máximo | Registrar deshabilitado cuando cantidad supera el máximo del edificio. |
+| 13 | Confirmar editar | Llama a `onConfirmar` al editar un registro existente. |
+
+### 4.13 PostClase — Tabla de descartes de materiales (`MaterialesDescarteTable.test.tsx`)
+
+| # | Caso | Descripción |
+|---|---|---|
+| 1 | Sin materiales en pedido | Muestra "Este pedido no tiene materiales". |
+| 2 | Sin registros de descarte | Muestra chip "Sin registro" cuando no hay entradas. |
+| 3 | Cantidad visible | Muestra chip con cantidad cuando existen entradas. |
+| 4 | Registrar expirado | Llama a `onRegistrar` al hacer clic en editar de expirado. |
+| 5 | Registrar rotura | Llama a `onRegistrar` con tipo rotura al hacer clic en editar de rotura. |
+
+### 4.14 PostClase — Sección de recursos (`SeccionRecursos.test.tsx`)
+
+| # | Caso | Descripción |
+|---|---|---|
+| 1 | Título y contador | Muestra título y contador de items. |
+| 2 | Sin ítems | Muestra mensaje "Sin ítems en esta categoría" cuando está vacío. |
+| 3 | Items renderizados | Cada item se renderiza con nombre, ID y cantidad. |
+
+### 4.15 PostClase — Hook usePostClase (`usePostClase.test.ts`)
+
+| # | Caso | Descripción |
+|---|---|---|
+| 1 | Carga inicial al montar | Obtiene pedido, recursos de pedido y reserva al montarse. |
+| 2 | Error al cargar pedido | Setea estado de error si falla la carga. |
+| 3 | Crear historial de equipo | `handleConfirmarCambioEstado` crea historial vía POST. |
+| 4 | Actualizar historial existente | `handleConfirmarCambioEstado` actualiza vía PUT si ya existe. |
+| 5 | Eliminar historial | `handleEliminarHistorial` llama a DELETE. |
+| 6 | Crear movimiento de descarte | `handleConfirmarDescarte` crea movimiento vía POST. |
+| 7 | Actualizar descarte existente | `handleConfirmarDescarte` actualiza vía PUT. |
+| 8 | Eliminar descarte | `handleEliminarDescarte` llama a DELETE movimiento. |
+| 9 | Navegar al pedido | `handleVolver` navega al detalle del pedido. |
+| 10 | Edificios para recurso | `getEdificiosParaRecurso` agrupa movimientos en uso por edificio. |
+| 11 | Cantidad máxima descarte | `getCantidadMaximaDescarte` calcula restando el otro tipo. |
+
 ---
 
 ## 5. Resultados actuales
@@ -195,19 +278,19 @@ Validar el correcto funcionamiento de los flujos críticos del sistema desde la 
 
 | Métrica | Valor |
 |---|---|
-| Archivos de test | 9 |
-| Tests totales | 81 |
-| Tests pasados | 81 (100%) |
+| Archivos de test | 15 |
+| Tests totales | 128 |
+| Tests pasados | 128 (100%) |
 | Tests fallidos | 0 |
 
 ### 5.2 Cobertura de código
 
 | Métrica | Porcentaje |
-|---|---|
-| Statements (sentencias) | 80.83% |
-| Branches (ramas condicionales) | 69.68% |
-| Functions (funciones) | 60.51% |
-| Lines (líneas) | 83.07% |
+|---|---|---|
+| Statements (sentencias) | 81.55% |
+| Branches (ramas condicionales) | 71.12% |
+| Functions (funciones) | 63.79% |
+| Lines (líneas) | 83.76% |
 
 ### 5.3 Desglose por módulo
 
@@ -216,12 +299,16 @@ Validar el correcto funcionamiento de los flujos críticos del sistema desde la 
 | `HistorialStockView.tsx` | 97.29% | 79.41% | 100% | 100% |
 | `DetallePedido.tsx` | 98.03% | 71.42% | 92.85% | 100% |
 | `EvaluacionPedido.tsx` | 84.61% | 75.71% | 66.66% | 88.99% |
-| `GestionRecursos.tsx` | 94.11% | 100% | 88.88% | 94.11% |
+| `GestionRecursos.tsx` | 85.18% | 100% | 75% | 88.46% |
 | `HistorialStock.tsx` | 93.10% | 75% | 83.33% | 96.15% |
 | `Login.tsx` | 88.57% | 85.29% | 100% | 88.23% |
 | `CalendarioReservas.tsx` | 87.17% | 72.72% | 91.30% | 90.82% |
 | `FormPedido.tsx` | 82.35% | 76.56% | 56.25% | 85.08% |
-| `ListaPedidos.tsx` | 74.21% | 64.70% | 64.70% | 76.22% |
+| `ListaPedidos.tsx` | 76.61% | 73.43% | 61.11% | 78.81% |
+| `PostClase/DescarteDialog.tsx` | 90.41% | 73.38% | 95.45% | 91.07% |
+| `PostClase/EquiposEstadoTable.tsx` | 100% | 81.25% | 100% | 100% |
+| `PostClase/MaterialesDescarteTable.tsx` | 74.35% | 55.55% | 65% | 80% |
+| `usePostClase.ts` | 81.76% | 57.14% | 79.31% | 85.54% |
 
 ---
 

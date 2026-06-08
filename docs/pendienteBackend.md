@@ -53,6 +53,11 @@ Para `PUT /stock/movimiento/:id`:
   - Reiniciar `equipos.usosRestantes` al valor original.
   - Si ya existe registro para `(equipoId, pedidoId)` con `pedidoId` no nulo → 409 Conflict.
 - [x] **Cambio automático por usosRestantes**: Cuando `usosRestantes` llegue a 0, crear registro con `pedidoId = NULL`, `estadoNuevo = 'mantenimiento'`, reiniciar `usosRestantes`.
+- [x] **Columna `usosRestantes`** agregada a la entidad: captura el valor actual del equipo al momento del cambio.
+- [x] **Al crear**: captura automáticamente `usosRestantes` actual del equipo.
+- [x] **Al crear automático (usos=0)**: guarda `usosRestantes: 0`.
+- [x] **Al editar estado**: captura `usosRestantes` actual antes de cambiar.
+- [x] **Al eliminar un registro**: revierte el equipo a `disponible` y restaura el `usosRestantes` almacenado en el historial.
 
 ### Endpoints necesarios
 
@@ -60,6 +65,7 @@ Para `PUT /stock/movimiento/:id`:
 - [x] `PUT /equipos/historial/:id` — Editar registro (actualiza `estadoNuevo` y estado del equipo)
 - [x] `GET /equipos/historial?pedidoId=:id` — Obtener historial de equipos de un pedido
 - [x] `GET /equipos/:equipoId/historial` — Obtener todo el historial de un equipo
+- [x] `DELETE /equipos/historial/:id` — Eliminar registro de historial (revierte equipo a disponible y restaura usosRestantes)
 
 ### Paso a paso — Item 3
 
@@ -103,3 +109,5 @@ Para `GET /equipos/:equipoId/historial`:
 ### Item 3 (historial_equipos) ✅
 - [x] Agregar decoradores Swagger a los nuevos endpoints del módulo `historial-equipo`.
 - [x] Verificar que la UI de Swagger esté accesible en `/api/docs`.
+- [x] Agregar `EquipoHistorial` al listado de entidades del seeder y al truncate.
+- [x] Seedear registro "Ingreso del equipo" para cada equipo al inicializar, más entrada adicional para equipos en MANTENIMIENTO.

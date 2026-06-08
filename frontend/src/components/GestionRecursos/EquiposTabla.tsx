@@ -199,12 +199,12 @@ export function EquiposTabla({ equiposDetallados, recursos, laboratorios, edific
                     <TableCell align="right">
                       <Box sx={{ display: "flex", gap: 0.5, justifyContent: "flex-end" }}>
                         <Tooltip title="Ver historial">
-                          <IconButton size="small" onClick={() => onHistorial(eq.id, eq.recurso?.nombre ?? `Equipo #${eq.id}`)}>
+                          <IconButton size="small" color="secondary" onClick={() => onHistorial(eq.id, eq.recurso?.nombre ?? `Equipo #${eq.id}`)}>
                             <History fontSize="small" />
                           </IconButton>
                         </Tooltip>
                         <Tooltip title="Editar">
-                          <IconButton size="small" onClick={() => handleEditar(eq)}>
+                          <IconButton size="small" color="primary" onClick={() => handleEditar(eq)}>
                             <Edit fontSize="small" />
                           </IconButton>
                         </Tooltip>

@@ -89,9 +89,11 @@
 
 ## 3. historial_equipos — registro de cambios de estado ✅
 
-- [x] `EquipoHistorial` interface con `id`, `equipoId`, `pedidoId`, `estadoNuevo`, `comentario?`, `createdAt`, `updatedAt`
-- [x] `CreateEquipoHistorialPayload` interface con `comentario?` opcional
-- [x] `UpdateEquipoHistorialPayload` interface
+### 3.1 types.ts — Interfaces de historial de equipos ✅
+
+- [x] `EquipoHistorial` interface con `id`, `equipoId`, `pedidoId`, `estadoNuevo`, `comentario?`, `usosRestantes?`, `createdAt`, `updatedAt`
+- [x] `CreateEquipoHistorialPayload` interface con `comentario?` y `usosRestantes?` opcionales
+- [x] `UpdateEquipoHistorialPayload` interface con `comentario?` y `usosRestantes?` opcionales
 
 ### 3.2 api.ts — Endpoints de historial
 
@@ -127,6 +129,7 @@
 
 - [x] Crear `components/GestionRecursos/HistorialEquipoDialog.tsx`
 - [x] Diálogo que fetchea historial por equipo y muestra tabla
+- [x] Columna "Usos restantes" agregada entre "Estado nuevo" y "Pedido"
 
 #### 3.7.2 EquiposTabla.tsx — Botón Ver historial
 
@@ -161,8 +164,41 @@ Sin cambios. La documentación Swagger es responsabilidad del backend.
 | `components/PostClase/MaterialesDescarteTable.tsx` | ✅ Completo | Edit icon siempre visible |
 | `components/PostClase/EquiposEstadoTable.tsx` | ✅ Completo | Recibir `historialEquiposMap`, cambiar lógica `yaReportado` |
 | `components/PostClase/EstadoEquipoDialog.tsx` | ✅ Completo | Sin cambios |
-| `pages/PostClase.tsx` | ✅ Completo | Pasar `historialEquiposMap` |
-| `components/GestionRecursos/HistorialEquipoDialog.tsx` | ✅ Completo | Nuevo componente |
-| `components/GestionRecursos/EquiposTabla.tsx` | ✅ Completo | Botón `History` |
+| `pages/PostClase.tsx` | ✅ Completo | Pasar `historialEquiposMap`, Snackbar bottom-left |
+| `components/GestionRecursos/HistorialEquipoDialog.tsx` | ✅ Completo | Nuevo componente + columna Usos restantes |
+| `components/GestionRecursos/EquiposTabla.tsx` | ✅ Completo | Botón `History` color secondary, Editar color primary |
+| `components/GestionRecursos/LaboratoriosTabla.tsx` | ✅ Completo | Editar color primary |
+| `components/GestionRecursos/EdificiosTabla.tsx` | ✅ Completo | Editar color primary |
 | `components/GestionRecursos/index.ts` | ✅ Completo | Export |
-| `pages/GestionRecursos.tsx` | ✅ Completo | Wire del diálogo |
+| `pages/GestionRecursos.tsx` | ✅ Completo | Wire del diálogo, persistencia de pestaña en localStorage |
+
+---
+
+## 5. UX — Snackbar y uniformidad visual ✅
+
+### 5.1 Snackbar en PostClase
+- [x] Posición del Snackbar cambiada a `bottom-left` (era `bottom-center`).
+
+### 5.2 Colores de botones uniformes en Gestion Recursos
+- [x] **Editar**: `color="primary"` en EquiposTabla, LaboratoriosTabla, EdificiosTabla (RecursosTabla ya lo tenía).
+- [x] **Historial**: `color="secondary"` en EquiposTabla (RecursosTabla ya lo tenía).
+
+### 5.3 Persistencia de pestaña activa
+- [x] Se guarda el índice de la pestaña en `localStorage` con clave `gestionRecursos_tab`.
+- [x] Al cargar la página se restaura la última pestaña seleccionada.
+
+---
+
+## 6. Tests — Página PostClase (PENDIENTE)
+
+### 6.1 Tests de componentes PostClase
+
+- [ ] `EstadoEquipoDialog.test.tsx` — Verificar que el diálogo se abre con el estado actual, permite seleccionar nuevo estado y comentario, y llama a `onConfirmar` con los datos correctos.
+- [ ] `EquiposEstadoTable.test.tsx` — Verificar que muestra "Reportar" cuando no hay historial, "Reportado" con chip de color cuando hay historial, y que el botón "Reportado" abre el diálogo.
+- [ ] `DescarteDialog.test.tsx` — Verificar ToggleButtonGroup para Crear/Editar/Eliminar, selección de edificio, validación de cantidad, y llamadas a `onCrear`/`onEditar`/`onEliminar`.
+- [ ] `MaterialesDescarteTable.test.tsx` — Verificar que muestra "Sin registro" Chip cuando no hay entradas y botón de editar cuando existen.
+- [ ] `SeccionRecursos.test.tsx` — Verificar que muestra recursos agrupados por tipo con sus cantidades.
+
+### 6.2 Tests del hook usePostClase
+
+- [ ] `usePostClase.test.ts` — Mockear llamadas API y verificar que `handleConfirmarCambioEstado` crea/edita historial correctamente, `handleConfirmarDescarte` crea/edita/elimina movimientos, y `handleEliminarHistorial` elimina historial y revierte estado del equipo.

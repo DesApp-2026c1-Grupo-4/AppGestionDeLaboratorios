@@ -86,6 +86,7 @@ export function HistorialEquipoDialog({ open, equipoId, equipoNombre, onClose }:
                 <TableRow sx={{ bgcolor: "grey.50" }}>
                   <TableCell sx={{ fontWeight: 600 }}>Fecha</TableCell>
                   <TableCell sx={{ fontWeight: 600 }}>Estado nuevo</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }}>Usos restantes</TableCell>
                   <TableCell sx={{ fontWeight: 600 }}>Pedido</TableCell>
                   <TableCell sx={{ fontWeight: 600 }}>Comentario</TableCell>
                 </TableRow>
@@ -104,6 +105,11 @@ export function HistorialEquipoDialog({ open, equipoId, equipoNombre, onClose }:
                         size="small"
                         color={estadoColorMap[h.estadoNuevo] ?? "default"}
                       />
+                    </TableCell>
+                    <TableCell>
+                      <Typography variant="body2">
+                        {h.usosRestantes != null ? h.usosRestantes : "—"}
+                      </Typography>
                     </TableCell>
                     <TableCell>
                       {h.pedidoId != null ? (

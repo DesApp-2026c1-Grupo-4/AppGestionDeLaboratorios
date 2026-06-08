@@ -84,6 +84,7 @@ vi.mock("../../components/GestionRecursos", () => ({
       <button type="button" onClick={() => props.onEliminar(5)}>eliminar-edificio</button>
     </div>
   ),
+  HistorialEquipoDialog: () => <div data-testid="historial-equipo-dialog" />,
 }));
 
 function crearHookBase() {

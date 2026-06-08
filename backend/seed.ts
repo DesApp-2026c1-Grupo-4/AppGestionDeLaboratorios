@@ -15,6 +15,7 @@ import { ReservaLaboratorio } from './src/modules/reserva/entities/reserva-labor
 import { ReservaRecurso } from './src/modules/reserva/entities/reserva-recurso.entity';
 import { ReservaEquipo } from './src/modules/reserva/entities/reserva-equipo.entity';
 import { PersonalMantenimiento } from './src/modules/personal-mantenimiento/personal-mantenimiento.entity';
+import { EquipoHistorial } from './src/modules/historial-equipo/historial-equipo.entity';
 
 async function seed() {
   const dataSource = new DataSource({
@@ -24,7 +25,7 @@ async function seed() {
     username: 'postgres',
     password: 'root',
     database: 'gestionlabs',
-    entities: [Docente, Edificio, Laboratorio, TipoRecurso, Recurso, Equipo, Pedido, PedidoRecurso, Stock, MovimientoStock, HistorialPedido, Tarea, ReservaLaboratorio, ReservaRecurso, ReservaEquipo, PersonalMantenimiento],
+    entities: [Docente, Edificio, Laboratorio, TipoRecurso, Recurso, Equipo, Pedido, PedidoRecurso, Stock, MovimientoStock, HistorialPedido, Tarea, ReservaLaboratorio, ReservaRecurso, ReservaEquipo, PersonalMantenimiento, EquipoHistorial],
     synchronize: true,
   });
   await dataSource.initialize();
@@ -43,6 +44,7 @@ async function seed() {
     await truncateIfExists('reserva_recurso');
     await truncateIfExists('reserva_laboratorio');
     await truncateIfExists('tarea');
+    await truncateIfExists('historial_equipos');
     await truncateIfExists('movimiento_stock');
     await truncateIfExists('stock');
     await truncateIfExists('pedido_recurso');
@@ -197,6 +199,30 @@ async function seed() {
     { recursoId: recursosEquipos[4].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[0].id, esMovible: true, cantidadUsos: 10, usosRestantes: 10 },
   ]);
   console.log('Equipos created');
+
+  const historialEquipoRepo = dataSource.getRepository(EquipoHistorial);
+
+  const equiposCreados = await equipoRepo.find();
+  const historialEquipoData = equiposCreados.map((eq) => ({
+    equipoId: eq.id,
+    estadoNuevo: eq.estado,
+    comentario: 'Ingreso del equipo',
+    usosRestantes: eq.cantidadUsos,
+  }));
+  await historialEquipoRepo.save(historialEquipoData);
+
+  // Si algún equipo está en MANTENIMIENTO, agregar entrada que refleje el cambio
+  for (const eq of equiposCreados) {
+    if (eq.estado === EstadoEquipo.MANTENIMIENTO) {
+      await historialEquipoRepo.save({
+        equipoId: eq.id,
+        estadoNuevo: EstadoEquipo.MANTENIMIENTO,
+        comentario: 'Equipo requiere mantenimiento preventivo',
+        usosRestantes: 0,
+      });
+    }
+  }
+  console.log('Historial de equipos created');
 
 const pedidos = await pedidoRepo.save([
     {

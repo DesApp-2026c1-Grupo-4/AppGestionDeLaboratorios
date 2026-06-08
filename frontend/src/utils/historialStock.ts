@@ -195,10 +195,8 @@ export function buildHistorialStockPdf(params: {
     doc.setFont("helvetica", "normal");
     doc.setTextColor(71, 85, 105);
     doc.setFontSize(9);
-    doc.text(`${recurso.tipo?.nombre ?? "Sin tipo"}`, resourceBoxX + 14, resourceBoxY + 56);
-    if (edificio) {
-      doc.text(edificio, resourceBoxX + 14, resourceBoxY + 68);
-    }
+    const prefixTipo = recurso.tipo?.nombre === "material" ? "Material" : "Reactivo";
+    doc.text(`${prefixTipo} - ${edificio ?? "Sin edificio"}`, resourceBoxX + 14, resourceBoxY + 68);
 
     cursorY += headerHeight + 22;
   };

@@ -106,7 +106,7 @@ export function LaboratoriosTabla({ laboratorios, edificios, onCrear, onEditar, 
                     <TableCell align="right">
                       <Box sx={{ display: "flex", gap: 0.5, justifyContent: "flex-end" }}>
                         <Tooltip title="Editar">
-                          <IconButton size="small" onClick={() => handleEditar(l)}>
+                          <IconButton size="small" color="primary" onClick={() => handleEditar(l)}>
                             <Edit fontSize="small" />
                           </IconButton>
                         </Tooltip>
