@@ -686,6 +686,7 @@ export class PedidoService {
         edificioId: mov.edificioId,
         cantidad: mov.cantidad,
         tipo: mov.tipo as 'ingreso' | 'en_uso' | 'desecho' | 'rotura' | 'expirado',
+        pedidoId: id,
       });
     }
 

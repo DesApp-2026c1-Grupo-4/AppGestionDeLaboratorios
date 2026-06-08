@@ -30,8 +30,11 @@ export function PostClase() {
     handleConfirmarCambioEstado,
     handleVolver,
     getExistente,
+    getExistentesParaTipo,
     getUnidad,
     getNombreTipo,
+    getCantidadMaximaDescarte,
+    getEdificiosParaRecurso,
   } = usePostClase(id);
 
   const handleRegistrarDescarte = (target: DescarteTarget) => {
@@ -93,8 +96,10 @@ export function PostClase() {
 
       <MaterialesDescarteTable
         materiales={materialesPedido}
-        getExistente={getExistente}
+        getExistentesParaTipo={getExistentesParaTipo}
         getUnidad={getUnidad}
+        getCantidadMaximaDescarte={getCantidadMaximaDescarte}
+        getEdificiosParaRecurso={getEdificiosParaRecurso}
         onRegistrar={handleRegistrarDescarte}
       />
 
@@ -110,8 +115,10 @@ export function PostClase() {
         recursoNombre={descarteTarget?.recurso.nombre ?? ""}
         recursoUnidad={getUnidad(descarteTarget?.recurso.id ?? 0)}
         tipo={descarteTarget?.tipo ?? "expirado"}
-        cantidadMaxima={descarteTarget?.cantidadMaxima ?? 0}
-        existente={descarteTarget ? getExistente(descarteTarget.recurso.id, descarteTarget.tipo) : null}
+        existente={descarteTarget ? getExistente(descarteTarget.recurso.id, descarteTarget.tipo, descarteTarget.edificioId) : null}
+        existingEntries={descarteTarget?.existingEntries}
+        edificioId={descarteTarget?.edificioId}
+        edificiosDisponibles={descarteTarget?.edificiosDisponibles ?? []}
         onClose={() => setDescarteTarget(null)}
         onConfirmar={handleConfirmarDescarte}
       />

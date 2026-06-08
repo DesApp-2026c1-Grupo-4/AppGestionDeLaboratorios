@@ -200,9 +200,12 @@ export interface MovimientoStock {
   id: number;
   recursoId: number;
   edificioId?: number;
+  pedidoId?: number;
   cantidad: number;
   tipo: "ingreso" | "en_uso" | "desecho" | "rotura" | "expirado";
   fecha: string;
+  edificio?: { id: number; nombre: string };
+  recurso?: { id: number; nombre: string };
 }
 
 export type TipoMovimientoStock = MovimientoStock["tipo"];

@@ -349,6 +349,10 @@ const pedidos = await pedidoRepo.save([
   ]);
   console.log('PedidoRecursos created');
 
+  // Stock ajustado restando los consumos de pedidos Aceptado (2, 4, 7)
+  // Pedido 2: desecho Placas de Petri ×25 (Edificio B), Hidróxido ×2 (Edificio B)
+  // Pedido 4: desecho Etanol ×3 (Edificio A)
+  // Pedido 7: desecho Ácido sulfúrico ×2 (Edificio A)
   const stockInicial = await stockRepo.save([
     { recursoId: recursos[0].id, edificioId: edificios[0].id, cantidadActual: 20 },
     { recursoId: recursos[1].id, edificioId: edificios[0].id, cantidadActual: 5 },
@@ -357,17 +361,18 @@ const pedidos = await pedidoRepo.save([
     { recursoId: recursos[4].id, edificioId: edificios[0].id, cantidadActual: 10 },
     { recursoId: recursos[5].id, edificioId: edificios[0].id, cantidadActual: 100 },
     { recursoId: recursos[6].id, edificioId: edificios[0].id, cantidadActual: 200 },
-    { recursoId: recursos[7].id, edificioId: edificios[1].id, cantidadActual: 50 },
+    { recursoId: recursos[7].id, edificioId: edificios[1].id, cantidadActual: 25 },   // 50 - 25 (desecho Pedido 2)
     { recursoId: recursos[8].id, edificioId: edificios[0].id, cantidadActual: 80 },
     { recursoId: recursos[9].id, edificioId: edificios[0].id, cantidadActual: 60 },
     { recursoId: recursos[10].id, edificioId: edificios[0].id, cantidadActual: 10 },
-    { recursoId: recursos[11].id, edificioId: edificios[0].id, cantidadActual: 5 },
-    { recursoId: recursos[12].id, edificioId: edificios[1].id, cantidadActual: 8 },
-    { recursoId: recursos[13].id, edificioId: edificios[0].id, cantidadActual: 12 },
+    { recursoId: recursos[11].id, edificioId: edificios[0].id, cantidadActual: 3 },   // 5 - 2 (desecho Pedido 7)
+    { recursoId: recursos[12].id, edificioId: edificios[1].id, cantidadActual: 6 },   // 8 - 2 (desecho Pedido 2)
+    { recursoId: recursos[13].id, edificioId: edificios[0].id, cantidadActual: 9 },   // 12 - 3 (desecho Pedido 4)
   ]);
   console.log('Stock created');
 
-  const movimientosIngreso = await movimientoStockRepo.save([
+  // Movimientos ingreso (stock inicial)
+  await movimientoStockRepo.save([
     { recursoId: recursos[0].id, edificioId: edificios[0].id, cantidad: 20, tipo: TipoMovimiento.INGRESO },
     { recursoId: recursos[1].id, edificioId: edificios[0].id, cantidad: 5, tipo: TipoMovimiento.INGRESO },
     { recursoId: recursos[2].id, edificioId: edificios[1].id, cantidad: 3, tipo: TipoMovimiento.INGRESO },
@@ -382,6 +387,31 @@ const pedidos = await pedidoRepo.save([
     { recursoId: recursos[11].id, edificioId: edificios[0].id, cantidad: 5, tipo: TipoMovimiento.INGRESO },
     { recursoId: recursos[12].id, edificioId: edificios[1].id, cantidad: 8, tipo: TipoMovimiento.INGRESO },
     { recursoId: recursos[13].id, edificioId: edificios[0].id, cantidad: 12, tipo: TipoMovimiento.INGRESO },
+  ]);
+
+  // Movimientos en_uso y desecho generados al aprobar pedidos 2, 4 y 7
+  // Pedido 2 (Biología Molecular) — Lab 3 (Edificio B)
+  await movimientoStockRepo.save([
+    // Centrífuga (equipo, reutilizable) × 3 → en_uso, Edificio B
+    { recursoId: recursos[3].id, edificioId: edificios[1].id, cantidad: 3, tipo: TipoMovimiento.EN_USO, pedidoId: pedidos[2].id },
+    // Placas de Petri (material, no reutilizable) × 25 → desecho, Edificio B
+    { recursoId: recursos[7].id, edificioId: edificios[1].id, cantidad: 25, tipo: TipoMovimiento.DESECHO, pedidoId: pedidos[2].id },
+    // Hidróxido de sodio (reactivo, no reutilizable) × 2 → desecho, Edificio B
+    { recursoId: recursos[12].id, edificioId: edificios[1].id, cantidad: 2, tipo: TipoMovimiento.DESECHO, pedidoId: pedidos[2].id },
+    // Pedido 4 (Biología Celular) — Lab 3 (Edificio B)
+    // Microscopio (equipo) × 4 → en_uso, Edificio B
+    { recursoId: recursos[0].id, edificioId: edificios[1].id, cantidad: 4, tipo: TipoMovimiento.EN_USO, pedidoId: pedidos[4].id },
+    // Matraces Erlenmeyer (material, reutilizable) × 12 → en_uso, Edificio A (único stock)
+    { recursoId: recursos[9].id, edificioId: edificios[0].id, cantidad: 12, tipo: TipoMovimiento.EN_USO, pedidoId: pedidos[4].id },
+    // Etanol (reactivo, no reutilizable) × 3 → desecho, Edificio A (único stock)
+    { recursoId: recursos[13].id, edificioId: edificios[0].id, cantidad: 3, tipo: TipoMovimiento.DESECHO, pedidoId: pedidos[4].id },
+    // Pedido 7 (Titulación) — Lab 1 (Edificio A)
+    // pH-metro (equipo) × 3 → en_uso, Edificio A
+    { recursoId: recursos[4].id, edificioId: edificios[0].id, cantidad: 3, tipo: TipoMovimiento.EN_USO, pedidoId: pedidos[7].id },
+    // Pipetas (material, reutilizable) × 18 → en_uso, Edificio A
+    { recursoId: recursos[5].id, edificioId: edificios[0].id, cantidad: 18, tipo: TipoMovimiento.EN_USO, pedidoId: pedidos[7].id },
+    // Ácido sulfúrico (reactivo, no reutilizable) × 2 → desecho, Edificio A
+    { recursoId: recursos[11].id, edificioId: edificios[0].id, cantidad: 2, tipo: TipoMovimiento.DESECHO, pedidoId: pedidos[7].id },
   ]);
   console.log('Movimientos de stock created');
 
@@ -599,43 +629,57 @@ const pedidos = await pedidoRepo.save([
   await historialRepo.save(historialData);
   console.log('Historial de pedidos created');
 
+  // Tareas generadas según createFromPedido(): una por recurso en cada pedido aceptado
   const tareasData = [
     // Pedido 2 - Biología Molecular (Aceptado)
     {
       pedidoId: pedidos[2].id,
-      descripcion: 'Preparar medios de cultivo',
+      descripcion: 'Preparar 3 Centrífuga',
+      estado: 'pendiente',
+      recursoId: recursos[3].id,
+    },
+    {
+      pedidoId: pedidos[2].id,
+      descripcion: 'Preparar Placas de Petri (25 unidades)',
       estado: 'completada',
     },
     {
       pedidoId: pedidos[2].id,
-      descripcion: 'Verificar stock de placas de Petri',
-      estado: 'pendiente',
-    },
-    {
-      pedidoId: pedidos[2].id,
-      descripcion: 'Esterilizar material de vidrio',
+      descripcion: 'Preparar Hidróxido de sodio (2 kg)',
       estado: 'pendiente',
     },
     // Pedido 4 - Biología Celular (Aceptado)
     {
       pedidoId: pedidos[4].id,
-      descripcion: 'Preparar soluciones de cultivo',
+      descripcion: 'Preparar 4 Microscopio',
       estado: 'pendiente',
+      recursoId: recursos[0].id,
     },
     {
       pedidoId: pedidos[4].id,
-      descripcion: 'Verificar esterilidad del ambiente',
+      descripcion: 'Preparar Matraces Erlenmeyer (12 unidades)',
       estado: 'completada',
+    },
+    {
+      pedidoId: pedidos[4].id,
+      descripcion: 'Preparar Etanol (3 litros)',
+      estado: 'pendiente',
     },
     // Pedido 7 - Titulación (Aceptado)
     {
       pedidoId: pedidos[7].id,
-      descripcion: 'Preparar patrones de titulación',
+      descripcion: 'Preparar 3 pH-metro',
+      estado: 'pendiente',
+      recursoId: recursos[4].id,
+    },
+    {
+      pedidoId: pedidos[7].id,
+      descripcion: 'Preparar Pipetas (18 unidades)',
       estado: 'pendiente',
     },
     {
       pedidoId: pedidos[7].id,
-      descripcion: 'Calibrar instrumentos de medida',
+      descripcion: 'Preparar Ácido sulfúrico (2 litros)',
       estado: 'pendiente',
     },
   ];

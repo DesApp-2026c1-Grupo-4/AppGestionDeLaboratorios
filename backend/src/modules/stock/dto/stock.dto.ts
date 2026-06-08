@@ -11,6 +11,11 @@ export class CreateMovimientoStockDto {
   @IsNumber()
   edificioId?: number;
 
+  @ApiPropertyOptional({ description: 'ID del pedido (para rotura/expirado)', example: 1 })
+  @IsOptional()
+  @IsNumber()
+  pedidoId?: number;
+
   @ApiProperty({ description: 'Cantidad del movimiento', example: 20 })
   @IsNumber()
   @Min(1)
@@ -58,6 +63,13 @@ export class MovimientoResponseDto {
 
   @ApiProperty({ description: 'Fecha del movimiento' })
   fecha!: Date;
+}
+
+export class UpdateMovimientoStockDto {
+  @ApiProperty({ description: 'Nueva cantidad', example: 5 })
+  @IsNumber()
+  @Min(1)
+  cantidad!: number;
 }
 
 export class EstadisticasRecursoDto {

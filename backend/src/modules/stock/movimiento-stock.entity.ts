@@ -1,7 +1,8 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, CreateDateColumn } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, CreateDateColumn, Unique } from 'typeorm';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Recurso } from '../recurso/recurso.entity';
 import { Edificio } from '../edificio/edificio.entity';
+import { Pedido } from '../pedido/pedido.entity';
 
 export enum TipoMovimiento {
   INGRESO = 'ingreso',
@@ -12,6 +13,7 @@ export enum TipoMovimiento {
 }
 
 @Entity('movimiento_stock')
+@Unique(['recursoId', 'pedidoId', 'tipo', 'edificioId'])
 export class MovimientoStock {
   @ApiProperty({ description: 'ID del movimiento' })
   @PrimaryGeneratedColumn()
@@ -40,6 +42,14 @@ export class MovimientoStock {
   @ManyToOne(() => Recurso, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'recursoId' })
   recurso!: Recurso;
+
+  @ApiPropertyOptional({ description: 'ID del pedido asociado (para rotura/expirado)' })
+  @Column({ nullable: true })
+  pedidoId?: number;
+
+  @ManyToOne(() => Pedido, { nullable: true, onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'pedidoId' })
+  pedido?: Pedido;
 
   @ManyToOne(() => Edificio, { nullable: true })
   @JoinColumn({ name: 'edificioId' })

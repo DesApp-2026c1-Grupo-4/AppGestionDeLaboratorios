@@ -23,8 +23,8 @@ async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
   return response.json();
 }
 
-import { type Docente, type Laboratorio, type Recurso, type StockRecurso, type StockAgrupadoResponse, type MovimientoStock, type HistorialPedido, type Tarea, type ProgresoTareas, type CreateTareaPayload, type CreateTareaBatchPayload, type UpdateTareaPayload, type ReservaResponse, type ReservaPorPedido, type AgendaResponse, type OcupacionFechaResponse, type CreateReservaPayload, type RecursoInput, type EquipoInput, type LaboratorioInput, type EdificioInput, type DisponibilidadLaboratorio, type DisponibilidadEquipo, type DisponibilidadMaterial, type DisponibilidadReactivo, type PedidoResponse, type PedidosResponse, type RecursoItemPayload, type PedidoCreacionPayload, type Edificio, type TipoRecurso, type RecursoResponse, type Equipo, type RecursosAgrupados, type EquipoDetallado, type PedidoRecursosAgrupados, type StockRecursosPedido, type EstadisticasMovimientoStockPorTipo, type EstadisticasMovimientoStockPorRecurso, type EstadisticasMovimientoStockPorRecursoEdificio, type PersonalMantenimiento, type EstadoEquipo, type EquipoInstancia, type TipoMovimientoStock } from '../types';
-export type { Docente, Laboratorio, Recurso, RecursoInput, EquipoInput, LaboratorioInput, EdificioInput, DisponibilidadLaboratorio, DisponibilidadEquipo, DisponibilidadMaterial, DisponibilidadReactivo, PedidoResponse, PedidosResponse, RecursoItemPayload, PedidoCreacionPayload, Edificio, TipoRecurso, RecursoResponse, Equipo, RecursosAgrupados, StockAgrupadoResponse, EquipoDetallado, PedidoRecursosAgrupados, StockRecursosPedido, OcupacionFechaResponse, EstadisticasMovimientoStockPorTipo, EstadisticasMovimientoStockPorRecurso, EstadisticasMovimientoStockPorRecursoEdificio, PersonalMantenimiento, MovimientoStock, EstadoEquipo, EquipoInstancia, TipoMovimientoStock };
+import { type Docente, type Laboratorio, type Recurso, type StockRecurso, type StockAgrupadoResponse, type MovimientoStock, type HistorialPedido, type Tarea, type ProgresoTareas, type CreateTareaPayload, type CreateTareaBatchPayload, type UpdateTareaPayload, type ReservaResponse, type ReservaPorPedido, type AgendaResponse, type OcupacionFechaResponse, type CreateReservaPayload, type RecursoInput, type EquipoInput, type LaboratorioInput, type EdificioInput, type DisponibilidadLaboratorio, type DisponibilidadEquipo, type DisponibilidadMaterial, type DisponibilidadReactivo, type PedidoResponse, type PedidosResponse, type RecursoItemPayload, type PedidoCreacionPayload, type Edificio, type TipoRecurso, type RecursoResponse, type Equipo, type RecursosAgrupados, type EquipoDetallado, type PedidoRecursosAgrupados, type StockRecursosPedido, type EstadisticasMovimientoStockPorTipo, type EstadisticasMovimientoStockPorRecurso, type EstadisticasMovimientoStockPorRecursoEdificio, type PersonalMantenimiento, type EstadoEquipo, type EquipoInstancia } from '../types';
+export type { Docente, Laboratorio, Recurso, RecursoInput, EquipoInput, LaboratorioInput, EdificioInput, DisponibilidadLaboratorio, DisponibilidadEquipo, DisponibilidadMaterial, DisponibilidadReactivo, PedidoResponse, PedidosResponse, RecursoItemPayload, PedidoCreacionPayload, Edificio, TipoRecurso, RecursoResponse, Equipo, RecursosAgrupados, StockAgrupadoResponse, EquipoDetallado, PedidoRecursosAgrupados, StockRecursosPedido, OcupacionFechaResponse, EstadisticasMovimientoStockPorTipo, EstadisticasMovimientoStockPorRecurso, EstadisticasMovimientoStockPorRecursoEdificio, PersonalMantenimiento, MovimientoStock, EstadoEquipo, EquipoInstancia };
 
 // --- Docentes ---
 
@@ -272,11 +272,14 @@ export const apiStock = {
   getByTipo: (tipo: 'material' | 'reactivo') =>
     fetchJson<StockRecurso[]>(`/stock/tipo/${tipo}`),
 
-  createMovimiento: (data: { recursoId: number; edificioId?: number; cantidad: number; tipo: 'ingreso' | 'en_uso' | 'desecho' | 'rotura' | 'expirado' }) =>
+  createMovimiento: (data: { recursoId: number; edificioId?: number; pedidoId?: number; cantidad: number; tipo: 'ingreso' | 'en_uso' | 'desecho' | 'rotura' | 'expirado' }) =>
     fetchJson<MovimientoStock>('/stock/movimiento', {
       method: 'POST',
       body: JSON.stringify(data),
     }),
+
+  getMovimientosByPedido: (pedidoId: number, tipo?: string) =>
+    fetchJson<MovimientoStock[]>(`/stock/movimientos?pedidoId=${pedidoId}${tipo ? `&tipo=${tipo}` : ''}`),
 
   getHistorial: (recursoId: number, edificioId?: number) => {
     const query = edificioId ? `?edificioId=${encodeURIComponent(String(edificioId))}` : '';
@@ -298,7 +301,7 @@ export const apiStock = {
     return fetchJson<EstadisticasMovimientoStockPorRecursoEdificio[]>(`/stock/movimientos/estadisticas/recursos-edificio${query}`);
   },
 
-  updateMovimiento: (id: number, data: { tipo: TipoMovimientoStock; cantidad: number; fecha: string }) =>
+  updateMovimiento: (id: number, data: { cantidad: number }) =>
     fetchJson<MovimientoStock>(`/stock/movimiento/${id}`, {
       method: 'PUT',
       body: JSON.stringify(data),

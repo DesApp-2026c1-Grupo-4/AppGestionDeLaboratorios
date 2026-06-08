@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Box,
   Button,
@@ -7,15 +7,30 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
+  FormControl,
+  IconButton,
+  InputLabel,
   Stack,
   TextField,
+  ToggleButton,
+  ToggleButtonGroup,
   Typography,
+  Select,
+  MenuItem,
 } from "@mui/material";
-import { DeleteSweep, Edit } from "@mui/icons-material";
+import { Add, Edit, Business, DeleteSweep, WarningAmber, Close } from "@mui/icons-material";
 
 interface EntradaDescarte {
   movimientoId: number;
   cantidad:     number;
+  edificioId?:  number;
+}
+
+interface EdificioOption {
+  id:       number;
+  nombre:   string;
+  cantidad: number;
+  total?:   number;
 }
 
 interface DescarteDialogProps {
@@ -23,10 +38,12 @@ interface DescarteDialogProps {
   recursoNombre:  string;
   recursoUnidad:  string;
   tipo:           "expirado" | "rotura";
-  cantidadMaxima: number;
   existente:      EntradaDescarte | null;
+  existingEntries?: EntradaDescarte[];
+  edificioId?:    number;
+  edificiosDisponibles: EdificioOption[];
   onClose:        () => void;
-  onConfirmar:    (cantidad: number) => void;
+  onConfirmar:    (cantidad: number, edificioId?: number) => void;
 }
 
 export function DescarteDialog({
@@ -34,29 +51,160 @@ export function DescarteDialog({
   recursoNombre,
   recursoUnidad,
   tipo,
-  cantidadMaxima,
   existente,
+  existingEntries,
+  edificioId: initialEdificioId,
+  edificiosDisponibles,
   onClose,
   onConfirmar,
 }: DescarteDialogProps) {
-  const esEdicion = !!existente;
+  const edificiosConRegistro = new Set(
+    (existingEntries ?? []).map((e) => e.edificioId).filter((id): id is number => id != null)
+  );
+  const puedeCrear = edificiosDisponibles.some((ed) => !edificiosConRegistro.has(ed.id));
+  const puedeEditar = (existingEntries ?? []).length > 0;
+
+  const [closing, setClosing] = useState(false);
+  const [step, setStep] = useState<"elegir" | "form">("elegir");
+  const [modo, setModo] = useState<"crear" | "editar">(
+    puedeEditar ? "editar" : "crear"
+  );
+  const [edificioId, setEdificioId] = useState<number | "">(initialEdificioId ?? "");
   const [cantidad, setCantidad] = useState(existente ? String(existente.cantidad) : "");
 
-  const cantNum  = parseInt(cantidad) || 0;
-  const isValid  = cantNum >= 1 && cantNum <= cantidadMaxima;
-  const errorMsg = cantNum > cantidadMaxima
-    ? `Máximo ${cantidadMaxima}`
-    : cantNum < 1 && cantidad !== ""
-    ? "Mínimo 1"
-    : "";
+  useEffect(() => {
+    if (!open) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setClosing(false);
+    setStep("elegir");
+    setModo(puedeEditar ? "editar" : "crear");
+    setEdificioId(initialEdificioId ?? "");
+    setCantidad(existente ? String(existente.cantidad) : "");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
-  const handleClose = () => { setCantidad(""); onClose(); };
+  const edificiosFiltrados = modo === "crear"
+    ? edificiosDisponibles.filter((ed) => !edificiosConRegistro.has(ed.id))
+    : edificiosDisponibles.filter((ed) => edificiosConRegistro.has(ed.id));
+
+  useEffect(() => {
+    if (step !== "elegir") return;
+    if (edificiosFiltrados.length > 0) return;
+    const otroModo = modo === "crear" ? "editar" : "crear";
+    if (otroModo === "crear" ? puedeCrear : puedeEditar) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setModo(otroModo);
+      setEdificioId("");
+      setCantidad("");
+    }
+  }, [step, modo, edificiosFiltrados.length, puedeCrear, puedeEditar]);
+
+  const edificioSeleccionado = edificiosFiltrados.find((e) => e.id === edificioId);
+  const cantEdificio = edificioSeleccionado?.cantidad ?? 0;
+  const maxDelEdificio = edificioId !== "" ? cantEdificio : 0;
+  const cantNum = parseInt(cantidad) || 0;
+  const isValid = edificioId !== "" && cantNum >= 1 && cantNum <= maxDelEdificio;
+  const errorMsg = edificioId === ""
+    ? ""
+    : cantNum > maxDelEdificio
+      ? `Stock insuficiente: el edificio "${edificioSeleccionado?.nombre}" dispone de ${cantEdificio} ${recursoUnidad}`
+      : cantNum < 1 && cantidad !== ""
+        ? "Debe ser al menos 1"
+        : "";
+
+  const handleClose = () => { setClosing(true); onClose(); };
+
+  if (step === "elegir") {
+    return (
+      <Dialog open={open} onClose={handleClose} maxWidth="xs" fullWidth>
+        <DialogTitle sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+          <IconButton size="small" onClick={handleClose} sx={{ mr: -0.5 }}>
+            <Close fontSize="small" />
+          </IconButton>
+          <Business color="action" />
+          Gestionar{" "}
+          <Chip label={tipo === "expirado" ? "Expirado" : "Rotura"} size="small" color={tipo === "rotura" ? "error" : "default"} />
+          <Typography variant="body2" color="text.secondary" sx={{ ml: "auto" }}>{recursoNombre}</Typography>
+        </DialogTitle>
+        <DialogContent>
+          <Box sx={{ p: 1.5, bgcolor: "grey.50", borderRadius: 1, mb: 2 }}>
+            <Typography variant="caption" color="text.secondary">
+              Total consumido: {edificiosDisponibles.reduce((s, e) => s + (e.total ?? e.cantidad), 0)} {recursoUnidad}
+            </Typography>
+            <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
+              Registrado: {(existingEntries ?? []).reduce((s, e) => s + e.cantidad, 0)} {recursoUnidad}
+            </Typography>
+          </Box>
+
+          <ToggleButtonGroup
+            value={modo}
+            exclusive
+            onChange={(_, v) => { if (v) { setModo(v); setEdificioId(""); setCantidad(""); } }}
+            fullWidth size="small" sx={{ mb: 2 }}
+          >
+            <ToggleButton value="crear" sx={{ textTransform: "none" }} disabled={!puedeCrear}>
+              Crear
+            </ToggleButton>
+            <ToggleButton value="editar" sx={{ textTransform: "none" }} disabled={!puedeEditar}>
+              Editar
+            </ToggleButton>
+          </ToggleButtonGroup>
+
+          <Typography variant="subtitle2" sx={{ mb: 1 }}>
+            {modo === "crear" ? "Seleccionar edificio" : "Seleccionar registro a editar"}
+          </Typography>
+
+          {edificiosFiltrados.length === 0 ? (
+            <Typography variant="body2" color="text.secondary" sx={{ textAlign: "center", py: 2 }}>
+              {modo === "crear" ? "Todos los edificios ya tienen un registro de este tipo" : "No hay registros para editar"}
+            </Typography>
+          ) : (
+            <Stack spacing={0.5}>
+              {edificiosFiltrados.map((ed) => {
+                const entry = modo === "editar"
+                  ? (existingEntries ?? []).find((e) => e.edificioId === ed.id)
+                  : null;
+                return (
+                  <Box
+                    key={ed.id}
+                    onClick={() => {
+                      setEdificioId(ed.id);
+                      if (entry) setCantidad(String(entry.cantidad));
+                      setStep("form");
+                    }}
+                    sx={{
+                      display: "flex", alignItems: "center", gap: 1, p: 1,
+                      borderRadius: 1, border: "1px solid", borderColor: "divider",
+                      cursor: "pointer", "&:hover": { bgcolor: "action.hover" },
+                    }}
+                  >
+                    <Business fontSize="small" color="action" />
+                    <Box sx={{ flex: 1 }}>
+                      <Typography variant="body2" sx={{ fontWeight: 500 }}>{ed.nombre}</Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        {ed.total != null ? `${ed.total} ${recursoUnidad}` : `${ed.cantidad} ${recursoUnidad}`}
+                      </Typography>
+                    </Box>
+                    {modo === "editar" ? <Edit fontSize="small" color="primary" /> : <Add fontSize="small" color="primary" />}
+                  </Box>
+                );
+              })}
+            </Stack>
+          )}
+        </DialogContent>
+        <DialogActions />
+      </Dialog>
+    );
+  }
 
   return (
     <Dialog open={open} onClose={handleClose} maxWidth="xs" fullWidth>
       <DialogTitle sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-        {esEdicion ? <Edit color="primary" /> : <DeleteSweep color={tipo === "rotura" ? "error" : "action"} />}
-        {esEdicion ? "Editar descarte" : "Registrar descarte"} —{" "}
+        <IconButton size="small" onClick={handleClose} sx={{ mr: -0.5 }}>
+          <Close fontSize="small" />
+        </IconButton>
+        {modo === "editar" ? <Edit color="primary" /> : <DeleteSweep color={tipo === "rotura" ? "error" : "action"} />}
+        {modo === "editar" ? "Editar" : "Crear"} —{" "}
         <Chip
           label={tipo === "expirado" ? "Expirado" : "Rotura"}
           size="small"
@@ -69,34 +217,93 @@ export function DescarteDialog({
           <Box sx={{ p: 1.5, bgcolor: "grey.50", borderRadius: 1 }}>
             <Typography variant="caption" color="text.secondary">Recurso</Typography>
             <Typography variant="body2" sx={{ fontWeight: 600 }}>{recursoNombre}</Typography>
+            {edificioSeleccionado && (
+              <Typography variant="caption" color="text.secondary" sx={{ display: "flex", alignItems: "center", gap: 0.5, mt: 0.5 }}>
+                <Business fontSize="inherit" />
+                Edificio: {edificioSeleccionado.nombre}
+              </Typography>
+            )}
             <Typography variant="caption" color="text.secondary">
-              Cantidad pedida: {cantidadMaxima} {recursoUnidad}
+              Máximo disponible: {maxDelEdificio} {recursoUnidad}
             </Typography>
+            {modo === "crear" && (
+              <Box sx={{ mt: 0.5, display: "flex", flexWrap: "wrap", gap: 0.5 }}>
+                {edificiosFiltrados.map((ed) => (
+                  <Chip key={ed.id} label={`${ed.nombre}: ${ed.total ?? ed.cantidad} ${recursoUnidad}`} size="small" variant="outlined" />
+                ))}
+              </Box>
+            )}
           </Box>
+
+          {modo === "crear" && edificiosFiltrados.length > 1 && (
+            <FormControl fullWidth size="small">
+              <InputLabel id="edificio-label">Edificio</InputLabel>
+              <Select
+                labelId="edificio-label" label="Edificio"
+                value={edificioId}
+                onChange={(e) => { setEdificioId(e.target.value as number); setCantidad(""); }}
+              >
+                <MenuItem value="" disabled>
+                  <Box sx={{ display: "flex", alignItems: "center", gap: 1, color: "text.secondary" }}>
+                    <Business fontSize="small" />
+                    Seleccionar edificio
+                  </Box>
+                </MenuItem>
+                {edificiosFiltrados.map((ed) => (
+                  <MenuItem key={ed.id} value={ed.id}>
+                    <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                      <Business fontSize="small" sx={{ color: "text.secondary" }} />
+                      <Box>
+                        <Typography variant="body2">{ed.nombre}</Typography>
+                        <Typography variant="caption" color="text.secondary">{ed.total ?? ed.cantidad} {recursoUnidad}</Typography>
+                      </Box>
+                    </Box>
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+          )}
 
           <TextField
             label="Cantidad"
-            type="number"
-            fullWidth
-            size="small"
+            type="number" fullWidth size="small"
             value={cantidad}
             onChange={(e) => setCantidad(e.target.value)}
-            error={!!errorMsg}
-            helperText={errorMsg || `Máximo ${cantidadMaxima} ${recursoUnidad}`}
-            slotProps={{ htmlInput: { min: 1, max: cantidadMaxima } }}
+            slotProps={{ htmlInput: { min: 1, max: maxDelEdificio || 999999 } }}
             autoFocus
+            disabled={edificioId === "" && edificiosFiltrados.length > 1}
           />
+
+          {!closing && errorMsg && (
+            <Chip
+              icon={<WarningAmber />}
+              label={errorMsg}
+              color="error"
+              size="small"
+              variant="outlined"
+              sx={{ alignSelf: "flex-start", height: "auto", "& .MuiChip-label": { whiteSpace: "normal", display: "block" } }}
+            />
+          )}
+
+          {!closing && !errorMsg && edificioId !== "" && (
+            <Chip
+              label={`Máx. ${maxDelEdificio} ${recursoUnidad}`}
+              size="small"
+              variant="outlined"
+              sx={{ alignSelf: "flex-start" }}
+            />
+          )}
         </Stack>
       </DialogContent>
       <DialogActions>
-        <Button onClick={handleClose} color="inherit">Cancelar</Button>
+        <Button onClick={() => { setStep("elegir"); setCantidad(""); setEdificioId(""); }} color="inherit">Volver</Button>
         <Button
-          onClick={() => { if (isValid) { onConfirmar(cantNum); handleClose(); } }}
+          onClick={() => { if (isValid) { onConfirmar(cantNum, edificioId || undefined); handleClose(); } }}
           variant="contained"
-          color={esEdicion ? "primary" : tipo === "rotura" ? "error" : "inherit"}
+          color={modo === "editar" ? "primary" : tipo === "rotura" ? "error" : "inherit"}
           disabled={!isValid}
         >
-          {esEdicion ? "Guardar cambios" : "Registrar"}
+          {modo === "editar" ? "Guardar cambios" : "Registrar"}
         </Button>
       </DialogActions>
     </Dialog>

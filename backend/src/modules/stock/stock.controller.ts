@@ -1,7 +1,7 @@
-import { Controller, Get, Post, Body, Param, Query, HttpCode, HttpStatus, BadRequestException } from '@nestjs/common';
+import { Controller, Get, Post, Put, Body, Param, Query, HttpCode, HttpStatus, BadRequestException } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBody, ApiQuery } from '@nestjs/swagger';
 import { StockService } from './stock.service';
-import { CreateMovimientoStockDto, EstadisticasRecursoDto, EstadisticasRecursoEdificioDto } from './dto/stock.dto';
+import { CreateMovimientoStockDto, UpdateMovimientoStockDto, EstadisticasRecursoDto, EstadisticasRecursoEdificioDto } from './dto/stock.dto';
 import { TipoMovimiento } from './movimiento-stock.entity';
 
 @ApiTags('Stock')
@@ -48,29 +48,6 @@ export class StockController {
     return this.stockService.getAgrupadosPorTipo();
   }
 
-  @Get(':recursoId')
-  @ApiOperation({ summary: 'Obtener stock de un recurso específico' })
-  @ApiParam({ name: 'recursoId', description: 'ID del recurso', type: Number })
-  @ApiQuery({ name: 'edificioId', required: false, type: Number, description: 'Filtrar por edificio' })
-  @ApiResponse({ status: 200, description: 'Stock del recurso (puede tener múltiples entries por edificio)' })
-  @ApiResponse({ status: 404, description: 'Recurso no encontrado' })
-  findOne(@Param('recursoId') recursoId: string, @Query('edificioId') edificioId?: string) {
-    return this.stockService.getStockConDetalles(+recursoId, edificioId ? +edificioId : undefined);
-  }
-
-  @Get('tipo/:tipo')
-  @ApiOperation({ summary: 'Obtener stock por tipo (material o reactivo)' })
-  @ApiParam({ name: 'tipo', description: 'Tipo de recurso: material o reactivo', enum: ['material', 'reactivo'] })
-  @ApiResponse({ status: 200, description: 'Lista de stock por tipo' })
-  @ApiResponse({ status: 400, description: 'Tipo inválido' })
-  findByTipo(@Param('tipo') tipo: string) {
-    const tiposValidos = ['material', 'reactivo'];
-    if (!tiposValidos.includes(tipo.toLowerCase())) {
-      throw new BadRequestException('Tipo inválido. Debe ser "material" o "reactivo"');
-    }
-    return this.stockService.findByTipo(tipo);
-  }
-
   @Post('movimiento')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Registrar un movimiento de stock' })
@@ -81,7 +58,8 @@ export class StockController {
         recursoId: 1,
         edificioId: 1,
         cantidad: 20,
-        tipo: 'ingreso'
+        tipo: 'ingreso',
+        pedidoId: 1
       }
     }
   })
@@ -90,6 +68,31 @@ export class StockController {
   @ApiResponse({ status: 404, description: 'Recurso no encontrado' })
   createMovimiento(@Body() createDto: CreateMovimientoStockDto) {
     return this.stockService.createMovimiento(createDto);
+  }
+
+  @Put('movimiento/:id')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Actualizar la cantidad de un movimiento de stock (no permite cambiar el tipo)' })
+  @ApiParam({ name: 'id', description: 'ID del movimiento', type: Number })
+  @ApiBody({
+    schema: {
+      type: 'object',
+      example: { cantidad: 3 },
+    },
+  })
+  @ApiResponse({ status: 200, description: 'Movimiento actualizado' })
+  @ApiResponse({ status: 404, description: 'Movimiento no encontrado' })
+  updateMovimiento(@Param('id') id: string, @Body() dto: UpdateMovimientoStockDto) {
+    return this.stockService.updateMovimiento(+id, dto);
+  }
+
+  @Get('movimientos')
+  @ApiOperation({ summary: 'Obtener movimientos de stock filtrados por pedido' })
+  @ApiQuery({ name: 'pedidoId', required: true, type: Number, description: 'ID del pedido' })
+  @ApiQuery({ name: 'tipo', required: false, enum: Object.values(TipoMovimiento), description: 'Filtrar por tipo de movimiento' })
+  @ApiResponse({ status: 200, description: 'Movimientos del pedido' })
+  getMovimientosByPedido(@Query('pedidoId') pedidoId: string, @Query('tipo') tipo?: string) {
+    return this.stockService.getMovimientosByPedido(+pedidoId, tipo);
   }
 
   @Get('movimientos/estadisticas/tipos')
@@ -142,6 +145,29 @@ export class StockController {
   })
   getEstadisticasPorRecursoEdificio(@Query('tipo') tipo?: string, @Query('edificioId') edificioId?: string) {
     return this.stockService.getEstadisticasPorRecursoEdificio(tipo, edificioId ? +edificioId : undefined);
+  }
+
+  @Get('tipo/:tipo')
+  @ApiOperation({ summary: 'Obtener stock por tipo (material o reactivo)' })
+  @ApiParam({ name: 'tipo', description: 'Tipo de recurso: material o reactivo', enum: ['material', 'reactivo'] })
+  @ApiResponse({ status: 200, description: 'Lista de stock por tipo' })
+  @ApiResponse({ status: 400, description: 'Tipo inválido' })
+  findByTipo(@Param('tipo') tipo: string) {
+    const tiposValidos = ['material', 'reactivo'];
+    if (!tiposValidos.includes(tipo.toLowerCase())) {
+      throw new BadRequestException('Tipo inválido. Debe ser "material" o "reactivo"');
+    }
+    return this.stockService.findByTipo(tipo);
+  }
+
+  @Get(':recursoId')
+  @ApiOperation({ summary: 'Obtener stock de un recurso específico' })
+  @ApiParam({ name: 'recursoId', description: 'ID del recurso', type: Number })
+  @ApiQuery({ name: 'edificioId', required: false, type: Number, description: 'Filtrar por edificio' })
+  @ApiResponse({ status: 200, description: 'Stock del recurso (puede tener múltiples entries por edificio)' })
+  @ApiResponse({ status: 404, description: 'Recurso no encontrado' })
+  findOne(@Param('recursoId') recursoId: string, @Query('edificioId') edificioId?: string) {
+    return this.stockService.getStockConDetalles(+recursoId, edificioId ? +edificioId : undefined);
   }
 
   @Get(':recursoId/historial')

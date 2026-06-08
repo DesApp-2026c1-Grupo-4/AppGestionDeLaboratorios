@@ -4,6 +4,7 @@ import { StockService } from './stock.service';
 import { Stock } from './stock.entity';
 import { MovimientoStock } from './movimiento-stock.entity';
 import { Recurso } from '../recurso/recurso.entity';
+import { Pedido } from '../pedido/pedido.entity';
 import { NotFoundException } from '@nestjs/common';
 
 describe('StockService', () => {
@@ -27,11 +28,16 @@ describe('StockService', () => {
 
   const mockMovimientoStockRepository = {
     find: jest.fn(),
+    findOne: jest.fn(),
     create: jest.fn(),
     save: jest.fn(),
   };
 
   const mockRecursoRepository = {
+    findOneBy: jest.fn(),
+  };
+
+  const mockPedidoRepository = {
     findOneBy: jest.fn(),
   };
 
@@ -42,6 +48,7 @@ describe('StockService', () => {
         { provide: getRepositoryToken(Stock), useValue: mockStockRepository },
         { provide: getRepositoryToken(MovimientoStock), useValue: mockMovimientoStockRepository },
         { provide: getRepositoryToken(Recurso), useValue: mockRecursoRepository },
+        { provide: getRepositoryToken(Pedido), useValue: mockPedidoRepository },
       ],
     }).compile();
 

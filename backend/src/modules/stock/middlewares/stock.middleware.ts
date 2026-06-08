@@ -3,7 +3,9 @@ import { Request, Response, NextFunction } from 'express';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Stock } from '../stock.entity';
+import { MovimientoStock } from '../movimiento-stock.entity';
 import { Recurso } from '../../recurso/recurso.entity';
+import { Pedido } from '../../pedido/pedido.entity';
 
 const ERROR_MESSAGES = {
   RECURSO_NO_EXISTE: 'El recurso no existe en el sistema',
@@ -11,6 +13,7 @@ const ERROR_MESSAGES = {
   CANTIDAD_INVALIDA: 'La cantidad debe ser mayor a 0',
   TIPO_INVALIDO: 'El tipo de movimiento debe ser: ingreso, en_uso, desecho, rotura o expirado',
   STOCK_INSUFICIENTE: 'Stock insuficiente para realizar el movimiento',
+  PEDIDO_NO_EXISTE: 'El pedido no existe en el sistema',
 };
 
 const TIPOS_VALIDOS = ['ingreso', 'en_uso', 'desecho', 'rotura', 'expirado'];
@@ -76,8 +79,53 @@ export class ValidateMovimientoStockMiddleware implements NestMiddleware {
       throw new BadRequestException(ERROR_MESSAGES.CANTIDAD_INVALIDA);
     }
 
-    if (!tipo || !TIPOS_VALIDOS.includes(tipo)) {
+    if (req.method === 'POST') {
+      if (!tipo || !TIPOS_VALIDOS.includes(tipo)) {
+        throw new BadRequestException(ERROR_MESSAGES.TIPO_INVALIDO);
+      }
+    } else if (tipo && !TIPOS_VALIDOS.includes(tipo)) {
       throw new BadRequestException(ERROR_MESSAGES.TIPO_INVALIDO);
+    }
+
+    next();
+  }
+}
+
+@Injectable()
+export class MovimientoStockExistsMiddleware implements NestMiddleware {
+  constructor(
+    @InjectRepository(MovimientoStock) private movimientoRepository: Repository<MovimientoStock>,
+  ) {}
+
+  async use(req: Request, res: Response, next: NextFunction) {
+    const id = req.params.id;
+    if (!id) return next();
+
+    const numericId = Number(id);
+    if (isNaN(numericId)) return next();
+
+    const exists = await this.movimientoRepository.findOneBy({ id: numericId });
+    if (!exists) {
+      throw new NotFoundException(`Movimiento con ID ${id} no encontrado`);
+    }
+
+    next();
+  }
+}
+
+@Injectable()
+export class ValidatePedidoIdMiddleware implements NestMiddleware {
+  constructor(
+    @InjectRepository(Pedido) private pedidoRepository: Repository<Pedido>,
+  ) {}
+
+  async use(req: Request, res: Response, next: NextFunction) {
+    const pedidoId = req.body.pedidoId;
+    if (pedidoId == null) return next();
+
+    const pedido = await this.pedidoRepository.findOneBy({ id: Number(pedidoId) });
+    if (!pedido) {
+      throw new NotFoundException(ERROR_MESSAGES.PEDIDO_NO_EXISTE);
     }
 
     next();
@@ -95,6 +143,7 @@ export class ValidateStockSuficienteMiddleware implements NestMiddleware {
     const cantidad = req.body.cantidad;
     const tipo = req.body.tipo;
     const edificioId = req.body.edificioId;
+    const pedidoId = req.body.pedidoId;
 
     if (!recursoId || !cantidad || !tipo) return next();
 
@@ -103,6 +152,9 @@ export class ValidateStockSuficienteMiddleware implements NestMiddleware {
 
     const esConsumo = tipo === 'en_uso' || tipo === 'desecho' || tipo === 'rotura' || tipo === 'expirado';
     if (!esConsumo) return next();
+
+    const esRoturaOExpirado = tipo === 'rotura' || tipo === 'expirado';
+    if (esRoturaOExpirado && pedidoId != null) return next();
 
     const where: any = { recursoId: Number(recursoId) };
     if (edificioId) where.edificioId = Number(edificioId);

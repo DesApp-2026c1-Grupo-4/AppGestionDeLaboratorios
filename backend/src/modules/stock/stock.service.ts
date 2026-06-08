@@ -1,12 +1,13 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, ConflictException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Stock } from './stock.entity';
 import { MovimientoStock, TipoMovimiento } from './movimiento-stock.entity';
-import { CreateMovimientoStockDto } from './dto/stock.dto';
+import { CreateMovimientoStockDto, UpdateMovimientoStockDto } from './dto/stock.dto';
 import { Recurso } from '../recurso/recurso.entity';
 import { TipoRecurso } from '../tipo-recurso/tipo-recurso.entity';
 import { Edificio } from '../edificio/edificio.entity';
+import { Pedido } from '../pedido/pedido.entity';
 
 @Injectable()
 export class StockService {
@@ -17,6 +18,8 @@ export class StockService {
     private movimientoStockRepository: Repository<MovimientoStock>,
     @InjectRepository(Recurso)
     private recursoRepository: Repository<Recurso>,
+    @InjectRepository(Pedido)
+    private pedidoRepository: Repository<Pedido>,
   ) {}
 
   async findAll(): Promise<any[]> {
@@ -83,6 +86,13 @@ export class StockService {
       throw new NotFoundException(`Recurso con ID ${dto.recursoId} no encontrado`);
     }
 
+    if (dto.pedidoId) {
+      const pedido = await this.pedidoRepository.findOneBy({ id: dto.pedidoId });
+      if (!pedido) {
+        throw new NotFoundException(`Pedido con ID ${dto.pedidoId} no encontrado`);
+      }
+    }
+
     const stocks = await this.findByRecursoId(dto.recursoId, dto.edificioId);
     let stock = stocks.length > 0 ? stocks[0] : null;
     if (!stock) {
@@ -95,7 +105,33 @@ export class StockService {
     }
 
     const tipoEnum = dto.tipo as TipoMovimiento;
-    const cantidadAnterior = stock.cantidadActual;
+
+    if ((tipoEnum === TipoMovimiento.ROTURA || tipoEnum === TipoMovimiento.EXPIRADO) && dto.pedidoId) {
+      const where: any = {
+        recursoId: dto.recursoId,
+        pedidoId: dto.pedidoId,
+        tipo: tipoEnum,
+      };
+      if (dto.edificioId !== undefined) {
+        where.edificioId = dto.edificioId;
+      }
+      const existingMovimiento = await this.movimientoStockRepository.findOne({ where });
+
+      if (existingMovimiento) {
+        const diferencia = dto.cantidad - existingMovimiento.cantidad;
+        if (diferencia > 0 && stock.cantidadActual < diferencia) {
+          throw new BadRequestException('Stock insuficiente para actualizar el movimiento');
+        }
+        if (diferencia > 0) {
+          stock.cantidadActual = Math.max(0, stock.cantidadActual - diferencia);
+        } else if (diferencia < 0) {
+          stock.cantidadActual += Math.abs(diferencia);
+        }
+        existingMovimiento.cantidad = dto.cantidad;
+        await this.stockRepository.save(stock);
+        return this.movimientoStockRepository.save(existingMovimiento);
+      }
+    }
 
     switch (tipoEnum) {
       case TipoMovimiento.INGRESO:
@@ -115,9 +151,56 @@ export class StockService {
       edificioId: dto.edificioId,
       cantidad: dto.cantidad,
       tipo: tipoEnum,
+      pedidoId: dto.pedidoId,
     });
 
     await this.stockRepository.save(stock);
+    return this.movimientoStockRepository.save(movimiento);
+  }
+
+  async getMovimientosByPedido(pedidoId: number, tipo?: string): Promise<MovimientoStock[]> {
+    const where: any = { pedidoId };
+    if (tipo) {
+      where.tipo = tipo;
+    }
+    return this.movimientoStockRepository.find({
+      where,
+      relations: ['edificio', 'recurso'],
+      order: { fecha: 'DESC' },
+    });
+  }
+
+  async updateMovimiento(id: number, dto: UpdateMovimientoStockDto): Promise<MovimientoStock> {
+    const movimiento = await this.movimientoStockRepository.findOneBy({ id });
+    if (!movimiento) {
+      throw new NotFoundException(`Movimiento con ID ${id} no encontrado`);
+    }
+
+    if (!movimiento.pedidoId) {
+      throw new BadRequestException('Solo se puede actualizar movimientos asociados a un pedido');
+    }
+
+    const diferencia = dto.cantidad - movimiento.cantidad;
+    const stocks = await this.findByRecursoId(movimiento.recursoId, movimiento.edificioId);
+    const stock = stocks.length > 0 ? stocks[0] : null;
+
+    if (stock) {
+      const tipoEnum = movimiento.tipo as TipoMovimiento;
+      if (tipoEnum === TipoMovimiento.INGRESO) {
+        stock.cantidadActual += diferencia;
+      } else if (tipoEnum === TipoMovimiento.EN_USO) {
+        // en_uso no modifica stock
+      } else {
+        // desecho, rotura, expirado
+        if (diferencia > 0 && stock.cantidadActual < diferencia) {
+          throw new BadRequestException('Stock insuficiente para actualizar el movimiento');
+        }
+        stock.cantidadActual = Math.max(0, stock.cantidadActual - diferencia);
+      }
+      await this.stockRepository.save(stock);
+    }
+
+    movimiento.cantidad = dto.cantidad;
     return this.movimientoStockRepository.save(movimiento);
   }
 

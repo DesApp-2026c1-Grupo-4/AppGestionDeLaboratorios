@@ -40,25 +40,35 @@ describe('Stock Middlewares', () => {
 
     it('should throw BadRequestException when tipo is invalid', () => {
       const middleware = new ValidateMovimientoStockMiddleware();
-      const req = { body: { cantidad: 10, tipo: 'invalid' } } as any;
+      const req = { method: 'POST', body: { cantidad: 10, tipo: 'invalid' } } as any;
       const res = {} as any;
       const next = jest.fn();
 
       expect(() => middleware.use(req, res, next)).toThrow(BadRequestException);
     });
 
-    it('should throw BadRequestException when tipo is missing', () => {
+    it('should throw BadRequestException when tipo is missing on POST', () => {
       const middleware = new ValidateMovimientoStockMiddleware();
-      const req = { body: { cantidad: 10 } } as any;
+      const req = { method: 'POST', body: { cantidad: 10 } } as any;
       const res = {} as any;
       const next = jest.fn();
 
       expect(() => middleware.use(req, res, next)).toThrow(BadRequestException);
+    });
+
+    it('should call next() when tipo is missing on PUT (optional)', () => {
+      const middleware = new ValidateMovimientoStockMiddleware();
+      const req = { method: 'PUT', body: { cantidad: 10 } } as any;
+      const res = {} as any;
+      const next = jest.fn();
+
+      middleware.use(req, res, next);
+      expect(next).toHaveBeenCalled();
     });
 
     it('should call next() when valid', () => {
       const middleware = new ValidateMovimientoStockMiddleware();
-      const req = { body: { cantidad: 10, tipo: 'ingreso' } } as any;
+      const req = { method: 'POST', body: { cantidad: 10, tipo: 'ingreso' } } as any;
       const res = {} as any;
       const next = jest.fn();
 
@@ -69,7 +79,7 @@ describe('Stock Middlewares', () => {
 
     it('should call next() for valid en_uso type', () => {
       const middleware = new ValidateMovimientoStockMiddleware();
-      const req = { body: { cantidad: 5, tipo: 'en_uso' } } as any;
+      const req = { method: 'POST', body: { cantidad: 5, tipo: 'en_uso' } } as any;
       const res = {} as any;
       const next = jest.fn();
 
@@ -80,7 +90,7 @@ describe('Stock Middlewares', () => {
 
     it('should call next() for valid desecho type', () => {
       const middleware = new ValidateMovimientoStockMiddleware();
-      const req = { body: { cantidad: 3, tipo: 'desecho' } } as any;
+      const req = { method: 'POST', body: { cantidad: 3, tipo: 'desecho' } } as any;
       const res = {} as any;
       const next = jest.fn();
 
