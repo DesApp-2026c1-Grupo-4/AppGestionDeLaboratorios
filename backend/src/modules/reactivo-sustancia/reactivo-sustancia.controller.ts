@@ -23,6 +23,14 @@ export class ReactivoSustanciaController {
     return this.reactivoSustanciaService.findByReactivo(+reactivoId);
   }
 
+  @Get(':id')
+  @ApiOperation({ summary: 'Obtener un vínculo por ID' })
+  @ApiResponse({ status: 200, description: 'Vínculo encontrado' })
+  @ApiResponse({ status: 404, description: 'Vínculo no encontrado' })
+  findOne(@Param('id') id: string) {
+    return this.reactivoSustanciaService.findOne(+id);
+  }
+
   @Post()
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Vincular una sustancia básica a un reactivo' })

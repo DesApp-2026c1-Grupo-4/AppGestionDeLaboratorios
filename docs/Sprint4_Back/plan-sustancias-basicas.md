@@ -1,11 +1,13 @@
 # Plan: Sustancias Básicas como Tipo de Recurso
 
+> ✅ **IMPLEMENTADO**
+
 ## Resumen
 Agregar "sustancia_basica" como un nuevo `TipoRecurso` (junto a equipo, material y reactivo). Los recursos de este tipo se manejan con los mismos endpoints existentes de `/recursos`, `/stock`, etc. Sin necesidad de nuevas entidades ni endpoints.
 
 ---
 
-## Archivos a modificar
+## Archivos a modificar (✅ implementados)
 
 ### 1. `backend/src/modules/recurso/recurso.service.ts`
 
@@ -121,18 +123,20 @@ const sustanciasBasicas = await recursoRepo.save([
 
 ---
 
-## Resumen de cambios
+## Resumen de cambios ✅
 
-| Archivo | Tipo de cambio |
-|---------|---------------|
-| `recurso.service.ts` | Modificar `getAgrupadosPorTipo` → 4 grupos |
-| `recurso.controller.ts` | Actualizar Swagger docs del endpoint `agrupados` |
-| `swagger-config.ts` | (Opcional) actualizar ejemplos |
-| `seed.ts` | Agregar tipo + recursos de ejemplo |
+| Archivo | Tipo de cambio | Estado |
+|---------|---------------|--------|
+| `recurso.service.ts` | Modificar `getAgrupadosPorTipo` → 4 grupos | ✅ |
+| `recurso.controller.ts` | Actualizar Swagger docs del endpoint `agrupados` | ✅ |
+| `swagger-config.ts` | (Opcional) actualizar ejemplos | ✅ |
+| `seed.ts` | Agregar tipo + recursos de ejemplo | ✅ |
 
 ---
 
 # Plan: Reactivos preparados a partir de Sustancias Básicas
+
+> ✅ **IMPLEMENTADO**
 
 ## Resumen
 Nueva tabla `reactivo_sustancia` que relaciona un `Recurso` de tipo `reactivo` con uno o más `Recurso` de tipo `sustancia_basica`, cada uno con una `cantidad`. El campo `requierePreparacion` se mantiene manual (lo setea el usuario) y el backend valida consistencia.
@@ -141,7 +145,7 @@ Nueva tabla `reactivo_sustancia` que relaciona un `Recurso` de tipo `reactivo` c
 
 ## Nuevo módulo: `reactivo-sustancia`
 
-### 1. Entidad `ReactivoSustancia` (`backend/src/modules/reactivo-sustancia/reactivo-sustancia.entity.ts`)
+### 1. Entidad `ReactivoSustancia` (`backend/src/modules/reactivo-sustancia/reactivo-sustancia.entity.ts`) ✅
 
 Tabla: `reactivo_sustancia`
 
@@ -154,7 +158,7 @@ Tabla: `reactivo_sustancia`
 
 Sin soft-delete (tabla de relación pura, como `pedido_recurso`).
 
-### 2. DTO (`backend/src/modules/reactivo-sustancia/dto/reactivo-sustancia.dto.ts`)
+### 2. DTO (`backend/src/modules/reactivo-sustancia/dto/reactivo-sustancia.dto.ts`) ✅
 
 ```typescript
 export class CreateReactivoSustanciaDto {
@@ -166,7 +170,7 @@ export class CreateReactivoSustanciaDto {
 
 Solo Create, no hay Update (se elimina y recrea si es necesario).
 
-### 3. Service (`backend/src/modules/reactivo-sustancia/reactivo-sustancia.service.ts`)
+### 3. Service (`backend/src/modules/reactivo-sustancia/reactivo-sustancia.service.ts`) ✅
 
 Métodos:
 
@@ -183,7 +187,7 @@ Métodos:
 - `sustanciaId` debe referenciar un `Recurso` cuyo `tipo.nombre === 'sustancia_basica'`
 - No permitir duplicados (mismo `reactivoId` + `sustanciaId`)
 
-### 4. Controller (`backend/src/modules/reactivo-sustancia/reactivo-sustancia.controller.ts`)
+### 4. Controller (`backend/src/modules/reactivo-sustancia/reactivo-sustancia.controller.ts`) ✅
 
 | Método | Endpoint | Descripción |
 |--------|----------|-------------|
@@ -192,7 +196,7 @@ Métodos:
 | `POST` | `/reactivos-sustancias` | Crear vínculo |
 | `DELETE` | `/reactivos-sustancias/:id` | Eliminar vínculo |
 
-### 5. Module (`backend/src/modules/reactivo-sustancia/reactivo-sustancia.module.ts`)
+### 5. Module (`backend/src/modules/reactivo-sustancia/reactivo-sustancia.module.ts`) ✅
 
 Middlewares (inline, siguiendo patrón de `recurso.module.ts`):
 - `ReactivoSustanciaExistsMiddleware` → valida existencia por `:id` (GET, DELETE)
@@ -203,7 +207,7 @@ Importa `TypeOrmModule.forFeature([ReactivoSustancia, Recurso])`.
 
 ---
 
-## Cambio a decimal en Stock
+## Cambio a decimal en Stock ✅
 
 Para que el stock de sustancias básicas pueda manejar fracciones (ej: 2.5 litros), se cambian las columnas `cantidadActual` y `cantidad` de `int` a `decimal(10,3)`:
 
@@ -216,7 +220,7 @@ Los valores enteros existentes (ej: `20`, `100`) siguen siendo válidos en colum
 
 ---
 
-## Modificaciones a archivos existentes
+## Modificaciones a archivos existentes ✅
 
 ### 6. `recurso.entity.ts`
 
@@ -269,27 +273,27 @@ Vincular algunos reactivos con sustancias básicas (usando `decimal` en lugar de
 
 ---
 
-## Resumen de archivos
+## Resumen de archivos ✅
 
 ### Nuevos (5 + 1 dto)
 
-| Archivo | Propósito |
-|---------|-----------|
-| `reactivo-sustancia.entity.ts` | Entidad TypeORM |
-| `dto/reactivo-sustancia.dto.ts` | CreateDTO |
-| `reactivo-sustancia.service.ts` | Lógica CRUD |
-| `reactivo-sustancia.controller.ts` | Endpoints REST |
-| `reactivo-sustancia.module.ts` | Module con middlewares |
+| Archivo | Propósito | Estado |
+|---------|-----------|--------|
+| `reactivo-sustancia.entity.ts` | Entidad TypeORM | ✅ |
+| `dto/reactivo-sustancia.dto.ts` | CreateDTO | ✅ |
+| `reactivo-sustancia.service.ts` | Lógica CRUD | ✅ |
+| `reactivo-sustancia.controller.ts` | Endpoints REST | ✅ |
+| `reactivo-sustancia.module.ts` | Module con middlewares | ✅ |
 
-### Modificados (7)
+### Modificados (8)
 
-| Archivo | Cambio |
-|---------|--------|
-| `recurso.entity.ts` | +2 relaciones OneToMany |
-| `recurso.service.ts` | Validación de `requierePreparacion` en create/update |
-| `app.module.ts` | Importar nuevo módulo |
-| `swagger-config.ts` | Tag + response examples |
-| `main.ts` | Swagger docs |
-| `seed.ts` | Vincular reactivos con sustancias (con decimales) |
-| `stock.entity.ts` | `cantidadActual` de `int` → `decimal(10,3)` |
-| `movimiento-stock.entity.ts` | `cantidad` de `int` → `decimal(10,3)` |
+| Archivo | Cambio | Estado |
+|---------|--------|--------|
+| `recurso.entity.ts` | +2 relaciones OneToMany | ✅ |
+| `recurso.service.ts` | Validación de `requierePreparacion` en create/update | ✅ |
+| `app.module.ts` | Importar nuevo módulo | ✅ |
+| `swagger-config.ts` | Tag + response examples | ✅ |
+| `main.ts` | Swagger docs | ✅ |
+| `seed.ts` | Vincular reactivos con sustancias (con decimales) | ✅ |
+| `stock.entity.ts` | `cantidadActual` de `int` → `decimal(10,3)` | ✅ |
+| `movimiento-stock.entity.ts` | `cantidad` de `int` → `decimal(10,3)` | ✅ |
