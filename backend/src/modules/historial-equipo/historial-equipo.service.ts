@@ -27,7 +27,13 @@ export class HistorialEquipoService {
       }
     }
 
-    const record = this.historialRepository.create(dto);
+    const equipo = await this.equipoRepository.findOneBy({ id: dto.equipoId });
+    const usosActual = equipo?.usosRestantes;
+
+    const record = this.historialRepository.create({
+      ...dto,
+      usosRestantes: dto.usosRestantes ?? usosActual,
+    });
     const saved = await this.historialRepository.save(record);
 
     await this.actualizarEstadoEquipo(dto.equipoId, dto.estadoNuevo);
@@ -47,6 +53,7 @@ export class HistorialEquipoService {
       equipoId,
       pedidoId: undefined,
       estadoNuevo: EstadoEquipo.MANTENIMIENTO,
+      usosRestantes: 0,
     });
     const saved = await this.historialRepository.save(record);
 
@@ -66,6 +73,10 @@ export class HistorialEquipoService {
     await this.historialRepository.update(id, dto);
 
     if (dto.estadoNuevo) {
+      const equipo = await this.equipoRepository.findOneBy({ id: record.equipoId });
+      await this.historialRepository.update(id, {
+        usosRestantes: equipo?.usosRestantes ?? record.usosRestantes,
+      });
       await this.actualizarEstadoEquipo(record.equipoId, dto.estadoNuevo);
     }
 
@@ -84,6 +95,23 @@ export class HistorialEquipoService {
       where: { equipoId },
       order: { createdAt: 'DESC' },
     });
+  }
+
+  async remove(id: number): Promise<{ success: boolean }> {
+    const record = await this.historialRepository.findOneBy({ id });
+    if (!record) {
+      throw new NotFoundException(`Historial de equipo con ID ${id} no encontrado`);
+    }
+
+    const equipo = await this.equipoRepository.findOneBy({ id: record.equipoId });
+    if (equipo) {
+      equipo.estado = EstadoEquipo.DISPONIBLE;
+      equipo.usosRestantes = record.usosRestantes ?? equipo.cantidadUsos;
+      await this.equipoRepository.save(equipo);
+    }
+
+    await this.historialRepository.remove(record);
+    return { success: true };
   }
 
   private async actualizarEstadoEquipo(equipoId: number, estadoNuevo: string): Promise<void> {

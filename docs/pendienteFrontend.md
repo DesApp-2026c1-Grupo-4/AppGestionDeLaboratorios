@@ -87,32 +87,31 @@
 
 ---
 
-## 3. historial_equipos — registro de cambios de estado ❌
+## 3. historial_equipos — registro de cambios de estado ✅
 
-### 3.1 types.ts — Agregar tipo `EquipoHistorial`
-
-- [ ] `EquipoHistorial` interface con `id`, `equipoId`, `pedidoId`, `estadoNuevo`, `comentario?`, `createdAt`, `updatedAt`
-- [ ] `CreateEquipoHistorialPayload` interface con `comentario?` opcional
+- [x] `EquipoHistorial` interface con `id`, `equipoId`, `pedidoId`, `estadoNuevo`, `comentario?`, `createdAt`, `updatedAt`
+- [x] `CreateEquipoHistorialPayload` interface con `comentario?` opcional
+- [x] `UpdateEquipoHistorialPayload` interface
 
 ### 3.2 api.ts — Endpoints de historial
 
-- [ ] **`apiEquipos.createHistorial(data)`**: `POST /equipos/historial`
-- [ ] **`apiEquipos.updateHistorial(id, data)`**: `PUT /equipos/historial/:id`
-- [ ] **`apiEquipos.getHistorialByPedido(pedidoId)`**: `GET /equipos/historial?pedidoId=:id`
-- [ ] **`apiEquipos.getHistorialByEquipo(equipoId)`**: `GET /equipos/:equipoId/historial`
+- [x] **`apiEquipos.createHistorial(data)`**: `POST /equipos/historial`
+- [x] **`apiEquipos.updateHistorial(id, data)`**: `PUT /equipos/historial/:id`
+- [x] **`apiEquipos.getHistorialByPedido(pedidoId)`**: `GET /equipos/historial?pedidoId=:id`
+- [x] **`apiEquipos.getHistorialByEquipo(equipoId)`**: `GET /equipos/:equipoId/historial`
 
 ### 3.3 usePostClase.ts — Historial de equipos
 
-- [ ] Fetch inicial de `apiEquipos.getHistorialByPedido(pedidoData.id)`
-- [ ] Poblar `historialEquiposMap` (Map claveado por `equipoId`)
-- [ ] En `handleConfirmarCambioEstado`, usar historial en lugar de `apiEquipos.updateEstado`
-- [ ] Exponer `historialEquiposMap` en el return del hook
+- [x] Fetch inicial de `apiEquipos.getHistorialByPedido(pedidoData.id)`
+- [x] Poblar `historialEquiposMap` (Map claveado por `equipoId`)
+- [x] En `handleConfirmarCambioEstado`, usar historial en lugar de `apiEquipos.updateEstado`
+- [x] Exponer `historialEquiposMap` en el return del hook
 
 ### 3.4 EquiposEstadoTable.tsx — Usar historial en lugar de estado actual
 
-- [ ] Recibir `historialEquiposMap` via props
-- [ ] Cambiar lógica de `yaReportado`: usar `historialEquiposMap.has(inst.id)` en lugar de `inst.estado !== "disponible"`
-- [ ] Mostrar "Reportado" con chip del estado al que cambió si tiene historial
+- [x] Recibir `historialEquiposMap` via props
+- [x] Cambiar lógica de `yaReportado`: usar `historialEquiposMap.has(inst.id)` en lugar de `inst.estado !== "disponible"`
+- [x] Mostrar "Reportado" con chip del estado al que cambió si tiene historial
 
 ### 3.5 EstadoEquipoDialog.tsx ✅
 
@@ -120,28 +119,28 @@
 
 ### 3.6 PostClase.tsx — Pasar nuevas props
 
-- [ ] Pasar `historialEquiposMap` al `EquiposEstadoTable`
+- [x] Pasar `historialEquiposMap` al `EquiposEstadoTable`
 
-### 3.7 Historial de equipos en GestionRecursos ❌
+### 3.7 Historial de equipos en GestionRecursos ✅
 
 #### 3.7.1 HistorialEquipoDialog — Nuevo componente
 
-- [ ] Crear `components/GestionRecursos/HistorialEquipoDialog.tsx`
-- [ ] Diálogo que fetchea historial por equipo y muestra tabla
+- [x] Crear `components/GestionRecursos/HistorialEquipoDialog.tsx`
+- [x] Diálogo que fetchea historial por equipo y muestra tabla
 
 #### 3.7.2 EquiposTabla.tsx — Botón Ver historial
 
-- [ ] Agregar prop `onHistorial`
-- [ ] Botón `History` en columna Acciones
+- [x] Agregar prop `onHistorial`
+- [x] Botón `History` en columna Acciones
 
 #### 3.7.3 GestionRecursos.tsx — Wire del diálogo
 
-- [ ] Importar y renderizar `HistorialEquipoDialog`
-- [ ] Estado local para equipo seleccionado
+- [x] Importar y renderizar `HistorialEquipoDialog`
+- [x] Estado local para equipo seleccionado
 
 #### 3.7.4 Barrel export
 
-- [ ] Exportar `HistorialEquipoDialog` desde `index.ts`
+- [x] Exportar `HistorialEquipoDialog` desde `index.ts`
 
 ---
 
@@ -155,15 +154,15 @@ Sin cambios. La documentación Swagger es responsabilidad del backend.
 
 | Archivo | Estado | Cambio |
 |---------|--------|--------|
-| `types.ts` | ❌ Pendiente | Agregar `EquipoHistorial`, `CreateEquipoHistorialPayload`, `UpdateEquipoHistorialPayload` |
-| `services/api.ts` | ✅ Parcial | `apiStock.getMovimientosByPedido` ✅ — `apiEquipos.*Historial*` ❌ |
-| `hooks/usePostClase.ts` | ✅ Parcial | Descartes completo ✅ — Historial equipos ❌ |
+| `types.ts` | ✅ Completo | Agregar `EquipoHistorial`, `CreateEquipoHistorialPayload`, `UpdateEquipoHistorialPayload` |
+| `services/api.ts` | ✅ Completo | `apiStock.getMovimientosByPedido` ✅ — `apiEquipos.*Historial*` ✅ |
+| `hooks/usePostClase.ts` | ✅ Completo | Descartes completo ✅ — Historial equipos ✅ |
 | `components/PostClase/DescarteDialog.tsx` | ✅ Completo | Toggle, auto-switch, close button, error Chip, closing state, selector edificio |
 | `components/PostClase/MaterialesDescarteTable.tsx` | ✅ Completo | Edit icon siempre visible |
-| `components/PostClase/EquiposEstadoTable.tsx` | ❌ Pendiente | Recibir `historialEquiposMap`, cambiar lógica `yaReportado` |
+| `components/PostClase/EquiposEstadoTable.tsx` | ✅ Completo | Recibir `historialEquiposMap`, cambiar lógica `yaReportado` |
 | `components/PostClase/EstadoEquipoDialog.tsx` | ✅ Completo | Sin cambios |
-| `pages/PostClase.tsx` | ❌ Pendiente | Pasar `historialEquiposMap` |
-| `components/GestionRecursos/HistorialEquipoDialog.tsx` | ❌ Pendiente | Nuevo componente |
-| `components/GestionRecursos/EquiposTabla.tsx` | ❌ Pendiente | Botón `History` |
-| `components/GestionRecursos/index.ts` | ❌ Pendiente | Export |
-| `pages/GestionRecursos.tsx` | ❌ Pendiente | Wire del diálogo |
+| `pages/PostClase.tsx` | ✅ Completo | Pasar `historialEquiposMap` |
+| `components/GestionRecursos/HistorialEquipoDialog.tsx` | ✅ Completo | Nuevo componente |
+| `components/GestionRecursos/EquiposTabla.tsx` | ✅ Completo | Botón `History` |
+| `components/GestionRecursos/index.ts` | ✅ Completo | Export |
+| `pages/GestionRecursos.tsx` | ✅ Completo | Wire del diálogo |

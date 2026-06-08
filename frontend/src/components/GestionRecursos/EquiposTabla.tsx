@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { Add, DeleteOutlined, Edit } from "@mui/icons-material";
+import { Add, DeleteOutlined, Edit, History } from "@mui/icons-material";
 import { Box, Button, Chip, IconButton, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tooltip, Typography } from "@mui/material";
 import type { EquipoDetallado, Edificio } from "../../types";
 import type { Equipo, Recurso, Laboratorio } from "../../utils/transformaciones";
@@ -19,12 +19,13 @@ interface EquiposTablaProps {
   laboratorios: Laboratorio[];
   edificios: Edificio[];
   onCrear: (data: Omit<Equipo, "id">) => void;
-  onEditar: (id: number, data: Omit<Equipo, "id">) => void;
+  onEditar: (id: number, data: Omit<Equipo, "id">, comentario?: string) => void;
   onEliminar: (id: number) => void;
   onCrearConNuevoRecurso: (
     recursoData: Pick<Recurso, "nombre" | "unidad" | "requiere_preparacion"> & { tipo_nombre: string },
     equipoData: Omit<Equipo, "id" | "recurso_id">
   ) => void;
+  onHistorial: (equipoId: number, nombre: string) => void;
 }
 
 function toLocalEquipo(detallado: EquipoDetallado): Equipo {
@@ -38,7 +39,7 @@ function toLocalEquipo(detallado: EquipoDetallado): Equipo {
   };
 }
 
-export function EquiposTabla({ equiposDetallados, recursos, laboratorios, edificios, onCrear, onEditar, onEliminar, onCrearConNuevoRecurso }: EquiposTablaProps) {
+export function EquiposTabla({ equiposDetallados, recursos, laboratorios, edificios, onCrear, onEditar, onEliminar, onCrearConNuevoRecurso, onHistorial }: EquiposTablaProps) {
   const [busqueda, setBusqueda] = useState("");
   const [filtrosEstado, setFiltrosEstado] = useState<string[]>([]);
   const [filtrosLaboratorio, setFiltrosLaboratorio] = useState<string[]>([]);
@@ -83,12 +84,13 @@ export function EquiposTabla({ equiposDetallados, recursos, laboratorios, edific
   const handleGuardar = (
     equipoData: Omit<Equipo, "id">,
     id?: number,
-    nuevoRecurso?: Pick<Recurso, "nombre" | "unidad" | "requiere_preparacion"> & { tipo_nombre: string }
+    nuevoRecurso?: Pick<Recurso, "nombre" | "unidad" | "requiere_preparacion"> & { tipo_nombre: string },
+    comentario?: string
   ) => {
     if (nuevoRecurso) {
       onCrearConNuevoRecurso(nuevoRecurso, equipoData);
     } else if (id !== undefined) {
-      onEditar(id, equipoData);
+      onEditar(id, equipoData, comentario);
     } else {
       onCrear(equipoData);
     }
@@ -196,6 +198,11 @@ export function EquiposTabla({ equiposDetallados, recursos, laboratorios, edific
                     </TableCell>
                     <TableCell align="right">
                       <Box sx={{ display: "flex", gap: 0.5, justifyContent: "flex-end" }}>
+                        <Tooltip title="Ver historial">
+                          <IconButton size="small" onClick={() => onHistorial(eq.id, eq.recurso?.nombre ?? `Equipo #${eq.id}`)}>
+                            <History fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
                         <Tooltip title="Editar">
                           <IconButton size="small" onClick={() => handleEditar(eq)}>
                             <Edit fontSize="small" />

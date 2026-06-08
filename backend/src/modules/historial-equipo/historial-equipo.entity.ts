@@ -26,6 +26,10 @@ export class EquipoHistorial {
   @Column({ type: 'text', nullable: true })
   comentario?: string;
 
+  @ApiProperty({ description: 'Usos restantes del equipo al momento del cambio', required: false })
+  @Column({ nullable: true })
+  usosRestantes?: number;
+
   @ApiProperty({ description: 'Fecha de creación' })
   @CreateDateColumn()
   createdAt!: Date;

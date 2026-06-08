@@ -23,8 +23,8 @@ async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
   return response.json();
 }
 
-import { type Docente, type Laboratorio, type Recurso, type StockRecurso, type StockAgrupadoResponse, type MovimientoStock, type HistorialPedido, type Tarea, type ProgresoTareas, type CreateTareaPayload, type CreateTareaBatchPayload, type UpdateTareaPayload, type ReservaResponse, type ReservaPorPedido, type AgendaResponse, type OcupacionFechaResponse, type CreateReservaPayload, type RecursoInput, type EquipoInput, type LaboratorioInput, type EdificioInput, type DisponibilidadLaboratorio, type DisponibilidadEquipo, type DisponibilidadMaterial, type DisponibilidadReactivo, type PedidoResponse, type PedidosResponse, type RecursoItemPayload, type PedidoCreacionPayload, type Edificio, type TipoRecurso, type RecursoResponse, type Equipo, type RecursosAgrupados, type EquipoDetallado, type PedidoRecursosAgrupados, type StockRecursosPedido, type EstadisticasMovimientoStockPorTipo, type EstadisticasMovimientoStockPorRecurso, type EstadisticasMovimientoStockPorRecursoEdificio, type PersonalMantenimiento, type EstadoEquipo, type EquipoInstancia } from '../types';
-export type { Docente, Laboratorio, Recurso, RecursoInput, EquipoInput, LaboratorioInput, EdificioInput, DisponibilidadLaboratorio, DisponibilidadEquipo, DisponibilidadMaterial, DisponibilidadReactivo, PedidoResponse, PedidosResponse, RecursoItemPayload, PedidoCreacionPayload, Edificio, TipoRecurso, RecursoResponse, Equipo, RecursosAgrupados, StockAgrupadoResponse, EquipoDetallado, PedidoRecursosAgrupados, StockRecursosPedido, OcupacionFechaResponse, EstadisticasMovimientoStockPorTipo, EstadisticasMovimientoStockPorRecurso, EstadisticasMovimientoStockPorRecursoEdificio, PersonalMantenimiento, MovimientoStock, EstadoEquipo, EquipoInstancia };
+import { type Docente, type Laboratorio, type Recurso, type StockRecurso, type StockAgrupadoResponse, type MovimientoStock, type HistorialPedido, type Tarea, type ProgresoTareas, type CreateTareaPayload, type CreateTareaBatchPayload, type UpdateTareaPayload, type ReservaResponse, type ReservaPorPedido, type AgendaResponse, type OcupacionFechaResponse, type CreateReservaPayload, type RecursoInput, type EquipoInput, type LaboratorioInput, type EdificioInput, type DisponibilidadLaboratorio, type DisponibilidadEquipo, type DisponibilidadMaterial, type DisponibilidadReactivo, type PedidoResponse, type PedidosResponse, type RecursoItemPayload, type PedidoCreacionPayload, type Edificio, type TipoRecurso, type RecursoResponse, type Equipo, type RecursosAgrupados, type EquipoDetallado, type PedidoRecursosAgrupados, type StockRecursosPedido, type EstadisticasMovimientoStockPorTipo, type EstadisticasMovimientoStockPorRecurso, type EstadisticasMovimientoStockPorRecursoEdificio, type PersonalMantenimiento, type EstadoEquipo, type EquipoInstancia, type EquipoHistorial, type CreateEquipoHistorialPayload, type UpdateEquipoHistorialPayload, type TipoMovimientoStock } from '../types';
+export type { Docente, Laboratorio, Recurso, RecursoInput, EquipoInput, LaboratorioInput, EdificioInput, DisponibilidadLaboratorio, DisponibilidadEquipo, DisponibilidadMaterial, DisponibilidadReactivo, PedidoResponse, PedidosResponse, RecursoItemPayload, PedidoCreacionPayload, Edificio, TipoRecurso, RecursoResponse, Equipo, RecursosAgrupados, StockAgrupadoResponse, EquipoDetallado, PedidoRecursosAgrupados, StockRecursosPedido, OcupacionFechaResponse, EstadisticasMovimientoStockPorTipo, EstadisticasMovimientoStockPorRecurso, EstadisticasMovimientoStockPorRecursoEdificio, PersonalMantenimiento, MovimientoStock, EstadoEquipo, EquipoInstancia, TipoMovimientoStock, EquipoHistorial, CreateEquipoHistorialPayload, UpdateEquipoHistorialPayload };
 
 // --- Docentes ---
 
@@ -123,6 +123,28 @@ export const apiEquipos = {
     }),
   delete: (id: number) =>
     fetchJson<void>(`/equipos/${id}`, { method: 'DELETE' }),
+
+  // --- Historial de equipos ---
+  createHistorial: (data: CreateEquipoHistorialPayload) =>
+    fetchJson<EquipoHistorial>('/equipos/historial', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  updateHistorial: (id: number, data: UpdateEquipoHistorialPayload) =>
+    fetchJson<EquipoHistorial>(`/equipos/historial/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }),
+
+  deleteHistorial: (id: number) =>
+    fetchJson<void>(`/equipos/historial/${id}`, { method: 'DELETE' }),
+
+  getHistorialByPedido: (pedidoId: number) =>
+    fetchJson<EquipoHistorial[]>(`/equipos/historial?pedidoId=${pedidoId}`),
+
+  getHistorialByEquipo: (equipoId: number) =>
+    fetchJson<EquipoHistorial[]>(`/equipos/${equipoId}/historial`),
 };
 
 // --- Pedidos ---
@@ -306,6 +328,9 @@ export const apiStock = {
       method: 'PUT',
       body: JSON.stringify(data),
     }),
+
+  deleteMovimiento: (id: number) =>
+    fetchJson<void>(`/stock/movimiento/${id}`, { method: 'DELETE' }),
 };
 
 // --- Historial ---

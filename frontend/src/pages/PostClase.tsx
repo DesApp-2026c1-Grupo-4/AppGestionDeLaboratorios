@@ -1,5 +1,5 @@
-import { Alert, Box, Chip, CircularProgress, Container, IconButton, Tooltip, Typography, Button } from "@mui/material";
-import { ArrowBack, CheckCircle } from "@mui/icons-material";
+import { Alert, Box, Chip, CircularProgress, Container, IconButton, Snackbar, Tooltip, Typography, Button } from "@mui/material";
+import { ArrowBack } from "@mui/icons-material";
 import { useParams, useNavigate } from "react-router";
 import { usePostClase, type DescarteTarget } from "../hooks/usePostClase";
 import { DetallesGenerales } from "../components/DetallesGenerales";
@@ -17,17 +17,21 @@ export function PostClase() {
     error,
     pedido,
     instancias,
+    historialEquiposMap,
+    historialEditando,
     materialesPedido,
     equiposPedido,
     descarteTarget,
     equipoTarget,
-    estadoPendiente,
     mensajeOk,
     setDescarteTarget,
     setEquipoTarget,
-    setEstadoPendiente,
+    setHistorialEditando,
+    setMensajeOk,
     handleConfirmarDescarte,
     handleConfirmarCambioEstado,
+    handleEliminarHistorial,
+    handleEliminarDescarte,
     handleVolver,
     getExistente,
     getExistentesParaTipo,
@@ -39,6 +43,12 @@ export function PostClase() {
 
   const handleRegistrarDescarte = (target: DescarteTarget) => {
     setDescarteTarget(target);
+  };
+
+  const handleReportarEquipo = (inst: import("../services/api").EquipoInstancia) => {
+    setEquipoTarget(inst);
+    const existente = historialEquiposMap.get(inst.id);
+    setHistorialEditando(existente ?? null);
   };
 
   if (loading) {
@@ -88,11 +98,16 @@ export function PostClase() {
         <DetallesGenerales pedido={pedido} />
       </Box>
 
-      {mensajeOk && (
-        <Alert severity="success" icon={<CheckCircle />} sx={{ mb: 3 }}>
+      <Snackbar
+        open={!!mensajeOk}
+        autoHideDuration={3000}
+        onClose={() => setMensajeOk("")}
+        anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
+      >
+        <Alert severity="success" onClose={() => setMensajeOk("")}>
           {mensajeOk}
         </Alert>
-      )}
+      </Snackbar>
 
       <MaterialesDescarteTable
         materiales={materialesPedido}
@@ -106,11 +121,13 @@ export function PostClase() {
       <EquiposEstadoTable
         equiposPedido={equiposPedido}
         instancias={instancias}
+        historialEquiposMap={historialEquiposMap}
         getNombreTipo={getNombreTipo}
-        onReportar={(inst, estado) => { setEquipoTarget(inst); setEstadoPendiente(estado); }}
+        onReportar={handleReportarEquipo}
       />
 
       <DescarteDialog
+        key={descarteTarget ? `${descarteTarget.recurso.id}-${descarteTarget.tipo}` : "closed"}
         open={!!descarteTarget}
         recursoNombre={descarteTarget?.recurso.nombre ?? ""}
         recursoUnidad={getUnidad(descarteTarget?.recurso.id ?? 0)}
@@ -121,15 +138,17 @@ export function PostClase() {
         edificiosDisponibles={descarteTarget?.edificiosDisponibles ?? []}
         onClose={() => setDescarteTarget(null)}
         onConfirmar={handleConfirmarDescarte}
+        onEliminar={handleEliminarDescarte}
       />
 
       <EstadoEquipoDialog
-        open={!!equipoTarget && !!estadoPendiente}
+        open={!!equipoTarget}
         instancia={equipoTarget}
         nombreTipo={equipoTarget ? getNombreTipo(equipoTarget.recurso_id) : ""}
-        estadoPendiente={estadoPendiente}
-        onClose={() => { setEquipoTarget(null); setEstadoPendiente(null); }}
+        historialEditando={historialEditando}
+        onClose={() => { setEquipoTarget(null); setHistorialEditando(null); }}
         onConfirmar={handleConfirmarCambioEstado}
+        onEliminar={handleEliminarHistorial}
       />
     </Container>
   );

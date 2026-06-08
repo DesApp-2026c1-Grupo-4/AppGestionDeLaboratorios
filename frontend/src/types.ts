@@ -394,6 +394,35 @@ export interface RecursoInput {
 
 export type EstadoEquipo = 'disponible' | 'mantenimiento' | 'fuera_servicio';
 
+export interface EquipoHistorial {
+  id: number;
+  equipoId: number;
+  pedidoId?: number;
+  estadoNuevo: string;
+  comentario?: string;
+  usosRestantes?: number;
+  createdAt: string;
+  updatedAt: string;
+  equipo?: {
+    id: number;
+    recurso?: { id: number; nombre: string };
+  };
+}
+
+export interface CreateEquipoHistorialPayload {
+  equipoId: number;
+  pedidoId?: number;
+  estadoNuevo: string;
+  comentario?: string;
+  usosRestantes?: number;
+}
+
+export interface UpdateEquipoHistorialPayload {
+  estadoNuevo?: string;
+  comentario?: string;
+  usosRestantes?: number;
+}
+
 export interface EquipoInstancia {
   id: number;
   recurso_id: number;

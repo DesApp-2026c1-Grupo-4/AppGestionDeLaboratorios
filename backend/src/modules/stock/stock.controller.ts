@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Put, Body, Param, Query, HttpCode, HttpStatus, BadRequestException } from '@nestjs/common';
+import { Controller, Get, Post, Put, Delete, Body, Param, Query, HttpCode, HttpStatus, BadRequestException } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBody, ApiQuery } from '@nestjs/swagger';
 import { StockService } from './stock.service';
 import { CreateMovimientoStockDto, UpdateMovimientoStockDto, EstadisticasRecursoDto, EstadisticasRecursoEdificioDto } from './dto/stock.dto';
@@ -84,6 +84,16 @@ export class StockController {
   @ApiResponse({ status: 404, description: 'Movimiento no encontrado' })
   updateMovimiento(@Param('id') id: string, @Body() dto: UpdateMovimientoStockDto) {
     return this.stockService.updateMovimiento(+id, dto);
+  }
+
+  @Delete('movimiento/:id')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Eliminar un movimiento de stock y revertir su efecto en el stock' })
+  @ApiParam({ name: 'id', description: 'ID del movimiento', type: Number })
+  @ApiResponse({ status: 200, description: 'Movimiento eliminado' })
+  @ApiResponse({ status: 404, description: 'Movimiento no encontrado' })
+  deleteMovimiento(@Param('id') id: string) {
+    return this.stockService.deleteMovimiento(+id);
   }
 
   @Get('movimientos')

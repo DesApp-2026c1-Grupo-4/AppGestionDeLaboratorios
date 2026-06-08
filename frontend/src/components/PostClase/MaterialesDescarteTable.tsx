@@ -137,8 +137,10 @@ export function MaterialesDescarteTable({
                         return (
                           <Box sx={{ display: "flex", alignItems: "center" }}>
                             <Box sx={{ flex: 1 }} />
-                            {entExpirado.length > 0 && (
+                            {entExpirado.length > 0 ? (
                               <Chip label={`${entExpirado.reduce((s, e) => s + e.cantidad, 0)} ${unidad}`} size="small" variant="outlined" />
+                            ) : (
+                              <Chip label="Sin registro" size="small" variant="outlined" />
                             )}
                             <Box sx={{ flex: 1, display: "flex", justifyContent: "flex-end" }}>
                               <IconButton size="small" color={entExpirado.length > 0 ? "inherit" : "default"}
@@ -157,8 +159,10 @@ export function MaterialesDescarteTable({
                         return (
                           <Box sx={{ display: "flex", alignItems: "center" }}>
                             <Box sx={{ flex: 1 }} />
-                            {entRotura.length > 0 && (
+                            {entRotura.length > 0 ? (
                               <Chip label={`${entRotura.reduce((s, e) => s + e.cantidad, 0)} ${unidad}`} size="small" variant="outlined" />
+                            ) : (
+                              <Chip label="Sin registro" size="small" variant="outlined" />
                             )}
                             <Box sx={{ flex: 1, display: "flex", justifyContent: "flex-end" }}>
                               <IconButton size="small" color={entRotura.length > 0 ? "error" : "default"}

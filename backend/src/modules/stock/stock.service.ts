@@ -204,6 +204,36 @@ export class StockService {
     return this.movimientoStockRepository.save(movimiento);
   }
 
+  async deleteMovimiento(id: number): Promise<{ success: boolean }> {
+    const movimiento = await this.movimientoStockRepository.findOneBy({ id });
+    if (!movimiento) {
+      throw new NotFoundException(`Movimiento con ID ${id} no encontrado`);
+    }
+
+    const stocks = await this.findByRecursoId(movimiento.recursoId, movimiento.edificioId);
+    const stock = stocks.length > 0 ? stocks[0] : null;
+
+    if (stock) {
+      const tipoEnum = movimiento.tipo as TipoMovimiento;
+      switch (tipoEnum) {
+        case TipoMovimiento.INGRESO:
+          stock.cantidadActual = Math.max(0, stock.cantidadActual - movimiento.cantidad);
+          break;
+        case TipoMovimiento.EN_USO:
+          break;
+        case TipoMovimiento.DESECHO:
+        case TipoMovimiento.ROTURA:
+        case TipoMovimiento.EXPIRADO:
+          stock.cantidadActual += movimiento.cantidad;
+          break;
+      }
+      await this.stockRepository.save(stock);
+    }
+
+    await this.movimientoStockRepository.remove(movimiento);
+    return { success: true };
+  }
+
   async getHistorial(recursoId: number, edificioId?: number): Promise<MovimientoStock[]> {
     const where: any = { recursoId };
     if (edificioId !== undefined) {

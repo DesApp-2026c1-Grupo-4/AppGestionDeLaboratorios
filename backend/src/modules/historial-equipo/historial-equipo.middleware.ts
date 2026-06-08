@@ -31,7 +31,7 @@ export class ValidatePedidoExistsMiddleware implements NestMiddleware {
   ) {}
 
   async use(req: Request, res: Response, next: NextFunction) {
-    const pedidoId = req.body.pedidoId || req.query.pedidoId;
+    const pedidoId = req.body?.pedidoId ?? req.query.pedidoId;
     if (pedidoId == null) return next();
 
     const pedido = await this.pedidoRepository.findOneBy({ id: Number(pedidoId) });

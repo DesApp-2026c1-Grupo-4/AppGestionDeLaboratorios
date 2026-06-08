@@ -18,7 +18,7 @@ import {
   Select,
   MenuItem,
 } from "@mui/material";
-import { Add, Edit, Business, DeleteSweep, WarningAmber, Close } from "@mui/icons-material";
+import { Add, Edit, Business, DeleteSweep, WarningAmber, Close, Delete } from "@mui/icons-material";
 
 interface EntradaDescarte {
   movimientoId: number;
@@ -44,6 +44,7 @@ interface DescarteDialogProps {
   edificiosDisponibles: EdificioOption[];
   onClose:        () => void;
   onConfirmar:    (cantidad: number, edificioId?: number) => void;
+  onEliminar:     (movimientoId: number) => void;
 }
 
 export function DescarteDialog({
@@ -57,16 +58,18 @@ export function DescarteDialog({
   edificiosDisponibles,
   onClose,
   onConfirmar,
+  onEliminar,
 }: DescarteDialogProps) {
   const edificiosConRegistro = new Set(
     (existingEntries ?? []).map((e) => e.edificioId).filter((id): id is number => id != null)
   );
   const puedeCrear = edificiosDisponibles.some((ed) => !edificiosConRegistro.has(ed.id));
   const puedeEditar = (existingEntries ?? []).length > 0;
+  const puedeEliminar = puedeEditar;
 
   const [closing, setClosing] = useState(false);
   const [step, setStep] = useState<"elegir" | "form">("elegir");
-  const [modo, setModo] = useState<"crear" | "editar">(
+  const [modo, setModo] = useState<"crear" | "editar" | "eliminar">(
     puedeEditar ? "editar" : "crear"
   );
   const [edificioId, setEdificioId] = useState<number | "">(initialEdificioId ?? "");
@@ -90,8 +93,10 @@ export function DescarteDialog({
   useEffect(() => {
     if (step !== "elegir") return;
     if (edificiosFiltrados.length > 0) return;
-    const otroModo = modo === "crear" ? "editar" : "crear";
-    if (otroModo === "crear" ? puedeCrear : puedeEditar) {
+    const otroModo = modo === "crear" ? (puedeEditar ? "editar" : "crear")
+      : modo === "editar" ? (puedeCrear ? "crear" : "editar")
+        : (puedeCrear ? "crear" : "editar");
+    if (otroModo !== modo) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setModo(otroModo);
       setEdificioId("");
@@ -148,29 +153,37 @@ export function DescarteDialog({
             <ToggleButton value="editar" sx={{ textTransform: "none" }} disabled={!puedeEditar}>
               Editar
             </ToggleButton>
+            <ToggleButton value="eliminar" sx={{ textTransform: "none" }} disabled={!puedeEliminar}>
+              Eliminar
+            </ToggleButton>
           </ToggleButtonGroup>
 
           <Typography variant="subtitle2" sx={{ mb: 1 }}>
-            {modo === "crear" ? "Seleccionar edificio" : "Seleccionar registro a editar"}
+            {modo === "crear" ? "Seleccionar edificio" : modo === "editar" ? "Seleccionar registro a editar" : "Seleccionar registro a eliminar"}
           </Typography>
 
           {edificiosFiltrados.length === 0 ? (
             <Typography variant="body2" color="text.secondary" sx={{ textAlign: "center", py: 2 }}>
-              {modo === "crear" ? "Todos los edificios ya tienen un registro de este tipo" : "No hay registros para editar"}
+              {modo === "crear" ? "Todos los edificios ya tienen un registro de este tipo" : "No hay registros"}
             </Typography>
           ) : (
             <Stack spacing={0.5}>
               {edificiosFiltrados.map((ed) => {
-                const entry = modo === "editar"
+                const entry = modo !== "crear"
                   ? (existingEntries ?? []).find((e) => e.edificioId === ed.id)
                   : null;
                 return (
                   <Box
                     key={ed.id}
                     onClick={() => {
-                      setEdificioId(ed.id);
-                      if (entry) setCantidad(String(entry.cantidad));
-                      setStep("form");
+                      if (modo === "eliminar" && entry) {
+                        onEliminar(entry.movimientoId);
+                        handleClose();
+                      } else {
+                        setEdificioId(ed.id);
+                        if (entry) setCantidad(String(entry.cantidad));
+                        setStep("form");
+                      }
                     }}
                     sx={{
                       display: "flex", alignItems: "center", gap: 1, p: 1,
@@ -178,14 +191,19 @@ export function DescarteDialog({
                       cursor: "pointer", "&:hover": { bgcolor: "action.hover" },
                     }}
                   >
-                    <Business fontSize="small" color="action" />
+                    {modo === "eliminar" ? <Delete fontSize="small" color="error" /> : <Business fontSize="small" color="action" />}
                     <Box sx={{ flex: 1 }}>
                       <Typography variant="body2" sx={{ fontWeight: 500 }}>{ed.nombre}</Typography>
                       <Typography variant="caption" color="text.secondary">
-                        {ed.total != null ? `${ed.total} ${recursoUnidad}` : `${ed.cantidad} ${recursoUnidad}`}
+                        {modo === "crear"
+                          ? `${ed.total ?? ed.cantidad} ${recursoUnidad} usados`
+                          : `${entry?.cantidad ?? 0} ${recursoUnidad} registrados`
+                        }
                       </Typography>
                     </Box>
-                    {modo === "editar" ? <Edit fontSize="small" color="primary" /> : <Add fontSize="small" color="primary" />}
+                    {modo === "crear" && <Add fontSize="small" color="primary" />}
+                    {modo === "editar" && <Edit fontSize="small" color="primary" />}
+                    {modo === "eliminar" && <Delete fontSize="small" color="error" />}
                   </Box>
                 );
               })}

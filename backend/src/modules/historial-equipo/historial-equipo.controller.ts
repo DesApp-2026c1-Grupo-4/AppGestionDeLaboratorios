@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Put, Body, Param, Query, HttpCode, HttpStatus } from '@nestjs/common';
+import { Controller, Get, Post, Put, Delete, Body, Param, Query, HttpCode, HttpStatus } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBody, ApiQuery, ApiParam } from '@nestjs/swagger';
 import { HistorialEquipoService } from './historial-equipo.service';
 import { CreateEquipoHistorialDto, UpdateEquipoHistorialDto } from './dto/historial-equipo.dto';
@@ -26,6 +26,16 @@ export class HistorialEquipoController {
   @ApiBody({ type: UpdateEquipoHistorialDto })
   update(@Param('id') id: string, @Body() dto: UpdateEquipoHistorialDto) {
     return this.historialEquipoService.update(+id, dto);
+  }
+
+  @Delete('historial/:id')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Eliminar un registro de historial de equipo' })
+  @ApiParam({ name: 'id', description: 'ID del registro de historial', type: Number })
+  @ApiResponse({ status: 200, description: 'Historial eliminado exitosamente' })
+  @ApiResponse({ status: 404, description: 'Historial no encontrado' })
+  delete(@Param('id') id: string) {
+    return this.historialEquipoService.remove(+id);
   }
 
   @Get('historial')

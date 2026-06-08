@@ -12,6 +12,7 @@ import {
   type TipoMovimientoStock,
   type MovimientoStock,
   type Recurso,
+  type EquipoHistorial,
 } from "../services/api";
 
 interface EntradaDescarte {
@@ -52,9 +53,10 @@ export function usePostClase(id: string | undefined) {
 
   const [descartes, setDescartes]      = useState<Map<number, DescartesMaterial>>(new Map());
   const [enUsoMovs, setEnUsoMovs]      = useState<MovimientoStock[]>([]);
+  const [historialEquiposMap, setHistorialEquiposMap] = useState<Map<number, EquipoHistorial>>(new Map());
+  const [historialEditando, setHistorialEditando] = useState<EquipoHistorial | null>(null);
   const [descarteTarget,  setDescarteTarget]  = useState<DescarteTarget | null>(null);
   const [equipoTarget,    setEquipoTarget]    = useState<EquipoInstancia | null>(null);
-  const [estadoPendiente, setEstadoPendiente] = useState<EstadoEquipo | null>(null);
   const [mensajeOk,       setMensajeOk]       = useState("");
 
   useEffect(() => {
@@ -103,6 +105,17 @@ export function usePostClase(id: string | undefined) {
           setDescartes(map);
         } catch (e) {
           console.error("Error al cargar movimientos del pedido", e);
+        }
+
+        try {
+          const historialEquipos = await apiEquipos.getHistorialByPedido(pedidoData.id);
+          const histMap = new Map<number, EquipoHistorial>();
+          for (const h of historialEquipos) {
+            histMap.set(h.equipoId, h);
+          }
+          setHistorialEquiposMap(histMap);
+        } catch (e) {
+          console.error("Error al cargar historial de equipos", e);
         }
       } catch (err) {
         setError("Error al cargar los datos del pedido");
@@ -159,9 +172,11 @@ export function usePostClase(id: string | undefined) {
 
     setDescartes((prev) => {
       const next = new Map(prev);
-      const actual = next.get(recursoId) ?? { expirado: new Map(), rotura: new Map() };
-      actual[tipo].set(key, { movimientoId, cantidad, edificioId: edId });
-      next.set(recursoId, actual);
+      const actual = next.get(recursoId);
+      const expirado = new Map(actual?.expirado ?? new Map());
+      const rotura = new Map(actual?.rotura ?? new Map());
+      (tipo === "expirado" ? expirado : rotura).set(key, { movimientoId, cantidad, edificioId: edId });
+      next.set(recursoId, { expirado, rotura });
       return next;
     });
 
@@ -169,23 +184,90 @@ export function usePostClase(id: string | undefined) {
     const label  = tipo === "expirado" ? "Expirado" : "Rotura";
     const unidad = recursos.find((r) => r.id === recursoId)?.unidad ?? "uds.";
     setMensajeOk(`Descarte ${accion}: ${label} — ${cantidad} ${unidad} de ${recurso.nombre}`);
-    setTimeout(() => setMensajeOk(""), 4000);
   }, [descarteTarget, recursos, getExistente, pedido]);
 
-  const handleConfirmarCambioEstado = useCallback(async () => {
-    if (!equipoTarget || !estadoPendiente) return;
+  const handleConfirmarCambioEstado = useCallback(async (estado: EstadoEquipo, comentario?: string) => {
+    if (!equipoTarget || !pedido) return;
     try {
-      const actualizada = await apiEquipos.updateEstado(equipoTarget.id, estadoPendiente);
-      setInstancias((prev) => prev.map((i) => (i.id === actualizada.id ? { id: actualizada.id, recurso_id: equipoTarget.recurso_id, estado: actualizada.estado } : i)));
-      setMensajeOk(`Equipo #${actualizada.id} actualizado a "${estadoPendiente === "mantenimiento" ? "Mantenimiento" : "Fuera de servicio"}"`);
-      setTimeout(() => setMensajeOk(""), 4000);
+      let nuevo: EquipoHistorial;
+      if (historialEditando) {
+        nuevo = await apiEquipos.updateHistorial(historialEditando.id, {
+          estadoNuevo: estado,
+          comentario,
+        });
+      } else {
+        nuevo = await apiEquipos.createHistorial({
+          equipoId: equipoTarget.id,
+          pedidoId: pedido.id,
+          estadoNuevo: estado,
+          comentario,
+        });
+      }
+      setHistorialEquiposMap((prev) => {
+        const next = new Map(prev);
+        next.set(nuevo.equipoId, nuevo);
+        return next;
+      });
+      setMensajeOk(`Equipo #${equipoTarget.id} actualizado a "${estado === "mantenimiento" ? "Mantenimiento" : "Fuera de servicio"}"`);
     } catch (err) {
       console.error("Error al cambiar estado del equipo", err);
     } finally {
       setEquipoTarget(null);
-      setEstadoPendiente(null);
+      setHistorialEditando(null);
     }
-  }, [equipoTarget, estadoPendiente]);
+  }, [equipoTarget, pedido, historialEditando]);
+
+  const handleEliminarHistorial = useCallback(async (historialId: number) => {
+    if (!equipoTarget) return;
+    try {
+      await apiEquipos.deleteHistorial(historialId);
+      setHistorialEquiposMap((prev) => {
+        const next = new Map(prev);
+        next.delete(equipoTarget.id);
+        return next;
+      });
+      setMensajeOk(`Reporte del equipo #${equipoTarget.id} eliminado`);
+    } catch (err) {
+      console.error("Error al eliminar historial del equipo", err);
+    } finally {
+      setEquipoTarget(null);
+      setHistorialEditando(null);
+    }
+  }, [equipoTarget]);
+
+  const handleEliminarDescarte = useCallback(async (movimientoId: number) => {
+    try {
+      await apiStock.deleteMovimiento(movimientoId);
+      setDescartes((prev) => {
+        const next = new Map(prev);
+        for (const [recursoId, porTipo] of next) {
+          for (const tipo of ["expirado", "rotura"] as const) {
+            const map = porTipo[tipo];
+            for (const [key, entry] of map) {
+              if (entry.movimientoId === movimientoId) {
+                const newMap = new Map(map);
+                newMap.delete(key);
+                const newPorTipo = {
+                  expirado: tipo === "expirado" ? newMap : porTipo.expirado,
+                  rotura: tipo === "rotura" ? newMap : porTipo.rotura,
+                };
+                if (newPorTipo.expirado.size === 0 && newPorTipo.rotura.size === 0) {
+                  next.delete(recursoId);
+                } else {
+                  next.set(recursoId, newPorTipo);
+                }
+                return next;
+              }
+            }
+          }
+        }
+        return next;
+      });
+      setMensajeOk("Descarte eliminado");
+    } catch (err) {
+      console.error("Error al eliminar descarte", err);
+    }
+  }, []);
 
   const handleVolver = () => navigate(`/pedidos/${pedido?.id}`);
 
@@ -241,18 +323,21 @@ export function usePostClase(id: string | undefined) {
     instancias,
     recursos,
     descartes,
+    historialEquiposMap,
+    historialEditando,
     descarteTarget,
     equipoTarget,
-    estadoPendiente,
     mensajeOk,
     materialesPedido,
     equiposPedido,
     setDescarteTarget,
     setEquipoTarget,
-    setEstadoPendiente,
+    setHistorialEditando,
     setMensajeOk,
     handleConfirmarDescarte,
     handleConfirmarCambioEstado,
+    handleEliminarHistorial,
+    handleEliminarDescarte,
     handleVolver,
     getExistente,
     getExistentesParaTipo,

@@ -21,6 +21,11 @@ export class CreateEquipoHistorialDto {
   @IsOptional()
   @IsString()
   comentario?: string;
+
+  @ApiPropertyOptional({ description: 'Usos restantes al momento del cambio (se captura automáticamente si no se envía)', example: 5 })
+  @IsOptional()
+  @IsNumber()
+  usosRestantes?: number;
 }
 
 export class UpdateEquipoHistorialDto {
@@ -34,4 +39,9 @@ export class UpdateEquipoHistorialDto {
   @IsOptional()
   @IsString()
   comentario?: string;
+
+  @ApiPropertyOptional({ description: 'Usos restantes al momento del cambio (se captura automáticamente si no se envía)', example: 5 })
+  @IsOptional()
+  @IsNumber()
+  usosRestantes?: number;
 }

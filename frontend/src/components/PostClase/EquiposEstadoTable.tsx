@@ -13,32 +13,40 @@ import {
 } from "@mui/material";
 import {
   Build,
-  CheckCircle,
+  Edit,
   PrecisionManufacturingOutlined,
+  ReportProblemOutlined,
   Warning,
 } from "@mui/icons-material";
 import {
   type EquipoInstancia,
-  type EstadoEquipo,
   type RecursoResponse,
+  type EquipoHistorial,
 } from "../../services/api";
 
-const estadoEquipoConfig: Record<EstadoEquipo, { label: string; color: "success" | "warning" | "error" }> = {
+const estadoEquipoConfig: Record<string, { label: string; color: "success" | "warning" | "error" }> = {
   disponible:     { label: "Disponible",        color: "success" },
   mantenimiento:  { label: "Mantenimiento",     color: "warning" },
   fuera_servicio: { label: "Fuera de servicio", color: "error"   },
 };
 
+const reportIconMap: Record<string, React.ReactNode> = {
+  mantenimiento:  <Build fontSize="small" />,
+  fuera_servicio: <Warning fontSize="small" />,
+};
+
 interface EquiposEstadoTableProps {
   equiposPedido: RecursoResponse[];
   instancias: EquipoInstancia[];
+  historialEquiposMap: Map<number, EquipoHistorial>;
   getNombreTipo: (recursoId: number) => string;
-  onReportar: (instancia: EquipoInstancia, estado: EstadoEquipo) => void;
+  onReportar: (instancia: EquipoInstancia) => void;
 }
 
 export function EquiposEstadoTable({
   equiposPedido,
   instancias,
+  historialEquiposMap,
   getNombreTipo,
   onReportar,
 }: EquiposEstadoTableProps) {
@@ -81,7 +89,14 @@ export function EquiposEstadoTable({
               instancias.map((inst) => {
                 const cfg         = estadoEquipoConfig[inst.estado];
                 const nombreTipo  = getNombreTipo(inst.recurso_id);
-                const yaReportado = inst.estado !== "disponible";
+                const historial   = historialEquiposMap.get(inst.id);
+                const yaReportado = !!historial;
+                const chipLabel   = yaReportado
+                  ? historial!.estadoNuevo === "mantenimiento" ? "Mantenimiento" : "Fuera de servicio"
+                  : cfg.label;
+                const chipColor   = yaReportado
+                  ? historial!.estadoNuevo === "mantenimiento" ? "warning" : "error"
+                  : cfg.color;
                 return (
                   <TableRow key={inst.id} hover>
                     <TableCell>
@@ -91,40 +106,31 @@ export function EquiposEstadoTable({
                       <Chip label={`#${inst.id}`} size="small" variant="outlined" />
                     </TableCell>
                     <TableCell align="center">
-                      <Chip label={cfg.label} size="small" color={cfg.color} />
+                      <Chip label={chipLabel} size="small" color={chipColor} />
                     </TableCell>
                     <TableCell align="right">
                       {yaReportado ? (
-                        <Chip
-                          icon={<CheckCircle fontSize="small" />}
-                          label="Reportado"
+                        <Button
                           size="small"
-                          color={cfg.color}
                           variant="outlined"
-                        />
+                          color={chipColor}
+                          startIcon={reportIconMap[historial!.estadoNuevo] ?? <Edit fontSize="small" />}
+                          onClick={() => onReportar(inst)}
+                          sx={{ textTransform: "none" }}
+                        >
+                          Reportado
+                        </Button>
                       ) : (
-                        <Box sx={{ display: "flex", gap: 1, justifyContent: "flex-end" }}>
-                          <Button
-                            size="small"
-                            variant="outlined"
-                            color="warning"
-                            startIcon={<Build fontSize="small" />}
-                            onClick={() => onReportar(inst, "mantenimiento")}
-                            sx={{ textTransform: "none" }}
-                          >
-                            Mantenimiento
-                          </Button>
-                          <Button
-                            size="small"
-                            variant="outlined"
-                            color="error"
-                            startIcon={<Warning fontSize="small" />}
-                            onClick={() => onReportar(inst, "fuera_servicio")}
-                            sx={{ textTransform: "none" }}
-                          >
-                            Fuera de servicio
-                          </Button>
-                        </Box>
+                        <Button
+                          size="small"
+                          variant="outlined"
+                          color="warning"
+                          startIcon={<ReportProblemOutlined fontSize="small" />}
+                          onClick={() => onReportar(inst)}
+                          sx={{ textTransform: "none" }}
+                        >
+                          Reportar
+                        </Button>
                       )}
                     </TableCell>
                   </TableRow>

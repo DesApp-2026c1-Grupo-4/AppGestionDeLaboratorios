@@ -17,7 +17,7 @@ import {
 } from "@mui/material";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { RecursosTabla as RecursosTablaComp, EquiposTabla as EquiposTablaComp, LaboratoriosTabla as LaboratoriosTablaComp, EdificiosTabla as EdificiosTablaComp } from "../components/GestionRecursos";
+import { RecursosTabla as RecursosTablaComp, EquiposTabla as EquiposTablaComp, LaboratoriosTabla as LaboratoriosTablaComp, EdificiosTabla as EdificiosTablaComp, HistorialEquipoDialog } from "../components/GestionRecursos";
 import { useGestionRecursos } from "../hooks/useGestionRecursos";
 
 const TABS = [
@@ -31,6 +31,8 @@ const TABS = [
 export function GestionRecursos() {
   const navigate = useNavigate();
   const [tab, setTab] = useState(0);
+  const [historialEquipoId, setHistorialEquipoId] = useState<number | null>(null);
+  const [historialEquipoNombre, setHistorialEquipoNombre] = useState("");
 
   const {
     loading,
@@ -162,6 +164,7 @@ export function GestionRecursos() {
               onEditar={editarEquipo}
               onEliminar={eliminarEquipo}
               onCrearConNuevoRecurso={crearEquipoConNuevoRecurso}
+              onHistorial={(id, nombre) => { setHistorialEquipoId(id); setHistorialEquipoNombre(nombre); }}
             />
           )}
           {tab === 3 && (
@@ -183,6 +186,13 @@ export function GestionRecursos() {
           )}
         </Box>
       </Paper>
+
+      <HistorialEquipoDialog
+        open={historialEquipoId !== null}
+        equipoId={historialEquipoId ?? 0}
+        equipoNombre={historialEquipoNombre}
+        onClose={() => setHistorialEquipoId(null)}
+      />
     </Box>
   );
 }
