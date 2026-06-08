@@ -7,6 +7,7 @@ import { Laboratorio } from '../laboratorio/laboratorio.entity';
 import { Stock } from '../stock/stock.entity';
 import { EquipoService } from './equipo.service';
 import { EquipoController } from './equipo.controller';
+import { HistorialEquipoModule } from '../historial-equipo/historial-equipo.module';
 import { ValidateEntityExistsMiddleware } from '../../common/middlewares/validate-entity-exists.middleware';
 import { ValidateForeignKeyMiddleware } from '../../common/middlewares/validate-foreign-key.middleware';
 
@@ -38,7 +39,7 @@ export class EquipoLaboratorioIdMiddleware extends ValidateForeignKeyMiddleware 
 }
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Equipo, Recurso, Laboratorio, Stock])],
+  imports: [TypeOrmModule.forFeature([Equipo, Recurso, Laboratorio, Stock]), HistorialEquipoModule],
   providers: [
     EquipoService,
     EquiposExistsMiddleware,
@@ -66,6 +67,10 @@ export class EquipoModule {
         { path: 'equipos/detallado', method: RequestMethod.GET },
         { path: 'equipos/edificio/:edificioId', method: RequestMethod.GET },
         { path: 'equipos/disponibilidad', method: RequestMethod.GET },
+        { path: 'equipos/historial', method: RequestMethod.GET },
+        { path: 'equipos/historial', method: RequestMethod.POST },
+        { path: 'equipos/historial/:id', method: RequestMethod.PUT },
+        { path: 'equipos/:equipoId/historial', method: RequestMethod.GET },
       )
       .forRoutes(
         { path: 'equipos/:id', method: RequestMethod.GET },

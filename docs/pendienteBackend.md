@@ -38,56 +38,56 @@ Para `PUT /stock/movimiento/:id`:
 - [x] **`ValidateStockSuficienteMiddleware`**: Aplicado también a PUT (no bloquea porque falta `recursoId`/`tipo` en body; la validación real la hace el service).
 - [x] Aplicados todos en `stock.module.ts` para `{ path: 'stock/movimiento/:id', method: RequestMethod.PUT }`.
 
-## 3. Tabla historial_equipos — registro de cambios de estado de equipos ❌
+## 3. Tabla historial_equipos — registro de cambios de estado de equipos ✅
 
 ### Entities y módulo
 
-- [ ] Crear tabla `historial_equipos` con columnas: `id`, `equipoId`, `pedidoId` (nullable), `estadoNuevo`, `createdAt`, `updatedAt`.
-- [ ] **Unique constraint** compuesta por `(equipoId, pedidoId)`.
-- [ ] Crear módulo `historial-equipo/` con entity, service, controller, module.
+- [x] Crear tabla `historial_equipos` con columnas: `id`, `equipoId`, `pedidoId` (nullable), `estadoNuevo`, `comentario` (nullable, opcional), `createdAt`, `updatedAt`.
+- [x] **Unique constraint** compuesta por `(equipoId, pedidoId)`.
+- [x] Crear módulo `historial-equipo/` con entity, service, controller, module.
 
 ### Lógica de negocio
 
-- [ ] Al crear un registro en esta tabla:
+- [x] Al crear un registro en esta tabla:
   - Actualizar el estado del equipo en `equipos` al valor de `estadoNuevo`.
   - Reiniciar `equipos.usosRestantes` al valor original.
-  - Si ya existe registro para `(equipoId, pedidoId)` con `pedidoId` no nulo → UPSERT o 409.
-- [ ] **Cambio automático por usosRestantes**: Cuando `usosRestantes` llegue a 0, crear registro con `pedidoId = NULL`, `estadoNuevo = 'mantenimiento'`, reiniciar `usosRestantes`.
+  - Si ya existe registro para `(equipoId, pedidoId)` con `pedidoId` no nulo → 409 Conflict.
+- [x] **Cambio automático por usosRestantes**: Cuando `usosRestantes` llegue a 0, crear registro con `pedidoId = NULL`, `estadoNuevo = 'mantenimiento'`, reiniciar `usosRestantes`.
 
 ### Endpoints necesarios
 
-- [ ] `POST /equipos/historial` — Crear registro (actualiza estado del equipo automáticamente)
-- [ ] `PUT /equipos/historial/:id` — Editar registro (actualiza `estadoNuevo` y estado del equipo)
-- [ ] `GET /equipos/historial?pedidoId=:id` — Obtener historial de equipos de un pedido
-- [ ] `GET /equipos/:equipoId/historial` — Obtener todo el historial de un equipo
+- [x] `POST /equipos/historial` — Crear registro (actualiza estado del equipo automáticamente)
+- [x] `PUT /equipos/historial/:id` — Editar registro (actualiza `estadoNuevo` y estado del equipo)
+- [x] `GET /equipos/historial?pedidoId=:id` — Obtener historial de equipos de un pedido
+- [x] `GET /equipos/:equipoId/historial` — Obtener todo el historial de un equipo
 
 ### Paso a paso — Item 3
 
-1. [ ] **Crear entities**: `EquipoHistorialEntity` con unique constraint `(equipoId, pedidoId)`.
-2. [ ] **Crear módulo**: `historial-equipo/` con entity, service, controller, module.
-3. [ ] **Service — crear (con pedidoId)**: Buscar duplicado, guardar, actualizar estado equipo, reiniciar usosRestantes.
-4. [ ] **Service — crear automático (sin pedidoId)**: Cuando usosRestantes = 0, crear historial con NULL, cambiar estado a mantenimiento.
-5. [ ] **Service — editar**: Actualizar `estadoNuevo`, actualizar estado equipo, reiniciar usosRestantes.
-6. [ ] **Service — listar**: Por `pedidoId` (excluye NULL) y por `equipoId` (todos).
-7. [ ] **Controller**: Exponer `POST`, `PUT /:id`, `GET ?pedidoId=`, `GET /equipos/:equipoId/historial`.
-8. [ ] **Registrar módulo**: Importar en el módulo principal.
+1. [x] **Crear entities**: `EquipoHistorialEntity` con unique constraint `(equipoId, pedidoId)`.
+2. [x] **Crear módulo**: `historial-equipo/` con entity, service, controller, module.
+3. [x] **Service — crear (con pedidoId)**: Buscar duplicado, guardar, actualizar estado equipo, reiniciar usosRestantes.
+4. [x] **Service — crear automático (sin pedidoId)**: Cuando usosRestantes = 0, crear historial con NULL, cambiar estado a mantenimiento.
+5. [x] **Service — editar**: Actualizar `estadoNuevo`, actualizar estado equipo, reiniciar usosRestantes.
+6. [x] **Service — listar**: Por `pedidoId` y por `equipoId` (todos).
+7. [x] **Controller**: Exponer `POST`, `PUT /:id`, `GET ?pedidoId=`, `GET /equipos/:equipoId/historial`.
+8. [x] **Registrar módulo**: Importar en el módulo principal.
 
 ### Middlewares — Item 3
 
 Para `POST /equipos/historial`:
-- [ ] **`ValidateEquipoExistsMiddleware`**: Validar FK `equipoId`.
-- [ ] **`ValidatePedidoExistsMiddleware`** (condicional): Validar FK `pedidoId` solo si está presente.
+- [x] **`ValidateEquipoExistsMiddleware`**: Validar FK `equipoId`.
+- [x] **`ValidatePedidoExistsMiddleware`** (condicional): Validar FK `pedidoId` solo si está presente.
 
 Para `PUT /equipos/historial/:id`:
-- [ ] **`HistorialEquipoExistsMiddleware`**: Validar que el historial existe.
+- [x] **`HistorialEquipoExistsMiddleware`**: Validar que el historial existe.
 
 Para `GET /equipos/historial?pedidoId=:id`:
-- [ ] **`ValidatePedidoExistsMiddleware`** (condicional): Validar `pedidoId` solo si está presente.
+- [x] **`ValidatePedidoExistsMiddleware`** (condicional): Validar `pedidoId` solo si está presente.
 
 Para `GET /equipos/:equipoId/historial`:
-- [ ] **`EquipoExistsMiddleware`**: Validar que el equipo existe.
+- [x] **`EquipoExistsMiddleware`**: Validar que el equipo existe.
 
-## 4. Documentación Swagger — items nuevos (1, 2, 3) ✅ / ❌
+## 4. Documentación Swagger — items nuevos (1, 2, 3) ✅ 
 
 ### Item 1 (MovimientoStock) ✅
 - [x] `@ApiTags('Stock')` en el controlador.
@@ -100,6 +100,6 @@ Para `GET /equipos/:equipoId/historial`:
 ### Item 2 (Editar cantidad) ✅
 - [x] El endpoint `PUT /stock/movimiento/:id` ya tiene decoradores Swagger (`@ApiOperation`, `@ApiParam`, `@ApiBody`, `@ApiResponse`).
 
-### Item 3 (historial_equipos) ❌
-- [ ] Agregar decoradores Swagger a los nuevos endpoints del módulo `historial-equipo`.
-- [ ] Verificar que la UI de Swagger esté accesible en `/api/docs`.
+### Item 3 (historial_equipos) ✅
+- [x] Agregar decoradores Swagger a los nuevos endpoints del módulo `historial-equipo`.
+- [x] Verificar que la UI de Swagger esté accesible en `/api/docs`.

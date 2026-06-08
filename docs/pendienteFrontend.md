@@ -91,8 +91,8 @@
 
 ### 3.1 types.ts — Agregar tipo `EquipoHistorial`
 
-- [ ] `EquipoHistorial` interface con `id`, `equipoId`, `pedidoId`, `estadoNuevo`, `createdAt`, `updatedAt`
-- [ ] `CreateEquipoHistorialPayload` interface
+- [ ] `EquipoHistorial` interface con `id`, `equipoId`, `pedidoId`, `estadoNuevo`, `comentario?`, `createdAt`, `updatedAt`
+- [ ] `CreateEquipoHistorialPayload` interface con `comentario?` opcional
 
 ### 3.2 api.ts — Endpoints de historial
 
