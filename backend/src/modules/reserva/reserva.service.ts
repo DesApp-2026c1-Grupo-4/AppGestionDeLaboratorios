@@ -637,7 +637,7 @@ export class ReservaService {
 
     const stockPorRecurso = new Map<number, number>();
     for (const s of stocks) {
-      stockPorRecurso.set(s.recursoId, (stockPorRecurso.get(s.recursoId) || 0) + s.cantidadActual);
+      stockPorRecurso.set(s.recursoId, (stockPorRecurso.get(s.recursoId) || 0) + Number(s.cantidadActual));
     }
 
     const result: {
@@ -649,7 +649,7 @@ export class ReservaService {
     }[] = [];
 
     for (const recurso of recursosMateriales) {
-      const stockActual = stockPorRecurso.get(recurso.id) || 0;
+      const stockActual = Math.floor(stockPorRecurso.get(recurso.id) || 0);
       const comprometido = comprometidosPorRecurso.get(recurso.id) || 0;
       const disponible = this.calcularDisponibilidadStock(
         stockActual,
@@ -710,7 +710,7 @@ export class ReservaService {
 
     const stockPorRecurso = new Map<number, number>();
     for (const s of stocks) {
-      stockPorRecurso.set(s.recursoId, (stockPorRecurso.get(s.recursoId) || 0) + s.cantidadActual);
+      stockPorRecurso.set(s.recursoId, (stockPorRecurso.get(s.recursoId) || 0) + Number(s.cantidadActual));
     }
 
     const result: {
@@ -722,7 +722,7 @@ export class ReservaService {
     }[] = [];
 
     for (const recurso of recursosReactivos) {
-      const stockActual = stockPorRecurso.get(recurso.id) || 0;
+      const stockActual = Math.floor(stockPorRecurso.get(recurso.id) || 0);
       const comprometido = comprometidosPorRecurso.get(recurso.id) || 0;
       const disponible = this.calcularDisponibilidadStock(
         stockActual,

@@ -346,3 +346,39 @@ Agregar `ReactivoSustancia` a `TypeOrmModule.forFeature()`.
 ### 6. `seed.ts`
 
 Eliminar entradas de stock y movimientos para Ácido sulfúrico e Hidróxido de sodio (su stock ahora se deriva).
+
+---
+
+# Plan: Stock devuelto como enteros (floor) en API
+
+> ✅ **IMPLEMENTADO**
+
+## Resumen
+Todos los valores de stock que se devuelven en endpoints deben ser enteros redondeados hacia abajo (`Math.floor()`). Los decimales se siguen manejando internamente en la DB y en cálculos, pero al exponerse en la API se truncan.
+
+## Archivos modificados
+
+### 1. `stock.service.ts` — 6 métodos
+
+| Método | Cambio |
+|--------|--------|
+| `getCantidadDisponible()` | `Math.floor()` en el return |
+| `getCantidadDerivadaReactivo()` | `Math.floor(minStock * 1000) / 1000` → `Math.floor(minStock)` |
+| `findAll()` | `Math.floor()` en cada `cantidadActual` del grouped Map |
+| `getStockWithRelations()` | `Math.floor()` en cada `cantidadActual` del grouped Map |
+| `getStockConDetalles()` | `Math.floor()` en `cantidadActual` y `stockActual` |
+| `getAgrupadosPorTipo()` | `Math.floor()` en cada `cantidadActual` |
+
+### 2. `pedido.service.ts` — 1 método
+
+| Método | Cambio |
+|--------|--------|
+| `getStockRecursos()` | `Math.floor()` en valores del `stockMap` al armar response |
+
+### 3. `reserva.service.ts` — 3 métodos
+
+| Método | Cambio |
+|--------|--------|
+| `getMaterialesDisponibles()` | `Math.floor()` en `stockActual` y `s.cantidadActual` acumulado |
+| `getReactivosDisponibles()` | `Math.floor()` en `stockActual` y `s.cantidadActual` acumulado |
+| `getEquiposDisponibles()` | `Math.floor()` en `cantidadTotal`, `cantidadComprometida`, `cantidadDisponible` |

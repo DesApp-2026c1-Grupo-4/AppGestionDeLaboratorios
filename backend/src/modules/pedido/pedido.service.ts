@@ -1062,13 +1062,13 @@ export class PedidoService {
     const stockPorRecurso: { recursoId: number; cantidadActual: number }[] = [];
     const stockMap = new Map<number, number>();
     for (const s of stocks) {
-      stockMap.set(s.recursoId, (stockMap.get(s.recursoId) || 0) + s.cantidadActual);
+      stockMap.set(s.recursoId, (stockMap.get(s.recursoId) || 0) + Number(s.cantidadActual));
     }
 
     for (const recursoId of recursoIds) {
       stockPorRecurso.push({
         recursoId,
-        cantidadActual: stockMap.get(recursoId) || 0,
+        cantidadActual: Math.floor(stockMap.get(recursoId) || 0),
       });
     }
 

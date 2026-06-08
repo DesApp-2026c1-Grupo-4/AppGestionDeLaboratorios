@@ -31,11 +31,11 @@ export class StockService {
     for (const s of stocks) {
       const existing = grouped.get(s.recursoId);
       if (existing) {
-        existing.cantidadActual += s.cantidadActual;
+        existing.cantidadActual += Number(s.cantidadActual);
       } else {
         grouped.set(s.recursoId, {
           recursoId: s.recursoId,
-          cantidadActual: s.cantidadActual,
+          cantidadActual: Number(s.cantidadActual),
           recurso: s.recurso ? {
             id: s.recurso.id,
             nombre: s.recurso.nombre,
@@ -43,6 +43,10 @@ export class StockService {
           } : undefined,
         });
       }
+    }
+
+    for (const entry of grouped.values()) {
+      entry.cantidadActual = Math.floor(entry.cantidadActual);
     }
 
     return Array.from(grouped.values());
@@ -65,10 +69,10 @@ export class StockService {
       relations: ['tipo'],
     });
     if (recurso?.tipo?.nombre === 'reactivo' && recurso.requierePreparacion) {
-      return this.getCantidadDerivadaReactivo(recursoId);
+      return Math.floor(await this.getCantidadDerivadaReactivo(recursoId));
     }
     const stocks = await this.findByRecursoId(recursoId, edificioId);
-    return stocks.reduce((sum, s) => sum + Number(s.cantidadActual), 0);
+    return Math.floor(stocks.reduce((sum, s) => sum + Number(s.cantidadActual), 0));
   }
 
   private async getCantidadDerivadaReactivo(reactivoId: number): Promise<number> {
@@ -82,7 +86,7 @@ export class StockService {
       const stockSustancia = await this.getCantidadDisponible(v.sustanciaId);
       minStock = Math.min(minStock, stockSustancia / v.cantidad);
     }
-    return minStock === Infinity ? 0 : Math.floor(minStock * 1000) / 1000;
+    return minStock === Infinity ? 0 : Math.floor(minStock);
   }
 
   async findByTipo(tipo: string): Promise<Stock[]> {
@@ -187,7 +191,7 @@ export class StockService {
         return [{
           recursoId,
           edificioId: undefined,
-          cantidadActual: await this.getCantidadDerivadaReactivo(recursoId),
+          cantidadActual: Math.floor(await this.getCantidadDerivadaReactivo(recursoId)),
           esDerivado: true,
           sustancias: await Promise.all(vinculos.map(async (v) => {
             const stockSustancia = await this.getCantidadDisponible(v.sustanciaId);
@@ -195,7 +199,7 @@ export class StockService {
               sustanciaId: v.sustanciaId,
               nombre: v.sustancia?.nombre,
               cantidadPorUnidad: v.cantidad,
-              stockActual: stockSustancia,
+              stockActual: Math.floor(stockSustancia),
             };
           })),
           recurso: {
@@ -210,7 +214,7 @@ export class StockService {
     return stocks.map(s => ({
       recursoId: s.recursoId,
       edificioId: s.edificioId,
-      cantidadActual: s.cantidadActual,
+      cantidadActual: Math.floor(Number(s.cantidadActual)),
       edificio: s.edificio ? { id: s.edificio.id, nombre: s.edificio.nombre } : undefined,
       recurso: s.recurso ? {
         id: s.recurso.id,
@@ -229,11 +233,11 @@ export class StockService {
     for (const s of stocks) {
       const existing = grouped.get(s.recursoId);
       if (existing) {
-        existing.cantidadActual += s.cantidadActual;
+        existing.cantidadActual += Number(s.cantidadActual);
       } else {
         grouped.set(s.recursoId, {
           recursoId: s.recursoId,
-          cantidadActual: s.cantidadActual,
+          cantidadActual: Number(s.cantidadActual),
           recurso: s.recurso ? {
             id: s.recurso.id,
             nombre: s.recurso.nombre,
@@ -241,6 +245,10 @@ export class StockService {
           } : undefined,
         });
       }
+    }
+
+    for (const entry of grouped.values()) {
+      entry.cantidadActual = Math.floor(entry.cantidadActual);
     }
 
     return Array.from(grouped.values());
@@ -406,12 +414,12 @@ export class StockService {
     for (const stock of stocks) {
       const existing = grouped.get(stock.recursoId);
       if (existing) {
-        existing.cantidadActual += stock.cantidadActual;
+        existing.cantidadActual += Number(stock.cantidadActual);
       } else {
         grouped.set(stock.recursoId, {
           recursoId: stock.recursoId,
           nombre: stock.recurso?.nombre,
-          cantidadActual: stock.cantidadActual,
+          cantidadActual: Number(stock.cantidadActual),
           tipo: stock.recurso?.tipo?.nombre || '',
         });
       }
@@ -424,7 +432,7 @@ export class StockService {
       const entry = {
         recursoId: item.recursoId,
         recurso: { nombre: item.nombre },
-        cantidadActual: item.cantidadActual,
+        cantidadActual: Math.floor(item.cantidadActual),
       };
       if (item.tipo === 'material') {
         materiales.push(entry);
