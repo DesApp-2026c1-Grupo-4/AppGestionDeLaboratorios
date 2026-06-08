@@ -48,9 +48,18 @@ export class ValidateStockRecursoMiddleware implements NestMiddleware {
 
     if (!recursoId) return next();
 
-    const recurso = await this.recursoRepository.findOneBy({ id: Number(recursoId) });
+    const recurso = await this.recursoRepository.findOne({
+      where: { id: Number(recursoId) },
+      relations: ['tipo'],
+    });
     if (!recurso) {
       throw new NotFoundException(ERROR_MESSAGES.RECURSO_NO_EXISTE);
+    }
+
+    if (tipo === 'ingreso' && recurso.tipo?.nombre === 'reactivo' && recurso.requierePreparacion) {
+      throw new BadRequestException(
+        `No se puede ingresar stock de "${recurso.nombre}" porque requiere preparación. Su stock se deriva de las sustancias básicas vinculadas.`,
+      );
     }
 
     const where: any = { recursoId: Number(recursoId) };
@@ -119,6 +128,7 @@ export class ValidateStockSuficienteMiddleware implements NestMiddleware {
 export class ValidateStockExistsMiddleware implements NestMiddleware {
   constructor(
     @InjectRepository(Stock) private stockRepository: Repository<Stock>,
+    @InjectRepository(Recurso) private recursoRepository: Repository<Recurso>,
   ) {}
 
   async use(req: Request, res: Response, next: NextFunction) {
@@ -132,6 +142,13 @@ export class ValidateStockExistsMiddleware implements NestMiddleware {
 
     const stocks = await this.stockRepository.findBy({ recursoId: numericId });
     if (stocks.length === 0) {
+      const recurso = await this.recursoRepository.findOne({
+        where: { id: numericId },
+        relations: ['tipo'],
+      });
+      if (recurso?.tipo?.nombre === 'reactivo' && recurso.requierePreparacion) {
+        return next();
+      }
       throw new NotFoundException('Stock no encontrado para este recurso');
     }
 

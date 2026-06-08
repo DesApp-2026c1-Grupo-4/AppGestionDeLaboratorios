@@ -386,8 +386,6 @@ const pedidos = await pedidoRepo.save([
     { recursoId: recursos[8].id, edificioId: edificios[0].id, cantidadActual: 80 },
     { recursoId: recursos[9].id, edificioId: edificios[0].id, cantidadActual: 60 },
     { recursoId: recursos[10].id, edificioId: edificios[0].id, cantidadActual: 10 },
-    { recursoId: recursos[11].id, edificioId: edificios[0].id, cantidadActual: 5 },
-    { recursoId: recursos[12].id, edificioId: edificios[1].id, cantidadActual: 8 },
     { recursoId: recursos[13].id, edificioId: edificios[0].id, cantidadActual: 12 },
     // Stock para sustancias básicas (con decimales)
     { recursoId: sustanciasBasicas[0].id, edificioId: edificios[0].id, cantidadActual: 10 },
@@ -409,8 +407,6 @@ const pedidos = await pedidoRepo.save([
     { recursoId: recursos[8].id, edificioId: edificios[0].id, cantidad: 80, tipo: TipoMovimiento.INGRESO },
     { recursoId: recursos[9].id, edificioId: edificios[0].id, cantidad: 60, tipo: TipoMovimiento.INGRESO },
     { recursoId: recursos[10].id, edificioId: edificios[0].id, cantidad: 10, tipo: TipoMovimiento.INGRESO },
-    { recursoId: recursos[11].id, edificioId: edificios[0].id, cantidad: 5, tipo: TipoMovimiento.INGRESO },
-    { recursoId: recursos[12].id, edificioId: edificios[1].id, cantidad: 8, tipo: TipoMovimiento.INGRESO },
     { recursoId: recursos[13].id, edificioId: edificios[0].id, cantidad: 12, tipo: TipoMovimiento.INGRESO },
     // Movimientos para sustancias básicas
     { recursoId: sustanciasBasicas[0].id, edificioId: edificios[0].id, cantidad: 10, tipo: TipoMovimiento.INGRESO },

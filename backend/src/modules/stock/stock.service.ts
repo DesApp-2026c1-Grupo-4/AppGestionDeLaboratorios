@@ -5,6 +5,7 @@ import { Stock } from './stock.entity';
 import { MovimientoStock, TipoMovimiento } from './movimiento-stock.entity';
 import { CreateMovimientoStockDto } from './dto/stock.dto';
 import { Recurso } from '../recurso/recurso.entity';
+import { ReactivoSustancia } from '../reactivo-sustancia/reactivo-sustancia.entity';
 import { TipoRecurso } from '../tipo-recurso/tipo-recurso.entity';
 import { Edificio } from '../edificio/edificio.entity';
 
@@ -17,6 +18,8 @@ export class StockService {
     private movimientoStockRepository: Repository<MovimientoStock>,
     @InjectRepository(Recurso)
     private recursoRepository: Repository<Recurso>,
+    @InjectRepository(ReactivoSustancia)
+    private reactivoSustanciaRepository: Repository<ReactivoSustancia>,
   ) {}
 
   async findAll(): Promise<any[]> {
@@ -57,8 +60,29 @@ export class StockService {
   }
 
   async getCantidadDisponible(recursoId: number, edificioId?: number): Promise<number> {
+    const recurso = await this.recursoRepository.findOne({
+      where: { id: recursoId },
+      relations: ['tipo'],
+    });
+    if (recurso?.tipo?.nombre === 'reactivo' && recurso.requierePreparacion) {
+      return this.getCantidadDerivadaReactivo(recursoId);
+    }
     const stocks = await this.findByRecursoId(recursoId, edificioId);
-    return stocks.reduce((sum, s) => sum + s.cantidadActual, 0);
+    return stocks.reduce((sum, s) => sum + Number(s.cantidadActual), 0);
+  }
+
+  private async getCantidadDerivadaReactivo(reactivoId: number): Promise<number> {
+    const vinculos = await this.reactivoSustanciaRepository.find({
+      where: { reactivoId },
+    });
+    if (vinculos.length === 0) return 0;
+
+    let minStock = Infinity;
+    for (const v of vinculos) {
+      const stockSustancia = await this.getCantidadDisponible(v.sustanciaId);
+      minStock = Math.min(minStock, stockSustancia / v.cantidad);
+    }
+    return minStock === Infinity ? 0 : Math.floor(minStock * 1000) / 1000;
   }
 
   async findByTipo(tipo: string): Promise<Stock[]> {
@@ -78,9 +102,18 @@ export class StockService {
   }
 
   async createMovimiento(dto: CreateMovimientoStockDto): Promise<MovimientoStock> {
-    const recurso = await this.recursoRepository.findOneBy({ id: dto.recursoId });
+    const recurso = await this.recursoRepository.findOne({
+      where: { id: dto.recursoId },
+      relations: ['tipo'],
+    });
     if (!recurso) {
       throw new NotFoundException(`Recurso con ID ${dto.recursoId} no encontrado`);
+    }
+
+    if (dto.tipo === 'ingreso' && recurso.tipo?.nombre === 'reactivo' && recurso.requierePreparacion) {
+      throw new BadRequestException(
+        `No se puede ingresar stock de "${recurso.nombre}" porque requiere preparación. Su stock se deriva de las sustancias básicas vinculadas.`,
+      );
     }
 
     const stocks = await this.findByRecursoId(dto.recursoId, dto.edificioId);
@@ -141,7 +174,39 @@ export class StockService {
       where,
       relations: ['recurso', 'recurso.tipo', 'edificio'],
     });
-    if (stocks.length === 0) return [];
+    if (stocks.length === 0) {
+      const recurso = await this.recursoRepository.findOne({
+        where: { id: recursoId },
+        relations: ['tipo'],
+      });
+      if (recurso?.tipo?.nombre === 'reactivo' && recurso.requierePreparacion) {
+        const vinculos = await this.reactivoSustanciaRepository.find({
+          where: { reactivoId: recursoId },
+          relations: ['sustancia', 'sustancia.tipo'],
+        });
+        return [{
+          recursoId,
+          edificioId: undefined,
+          cantidadActual: await this.getCantidadDerivadaReactivo(recursoId),
+          esDerivado: true,
+          sustancias: await Promise.all(vinculos.map(async (v) => {
+            const stockSustancia = await this.getCantidadDisponible(v.sustanciaId);
+            return {
+              sustanciaId: v.sustanciaId,
+              nombre: v.sustancia?.nombre,
+              cantidadPorUnidad: v.cantidad,
+              stockActual: stockSustancia,
+            };
+          })),
+          recurso: {
+            id: recurso.id,
+            nombre: recurso.nombre,
+            tipo: recurso.tipo ? { id: recurso.tipo.id, nombre: recurso.tipo.nombre } : undefined,
+          },
+        }];
+      }
+      return [];
+    }
     return stocks.map(s => ({
       recursoId: s.recursoId,
       edificioId: s.edificioId,

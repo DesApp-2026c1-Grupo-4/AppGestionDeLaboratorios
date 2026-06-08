@@ -297,3 +297,52 @@ Vincular algunos reactivos con sustancias básicas (usando `decimal` en lugar de
 | `seed.ts` | Vincular reactivos con sustancias (con decimales) | ✅ |
 | `stock.entity.ts` | `cantidadActual` de `int` → `decimal(10,3)` | ✅ |
 | `movimiento-stock.entity.ts` | `cantidad` de `int` → `decimal(10,3)` | ✅ |
+
+---
+
+# Plan: Stock derivado de sustancias básicas para reactivos con preparación
+
+> ✅ **IMPLEMENTADO**
+
+## Resumen
+Para reactivos con `requierePreparacion = true`, el stock no se guarda en la tabla `stock` sino que se **deriva dinámicamente** de las sustancias básicas vinculadas. No se permite hacer movimientos de INGRESO directos sobre estos reactivos.
+
+## Reglas de negocio
+
+| Escenario | Comportamiento |
+|-----------|---------------|
+| Consultar stock de reactivo con preparación | Se calcula como `min(stockSustanciaᵢ / cantidadᵢ)` sobre todos los vínculos |
+| Hacer INGRESO de stock a un reactivo con preparación | ❌ Rechazado (400) |
+| Aprobar pedido con reactivo que requiere preparación | No se descuenta del reactivo; se descuenta de las sustancias básicas |
+| Reactivo con preparación sin vínculos | Stock derivado = 0 |
+| Seed de base de datos | No se crea stock directo para estos reactivos |
+
+## Archivos modificados
+
+### 1. `stock.service.ts`
+
+- **Inyectar** `ReactivoSustancia` repository
+- **Nuevo helper** `getCantidadDerivadaReactivo()`: calcula stock derivado
+- **Modificar** `getCantidadDisponible()`: deriva si es reactivo con preparación
+- **Modificar** `createMovimiento()`: rechazar INGRESO para reactivos con preparación
+- **Modificar** `getStockConDetalles()`: devolver info derivada con `esDerivado: true`
+
+### 2. `stock.middleware.ts`
+
+`ValidateStockRecursoMiddleware`: rechazar `ingreso` para reactivos con `requierePreparacion = true`.
+
+### 3. `stock.module.ts`
+
+Agregar `ReactivoSustancia` a `TypeOrmModule.forFeature()`.
+
+### 4. `pedido.service.ts`
+
+En `aprobar()`: para reactivos con `requierePreparacion = true`, no crear movimiento propio; en su lugar crear movimientos `'desecho'` para cada sustancia básica vinculada.
+
+### 5. `pedido.module.ts`
+
+Agregar `ReactivoSustancia` a `TypeOrmModule.forFeature()`.
+
+### 6. `seed.ts`
+
+Eliminar entradas de stock y movimientos para Ácido sulfúrico e Hidróxido de sodio (su stock ahora se deriva).

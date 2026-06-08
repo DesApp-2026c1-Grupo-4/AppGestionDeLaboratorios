@@ -4,6 +4,7 @@ import { Repository } from 'typeorm';
 import { Pedido } from './pedido.entity';
 import { PedidoRecurso } from '../pedido-recurso/pedido-recurso.entity';
 import { Recurso } from '../recurso/recurso.entity';
+import { ReactivoSustancia } from '../reactivo-sustancia/reactivo-sustancia.entity';
 import { Laboratorio } from '../laboratorio/laboratorio.entity';
 import { Stock } from '../stock/stock.entity';
 import { StockService } from '../stock/stock.service';
@@ -23,6 +24,8 @@ export class PedidoService {
     private pedidoRecursoRepository: Repository<PedidoRecurso>,
     @InjectRepository(Recurso)
     private recursoRepository: Repository<Recurso>,
+    @InjectRepository(ReactivoSustancia)
+    private reactivoSustanciaRepository: Repository<ReactivoSustancia>,
     @InjectRepository(Laboratorio)
     private laboratorioRepository: Repository<Laboratorio>,
     @InjectRepository(Stock)
@@ -623,52 +626,98 @@ export class PedidoService {
 
     for (const pr of pedidoRecursos) {
       const tipoRecurso = pr.recurso?.tipo?.nombre?.toLowerCase();
-      const stockTotal = await this.stockService.getCantidadDisponible(pr.recursoId);
+      const requierePrep = pr.recurso?.requierePreparacion;
 
-      if (pr.cantidad > stockTotal) {
-        recursosSinStock.push(`${pr.recurso?.nombre} (solicitado: ${pr.cantidad}, disponible total: ${stockTotal})`);
-      }
+      if (tipoRecurso === 'reactivo' && requierePrep) {
+        const stockTotal = await this.stockService.getCantidadDisponible(pr.recursoId);
+        if (pr.cantidad > stockTotal) {
+          recursosSinStock.push(`${pr.recurso?.nombre} (solicitado: ${pr.cantidad}, disponible derivado: ${stockTotal.toFixed(3)})`);
+        }
 
-      let tipoMovimiento: string;
-      if (tipoRecurso === 'equipo') {
-        tipoMovimiento = 'en_uso';
-      } else if (tipoRecurso === 'material' || tipoRecurso === 'reactivo') {
-        tipoMovimiento = pr.recurso?.esReutilizable ? 'en_uso' : 'desecho';
-      } else {
-        tipoMovimiento = 'desecho';
-      }
-
-      if (tipoRecurso === 'material' || tipoRecurso === 'reactivo') {
-        const stocks = await this.stockService.findByRecursoId(pr.recursoId);
-        stocks.sort((a, b) => {
-          if (a.edificioId === edificioIdLab) return -1;
-          if (b.edificioId === edificioIdLab) return 1;
-          return (b.cantidadActual ?? 0) - (a.cantidadActual ?? 0);
+        const vinculos = await this.reactivoSustanciaRepository.find({
+          where: { reactivoId: pr.recursoId },
+          relations: ['sustancia'],
         });
 
-        let remaining = pr.cantidad;
-        for (const stock of stocks) {
-          if (remaining <= 0) break;
-          const deduct = Math.min(remaining, stock.cantidadActual);
-          if (deduct > 0) {
-            movimientosPorRecurso.push({
-              recursoId: pr.recursoId,
-              edificioId: stock.edificioId,
-              cantidad: deduct,
-              tipo: tipoMovimiento,
-              nombre: pr.recurso?.nombre || `Recurso ${pr.recursoId}`,
-            });
-            remaining -= deduct;
+        for (const v of vinculos) {
+          const cantidadNecesaria = pr.cantidad * v.cantidad;
+          const stockSustancia = await this.stockService.getCantidadDisponible(v.sustanciaId);
+          if (cantidadNecesaria > stockSustancia) {
+            recursosSinStock.push(
+              `${v.sustancia?.nombre} (necesario: ${cantidadNecesaria} para preparar ${pr.cantidad} de ${pr.recurso?.nombre}, disponible: ${stockSustancia.toFixed(3)})`,
+            );
+          }
+
+          const stocks = await this.stockService.findByRecursoId(v.sustanciaId);
+          stocks.sort((a, b) => {
+            if (a.edificioId === edificioIdLab) return -1;
+            if (b.edificioId === edificioIdLab) return 1;
+            return (b.cantidadActual ?? 0) - (a.cantidadActual ?? 0);
+          });
+
+          let remaining = cantidadNecesaria;
+          for (const stock of stocks) {
+            if (remaining <= 0) break;
+            const deduct = Math.min(remaining, stock.cantidadActual);
+            if (deduct > 0) {
+              movimientosPorRecurso.push({
+                recursoId: v.sustanciaId,
+                edificioId: stock.edificioId,
+                cantidad: deduct,
+                tipo: 'desecho',
+                nombre: v.sustancia?.nombre || `Sustancia ${v.sustanciaId}`,
+              });
+              remaining -= deduct;
+            }
           }
         }
       } else {
-        movimientosPorRecurso.push({
-          recursoId: pr.recursoId,
-          edificioId: edificioIdLab,
-          cantidad: pr.cantidad,
-          tipo: tipoMovimiento,
-          nombre: pr.recurso?.nombre || `Recurso ${pr.recursoId}`,
-        });
+        const stockTotal = await this.stockService.getCantidadDisponible(pr.recursoId);
+        if (pr.cantidad > stockTotal) {
+          recursosSinStock.push(`${pr.recurso?.nombre} (solicitado: ${pr.cantidad}, disponible total: ${stockTotal})`);
+        }
+
+        let tipoMovimiento: string;
+        if (tipoRecurso === 'equipo') {
+          tipoMovimiento = 'en_uso';
+        } else if (tipoRecurso === 'material' || tipoRecurso === 'reactivo') {
+          tipoMovimiento = pr.recurso?.esReutilizable ? 'en_uso' : 'desecho';
+        } else {
+          tipoMovimiento = 'desecho';
+        }
+
+        if (tipoRecurso === 'material' || tipoRecurso === 'reactivo') {
+          const stocks = await this.stockService.findByRecursoId(pr.recursoId);
+          stocks.sort((a, b) => {
+            if (a.edificioId === edificioIdLab) return -1;
+            if (b.edificioId === edificioIdLab) return 1;
+            return (b.cantidadActual ?? 0) - (a.cantidadActual ?? 0);
+          });
+
+          let remaining = pr.cantidad;
+          for (const stock of stocks) {
+            if (remaining <= 0) break;
+            const deduct = Math.min(remaining, stock.cantidadActual);
+            if (deduct > 0) {
+              movimientosPorRecurso.push({
+                recursoId: pr.recursoId,
+                edificioId: stock.edificioId,
+                cantidad: deduct,
+                tipo: tipoMovimiento,
+                nombre: pr.recurso?.nombre || `Recurso ${pr.recursoId}`,
+              });
+              remaining -= deduct;
+            }
+          }
+        } else {
+          movimientosPorRecurso.push({
+            recursoId: pr.recursoId,
+            edificioId: edificioIdLab,
+            cantidad: pr.cantidad,
+            tipo: tipoMovimiento,
+            nombre: pr.recurso?.nombre || `Recurso ${pr.recursoId}`,
+          });
+        }
       }
     }
 
