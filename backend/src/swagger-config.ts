@@ -31,6 +31,7 @@ Pendiente (frontend no implementado)
   .addTag('Stock', 'Gestión de stock de materiales y reactivos')
   .addTag('Reservas', 'Gestión de reservas de laboratorio')
   .addTag('Personal-Mantenimiento', 'Gestión del personal de mantenimiento')
+  .addTag('Reactivos-Sustancias', 'Vinculación de reactivos con sustancias básicas')
   .build();
 
 export const responseExamples = {
@@ -115,5 +116,14 @@ export const responseExamples = {
   personalMantenimiento: {
     list: [{ id: 1, nombre: 'Carlos Gómez' }, { id: 2, nombre: 'Laura Rodríguez' }],
     one: { id: 1, nombre: 'Carlos Gómez' },
+  },
+  reactivosSustancias: {
+    list: [
+      { id: 1, reactivoId: 11, sustanciaId: 15, cantidad: 2, reactivo: { id: 11, nombre: 'Ácido sulfúrico', tipo: { id: 3, nombre: 'reactivo' } }, sustancia: { id: 15, nombre: 'Agua destilada', tipo: { id: 4, nombre: 'sustancia_basica' } } },
+    ],
+    byReactivo: [
+      { id: 1, sustanciaId: 15, cantidad: 2, sustancia: { id: 15, nombre: 'Agua destilada', tipo: { id: 4, nombre: 'sustancia_basica' } } },
+    ],
+    create: { id: 1, reactivoId: 11, sustanciaId: 15, cantidad: 2 },
   },
 };

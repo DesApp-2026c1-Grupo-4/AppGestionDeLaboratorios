@@ -1,13 +1,16 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Recurso } from './recurso.entity';
+import { ReactivoSustancia } from '../reactivo-sustancia/reactivo-sustancia.entity';
 
 @Injectable()
 export class RecursoService {
   constructor(
     @InjectRepository(Recurso)
     private recursoRepository: Repository<Recurso>,
+    @InjectRepository(ReactivoSustancia)
+    private reactivoSustanciaRepository: Repository<ReactivoSustancia>,
   ) {}
 
   private excludeKeys(obj: any, keys: string[]): any {
@@ -33,7 +36,7 @@ export class RecursoService {
     return this.excludeKeys(recurso, ['tipoId']);
   }
 
-  async create(data: Partial<Recurso>): Promise<Recurso> {
+  async create(data: Partial<Recurso> & { tipoId: number }): Promise<Recurso> {
     const recurso = this.recursoRepository.create(data);
     const saved = await this.recursoRepository.save(recurso);
     return this.excludeKeys(saved, ['tipoId']);
@@ -44,6 +47,24 @@ export class RecursoService {
     if (!entity) {
       throw new NotFoundException(`Recurso con ID ${id} no encontrado`);
     }
+
+    if (data.requierePreparacion === true) {
+      const reactivo = await this.recursoRepository.findOne({
+        where: { id },
+        relations: ['tipo'],
+      });
+      if (reactivo?.tipo?.nombre?.toLowerCase() === 'reactivo') {
+        const vinculos = await this.reactivoSustanciaRepository.count({
+          where: { reactivoId: id },
+        });
+        if (vinculos === 0) {
+          throw new BadRequestException(
+            'No se puede activar requierePreparacion sin sustancias básicas vinculadas. Agregue sustancias primero.',
+          );
+        }
+      }
+    }
+
     await this.recursoRepository.update(id, data);
     return (await this.findOne(id))!;
   }
@@ -59,6 +80,7 @@ export class RecursoService {
     equipos: Recurso[];
     materiales: Recurso[];
     reactivos: Recurso[];
+    sustanciasBasicas: Recurso[];
   }> {
     const recursos = await this.recursoRepository.find({
       relations: ['tipo'],
@@ -68,22 +90,27 @@ export class RecursoService {
     const equipos: Recurso[] = [];
     const materiales: Recurso[] = [];
     const reactivos: Recurso[] = [];
+    const sustanciasBasicas: Recurso[] = [];
 
     for (const recurso of recursos) {
       const mapped = this.excludeKeys(recurso, ['tipoId']);
-      if (recurso.tipo?.nombre === 'equipo') {
+      const tipoNombre = recurso.tipo?.nombre;
+      if (tipoNombre === 'equipo') {
         equipos.push(mapped);
-      } else if (recurso.tipo?.nombre === 'material') {
+      } else if (tipoNombre === 'material') {
         materiales.push(mapped);
-      } else if (recurso.tipo?.nombre === 'reactivo') {
+      } else if (tipoNombre === 'reactivo') {
         reactivos.push(mapped);
+      } else if (tipoNombre === 'sustancia_basica') {
+        sustanciasBasicas.push(mapped);
       }
     }
 
     equipos.sort((a, b) => a.nombre.localeCompare(b.nombre));
     materiales.sort((a, b) => a.nombre.localeCompare(b.nombre));
     reactivos.sort((a, b) => a.nombre.localeCompare(b.nombre));
+    sustanciasBasicas.sort((a, b) => a.nombre.localeCompare(b.nombre));
 
-    return { equipos, materiales, reactivos };
+    return { equipos, materiales, reactivos, sustanciasBasicas };
   }
 }

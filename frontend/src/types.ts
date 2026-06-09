@@ -234,6 +234,7 @@ export interface Tarea {
   estado: "pendiente" | "completada";
   creadoEn?: string;
   actualizadoEn?: string;
+  recursoId?: number;
 }
 
 export interface ProgresoTareas {
@@ -250,7 +251,19 @@ export interface CreateTareaPayload {
 
 export interface CreateTareaBatchPayload {
   pedidoId: number;
-  tareas: Array<{ descripcion: string }>;
+  tareas: Array<{ descripcion: string; recursoId?: number }>;
+}
+
+export interface ReactivoSustancia {
+  id: number;
+  reactivoId: number;
+  sustanciaId: number;
+  cantidad: number;
+  sustancia?: {
+    id: number;
+    nombre: string;
+    tipo?: { id: number; nombre: string };
+  };
 }
 
 export interface UpdateTareaPayload {

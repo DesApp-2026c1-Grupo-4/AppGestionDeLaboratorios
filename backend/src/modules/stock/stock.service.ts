@@ -5,6 +5,7 @@ import { Stock } from './stock.entity';
 import { MovimientoStock, TipoMovimiento } from './movimiento-stock.entity';
 import { CreateMovimientoStockDto } from './dto/stock.dto';
 import { Recurso } from '../recurso/recurso.entity';
+import { ReactivoSustancia } from '../reactivo-sustancia/reactivo-sustancia.entity';
 import { TipoRecurso } from '../tipo-recurso/tipo-recurso.entity';
 import { Edificio } from '../edificio/edificio.entity';
 
@@ -17,6 +18,8 @@ export class StockService {
     private movimientoStockRepository: Repository<MovimientoStock>,
     @InjectRepository(Recurso)
     private recursoRepository: Repository<Recurso>,
+    @InjectRepository(ReactivoSustancia)
+    private reactivoSustanciaRepository: Repository<ReactivoSustancia>,
   ) {}
 
   async findAll(): Promise<any[]> {
@@ -28,16 +31,34 @@ export class StockService {
     for (const s of stocks) {
       const existing = grouped.get(s.recursoId);
       if (existing) {
-        existing.cantidadActual += s.cantidadActual;
+        existing.cantidadActual += Number(s.cantidadActual);
       } else {
         grouped.set(s.recursoId, {
           recursoId: s.recursoId,
-          cantidadActual: s.cantidadActual,
+          cantidadActual: Number(s.cantidadActual),
           recurso: s.recurso ? {
             id: s.recurso.id,
             nombre: s.recurso.nombre,
             tipo: s.recurso.tipo ? { id: s.recurso.tipo.id, nombre: s.recurso.tipo.nombre } : undefined,
           } : undefined,
+        });
+      }
+    }
+
+    for (const entry of grouped.values()) {
+      entry.cantidadActual = Math.floor(entry.cantidadActual);
+    }
+
+    const { map: derivedMap, recursos: derivedRecursos } = await this.getDerivedStockData();
+    for (const [id, cantidad] of derivedMap) {
+      if (grouped.has(id)) {
+        grouped.get(id)!.cantidadActual = cantidad;
+      } else {
+        const r = derivedRecursos.find(rr => rr.id === id);
+        grouped.set(id, {
+          recursoId: id,
+          cantidadActual: cantidad,
+          recurso: r || { id, nombre: `Recurso ${id}`, tipo: undefined },
         });
       }
     }
@@ -57,8 +78,52 @@ export class StockService {
   }
 
   async getCantidadDisponible(recursoId: number, edificioId?: number): Promise<number> {
+    const recurso = await this.recursoRepository.findOne({
+      where: { id: recursoId },
+      relations: ['tipo'],
+    });
+    if (recurso?.tipo?.nombre?.toLowerCase() === 'reactivo' && recurso.requierePreparacion) {
+      return Math.floor(await this.getCantidadDerivadaReactivo(recursoId));
+    }
     const stocks = await this.findByRecursoId(recursoId, edificioId);
-    return stocks.reduce((sum, s) => sum + s.cantidadActual, 0);
+    return Math.floor(stocks.reduce((sum, s) => sum + Number(s.cantidadActual), 0));
+  }
+
+  private async getCantidadDerivadaReactivo(reactivoId: number): Promise<number> {
+    const vinculos = await this.reactivoSustanciaRepository.find({
+      where: { reactivoId },
+    });
+    if (vinculos.length === 0) return 0;
+
+    let minStock = Infinity;
+    for (const v of vinculos) {
+      const stockSustancia = await this.getCantidadDisponible(v.sustanciaId);
+      minStock = Math.min(minStock, stockSustancia / v.cantidad);
+    }
+    return minStock === Infinity ? 0 : Math.floor(minStock);
+  }
+
+  private async getDerivedStockData(): Promise<{
+    map: Map<number, number>;
+    recursos: { id: number; nombre: string; tipo: { id: number; nombre: string } }[];
+  }> {
+    const reactivosPrep = await this.recursoRepository.find({
+      where: { requierePreparacion: true },
+      relations: ['tipo'],
+    });
+    const map = new Map<number, number>();
+    const recursos: { id: number; nombre: string; tipo: { id: number; nombre: string } }[] = [];
+    for (const r of reactivosPrep) {
+      if (r.tipo?.nombre?.toLowerCase() === 'reactivo') {
+        map.set(r.id, await this.getCantidadDerivadaReactivo(r.id));
+        recursos.push({
+          id: r.id,
+          nombre: r.nombre,
+          tipo: { id: r.tipo.id, nombre: r.tipo.nombre },
+        });
+      }
+    }
+    return { map, recursos };
   }
 
   async findByTipo(tipo: string): Promise<Stock[]> {
@@ -78,9 +143,18 @@ export class StockService {
   }
 
   async createMovimiento(dto: CreateMovimientoStockDto): Promise<MovimientoStock> {
-    const recurso = await this.recursoRepository.findOneBy({ id: dto.recursoId });
+    const recurso = await this.recursoRepository.findOne({
+      where: { id: dto.recursoId },
+      relations: ['tipo'],
+    });
     if (!recurso) {
       throw new NotFoundException(`Recurso con ID ${dto.recursoId} no encontrado`);
+    }
+
+    if (dto.tipo === 'ingreso' && recurso.tipo?.nombre?.toLowerCase() === 'reactivo' && recurso.requierePreparacion) {
+      throw new BadRequestException(
+        `No se puede ingresar stock de "${recurso.nombre}" porque requiere preparación. Su stock se deriva de las sustancias básicas vinculadas.`,
+      );
     }
 
     const stocks = await this.findByRecursoId(dto.recursoId, dto.edificioId);
@@ -141,11 +215,43 @@ export class StockService {
       where,
       relations: ['recurso', 'recurso.tipo', 'edificio'],
     });
-    if (stocks.length === 0) return [];
+    if (stocks.length === 0) {
+      const recurso = await this.recursoRepository.findOne({
+        where: { id: recursoId },
+        relations: ['tipo'],
+      });
+      if (recurso?.tipo?.nombre?.toLowerCase() === 'reactivo' && recurso.requierePreparacion) {
+        const vinculos = await this.reactivoSustanciaRepository.find({
+          where: { reactivoId: recursoId },
+          relations: ['sustancia', 'sustancia.tipo'],
+        });
+        return [{
+          recursoId,
+          edificioId: undefined,
+          cantidadActual: Math.floor(await this.getCantidadDerivadaReactivo(recursoId)),
+          esDerivado: true,
+          sustancias: await Promise.all(vinculos.map(async (v) => {
+            const stockSustancia = await this.getCantidadDisponible(v.sustanciaId);
+            return {
+              sustanciaId: v.sustanciaId,
+              nombre: v.sustancia?.nombre,
+              cantidadPorUnidad: v.cantidad,
+              stockActual: Math.floor(stockSustancia),
+            };
+          })),
+          recurso: {
+            id: recurso.id,
+            nombre: recurso.nombre,
+            tipo: recurso.tipo ? { id: recurso.tipo.id, nombre: recurso.tipo.nombre } : undefined,
+          },
+        }];
+      }
+      return [];
+    }
     return stocks.map(s => ({
       recursoId: s.recursoId,
       edificioId: s.edificioId,
-      cantidadActual: s.cantidadActual,
+      cantidadActual: Math.floor(Number(s.cantidadActual)),
       edificio: s.edificio ? { id: s.edificio.id, nombre: s.edificio.nombre } : undefined,
       recurso: s.recurso ? {
         id: s.recurso.id,
@@ -164,16 +270,34 @@ export class StockService {
     for (const s of stocks) {
       const existing = grouped.get(s.recursoId);
       if (existing) {
-        existing.cantidadActual += s.cantidadActual;
+        existing.cantidadActual += Number(s.cantidadActual);
       } else {
         grouped.set(s.recursoId, {
           recursoId: s.recursoId,
-          cantidadActual: s.cantidadActual,
+          cantidadActual: Number(s.cantidadActual),
           recurso: s.recurso ? {
             id: s.recurso.id,
             nombre: s.recurso.nombre,
             tipo: s.recurso.tipo ? { id: s.recurso.tipo.id, nombre: s.recurso.tipo.nombre } : undefined,
           } : undefined,
+        });
+      }
+    }
+
+    for (const entry of grouped.values()) {
+      entry.cantidadActual = Math.floor(entry.cantidadActual);
+    }
+
+    const { map: derivedMap, recursos: derivedRecursos } = await this.getDerivedStockData();
+    for (const [id, cantidad] of derivedMap) {
+      if (grouped.has(id)) {
+        grouped.get(id)!.cantidadActual = cantidad;
+      } else {
+        const r = derivedRecursos.find(rr => rr.id === id);
+        grouped.set(id, {
+          recursoId: id,
+          cantidadActual: cantidad,
+          recurso: r || { id, nombre: `Recurso ${id}`, tipo: undefined },
         });
       }
     }
@@ -341,12 +465,12 @@ export class StockService {
     for (const stock of stocks) {
       const existing = grouped.get(stock.recursoId);
       if (existing) {
-        existing.cantidadActual += stock.cantidadActual;
+        existing.cantidadActual += Number(stock.cantidadActual);
       } else {
         grouped.set(stock.recursoId, {
           recursoId: stock.recursoId,
           nombre: stock.recurso?.nombre,
-          cantidadActual: stock.cantidadActual,
+          cantidadActual: Number(stock.cantidadActual),
           tipo: stock.recurso?.tipo?.nombre || '',
         });
       }
@@ -355,11 +479,27 @@ export class StockService {
     const materiales: any[] = [];
     const reactivos: any[] = [];
 
+    const { map: derivedMap, recursos: derivedRecursos } = await this.getDerivedStockData();
+    for (const [id, cantidad] of derivedMap) {
+      if (grouped.has(id)) {
+        grouped.get(id)!.cantidadActual = cantidad;
+        grouped.get(id)!.tipo = 'reactivo';
+      } else {
+        const r = derivedRecursos.find(rr => rr.id === id);
+        grouped.set(id, {
+          recursoId: id,
+          nombre: r?.nombre || `Recurso ${id}`,
+          cantidadActual: cantidad,
+          tipo: 'reactivo',
+        });
+      }
+    }
+
     for (const item of grouped.values()) {
       const entry = {
         recursoId: item.recursoId,
         recurso: { nombre: item.nombre },
-        cantidadActual: item.cantidadActual,
+        cantidadActual: Math.floor(item.cantidadActual),
       };
       if (item.tipo === 'material') {
         materiales.push(entry);

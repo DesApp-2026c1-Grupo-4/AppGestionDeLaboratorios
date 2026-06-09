@@ -3,6 +3,9 @@ import {
   Checkbox,
   Chip,
   IconButton,
+  List,
+  ListItem,
+  ListItemText,
   Tooltip,
   Typography,
   alpha,
@@ -11,86 +14,129 @@ import {
   CheckCircle,
   DeleteOutlined,
   RadioButtonUnchecked,
+  ScienceOutlined,
 } from "@mui/icons-material";
 import type { Tarea } from "../types";
+
+interface SustanciaInfo {
+  nombre: string;
+  cantidad: number;
+  unidad: string;
+}
 
 interface TareaItemProps {
   tarea: Tarea;
   numero: number;
   onToggle: (id: number) => void;
   onEliminar: (id: number) => void;
+  sustancias?: SustanciaInfo[];
 }
 
-export function TareaItem({ tarea, numero, onToggle, onEliminar }: TareaItemProps) {
+export function TareaItem({ tarea, numero, onToggle, onEliminar, sustancias }: TareaItemProps) {
   const completada = tarea.estado === "completada";
 
   return (
-    <Box
-      sx={{
-        px: 2, py: 1.5,
-        display: "flex",
-        alignItems: "center",
-        gap: 1.5,
-        transition: "background-color 0.15s",
-        "&:hover": { bgcolor: "action.hover" },
-        "&:hover .delete-btn": { opacity: 1 },
-        ...(completada && { bgcolor: (theme) => alpha(theme.palette.success.main, 0.03) }),
-      }}
-    >
-      <Typography
-        variant="caption"
+    <Box>
+      <Box
         sx={{
-          minWidth: 24,
-          textAlign: "right",
-          color: "text.disabled",
-          userSelect: "none",
+          px: 2, py: 1.5,
+          display: "flex",
+          alignItems: "center",
+          gap: 1.5,
+          transition: "background-color 0.15s",
+          "&:hover": { bgcolor: "action.hover" },
+          "&:hover .delete-btn": { opacity: 1 },
+          ...(completada && { bgcolor: (theme) => alpha(theme.palette.success.main, 0.03) }),
         }}
       >
-        {numero}
-      </Typography>
-
-      <Tooltip title={completada ? "Marcar como pendiente" : "Marcar como completada"}>
-        <Checkbox
-          checked={completada}
-          onChange={() => onToggle(tarea.id)}
-          icon={<RadioButtonUnchecked />}
-          checkedIcon={<CheckCircle />}
-          color="success"
-          sx={{ p: 0.5 }}
-        />
-      </Tooltip>
-
-      <Typography
-        variant="body2"
-        sx={{
-          flex: 1,
-          ...(completada && {
-            textDecoration: "line-through",
+        <Typography
+          variant="caption"
+          sx={{
+            minWidth: 24,
+            textAlign: "right",
             color: "text.disabled",
-          }),
-        }}
-      >
-        {tarea.descripcion}
-      </Typography>
-
-      <Chip
-        label={completada ? "Completada" : "Pendiente"}
-        size="small"
-        color={completada ? "success" : "warning"}
-        variant="outlined"
-        sx={{ fontWeight: 600, display: { xs: "none", sm: "flex" }, flexShrink: 0 }}
-      />
-
-      <Tooltip title="Eliminar tarea">
-        <IconButton
-          size="small"
-          className="delete-btn"
-          onClick={() => onEliminar(tarea.id)}
-          sx={{ opacity: 0, transition: "opacity 0.15s", color: "error.main", flexShrink: 0 }}
+            userSelect: "none",
+          }}
         >
-          <DeleteOutlined fontSize="small" />
-        </IconButton>
-      </Tooltip>
+          {numero}
+        </Typography>
+
+        <Tooltip title={completada ? "Marcar como pendiente" : "Marcar como completada"}>
+          <Checkbox
+            checked={completada}
+            onChange={() => onToggle(tarea.id)}
+            icon={<RadioButtonUnchecked />}
+            checkedIcon={<CheckCircle />}
+            color="success"
+            sx={{ p: 0.5 }}
+          />
+        </Tooltip>
+
+        <Typography
+          variant="body2"
+          sx={{
+            flex: 1,
+            ...(completada && {
+              textDecoration: "line-through",
+              color: "text.disabled",
+            }),
+          }}
+        >
+          {tarea.descripcion}
+        </Typography>
+
+        <Chip
+          label={completada ? "Completada" : "Pendiente"}
+          size="small"
+          color={completada ? "success" : "warning"}
+          variant="outlined"
+          sx={{ fontWeight: 600, display: { xs: "none", sm: "flex" }, flexShrink: 0 }}
+        />
+
+        <Tooltip title="Eliminar tarea">
+          <IconButton
+            size="small"
+            className="delete-btn"
+            onClick={() => onEliminar(tarea.id)}
+            sx={{ opacity: 0, transition: "opacity 0.15s", color: "error.main", flexShrink: 0 }}
+          >
+            <DeleteOutlined fontSize="small" />
+          </IconButton>
+        </Tooltip>
+      </Box>
+
+      {sustancias && sustancias.length > 0 && !completada && (
+        <Box sx={{ ml: 7, mr: 2, mb: 1 }}>
+          <Box
+            sx={{
+              px: 2, py: 1, borderRadius: 1,
+              bgcolor: (theme) => alpha(theme.palette.info.main, 0.04),
+              borderLeft: "3px solid",
+              borderColor: "info.light",
+            }}
+          >
+            <Typography variant="caption" color="text.secondary" sx={{ display: "flex", alignItems: "center", gap: 0.5, mb: 0.5 }}>
+              <ScienceOutlined sx={{ fontSize: 14 }} />
+              Requiere:
+            </Typography>
+            <List dense disablePadding>
+              {sustancias.map((s, i) => (
+                <ListItem key={i} sx={{ py: 0, px: 0 }}>
+                  <ListItemText
+                    primary={`${s.nombre}: ${s.cantidad} ${s.unidad}`}
+                    slotProps={{
+                      primary: {
+                        variant: "caption",
+                        sx: { color: "text.secondary", fontStyle: "italic" },
+                      },
+                    }}
+                  />
+                </ListItem>
+              ))}
+            </List>
+          </Box>
+        </Box>
+      )}
     </Box>
   );
 }

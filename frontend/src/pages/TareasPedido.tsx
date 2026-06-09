@@ -40,8 +40,8 @@ import { CircularProgress } from "@mui/material";
 import { getCurrentUser, getRoleHome } from "../utils/auth";
 import { DetallesGenerales } from "../components/DetallesGenerales";
 import { TareaItem } from "../components/TareaItem";
-import { apiPedidos, apiTareas, type PedidoResponse } from "../services/api";
-import { type Tarea, type FiltroTarea, type ProgresoTareas } from "../types";
+import { apiPedidos, apiTareas, apiReactivosSustancias, type PedidoResponse } from "../services/api";
+import { type Tarea, type FiltroTarea, type ProgresoTareas, type ReactivoSustancia } from "../types";
 
 // ─── Config visual de estados del pedido ─────────────────────────────────────
 
@@ -71,6 +71,7 @@ export function TareasPedido() {
   const [error, setError] = useState<string | null>(null);
   const [tareas, setTareas] = useState<Tarea[]>([]);
   const [progreso, setProgreso] = useState<ProgresoTareas | null>(null);
+  const [sustanciasPorTarea, setSustanciasPorTarea] = useState<Record<number, { nombre: string; cantidad: number; unidad: string }[]>>({});
   const [filtro, setFiltro] = useState<FiltroTarea>("todas");
   const [busqueda, setBusqueda] = useState("");
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -104,6 +105,27 @@ export function TareasPedido() {
     return lista;
   }, [tareas, filtro, busqueda]);
 
+  const cargarSustancias = async (tareasList: Tarea[], pedidoData: PedidoResponse) => {
+    const map: Record<number, { nombre: string; cantidad: number; unidad: string }[]> = {};
+    for (const t of tareasList) {
+      if (!t.recursoId) continue;
+      try {
+        const vinculos: ReactivoSustancia[] = await apiReactivosSustancias.getByReactivo(t.recursoId);
+        if (!vinculos || vinculos.length === 0) continue;
+        const pr = pedidoData.pedidoRecursos?.find(r => r.recurso.id === t.recursoId);
+        const cantidadPedido = pr?.cantidad ?? 1;
+        map[t.id] = vinculos.map(v => ({
+          nombre: v.sustancia?.nombre || `Sustancia #${v.sustanciaId}`,
+          cantidad: Number((cantidadPedido * v.cantidad).toFixed(3)),
+          unidad: "",
+        }));
+      } catch {
+        // ignore errors fetching sustancias
+      }
+    }
+    setSustanciasPorTarea(map);
+  };
+
   // ── Carga de datos desde la API ───────────────────────────────────────────
   useEffect(() => {
     const fetchData = async () => {
@@ -126,6 +148,7 @@ export function TareasPedido() {
         if (tareasData.length === 0 && recursosReactivos.length > 0) {
           const tareasAuto = recursosReactivos.map((item) => ({
             descripcion: `Preparar ${item.cantidad} ${item.recurso.unidad ?? "unidades"} de ${item.recurso.nombre}`,
+            recursoId: item.recurso.id,
           }));
           const createdTasks = await apiTareas.createBatch({
             pedidoId: Number(id),
@@ -134,9 +157,11 @@ export function TareasPedido() {
           setTareas(createdTasks);
           const progresoActualizado = await apiTareas.getProgreso(Number(id));
           setProgreso(progresoActualizado);
+          await cargarSustancias(createdTasks, pedidoData);
         } else {
           setTareas(tareasData);
           setProgreso(progresoData);
+          await cargarSustancias(tareasData, pedidoData);
         }
       } catch (err) {
         setError("Error al cargar los datos");
@@ -199,7 +224,7 @@ export function TareasPedido() {
       const nuevoEstado = tarea.estado === "completada" ? "pendiente" : "completada";
       await apiTareas.updateEstado(tareaId, nuevoEstado);
       if (nuevoEstado === "completada") {
-        mostrarSnackbar("Tarea marcadada como completada exitosamente.", "success");
+        mostrarSnackbar("Tarea marcada como completada exitosamente.", "success");
       } else {
         mostrarSnackbar("Tarea marcada como pendiente exitosamente.", "success");
       }
@@ -209,6 +234,7 @@ export function TareasPedido() {
       ]);
       setTareas(tareasData);
       setProgreso(progresoData);
+      if (pedido) await cargarSustancias(tareasData, pedido);
     } catch (err) {
       console.error("Error al actualizar tarea:", err);
     }
@@ -224,6 +250,7 @@ export function TareasPedido() {
       ]);
       setTareas(tareasData);
       setProgreso(progresoData);
+      if (pedido) await cargarSustancias(tareasData, pedido);
     } catch (err) {
       console.error("Error al eliminar tarea:", err);
     }
@@ -486,6 +513,7 @@ export function TareasPedido() {
                   numero={index + 1}
                   onToggle={toggleTarea}
                   onEliminar={eliminarTarea}
+                  sustancias={sustanciasPorTarea[tarea.id]}
                 />
               ))}
             </Stack>

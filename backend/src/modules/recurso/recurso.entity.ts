@@ -3,6 +3,7 @@ import { ApiProperty } from '@nestjs/swagger';
 import { TipoRecurso } from '../tipo-recurso/tipo-recurso.entity';
 import { Equipo } from '../equipo/equipo.entity';
 import { ReservaRecurso } from '../reserva/entities/reserva-recurso.entity';
+import { ReactivoSustancia } from '../reactivo-sustancia/reactivo-sustancia.entity';
 
 @Entity('recurso')
 export class Recurso {
@@ -39,6 +40,12 @@ export class Recurso {
 
   @OneToMany(() => ReservaRecurso, (reserva) => reserva.recurso)
   reservasRecurso!: ReservaRecurso[];
+
+  @OneToMany(() => ReactivoSustancia, (rs) => rs.reactivo)
+  reactivoSustancias!: ReactivoSustancia[];
+
+  @OneToMany(() => ReactivoSustancia, (rs) => rs.sustancia)
+  sustanciaReactivos!: ReactivoSustancia[];
 
   @DeleteDateColumn({ nullable: true })
   deletedAt?: Date;
