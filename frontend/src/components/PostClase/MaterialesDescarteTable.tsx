@@ -41,6 +41,8 @@ interface MaterialesDescarteTableProps {
   onRegistrar: (target: DescarteTarget) => void;
 }
 
+const int = (n: number) => Math.trunc(n);
+
 export function MaterialesDescarteTable({
   materiales,
   getExistentesParaTipo,
@@ -127,7 +129,7 @@ export function MaterialesDescarteTable({
                     </TableCell>
 
                     <TableCell align="center">
-                      <Typography variant="body2">{enUsoTotal} {unidad}</Typography>
+                      <Typography variant="body2">{int(enUsoTotal)} {unidad}</Typography>
                     </TableCell>
 
                     <TableCell>
@@ -138,7 +140,7 @@ export function MaterialesDescarteTable({
                           <Box sx={{ display: "flex", alignItems: "center" }}>
                             <Box sx={{ flex: 1 }} />
                             {entExpirado.length > 0 ? (
-                              <Chip label={`${entExpirado.reduce((s, e) => s + e.cantidad, 0)} ${unidad}`} size="small" variant="outlined" />
+                              <Chip label={`${int(entExpirado.reduce((s, e) => s + e.cantidad, 0))} ${unidad}`} size="small" variant="outlined" />
                             ) : (
                               <Chip label="Sin registro" size="small" variant="outlined" />
                             )}
@@ -160,7 +162,7 @@ export function MaterialesDescarteTable({
                           <Box sx={{ display: "flex", alignItems: "center" }}>
                             <Box sx={{ flex: 1 }} />
                             {entRotura.length > 0 ? (
-                              <Chip label={`${entRotura.reduce((s, e) => s + e.cantidad, 0)} ${unidad}`} size="small" variant="outlined" />
+                              <Chip label={`${int(entRotura.reduce((s, e) => s + e.cantidad, 0))} ${unidad}`} size="small" variant="outlined" />
                             ) : (
                               <Chip label="Sin registro" size="small" variant="outlined" />
                             )}

@@ -159,6 +159,7 @@ export class StockService {
       if (!pedido) {
         throw new NotFoundException(`Pedido con ID ${dto.pedidoId} no encontrado`);
       }
+    }
     if (dto.tipo === 'ingreso' && recurso.tipo?.nombre?.toLowerCase() === 'reactivo' && recurso.requierePreparacion) {
       throw new BadRequestException(
         `No se puede ingresar stock de "${recurso.nombre}" porque requiere preparación. Su stock se deriva de las sustancias básicas vinculadas.`,

@@ -27,6 +27,7 @@ async function seed() {
     password: 'root',
     database: 'gestionlabs',
     entities: [Docente, Edificio, Laboratorio, TipoRecurso, Recurso, Equipo, Pedido, PedidoRecurso, Stock, MovimientoStock, HistorialPedido, Tarea, ReservaLaboratorio, ReservaRecurso, ReservaEquipo, PersonalMantenimiento, EquipoHistorial, ReactivoSustancia],
+    dropSchema: true,
     synchronize: true,
   });
   await dataSource.initialize();
