@@ -4,6 +4,7 @@ import { Repository } from 'typeorm';
 import { Equipo, EstadoEquipo } from './equipo.entity';
 import { Laboratorio } from '../laboratorio/laboratorio.entity';
 import { Stock } from '../stock/stock.entity';
+import { HistorialEquipoService } from '../historial-equipo/historial-equipo.service';
 
 @Injectable()
 export class EquipoService {
@@ -14,6 +15,7 @@ export class EquipoService {
     private laboratorioRepository: Repository<Laboratorio>,
     @InjectRepository(Stock)
     private stockRepository: Repository<Stock>,
+    private historialEquipoService: HistorialEquipoService,
   ) {}
 
   private excludeKeys(obj: any, keys: string[]): any {
@@ -99,6 +101,7 @@ export class EquipoService {
     equipo.usosRestantes -= 1;
     if (equipo.usosRestantes === 0) {
       equipo.estado = EstadoEquipo.MANTENIMIENTO;
+      await this.historialEquipoService.createAutomatico(equipoId);
     }
     await this.equipoRepository.save(equipo);
   }

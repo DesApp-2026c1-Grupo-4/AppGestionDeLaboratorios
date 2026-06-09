@@ -194,6 +194,13 @@ export function useGestionRecursos() {
         esMovible: data.es_movible,
         cantidadUsos: data.cantidad_usos ?? 10,
       });
+
+      await apiEquipos.createHistorial({
+        equipoId: res.id,
+        estadoNuevo: data.estado,
+        comentario: "Ingreso del equipo",
+      });
+
       setEquipos(prev => [...prev, {
         id: res.id,
         recurso_id: data.recurso_id,
@@ -208,14 +215,26 @@ export function useGestionRecursos() {
     }
   };
 
-  const editarEquipo = async (id: number, data: EquipoSinId) => {
+  const editarEquipo = async (id: number, data: EquipoSinId, comentario?: string) => {
     try {
+      const currentEquipo = equiposDetallados.find(e => e.id === id);
+      const estadoChanged = currentEquipo && currentEquipo.estado !== data.estado;
+
       await apiEquipos.update(id, {
         recursoId: data.recurso_id,
         estado: data.estado,
         laboratorioId: data.laboratorio_id,
         esMovible: data.es_movible,
       });
+
+      if (estadoChanged) {
+        await apiEquipos.createHistorial({
+          equipoId: id,
+          estadoNuevo: data.estado,
+          comentario,
+        });
+      }
+
       setEquipos(prev => prev.map(e => e.id === id ? {
         id: e.id,
         recurso_id: data.recurso_id,

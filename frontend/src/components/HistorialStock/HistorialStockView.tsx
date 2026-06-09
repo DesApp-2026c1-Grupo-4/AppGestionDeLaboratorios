@@ -80,16 +80,8 @@ export function HistorialStockHeader({
             {recurso?.nombre}
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            Historial de movimientos de stock
+            {esMaterial ? "Material" : "Reactivo"} - {edificio ?? "Sin edificio"}
           </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-            {recurso?.tipo?.nombre}
-          </Typography>
-          {edificio ? (
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
-              {edificio}
-            </Typography>
-          ) : null}
         </Box>
         <Button
           variant="contained"
@@ -278,13 +270,14 @@ export function HistorialStockTabla({ movimientos, unidad, edificioNombreMap }: 
             <TableCell sx={{ fontWeight: 600 }}>Fecha</TableCell>
             <TableCell sx={{ fontWeight: 600 }} align="center">Tipo</TableCell>
             <TableCell sx={{ fontWeight: 600 }} align="right">Cantidad</TableCell>
+            <TableCell sx={{ fontWeight: 600 }} align="center">Pedido</TableCell>
             <TableCell sx={{ fontWeight: 600 }}>Edificio</TableCell>
           </TableRow>
         </TableHead>
         <TableBody>
           {movimientos.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={4} sx={{ textAlign: "center", py: 4, color: "text.secondary" }}>
+              <TableCell colSpan={5} sx={{ textAlign: "center", py: 4, color: "text.secondary" }}>
                 Sin movimientos registrados.
               </TableCell>
             </TableRow>
@@ -312,6 +305,13 @@ export function HistorialStockTabla({ movimientos, unidad, edificioNombreMap }: 
                     <Typography variant="body2" sx={{ fontWeight: 600, color: cfg.color === "success" ? "success.main" : "error.main" }}>
                       {cfg.signo}{movimiento.cantidad} {unidad}
                     </Typography>
+                  </TableCell>
+                  <TableCell align="center">
+                    {movimiento.pedidoId != null ? (
+                      <Chip label={`#${movimiento.pedidoId}`} size="small" variant="outlined" sx={{ fontWeight: 600 }} />
+                    ) : (
+                      <Typography variant="body2" color="text.disabled">—</Typography>
+                    )}
                   </TableCell>
                   <TableCell>
                     {nombreEdificio ? (

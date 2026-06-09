@@ -11,6 +11,7 @@ import { TareasPedido } from "./pages/TareasPedido";
 import { GestionRecursos } from "./pages/GestionRecursos";
 import { HistorialStock } from "./pages/HistorialStock";
 import { EdicionPedido } from "./pages/EdicionPedido/EdicionPedido";
+import { PostClase } from "./pages/PostClase";
 import { Login } from "./pages/Login";
 import { DocenteHome } from "./pages/DocenteHome";
 import { MantenimientoHome } from "./pages/MantenimientoHome";
@@ -121,6 +122,14 @@ function App() {
             element={
               <ProtectedRoute>
                 <DetallePedido />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/pedidos/:id/post-clase"
+            element={
+              <ProtectedRoute allowedRoles={['Mantenimiento', 'Gestor']}>
+                <PostClase />
               </ProtectedRoute>
             }
           />

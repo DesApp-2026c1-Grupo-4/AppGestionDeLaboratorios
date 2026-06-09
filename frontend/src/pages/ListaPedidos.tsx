@@ -28,6 +28,7 @@ import VisibilityIcon from "@mui/icons-material/Visibility";
 import EditIcon from "@mui/icons-material/Edit";
 import AssignmentIcon from "@mui/icons-material/Assignment";
 import RateReviewIcon from "@mui/icons-material/RateReview";
+import AssignmentReturnedIcon from "@mui/icons-material/AssignmentReturned";
 import { mapEstadoToBackend } from "../types";
 import { apiPedidos, type PedidoResponse } from "../services/api";
 import { getCurrentUser } from "../utils/auth";
@@ -374,6 +375,18 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
                                   </IconButton>
                                 </Tooltip>
                               )}
+                              {pedido.estado === "Aceptado" && !docenteId && (
+                                <Tooltip title="Post-clase">
+                                  <IconButton
+                                    size="small"
+                                    color="default"
+                                    onClick={() => navigate(`/pedidos/${pedido.id}/post-clase`)}
+                                    sx={{ ml: 1 }}
+                                  >
+                                    <AssignmentReturnedIcon fontSize="small" />
+                                  </IconButton>
+                                </Tooltip>
+                              )}
                             </TableCell>
                           </TableRow>
                         ))
@@ -446,6 +459,17 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
                                     onClick={() => navigate(`/pedidos/${pedido.id}/tareas`)}
                                   >
                                     <AssignmentIcon fontSize="small" />
+                                  </IconButton>
+                                </Tooltip>
+                              )}
+                              {pedido.estado === "Aceptado" && !docenteId && (
+                                <Tooltip title="Post-clase">
+                                  <IconButton
+                                    size="small"
+                                    color="default"
+                                    onClick={() => navigate(`/pedidos/${pedido.id}/post-clase`)}
+                                  >
+                                    <AssignmentReturnedIcon fontSize="small" />
                                   </IconButton>
                                 </Tooltip>
                               )}

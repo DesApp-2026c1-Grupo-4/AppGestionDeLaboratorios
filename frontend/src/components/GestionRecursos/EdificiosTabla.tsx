@@ -79,7 +79,7 @@ export function EdificiosTabla({ edificios, onCrear, onEditar, onEliminar }: Edi
                   <TableCell align="right">
                     <Box sx={{ display: "flex", gap: 0.5, justifyContent: "flex-end" }}>
                       <Tooltip title="Editar">
-                        <IconButton size="small" onClick={() => handleEditar(e)}>
+                        <IconButton size="small" color="primary" onClick={() => handleEditar(e)}>
                           <Edit fontSize="small" />
                         </IconButton>
                       </Tooltip>

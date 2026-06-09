@@ -1,0 +1,185 @@
+import {
+  Box,
+  Chip,
+  IconButton,
+  Paper,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Typography,
+} from "@mui/material";
+import {
+  Edit,
+  Inventory2Outlined,
+} from "@mui/icons-material";
+import { type RecursoResponse } from "../../services/api";
+
+interface EntradaDescarte {
+  movimientoId: number;
+  cantidad:     number;
+  edificioId?:  number;
+}
+
+interface DescarteTarget {
+  recurso:        { id: number; nombre: string; unidad?: string };
+  cantidadMaxima: number;
+  tipo:           "expirado" | "rotura";
+  edificiosDisponibles: { id: number; nombre: string; cantidad: number; total?: number }[];
+  edificioId?:    number;
+  existingEntries?: EntradaDescarte[];
+}
+
+interface MaterialesDescarteTableProps {
+  materiales: RecursoResponse[];
+  getExistentesParaTipo: (recursoId: number, tipo: "expirado" | "rotura") => EntradaDescarte[];
+  getUnidad: (recursoId: number) => string;
+  getCantidadMaximaDescarte: (recursoId: number, tipo: "expirado" | "rotura") => number;
+  getEdificiosParaRecurso: (recursoId: number) => { id: number; nombre: string; cantidad: number }[];
+  onRegistrar: (target: DescarteTarget) => void;
+}
+
+export function MaterialesDescarteTable({
+  materiales,
+  getExistentesParaTipo,
+  getUnidad,
+  getCantidadMaximaDescarte,
+  getEdificiosParaRecurso,
+  onRegistrar,
+}: MaterialesDescarteTableProps) {
+  return (
+    <Paper variant="outlined" sx={{ mb: 4, borderRadius: 2, overflow: "hidden" }}>
+      <Box sx={{ px: 3, py: 2, borderBottom: "1px solid", borderColor: "divider", display: "flex", alignItems: "center", gap: 1 }}>
+        <Inventory2Outlined fontSize="small" sx={{ color: "success.main" }} />
+        <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
+          Descartes de materiales
+        </Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ ml: 1 }}>
+          Reportar roturas o expiraciones de materiales reutilizables usados en esta clase.
+        </Typography>
+      </Box>
+
+      <TableContainer>
+        <Table size="small">
+          <TableHead>
+            <TableRow sx={{ bgcolor: "grey.50" }}>
+              <TableCell sx={{ fontWeight: 600 }}>Material</TableCell>
+              <TableCell sx={{ fontWeight: 600 }} align="center">Cant. usada</TableCell>
+              <TableCell sx={{ fontWeight: 600 }} align="center">Expirado</TableCell>
+              <TableCell sx={{ fontWeight: 600 }} align="center">Rotura</TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {materiales.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={4} sx={{ textAlign: "center", py: 3, color: "text.secondary" }}>
+                  Este pedido no tiene materiales.
+                </TableCell>
+              </TableRow>
+            ) : (
+              materiales.map(({ recurso }) => {
+                const entExpirado = getExistentesParaTipo(recurso.id, "expirado");
+                const entRotura   = getExistentesParaTipo(recurso.id, "rotura");
+                const unidad      = getUnidad(recurso.id);
+
+                const edificiosDisponibles = getEdificiosParaRecurso(recurso.id);
+                const enUsoTotal = edificiosDisponibles.reduce((s, e) => s + e.cantidad, 0);
+                const makeTarget = (tipo: "expirado" | "rotura", edificioId?: number, allBuildings?: boolean): DescarteTarget => {
+                  const otherTipo = tipo === "expirado" ? "rotura" : "expirado";
+                  const yaOcupados = new Set(
+                    getExistentesParaTipo(recurso.id, tipo).map((e) => e.edificioId)
+                  );
+                  const otrosPorEdificio = getExistentesParaTipo(recurso.id, otherTipo).reduce(
+                    (acc, e) => { acc.set(e.edificioId ?? 0, (acc.get(e.edificioId ?? 0) ?? 0) + e.cantidad); return acc; },
+                    new Map<number, number>()
+                  );
+                  const base = allBuildings
+                    ? edificiosDisponibles
+                    : edificioId
+                      ? edificiosDisponibles.filter((ed) => ed.id === edificioId)
+                      : edificiosDisponibles.filter((ed) => !yaOcupados.has(ed.id));
+                  const disponibles = base.map((ed) => ({
+                    ...ed,
+                    cantidad: Math.max(0, ed.cantidad - (otrosPorEdificio.get(ed.id) ?? 0)),
+                    total: ed.cantidad,
+                  }));
+                  const max = edificioId
+                    ? (disponibles.find((d) => d.id === edificioId)?.cantidad ?? 0)
+                    : getCantidadMaximaDescarte(recurso.id, tipo);
+                  return {
+                    recurso: { id: recurso.id, nombre: recurso.nombre, unidad },
+                    cantidadMaxima: max,
+                    tipo,
+                    edificiosDisponibles: disponibles,
+                    edificioId,
+                  };
+                };
+
+                return (
+                  <TableRow key={recurso.id} hover>
+                    <TableCell>
+                      <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                        <Inventory2Outlined fontSize="small" sx={{ color: "success.main" }} />
+                        <Typography variant="body2" sx={{ fontWeight: 500 }}>{recurso.nombre}</Typography>
+                      </Box>
+                    </TableCell>
+
+                    <TableCell align="center">
+                      <Typography variant="body2">{enUsoTotal} {unidad}</Typography>
+                    </TableCell>
+
+                    <TableCell>
+                      {(() => {
+                        const hayDisponible = edificiosDisponibles.some((ed) => !entExpirado.some((e) => e.edificioId === ed.id));
+                        if (entExpirado.length === 0 && !hayDisponible) return null;
+                        return (
+                          <Box sx={{ display: "flex", alignItems: "center" }}>
+                            <Box sx={{ flex: 1 }} />
+                            {entExpirado.length > 0 ? (
+                              <Chip label={`${entExpirado.reduce((s, e) => s + e.cantidad, 0)} ${unidad}`} size="small" variant="outlined" />
+                            ) : (
+                              <Chip label="Sin registro" size="small" variant="outlined" />
+                            )}
+                            <Box sx={{ flex: 1, display: "flex", justifyContent: "flex-end" }}>
+                              <IconButton size="small" color={entExpirado.length > 0 ? "inherit" : "default"}
+                                onClick={() => onRegistrar({...makeTarget("expirado", undefined, true), existingEntries: entExpirado})}
+                              ><Edit fontSize="small" /></IconButton>
+                            </Box>
+                          </Box>
+                        );
+                      })()}
+                    </TableCell>
+
+                    <TableCell>
+                      {(() => {
+                        const hayDisponible = edificiosDisponibles.some((ed) => !entRotura.some((e) => e.edificioId === ed.id));
+                        if (entRotura.length === 0 && !hayDisponible) return null;
+                        return (
+                          <Box sx={{ display: "flex", alignItems: "center" }}>
+                            <Box sx={{ flex: 1 }} />
+                            {entRotura.length > 0 ? (
+                              <Chip label={`${entRotura.reduce((s, e) => s + e.cantidad, 0)} ${unidad}`} size="small" variant="outlined" />
+                            ) : (
+                              <Chip label="Sin registro" size="small" variant="outlined" />
+                            )}
+                            <Box sx={{ flex: 1, display: "flex", justifyContent: "flex-end" }}>
+                              <IconButton size="small" color={entRotura.length > 0 ? "error" : "default"}
+                                onClick={() => onRegistrar({...makeTarget("rotura", undefined, true), existingEntries: entRotura})}
+                              ><Edit fontSize="small" /></IconButton>
+                            </Box>
+                          </Box>
+                        );
+                      })()}
+                    </TableCell>
+                  </TableRow>
+                );
+              })
+            )}
+          </TableBody>
+        </Table>
+      </TableContainer>
+    </Paper>
+  );
+}

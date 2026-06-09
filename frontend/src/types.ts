@@ -200,9 +200,12 @@ export interface MovimientoStock {
   id: number;
   recursoId: number;
   edificioId?: number;
+  pedidoId?: number;
   cantidad: number;
   tipo: "ingreso" | "en_uso" | "desecho" | "rotura" | "expirado";
   fecha: string;
+  edificio?: { id: number; nombre: string };
+  recurso?: { id: number; nombre: string };
 }
 
 export type TipoMovimientoStock = MovimientoStock["tipo"];
@@ -402,9 +405,46 @@ export interface RecursoInput {
   esReutilizable?: boolean;
 }
 
+export type EstadoEquipo = 'disponible' | 'mantenimiento' | 'fuera_servicio';
+
+export interface EquipoHistorial {
+  id: number;
+  equipoId: number;
+  pedidoId?: number;
+  estadoNuevo: string;
+  comentario?: string | null;
+  usosRestantes?: number;
+  createdAt: string;
+  updatedAt: string;
+  equipo?: {
+    id: number;
+    recurso?: { id: number; nombre: string };
+  };
+}
+
+export interface CreateEquipoHistorialPayload {
+  equipoId: number;
+  pedidoId?: number;
+  estadoNuevo: string;
+  comentario?: string | null;
+  usosRestantes?: number;
+}
+
+export interface UpdateEquipoHistorialPayload {
+  estadoNuevo?: string;
+  comentario?: string | null;
+  usosRestantes?: number;
+}
+
+export interface EquipoInstancia {
+  id: number;
+  recurso_id: number;
+  estado: EstadoEquipo;
+}
+
 export interface Equipo {
   id: number;
-  estado: 'disponible' | 'mantenimiento' | 'fuera_servicio';
+  estado: EstadoEquipo;
   recurso: Recurso;
   laboratorio: Laboratorio;
   esMovible?: boolean;

@@ -17,7 +17,7 @@ import {
 } from "@mui/material";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { RecursosTabla as RecursosTablaComp, EquiposTabla as EquiposTablaComp, LaboratoriosTabla as LaboratoriosTablaComp, EdificiosTabla as EdificiosTablaComp } from "../components/GestionRecursos";
+import { RecursosTabla as RecursosTablaComp, EquiposTabla as EquiposTablaComp, LaboratoriosTabla as LaboratoriosTablaComp, EdificiosTabla as EdificiosTablaComp, HistorialEquipoDialog } from "../components/GestionRecursos";
 import { useGestionRecursos } from "../hooks/useGestionRecursos";
 
 const TABS = [
@@ -28,9 +28,21 @@ const TABS = [
   { label: "Edificios",    icon: <ApartmentOutlined fontSize="small" />             },
 ] as const;
 
+const STORAGE_KEY = "gestionRecursos_tab";
+
 export function GestionRecursos() {
   const navigate = useNavigate();
-  const [tab, setTab] = useState(0);
+  const [tab, setTab] = useState(() => {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    return saved ? Math.min(Number(saved), TABS.length - 1) : 0;
+  });
+  const [historialEquipoId, setHistorialEquipoId] = useState<number | null>(null);
+  const [historialEquipoNombre, setHistorialEquipoNombre] = useState("");
+
+  const handleTabChange = (_: unknown, v: number) => {
+    setTab(v);
+    localStorage.setItem(STORAGE_KEY, String(v));
+  };
 
   const {
     loading,
@@ -102,7 +114,7 @@ export function GestionRecursos() {
         <Box sx={{ borderBottom: "1px solid", borderColor: "divider" }}>
           <Tabs
             value={tab}
-            onChange={(_, v) => setTab(v)}
+            onChange={handleTabChange}
             variant="scrollable"
             scrollButtons="auto"
           >
@@ -162,6 +174,7 @@ export function GestionRecursos() {
               onEditar={editarEquipo}
               onEliminar={eliminarEquipo}
               onCrearConNuevoRecurso={crearEquipoConNuevoRecurso}
+              onHistorial={(id, nombre) => { setHistorialEquipoId(id); setHistorialEquipoNombre(nombre); }}
             />
           )}
           {tab === 3 && (
@@ -183,6 +196,13 @@ export function GestionRecursos() {
           )}
         </Box>
       </Paper>
+
+      <HistorialEquipoDialog
+        open={historialEquipoId !== null}
+        equipoId={historialEquipoId ?? 0}
+        equipoNombre={historialEquipoNombre}
+        onClose={() => setHistorialEquipoId(null)}
+      />
     </Box>
   );
 }

@@ -11,7 +11,8 @@ interface EquipoDialogProps {
   onGuardar: (
     equipoData: Omit<Equipo, "id">,
     id?: number,
-    nuevoRecurso?: Pick<Recurso, "nombre" | "unidad" | "requiere_preparacion"> & { tipo_nombre: string }
+    nuevoRecurso?: Pick<Recurso, "nombre" | "unidad" | "requiere_preparacion"> & { tipo_nombre: string },
+    comentario?: string,
   ) => void;
 }
 
@@ -20,6 +21,8 @@ export function EquipoDialog({ open, equipo, recursos, laboratorios, onClose, on
   const isMobile = useMediaQuery(useTheme().breakpoints.down("sm"));
 
   const [modoNuevo, setModoNuevo] = useState(false);
+  const [comentario, setComentario] = useState("");
+  const [estadoInicial, setEstadoInicial] = useState<Equipo["estado"] | null>(null);
 
   const emptyInst = useMemo(() => ({
     recurso_id: recursos[0]?.id ?? 0,
@@ -48,7 +51,9 @@ export function EquipoDialog({ open, equipo, recursos, laboratorios, onClose, on
         setTouched({ recurso_id: false, laboratorio_id: false, nombre: false });
         setModoNuevo(false);
         setRec(emptyRec);
+        setComentario("");
         if (equipo) {
+          setEstadoInicial(equipo.estado);
           setInst({
             recurso_id: equipo.recurso_id,
             estado: equipo.estado,
@@ -57,6 +62,7 @@ export function EquipoDialog({ open, equipo, recursos, laboratorios, onClose, on
             cantidad_usos: equipo.cantidad_usos ?? 10,
           });
         } else {
+          setEstadoInicial(null);
           setInst(emptyInst);
         }
       }, 0);
@@ -94,7 +100,7 @@ export function EquipoDialog({ open, equipo, recursos, laboratorios, onClose, on
         }
       );
     } else {
-      onGuardar(inst, equipo?.id);
+      onGuardar(inst, equipo?.id, undefined, comentario || undefined);
     }
     onClose();
   };
@@ -197,6 +203,17 @@ export function EquipoDialog({ open, equipo, recursos, laboratorios, onClose, on
             <MenuItem value="mantenimiento">Mantenimiento</MenuItem>
             <MenuItem value="fuera_servicio">Fuera de servicio</MenuItem>
           </TextField>
+          {isEdit && estadoInicial && inst.estado !== estadoInicial && (
+            <TextField
+              label="Comentario sobre el cambio de estado"
+              fullWidth
+              multiline
+              minRows={2}
+              maxRows={4}
+              value={comentario}
+              onChange={e => setComentario(e.target.value)}
+            />
+          )}
           <TextField
             select label="Laboratorio asignado" fullWidth
             value={inst.laboratorio_id || ""}

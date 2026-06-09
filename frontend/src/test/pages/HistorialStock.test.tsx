@@ -175,7 +175,7 @@ describe("HistorialStock", () => {
     renderHistorial();
 
     expect(await screen.findByText("Alcohol 70%")).toBeInTheDocument();
-    expect(screen.getByText("Historial de movimientos de stock")).toBeInTheDocument();
+    expect(screen.getByText((_, el) => el?.textContent === "Material - Edificio Central")).toBeInTheDocument();
     expect(screen.getAllByText("Stock actual")[0].closest(".MuiPaper-root")!.textContent).toMatch(/23/);
     expect(screen.getAllByText("Total entradas")[0].closest(".MuiPaper-root")!.textContent).toMatch(/10/);
     expect(screen.getAllByText("Total salidas")[0].closest(".MuiPaper-root")!.textContent).toMatch(/7/);
