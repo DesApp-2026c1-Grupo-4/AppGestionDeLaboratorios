@@ -1057,20 +1057,14 @@ export class PedidoService {
     }
 
     const recursoIds = (pedido.pedidoRecursos || []).map(pr => pr.recursoId);
-    const stocks = await this.stockRepository.find();
 
-    const stockPorRecurso: { recursoId: number; cantidadActual: number }[] = [];
-    const stockMap = new Map<number, number>();
-    for (const s of stocks) {
-      stockMap.set(s.recursoId, (stockMap.get(s.recursoId) || 0) + Number(s.cantidadActual));
-    }
-
-    for (const recursoId of recursoIds) {
-      stockPorRecurso.push({
-        recursoId,
-        cantidadActual: Math.floor(stockMap.get(recursoId) || 0),
-      });
-    }
+    const stockPorRecurso: { recursoId: number; cantidadActual: number }[] =
+      await Promise.all(
+        recursoIds.map(async (recursoId) => ({
+          recursoId,
+          cantidadActual: await this.stockService.getCantidadDisponible(recursoId),
+        })),
+      );
 
     return { pedidoId, stockPorRecurso };
   }

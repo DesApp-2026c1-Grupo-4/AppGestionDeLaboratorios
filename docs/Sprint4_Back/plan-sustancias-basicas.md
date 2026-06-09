@@ -349,6 +349,30 @@ Eliminar entradas de stock y movimientos para Ácido sulfúrico e Hidróxido de 
 
 ---
 
+### 7. `stock.service.ts` — Helper `getDerivedStockData()` + enriquecimiento en 3 listings
+
+**Problema:** Los métodos `findAll()`, `getStockWithRelations()` y `getAgrupadosPorTipo()` consultaban la tabla `stock` directamente. Para reactivos con `requierePreparacion = true` (sin entrada en tabla), devolvían `cantidadActual = 0`.
+
+**Solución:** Helper centralizado `getDerivedStockData()` que:
+1. Consulta todos los recursos con `requierePreparacion = true`
+2. Para cada uno con tipo `'reactivo'`, deriva el stock vía `getCantidadDerivadaReactivo()`
+3. Retorna un `Map<recursoId, cantidad>` + metadatos de recurso
+
+Cada método de listing usa el helper al final para:
+- **Sobrescribir** `cantidadActual` si el reactivo ya existe en el grouped map (tenía entrada en tabla stock)
+- **Agregar** entrada nueva si no existe (reactivo nuevo sin stock en tabla)
+
+**Métodos modificados:**
+- `findAll()` — post-procesa grouped map con datos derivados
+- `getStockWithRelations()` — mismo patrón
+- `getAgrupadosPorTipo()` — mismo patrón (usado por frontend `GestionRecursos.tsx`)
+
+### 8. `pedido.service.ts` — `getStockRecursos()` refactorizado
+
+Reemplazada la consulta directa `this.stockRepository.find()` por `this.stockService.getCantidadDisponible()` por cada recursoId del pedido. Antes devolvía 0 para reactivos con preparación.
+
+---
+
 # Plan: Stock devuelto como enteros (floor) en API
 
 > ✅ **IMPLEMENTADO**
@@ -382,3 +406,44 @@ Todos los valores de stock que se devuelven en endpoints deben ser enteros redon
 | `getMaterialesDisponibles()` | `Math.floor()` en `stockActual` y `s.cantidadActual` acumulado |
 | `getReactivosDisponibles()` | `Math.floor()` en `stockActual` y `s.cantidadActual` acumulado |
 | `getEquiposDisponibles()` | `Math.floor()` en `cantidadTotal`, `cantidadComprometida`, `cantidadDisponible` |
+
+---
+
+## Fixes posteriores a implementación
+
+### 1. Case-sensitivity en comparaciones de `tipo.nombre`
+
+**Problema:** 7 comparaciones usaban `=== 'reactivo'` (case-sensitive) en vez de `?.toLowerCase() === 'reactivo'`. Si la DB almacenaba `'Reactivo'` (mayúscula), fallaban.
+
+**Archivos fixeados:**
+| Archivo | Líneas | Cambio |
+|---------|--------|--------|
+| `stock.service.ts` | 71, 117, 186 | `=== 'reactivo'` → `?.toLowerCase() === 'reactivo'` |
+| `stock.middleware.ts` | 59, 149 | igual |
+| `recurso.service.ts` | 56 | igual |
+| `reserva.service.ts` | 356, 437 | `=== 'material' \|\| === 'reactivo'` → extraer `tipoNombreReserva` con `.toLowerCase()` |
+
+### 2. `reserva.service.ts` — `getReactivosDisponibles()` usaba tabla raw
+
+**Problema:** El método consultaba `stockRepository.find()` directamente para calcular stock de reactivos. No detectaba reactivos con `requierePreparacion = true`.
+
+**Solución:** Inyectar `StockService` en `ReservaService`. Agregar `.addSelect('recurso.requierePreparacion')` a la query. Para reactivos con preparación, usar `stockService.getCantidadDisponible()`.
+
+**Archivos modificados:**
+- `reserva.module.ts` — agregar `StockModule` a imports
+- `reserva.service.ts` — inyección de `StockService`, lógica condicional en `getReactivosDisponibles()`
+
+### 3. Métodos de listing que bypassaban `getCantidadDisponible()`
+
+**Problema:** `findAll()`, `getStockWithRelations()`, `getAgrupadosPorTipo()` (stock.service) y `getStockRecursos()` (pedido.service) consultaban la tabla `stock` directamente, devolviendo 0 para reactivos con preparación.
+
+**Solución:** Helper `getDerivedStockData()` en stock.service que deriva stock para todos los reactivos con `requierePreparacion`. Los métodos de listing lo usan para sobreescribir/agregar entradas. `getStockRecursos()` migró a usar `stockService.getCantidadDisponible()` por cada recurso del pedido.
+
+| Método | Archivo | Fix |
+|--------|---------|-----|
+| `findAll()` | `stock.service.ts` | Post-procesa grouped map con `getDerivedStockData()` |
+| `getStockWithRelations()` | `stock.service.ts` | Post-procesa grouped map con `getDerivedStockData()` |
+| `getAgrupadosPorTipo()` | `stock.service.ts` | Post-procesa grouped map con `getDerivedStockData()` |
+| `getStockRecursos()` | `pedido.service.ts` | Reemplaza raw query por `stockService.getCantidadDisponible()` |
+
+
