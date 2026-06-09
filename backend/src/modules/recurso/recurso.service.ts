@@ -53,7 +53,7 @@ export class RecursoService {
         where: { id },
         relations: ['tipo'],
       });
-      if (reactivo?.tipo?.nombre === 'reactivo') {
+      if (reactivo?.tipo?.nombre?.toLowerCase() === 'reactivo') {
         const vinculos = await this.reactivoSustanciaRepository.count({
           where: { reactivoId: id },
         });

@@ -68,7 +68,7 @@ export class StockService {
       where: { id: recursoId },
       relations: ['tipo'],
     });
-    if (recurso?.tipo?.nombre === 'reactivo' && recurso.requierePreparacion) {
+    if (recurso?.tipo?.nombre?.toLowerCase() === 'reactivo' && recurso.requierePreparacion) {
       return Math.floor(await this.getCantidadDerivadaReactivo(recursoId));
     }
     const stocks = await this.findByRecursoId(recursoId, edificioId);
@@ -114,7 +114,7 @@ export class StockService {
       throw new NotFoundException(`Recurso con ID ${dto.recursoId} no encontrado`);
     }
 
-    if (dto.tipo === 'ingreso' && recurso.tipo?.nombre === 'reactivo' && recurso.requierePreparacion) {
+    if (dto.tipo === 'ingreso' && recurso.tipo?.nombre?.toLowerCase() === 'reactivo' && recurso.requierePreparacion) {
       throw new BadRequestException(
         `No se puede ingresar stock de "${recurso.nombre}" porque requiere preparación. Su stock se deriva de las sustancias básicas vinculadas.`,
       );
@@ -183,7 +183,7 @@ export class StockService {
         where: { id: recursoId },
         relations: ['tipo'],
       });
-      if (recurso?.tipo?.nombre === 'reactivo' && recurso.requierePreparacion) {
+      if (recurso?.tipo?.nombre?.toLowerCase() === 'reactivo' && recurso.requierePreparacion) {
         const vinculos = await this.reactivoSustanciaRepository.find({
           where: { reactivoId: recursoId },
           relations: ['sustancia', 'sustancia.tipo'],

@@ -56,7 +56,7 @@ export class ValidateStockRecursoMiddleware implements NestMiddleware {
       throw new NotFoundException(ERROR_MESSAGES.RECURSO_NO_EXISTE);
     }
 
-    if (tipo === 'ingreso' && recurso.tipo?.nombre === 'reactivo' && recurso.requierePreparacion) {
+    if (tipo === 'ingreso' && recurso.tipo?.nombre?.toLowerCase() === 'reactivo' && recurso.requierePreparacion) {
       throw new BadRequestException(
         `No se puede ingresar stock de "${recurso.nombre}" porque requiere preparación. Su stock se deriva de las sustancias básicas vinculadas.`,
       );
@@ -146,7 +146,7 @@ export class ValidateStockExistsMiddleware implements NestMiddleware {
         where: { id: numericId },
         relations: ['tipo'],
       });
-      if (recurso?.tipo?.nombre === 'reactivo' && recurso.requierePreparacion) {
+      if (recurso?.tipo?.nombre?.toLowerCase() === 'reactivo' && recurso.requierePreparacion) {
         return next();
       }
       throw new NotFoundException('Stock no encontrado para este recurso');
