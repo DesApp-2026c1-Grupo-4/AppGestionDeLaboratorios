@@ -19,7 +19,7 @@ export class Stock {
   edificioId?: number;
 
   @ApiProperty({ description: 'Cantidad disponible actualmente' })
-  @Column({ default: 0 })
+  @Column({ type: 'decimal', precision: 10, scale: 3, default: 0 })
   cantidadActual!: number;
 
   @ManyToOne(() => Recurso, { onDelete: 'CASCADE' })

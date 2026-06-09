@@ -3,6 +3,7 @@ import { TypeOrmModule, InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Recurso } from './recurso.entity';
 import { TipoRecurso } from '../tipo-recurso/tipo-recurso.entity';
+import { ReactivoSustancia } from '../reactivo-sustancia/reactivo-sustancia.entity';
 import { RecursoService } from './recurso.service';
 import { RecursoController } from './recurso.controller';
 import { ValidateEntityExistsMiddleware } from '../../common/middlewares/validate-entity-exists.middleware';
@@ -27,7 +28,7 @@ export class RecursoTipoIdMiddleware extends ValidateForeignKeyMiddleware {
 }
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Recurso, TipoRecurso])],
+  imports: [TypeOrmModule.forFeature([Recurso, TipoRecurso, ReactivoSustancia])],
   providers: [
     RecursoService,
     RecursosExistsMiddleware,

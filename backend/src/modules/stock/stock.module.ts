@@ -4,6 +4,7 @@ import { Repository } from 'typeorm';
 import { Stock } from './stock.entity';
 import { MovimientoStock } from './movimiento-stock.entity';
 import { Recurso } from '../recurso/recurso.entity';
+import { ReactivoSustancia } from '../reactivo-sustancia/reactivo-sustancia.entity';
 import { TipoRecurso } from '../tipo-recurso/tipo-recurso.entity';
 import { Edificio } from '../edificio/edificio.entity';
 import { Pedido } from '../pedido/pedido.entity';
@@ -20,7 +21,7 @@ import {
 } from './middlewares/stock.middleware';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Stock, MovimientoStock, Recurso, TipoRecurso, Edificio, Pedido])],
+  imports: [TypeOrmModule.forFeature([Stock, MovimientoStock, Recurso, ReactivoSustancia, TipoRecurso, Edificio, Pedido])],
   providers: [
     StockService,
     ValidateStockRecursoMiddleware,

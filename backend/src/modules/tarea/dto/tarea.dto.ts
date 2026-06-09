@@ -54,6 +54,11 @@ export class TareaDescripcionDto {
   @MinLength(1)
   @MaxLength(300)
   descripcion!: string;
+
+  @ApiPropertyOptional({ description: 'ID del recurso asociado' })
+  @IsOptional()
+  @IsNumber()
+  recursoId?: number;
 }
 
 export class UpdateTareaDto {

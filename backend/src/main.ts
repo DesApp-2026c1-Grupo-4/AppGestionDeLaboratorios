@@ -120,6 +120,32 @@ async function bootstrap() {
     };
   }
 
+  // Reactivos-Sustancias
+  if (document.paths['/reactivos-sustancias']) {
+    document.paths['/reactivos-sustancias']['get']['responses']['200'] = {
+      description: 'Lista de vínculos',
+      content: { 'application/json': { example: responseExamples.reactivosSustancias.list } }
+    };
+  }
+  if (document.paths['/reactivos-sustancias/reactivo/{reactivoId}']) {
+    document.paths['/reactivos-sustancias/reactivo/{reactivoId}']['get']['responses']['200'] = {
+      description: 'Sustancias del reactivo',
+      content: { 'application/json': { example: responseExamples.reactivosSustancias.byReactivo } }
+    };
+  }
+  if (document.paths['/reactivos-sustancias']) {
+    document.paths['/reactivos-sustancias']['post']['responses']['201'] = {
+      description: 'Vínculo creado',
+      content: { 'application/json': { example: responseExamples.reactivosSustancias.create } }
+    };
+  }
+  if (document.paths['/reactivos-sustancias/{id}']) {
+    document.paths['/reactivos-sustancias/{id}']['delete']['responses']['204'] = {
+      description: 'Vínculo eliminado',
+      content: { 'application/json': { example: null } }
+    };
+  }
+
   // Reservas
   if (document.paths['/reservas/fecha/{fecha}']) {
     document.paths['/reservas/fecha/{fecha}']['get']['responses']['200'] = {

@@ -16,6 +16,7 @@ import { ReservaRecurso } from './src/modules/reserva/entities/reserva-recurso.e
 import { ReservaEquipo } from './src/modules/reserva/entities/reserva-equipo.entity';
 import { PersonalMantenimiento } from './src/modules/personal-mantenimiento/personal-mantenimiento.entity';
 import { EquipoHistorial } from './src/modules/historial-equipo/historial-equipo.entity';
+import { ReactivoSustancia } from './src/modules/reactivo-sustancia/reactivo-sustancia.entity';
 
 async function seed() {
   const dataSource = new DataSource({
@@ -25,7 +26,7 @@ async function seed() {
     username: 'postgres',
     password: 'root',
     database: 'gestionlabs',
-    entities: [Docente, Edificio, Laboratorio, TipoRecurso, Recurso, Equipo, Pedido, PedidoRecurso, Stock, MovimientoStock, HistorialPedido, Tarea, ReservaLaboratorio, ReservaRecurso, ReservaEquipo, PersonalMantenimiento, EquipoHistorial],
+    entities: [Docente, Edificio, Laboratorio, TipoRecurso, Recurso, Equipo, Pedido, PedidoRecurso, Stock, MovimientoStock, HistorialPedido, Tarea, ReservaLaboratorio, ReservaRecurso, ReservaEquipo, PersonalMantenimiento, EquipoHistorial, ReactivoSustancia],
     synchronize: true,
   });
   await dataSource.initialize();
@@ -54,6 +55,7 @@ async function seed() {
     await truncateIfExists('laboratorio');
     await truncateIfExists('edificio');
     await truncateIfExists('tipo_recurso');
+    await truncateIfExists('reactivo_sustancia');
     await truncateIfExists('personal_mantenimiento');
     await truncateIfExists('docente');
     console.log('Tablas limpiadas');
@@ -77,6 +79,7 @@ async function seed() {
   const reservaRecursoRepo = dataSource.getRepository(ReservaRecurso);
   const reservaEquipoRepo = dataSource.getRepository(ReservaEquipo);
   const personalMantenimientoRepo = dataSource.getRepository(PersonalMantenimiento);
+  const reactivoSustanciaRepo = dataSource.getRepository(ReactivoSustancia);
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -167,6 +170,7 @@ async function seed() {
     { nombre: 'equipo' },
     { nombre: 'material' },
     { nombre: 'reactivo' },
+    { nombre: 'sustancia_basica' },
   ]);
   console.log('Tipos de recurso created');
 
@@ -187,6 +191,27 @@ async function seed() {
     { nombre: 'Etanol', tipoId: tipos[2].id, requierePreparacion: false, unidad: 'litros', esReutilizable: false },
   ]);
   console.log('Recursos created');
+
+  const sustanciasBasicas = await recursoRepo.save([
+    { nombre: 'Agua destilada', tipoId: tipos[3].id, unidad: 'litros', esReutilizable: false },
+    { nombre: 'Solución buffer pH 7', tipoId: tipos[3].id, unidad: 'litros', esReutilizable: false },
+    { nombre: 'Solución salina', tipoId: tipos[3].id, unidad: 'litros', esReutilizable: false },
+    { nombre: 'Alcohol 70%', tipoId: tipos[3].id, unidad: 'litros', esReutilizable: false },
+  ]);
+  console.log('Sustancias básicas created');
+
+  // Vincular reactivos con sustancias básicas
+  await reactivoSustanciaRepo.save([
+    { reactivoId: recursos[11].id, sustanciaId: sustanciasBasicas[0].id, cantidad: 0.25 },
+    { reactivoId: recursos[11].id, sustanciaId: sustanciasBasicas[1].id, cantidad: 0.10 },
+    { reactivoId: recursos[12].id, sustanciaId: sustanciasBasicas[0].id, cantidad: 0.50 },
+  ]);
+  console.log('Reactivos vinculados a sustancias básicas');
+
+  // Actualizar requierePreparacion en reactivos que se preparan
+  await recursoRepo.update(recursos[11].id, { requierePreparacion: true });
+  await recursoRepo.update(recursos[12].id, { requierePreparacion: true });
+  console.log('requierePreparacion actualizado en reactivos');
 
   const recursosEquipos = await recursoRepo.find({ where: { tipoId: tipos[0].id } });
   await equipoRepo.save([
@@ -391,9 +416,12 @@ const pedidos = await pedidoRepo.save([
     { recursoId: recursos[8].id, edificioId: edificios[0].id, cantidadActual: 80 },
     { recursoId: recursos[9].id, edificioId: edificios[0].id, cantidadActual: 60 },
     { recursoId: recursos[10].id, edificioId: edificios[0].id, cantidadActual: 10 },
-    { recursoId: recursos[11].id, edificioId: edificios[0].id, cantidadActual: 3 },   // 5 - 2 (desecho Pedido 7)
-    { recursoId: recursos[12].id, edificioId: edificios[1].id, cantidadActual: 6 },   // 8 - 2 (desecho Pedido 2)
-    { recursoId: recursos[13].id, edificioId: edificios[0].id, cantidadActual: 9 },   // 12 - 3 (desecho Pedido 4)
+    { recursoId: recursos[13].id, edificioId: edificios[0].id, cantidadActual: 12 },
+    // Stock para sustancias básicas (con decimales)
+    { recursoId: sustanciasBasicas[0].id, edificioId: edificios[0].id, cantidadActual: 10 },
+    { recursoId: sustanciasBasicas[1].id, edificioId: edificios[0].id, cantidadActual: 5 },
+    { recursoId: sustanciasBasicas[2].id, edificioId: edificios[0].id, cantidadActual: 8 },
+    { recursoId: sustanciasBasicas[3].id, edificioId: edificios[0].id, cantidadActual: 3 },
   ]);
   console.log('Stock created');
 
@@ -410,9 +438,12 @@ const pedidos = await pedidoRepo.save([
     { recursoId: recursos[8].id, edificioId: edificios[0].id, cantidad: 80, tipo: TipoMovimiento.INGRESO },
     { recursoId: recursos[9].id, edificioId: edificios[0].id, cantidad: 60, tipo: TipoMovimiento.INGRESO },
     { recursoId: recursos[10].id, edificioId: edificios[0].id, cantidad: 10, tipo: TipoMovimiento.INGRESO },
-    { recursoId: recursos[11].id, edificioId: edificios[0].id, cantidad: 5, tipo: TipoMovimiento.INGRESO },
-    { recursoId: recursos[12].id, edificioId: edificios[1].id, cantidad: 8, tipo: TipoMovimiento.INGRESO },
     { recursoId: recursos[13].id, edificioId: edificios[0].id, cantidad: 12, tipo: TipoMovimiento.INGRESO },
+    // Movimientos para sustancias básicas
+    { recursoId: sustanciasBasicas[0].id, edificioId: edificios[0].id, cantidad: 10, tipo: TipoMovimiento.INGRESO },
+    { recursoId: sustanciasBasicas[1].id, edificioId: edificios[0].id, cantidad: 5, tipo: TipoMovimiento.INGRESO },
+    { recursoId: sustanciasBasicas[2].id, edificioId: edificios[0].id, cantidad: 8, tipo: TipoMovimiento.INGRESO },
+    { recursoId: sustanciasBasicas[3].id, edificioId: edificios[0].id, cantidad: 3, tipo: TipoMovimiento.INGRESO },
   ]);
 
   // Movimientos en_uso y desecho generados al aprobar pedidos 2, 4 y 7

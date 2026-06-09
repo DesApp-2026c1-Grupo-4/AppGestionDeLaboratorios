@@ -56,6 +56,7 @@ export class TareaService {
 
     const tareas = await this.tareaRepository.find({
       where: { pedidoId },
+      relations: ['recurso', 'recurso.tipo'],
       order: { creadoEn: 'ASC' },
     });
 
@@ -76,6 +77,7 @@ export class TareaService {
       pedidoId: createDto.pedidoId,
       descripcion: createDto.descripcion,
       estado: EstadoTarea.PENDIENTE,
+      recursoId: createDto.recursoId,
     });
 
     const savedTarea = await this.tareaRepository.save(tarea);
@@ -104,6 +106,7 @@ export class TareaService {
         pedidoId: createBatchDto.pedidoId,
         descripcion: t.descripcion,
         estado: EstadoTarea.PENDIENTE,
+        recursoId: t.recursoId,
       })
     );
 
@@ -162,7 +165,13 @@ export class TareaService {
       );
 
       if (updateDto.estado === EstadoTarea.COMPLETADA && tarea.recursoId) {
-        await this.decrementarEquiposPorTarea(tarea);
+        const recurso = await this.recursoRepository.findOne({
+          where: { id: tarea.recursoId },
+          relations: ['tipo'],
+        });
+        if (recurso?.tipo?.nombre?.toLowerCase() === 'equipo') {
+          await this.decrementarEquiposPorTarea(tarea);
+        }
       }
     }
 
@@ -191,7 +200,13 @@ export class TareaService {
     );
 
     if (estado === EstadoTarea.COMPLETADA && estadoAnterior !== EstadoTarea.COMPLETADA && tarea.recursoId) {
-      await this.decrementarEquiposPorTarea(tarea);
+      const recurso = await this.recursoRepository.findOne({
+        where: { id: tarea.recursoId },
+        relations: ['tipo'],
+      });
+      if (recurso?.tipo?.nombre?.toLowerCase() === 'equipo') {
+        await this.decrementarEquiposPorTarea(tarea);
+      }
     }
 
     return this.excludeTareaKeys(updatedTarea);
@@ -284,7 +299,11 @@ export class TareaService {
 
       const tipoRecurso = recurso.tipo?.nombre?.toLowerCase() || '';
       
-      if (tipoRecurso === 'material' || tipoRecurso === 'reactivo') {
+      if (tipoRecurso === 'reactivo') {
+        const unidad = recurso.unidad || 'unidades';
+        const descripcion = `Preparar ${recurso.nombre} (${pedidoRecurso.cantidad} ${unidad})`;
+        tareasData.push({ descripcion, recursoId: recurso.id });
+      } else if (tipoRecurso === 'material') {
         const unidad = recurso.unidad || 'unidades';
         const descripcion = `Preparar ${recurso.nombre} (${pedidoRecurso.cantidad} ${unidad})`;
         tareasData.push({ descripcion });
