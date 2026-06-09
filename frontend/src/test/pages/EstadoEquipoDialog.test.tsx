@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { EstadoEquipoDialog } from "../../components/PostClase/EstadoEquipoDialog";
@@ -121,7 +121,7 @@ describe("EstadoEquipoDialog", () => {
       />
     );
     await user.click(screen.getByRole("button", { name: /Confirmar/i }));
-    expect(onConfirmar).toHaveBeenCalledWith("mantenimiento", undefined);
+    expect(onConfirmar).toHaveBeenCalledWith("mantenimiento", null);
   });
 
   it("muestra botón 'Eliminar reporte' solo en edición", () => {

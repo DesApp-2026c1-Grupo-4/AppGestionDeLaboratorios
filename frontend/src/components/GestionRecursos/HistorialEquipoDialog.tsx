@@ -96,7 +96,8 @@ export function HistorialEquipoDialog({ open, equipoId, equipoNombre, onClose }:
                   <TableRow key={h.id} hover>
                     <TableCell>
                       <Typography variant="body2">
-                        {new Date(h.createdAt).toLocaleString("es-AR")}
+                        {new Date(h.createdAt).toLocaleDateString("es-AR")}{" "}
+                        {new Date(h.createdAt).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: true })}
                       </Typography>
                     </TableCell>
                     <TableCell>

@@ -10,6 +10,7 @@ import {
   TableHead,
   TableRow,
   Typography,
+  useTheme,
 } from "@mui/material";
 import {
   Build,
@@ -50,10 +51,12 @@ export function EquiposEstadoTable({
   getNombreTipo,
   onReportar,
 }: EquiposEstadoTableProps) {
+  const theme = useTheme();
+
   return (
     <Paper variant="outlined" sx={{ borderRadius: 2, overflow: "hidden" }}>
       <Box sx={{ px: 3, py: 2, borderBottom: "1px solid", borderColor: "divider", display: "flex", alignItems: "center", gap: 1 }}>
-        <PrecisionManufacturingOutlined fontSize="small" sx={{ color: "text.secondary" }} />
+        <PrecisionManufacturingOutlined fontSize="small" sx={{ color: theme.palette.equipos.main }} />
         <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
           Estado de equipos
         </Typography>
@@ -100,7 +103,10 @@ export function EquiposEstadoTable({
                 return (
                   <TableRow key={inst.id} hover>
                     <TableCell>
-                      <Typography variant="body2" sx={{ fontWeight: 500 }}>{nombreTipo}</Typography>
+                      <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                        <PrecisionManufacturingOutlined fontSize="small" sx={{ color: theme.palette.equipos.main }} />
+                        <Typography variant="body2" sx={{ fontWeight: 500 }}>{nombreTipo}</Typography>
+                      </Box>
                     </TableCell>
                     <TableCell align="center">
                       <Chip label={`#${inst.id}`} size="small" variant="outlined" />

@@ -24,7 +24,7 @@ export class EquipoHistorial {
 
   @ApiProperty({ description: 'Comentario opcional sobre el cambio de estado', required: false })
   @Column({ type: 'text', nullable: true })
-  comentario?: string;
+  comentario?: string | null;
 
   @ApiProperty({ description: 'Usos restantes del equipo al momento del cambio', required: false })
   @Column({ nullable: true })

@@ -52,12 +52,12 @@ export function MaterialesDescarteTable({
   return (
     <Paper variant="outlined" sx={{ mb: 4, borderRadius: 2, overflow: "hidden" }}>
       <Box sx={{ px: 3, py: 2, borderBottom: "1px solid", borderColor: "divider", display: "flex", alignItems: "center", gap: 1 }}>
-        <Inventory2Outlined fontSize="small" sx={{ color: "text.secondary" }} />
+        <Inventory2Outlined fontSize="small" sx={{ color: "success.main" }} />
         <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
           Descartes de materiales
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ ml: 1 }}>
-          Un descarte por tipo y edificio
+          Reportar roturas o expiraciones de materiales reutilizables usados en esta clase.
         </Typography>
       </Box>
 

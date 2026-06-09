@@ -1,7 +1,18 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { ThemeProvider, createTheme } from "@mui/material/styles";
 import { describe, expect, it, vi } from "vitest";
 import { EquiposEstadoTable } from "../../components/PostClase/EquiposEstadoTable";
+
+const testTheme = createTheme({
+  palette: {
+    equipos: { main: "#5c8bc9", light: "#a3c4e6", dark: "#3d6ba8", contrastText: "#fff" },
+  },
+});
+
+function renderWithTheme(ui: React.ReactElement) {
+  return render(<ThemeProvider theme={testTheme}>{ui}</ThemeProvider>);
+}
 
 vi.mock("@mui/icons-material", () => ({
   Build: () => null,
@@ -30,7 +41,7 @@ const getNombreTipo = (rid: number) => (rid === 10 ? "Microscopio" : "Otro");
 
 describe("EquiposEstadoTable", () => {
   it("muestra 'Este pedido no tiene equipos' cuando equiposPedido está vacío", () => {
-    render(
+    renderWithTheme(
       <EquiposEstadoTable
         equiposPedido={[]}
         instancias={[instanciaDisponible]}
@@ -43,7 +54,7 @@ describe("EquiposEstadoTable", () => {
   });
 
   it("muestra 'No se encontraron instancias' cuando instancias está vacío", () => {
-    render(
+    renderWithTheme(
       <EquiposEstadoTable
         equiposPedido={[{ recurso: { id: 10, nombre: "Microscopio" } }] as any[]}
         instancias={[]}
@@ -56,7 +67,7 @@ describe("EquiposEstadoTable", () => {
   });
 
   it("muestra 'Reportar' para instancia sin historial", () => {
-    render(
+    renderWithTheme(
       <EquiposEstadoTable
         equiposPedido={[{ recurso: { id: 10, nombre: "Microscopio" } }] as any[]}
         instancias={[instanciaDisponible]}
@@ -70,7 +81,7 @@ describe("EquiposEstadoTable", () => {
   });
 
   it("muestra 'Reportado' para instancia con historial", () => {
-    render(
+    renderWithTheme(
       <EquiposEstadoTable
         equiposPedido={[{ recurso: { id: 10, nombre: "Microscopio" } }] as any[]}
         instancias={[instanciaMantenimiento]}
@@ -86,7 +97,7 @@ describe("EquiposEstadoTable", () => {
   it("llama a onReportar con la instancia al hacer clic en Reportar", async () => {
     const user = userEvent.setup();
     const onReportar = vi.fn();
-    render(
+    renderWithTheme(
       <EquiposEstadoTable
         equiposPedido={[{ recurso: { id: 10, nombre: "Microscopio" } }] as any[]}
         instancias={[instanciaDisponible]}
@@ -102,7 +113,7 @@ describe("EquiposEstadoTable", () => {
   it("llama a onReportar con la instancia al hacer clic en Reportado", async () => {
     const user = userEvent.setup();
     const onReportar = vi.fn();
-    render(
+    renderWithTheme(
       <EquiposEstadoTable
         equiposPedido={[{ recurso: { id: 10, nombre: "Microscopio" } }] as any[]}
         instancias={[instanciaMantenimiento]}

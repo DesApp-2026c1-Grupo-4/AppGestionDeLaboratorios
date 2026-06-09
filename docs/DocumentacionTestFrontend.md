@@ -287,28 +287,38 @@ Validar el correcto funcionamiento de los flujos críticos del sistema desde la 
 
 | Métrica | Porcentaje |
 |---|---|---|
-| Statements (sentencias) | 81.55% |
-| Branches (ramas condicionales) | 71.12% |
+| Statements (sentencias) | 81.6% |
+| Branches (ramas condicionales) | 70.98% |
 | Functions (funciones) | 63.79% |
-| Lines (líneas) | 83.76% |
+| Lines (líneas) | 83.88% |
 
 ### 5.3 Desglose por módulo
 
 | Módulo | Statements | Branches | Functions | Lines |
 |---|---|---|---|---|
-| `HistorialStockView.tsx` | 97.29% | 79.41% | 100% | 100% |
-| `DetallePedido.tsx` | 98.03% | 71.42% | 92.85% | 100% |
-| `EvaluacionPedido.tsx` | 84.61% | 75.71% | 66.66% | 88.99% |
-| `GestionRecursos.tsx` | 85.18% | 100% | 75% | 88.46% |
-| `HistorialStock.tsx` | 93.10% | 75% | 83.33% | 96.15% |
+| `theme.ts` | 100% | 100% | 100% | 100% |
+| `types.ts` | 100% | 50% | 100% | 100% |
+| `ProtectedRoute.tsx` | 100% | 87.5% | 100% | 100% |
+| `SeccionRecursos.tsx` | 100% | 100% | 100% | 100% |
+| `EstadoEquipoDialog.tsx` | 100% | 100% | 100% | 100% |
+| `formPedidoConfig.ts` | 100% | 100% | 100% | 100% |
+| `EquiposEstadoTable.tsx` | 100% | 81.25% | 100% | 100% |
+| `HistorialStockView.tsx` | 97.29% | 78.94% | 100% | 100% |
+| `historialStock.ts` | 95.45% | 68.75% | 100% | 95.45% |
+| `useHistorialStock.ts` | 94.3% | 76.11% | 100% | 99.07% |
+| `HistorialStock.tsx` | 93.1% | 75% | 83.33% | 96.15% |
+| `DescarteDialog.tsx` | 90.41% | 73.38% | 95.45% | 91.07% |
 | `Login.tsx` | 88.57% | 85.29% | 100% | 88.23% |
-| `CalendarioReservas.tsx` | 87.17% | 72.72% | 91.30% | 90.82% |
+| `CalendarioReservas.tsx` | 87.17% | 72.72% | 91.3% | 90.82% |
+| `GestionRecursos.tsx` | 85.18% | 100% | 75% | 88.46% |
+| `EvaluacionPedido.tsx` | 84.61% | 75.71% | 66.66% | 88.99% |
 | `FormPedido.tsx` | 82.35% | 76.56% | 56.25% | 85.08% |
-| `ListaPedidos.tsx` | 76.61% | 73.43% | 61.11% | 78.81% |
-| `PostClase/DescarteDialog.tsx` | 90.41% | 73.38% | 95.45% | 91.07% |
-| `PostClase/EquiposEstadoTable.tsx` | 100% | 81.25% | 100% | 100% |
-| `PostClase/MaterialesDescarteTable.tsx` | 74.35% | 55.55% | 65% | 80% |
 | `usePostClase.ts` | 81.76% | 57.14% | 79.31% | 85.54% |
+| `ListaPedidos.tsx` | 76.61% | 73.43% | 61.11% | 78.81% |
+| `MaterialesDescarteTable.tsx` | 74.35% | 55.55% | 65% | 80% |
+| `DetallePedido.tsx` | 98.03% | 71.42% | 92.85% | 100% |
+| `OrdenarPedidosDialog.tsx` | 41.17% | 25% | 28.57% | 43.75% |
+| `api.ts` | 14.72% | 6.66% | 2.29% | 15.7% |
 
 ---
 

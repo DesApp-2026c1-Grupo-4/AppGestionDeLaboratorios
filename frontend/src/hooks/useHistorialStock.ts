@@ -106,12 +106,6 @@ export function useHistorialStock(id?: string): UseHistorialStockResult {
           : null;
         setEstadisticasRecurso(estadistica);
 
-        if (edificioId !== undefined && stockArr.length > 0) {
-          const edificioIdsDisponibles = new Set(stockArr.map((s) => s.edificio?.id).filter((id): id is number => typeof id === "number"));
-          if (!edificioIdsDisponibles.has(edificioId)) {
-            setEdificioId(undefined);
-          }
-        }
       } catch (err) {
         if (!activo) return;
         setError(err instanceof Error ? err.message : "Error al cargar el historial de stock.");
@@ -127,7 +121,7 @@ export function useHistorialStock(id?: string): UseHistorialStockResult {
     return () => {
       activo = false;
     };
-  }, [id, idValido, recursoId, edificioId]);
+  }, [id, idValido, recursoId]);
 
   const edificiosDisponibles: Edificio[] = useMemo(() => {
     return stockData
@@ -206,8 +200,12 @@ export function useHistorialStock(id?: string): UseHistorialStockResult {
   }, [stockData, resumenPorEdificioYTipo, movimientosGenerales]);
 
   const handleSetEdificioId = useCallback((id: number | undefined) => {
+    if (id !== undefined && stockData.length > 0) {
+      const edificioIdsDisponibles = new Set(stockData.map((s) => s.edificio?.id).filter((id): id is number => typeof id === "number"));
+      if (!edificioIdsDisponibles.has(id)) return;
+    }
     setEdificioId(id);
-  }, []);
+  }, [stockData]);
 
   const tipoNombre = recurso?.tipo?.nombre?.toLowerCase() ?? "";
   const esMaterial = tipoNombre === "material";

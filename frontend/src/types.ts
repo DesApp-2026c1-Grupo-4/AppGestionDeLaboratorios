@@ -399,7 +399,7 @@ export interface EquipoHistorial {
   equipoId: number;
   pedidoId?: number;
   estadoNuevo: string;
-  comentario?: string;
+  comentario?: string | null;
   usosRestantes?: number;
   createdAt: string;
   updatedAt: string;
@@ -413,13 +413,13 @@ export interface CreateEquipoHistorialPayload {
   equipoId: number;
   pedidoId?: number;
   estadoNuevo: string;
-  comentario?: string;
+  comentario?: string | null;
   usosRestantes?: number;
 }
 
 export interface UpdateEquipoHistorialPayload {
   estadoNuevo?: string;
-  comentario?: string;
+  comentario?: string | null;
   usosRestantes?: number;
 }
 

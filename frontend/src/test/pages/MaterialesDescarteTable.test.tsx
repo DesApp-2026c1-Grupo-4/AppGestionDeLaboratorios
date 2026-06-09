@@ -14,7 +14,8 @@ const getEdificiosParaRecurso = () => [{ id: 1, nombre: "Edificio A", cantidad: 
 const onRegistrar = vi.fn();
 
 const material = {
-  recurso: { id: 5, nombre: "Pipetas", unidad: "unidades" },
+  id: 5,
+  recurso: { id: 5, nombre: "Pipetas", unidad: "unidades", tipo: { id: 1, nombre: "Material" } },
   cantidad: 8,
 };
 

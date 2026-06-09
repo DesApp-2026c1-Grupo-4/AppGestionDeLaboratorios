@@ -293,8 +293,9 @@ export function buildHistorialStockPdf(params: {
   drawSectionTitle("Movimientos", "Detalle cronológico con el tipo y la cantidad asociada");
   const tableHeaderHeight = 24;
   const tableRowHeight = 32;
-  const fechaW = 184;
-  const tipoW = 124;
+  const fechaW = 150;
+  const tipoW = 90;
+  const pedidoW = 70;
   const tableGroupPadding = 10;
   const rowGap = 6;
   const tableContentX = marginX + tableGroupPadding;
@@ -312,7 +313,8 @@ export function buildHistorialStockPdf(params: {
     doc.setFontSize(10);
     doc.text("Fecha", tableContentX + 12, headerY + 16);
     doc.text("Tipo", tableContentX + fechaW + 12, headerY + 16);
-    doc.text("Cantidad", tableContentX + fechaW + tipoW + 12, headerY + 16);
+    doc.text("Pedido", tableContentX + fechaW + tipoW + 12, headerY + 16);
+    doc.text("Cantidad", tableContentX + fechaW + tipoW + pedidoW + 12, headerY + 16);
   };
 
   const drawMovementsRow = (movimiento: MovimientoStock, rowY: number, index: number) => {
@@ -332,8 +334,11 @@ export function buildHistorialStockPdf(params: {
     doc.roundedRect(tableContentX + fechaW + 12, rowY + 7, 78, 18, 4, 4, "FD");
     doc.text(TIPO_CONFIG[movimiento.tipo].label, tableContentX + fechaW + 20, rowY + 19);
     doc.setTextColor(55, 65, 81);
+    doc.setFontSize(9);
+    const pedidoLabel = movimiento.pedidoId != null ? `#${movimiento.pedidoId}` : "—";
+    doc.text(pedidoLabel, tableContentX + fechaW + tipoW + 12, rowY + 20);
     doc.setFontSize(10);
-    doc.text(`${TIPO_CONFIG[movimiento.tipo].signo}${movimiento.cantidad} ${unidad}`, tableContentX + fechaW + tipoW + 12, rowY + 20);
+    doc.text(`${TIPO_CONFIG[movimiento.tipo].signo}${movimiento.cantidad} ${unidad}`, tableContentX + fechaW + tipoW + pedidoW + 12, rowY + 20);
   };
 
   if (movimientos.length === 0) {

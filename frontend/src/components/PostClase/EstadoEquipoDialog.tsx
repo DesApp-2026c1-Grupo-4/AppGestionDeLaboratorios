@@ -20,7 +20,7 @@ interface EstadoEquipoDialogProps {
   nombreTipo:      string;
   historialEditando?: EquipoHistorial | null;
   onClose:         () => void;
-  onConfirmar:     (estado: EstadoEquipo, comentario?: string) => void;
+  onConfirmar:     (estado: EstadoEquipo, comentario?: string | null) => void;
   onEliminar:      (historialId: number) => void;
 }
 
@@ -45,7 +45,7 @@ export function EstadoEquipoDialog({
   const esEdicion = !!historialEditando;
 
   const handleConfirmar = () => {
-    onConfirmar(estado, comentario || undefined);
+    onConfirmar(estado, comentario || null);
   };
 
   const handleClose = () => {

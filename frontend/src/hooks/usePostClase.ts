@@ -186,7 +186,7 @@ export function usePostClase(id: string | undefined) {
     setMensajeOk(`Descarte ${accion}: ${label} — ${cantidad} ${unidad} de ${recurso.nombre}`);
   }, [descarteTarget, recursos, getExistente, pedido]);
 
-  const handleConfirmarCambioEstado = useCallback(async (estado: EstadoEquipo, comentario?: string) => {
+  const handleConfirmarCambioEstado = useCallback(async (estado: EstadoEquipo, comentario?: string | null) => {
     if (!equipoTarget || !pedido) return;
     try {
       let nuevo: EquipoHistorial;

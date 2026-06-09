@@ -20,7 +20,7 @@ export class CreateEquipoHistorialDto {
   @ApiPropertyOptional({ description: 'Comentario opcional sobre el cambio de estado', example: 'Equipo enviado a mantenimiento preventivo' })
   @IsOptional()
   @IsString()
-  comentario?: string;
+  comentario?: string | null;
 
   @ApiPropertyOptional({ description: 'Usos restantes al momento del cambio (se captura automáticamente si no se envía)', example: 5 })
   @IsOptional()
@@ -38,7 +38,7 @@ export class UpdateEquipoHistorialDto {
   @ApiPropertyOptional({ description: 'Comentario opcional sobre el cambio de estado', example: 'Equipo reparado y disponible' })
   @IsOptional()
   @IsString()
-  comentario?: string;
+  comentario?: string | null;
 
   @ApiPropertyOptional({ description: 'Usos restantes al momento del cambio (se captura automáticamente si no se envía)', example: 5 })
   @IsOptional()
