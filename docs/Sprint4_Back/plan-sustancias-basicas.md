@@ -446,4 +446,36 @@ Todos los valores de stock que se devuelven en endpoints deben ser enteros redon
 | `getAgrupadosPorTipo()` | `stock.service.ts` | Post-procesa grouped map con `getDerivedStockData()` |
 | `getStockRecursos()` | `pedido.service.ts` | Reemplaza raw query por `stockService.getCantidadDisponible()` |
 
+---
+
+# Plan: Sub-items de sustancias en tareas de preparación
+
+> ✅ **IMPLEMENTADO**
+
+## Resumen
+Al crear tareas para reactivos con `requierePreparacion`, la descripción muestra "Preparar Reactivo (cantidad unidad)". Debajo deben aparecer sub-items con las sustancias básicas necesarias y sus cantidades.
+
+## Backend ✅
+
+### Archivos modificados
+
+| Archivo | Cambio | Estado |
+|---------|--------|--------|
+| `dto/tarea.dto.ts` | Agregar `recursoId?: number` opcional en `TareaDescripcionDto` | ✅ |
+| `tarea.service.ts` — `createFromPedido()` | Para reactivos: setear `recursoId = recurso.id` | ✅ |
+| `tarea.service.ts` — `createBatch()` | Pasar `recursoId` del DTO a `tareaRepository.create()` | ✅ |
+| `tarea.service.ts` — `updateEstado()` | Solo llamar `decrementarEquiposPorTarea` si el recurso es tipo `'equipo'` | ✅ |
+| `tarea.service.ts` — `findByPedido()` | Agregar `relations: ['recurso', 'recurso.tipo']` | ✅ |
+
+## Frontend ✅
+
+### Archivos modificados
+
+| Archivo | Cambio | Estado |
+|---------|--------|--------|
+| `types.ts` | Agregar `recursoId` a `Tarea` + interfaz `ReactivoSustancia` | ✅ |
+| `api.ts` | Agregar `apiReactivosSustancias.getByReactivo()` | ✅ |
+| `TareaItem.tsx` | Aceptar `sustancias` prop y renderizar sub-items indentados | ✅ |
+| `TareasPedido.tsx` | Por cada tarea con `recursoId`, fetch sustancias, pasar a TareaItem | ✅ |
+
 

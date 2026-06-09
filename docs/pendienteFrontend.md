@@ -7,30 +7,43 @@ Al crear/editar un recurso de tipo `reactivo`, el usuario puede indicar si requi
 
 ## Cambios necesarios
 
-### 1. Formulario de creación/edición de recursos (`useGestionRecursos.ts` / formulario existente)
+### 1. ✅ Tareas de preparación — sub-items de sustancias básicas
 
-**Estado actual:** El formulario de recurso ya tiene campos para `nombre`, `tipo`, `unidad`, `requierePreparacion`, `esReutilizable`.
+**Implementado en sesión actual.**
 
-**Cambio:** Cuando `tipo === 'reactivo'` y `requierePreparacion === true`, mostrar una sección adicional "Sustancias básicas" donde el usuario pueda:
+Cuando una tarea de preparación involucra un reactivo con `requierePreparacion`, ahora se muestran sub-items debajo con el desglose de sustancias básicas y sus cantidades.
 
-- Seleccionar una sustancia básica de un dropdown (cargado desde `/recursos/agrupados` → `sustanciasBasicas`)
-- Ingresar la cantidad necesaria (number input, min 0.01, step 0.01)
-- Botón "Agregar" para añadir a una lista
-- Lista de sustancias agregadas con posibilidad de eliminar
+**Archivos modificados:**
+- `types.ts` — `recursoId` en `Tarea`, `CreateTareaBatchPayload`, interfaz `ReactivoSustancia`
+- `services/api.ts` — `apiReactivosSustancias.getByReactivo()`
+- `components/TareaItem.tsx` — Sub-items indentados con estilo
+- `pages/TareasPedido.tsx` — Fetch de sustancias por tarea, cálculo de cantidades derivadas, pass a TareaItem
+
+### 2. ⏳ Gestión de Recursos — Pestaña "Sustancias Básicas" para CRUD
+
+**Pendiente.**
+
+Agregar en la página `GestionRecursos.tsx` una nueva pestaña "Sustancias Básicas" (junto a Materiales, Reactivos, Equipos) que permita crear, editar y eliminar recursos de tipo `sustancia_basica`. Reutilizar el componente `RecursosTabla` existente con `tipoId="sustancia_basica"`. El backend ya soporta esto: `/recursos/agrupados` devuelve `sustanciasBasicas`.
+
+### 3. ⏳ Gestión de Recursos — Vincular sustancias a un reactivo con preparación
+
+**Pendiente.**
+
+En el diálogo de crear/editar un recurso de tipo `reactivo`, cuando el usuario marque `requierePreparacion = true`, mostrar una sección adicional "Sustancias básicas requeridas" con:
+
+- Dropdown para seleccionar una sustancia básica (cargado desde `/recursos/agrupados` → `sustanciasBasicas`)
+- Input numérico para la cantidad necesaria por unidad (min 0.01, step 0.01)
+- Botón "Agregar" para añadir a la lista
+- Lista de sustancias vinculadas con opción a eliminar
 - Validar que no se duplique la misma sustancia
 
-### 2. Guardado de vínculos
+**Guardado:** Al crear el recurso:
+1. `POST /recursos` con `requierePreparacion = true`
+2. Por cada sustancia vinculada, `POST /reactivos-sustancias` con `{ reactivoId, sustanciaId, cantidad }`
 
-Al guardar el recurso:
-1. Primero se crea/actualiza el `Recurso` via `POST /recursos` o `PUT /recursos/:id`
-2. Luego se envían los vínculos via `POST /reactivos-sustancias` por cada sustancia agregada
-3. Si se edita, se pueden eliminar vínculos viejos via `DELETE /reactivos-sustancias/:id` y crear los nuevos
+Al editar: eliminar vínculos viejos vía `DELETE /reactivos-sustancias/:id` y crear los nuevos.
 
-**Alternativa más simple:** Guardar todo en un solo paso. El frontend:
-1. Crea el recurso con `requierePreparacion = true`
-2. Luego itera sobre las sustancias seleccionadas y hace `POST /reactivos-sustancias` por cada una
-
-### 3. Detalle de recurso (`DetalleRecurso` o página similar)
+### 4. ⏳ Detalle de recurso (`DetalleRecurso` o página similar)
 
 Cuando se visualiza un recurso de tipo `reactivo` con `requierePreparacion = true`, mostrar la lista de sustancias básicas que lo componen.
 
@@ -39,14 +52,7 @@ Cuando se visualiza un recurso de tipo `reactivo` con `requierePreparacion = tru
 
 Para sustancias básicas, mostrar en qué reactivos se utilizan (opcional).
 
-### 4. Gestión de Recursos (página de listado)
-
-- Agregar `sustancias_basicas` como un tipo visible en los filtros/secciones
-- El endpoint `/recursos/agrupados` ya devuelve `sustanciasBasicas`
-
-### 5. Tipos (types.ts)
-
-Agregar interfaz:
+### 5. ✅ Tipos (types.ts)
 
 ```typescript
 export interface ReactivoSustancia {
@@ -63,12 +69,16 @@ export interface ReactivoSustancia {
 
 ## Resumen de archivos a modificar
 
-| Archivo | Cambio |
-|---------|--------|
-| `src/types.ts` | Agregar `ReactivoSustancia` interface |
-| `src/pages/GestionRecursos/` (formulario crear/editar) | Sección de sustancias básicas condicional |
-| `src/services/api.ts` | Agregar endpoints `reactivosSustancias` CRUD |
-| `src/pages/DetalleRecurso.tsx` | Mostrar ingredientes si es reactivo con preparación |
+| Archivo | Cambio | Estado |
+|---------|--------|--------|
+| `src/types.ts` | Agregar `ReactivoSustancia` interface + `recursoId` en `Tarea` | ✅ |
+| `src/services/api.ts` | Agregar `apiReactivosSustancias.getByReactivo()` | ✅ |
+| `src/components/TareaItem.tsx` | Sub-items de sustancias básicas | ✅ |
+| `src/pages/TareasPedido.tsx` | Fetch y display de sustancias en tareas | ✅ |
+| `src/pages/GestionRecursos.tsx` | Agregar pestaña "Sustancias Básicas" con `RecursosTabla` | ⏳ |
+| `src/components/GestionRecursos/RecursosTabla.tsx` | Vincular sustancias a reactivo con `requierePreparacion` | ⏳ |
+| `src/components/GestionRecursos/RecursosTabla.tsx` | Sección dinámica "Sustancias básicas requeridas" en diálogo crear/editar reactivo | ⏳ |
+| `src/pages/DetalleRecurso.tsx` | Mostrar ingredientes si es reactivo con preparación | ⏳ |
 
 ---
 
@@ -76,7 +86,7 @@ export interface ReactivoSustancia {
 
 | Método | Endpoint | Uso |
 |--------|----------|-----|
-| `GET` | `/reactivos-sustancias/reactivo/:reactivoId` | Obtener ingredientes de un reactivo |
+| `GET` | `/reactivos-sustancias/reactivo/:reactivoId` | Obtener ingredientes de un reactivo ✅ |
 | `POST` | `/reactivos-sustancias` | Crear vínculo reactivo ↔ sustancia |
 | `DELETE` | `/reactivos-sustancias/:id` | Eliminar vínculo |
 | `GET` | `/recursos/agrupados` | Obtener sustancias básicas disponibles para el dropdown |
