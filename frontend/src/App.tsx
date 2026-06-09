@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { ThemeProvider, CssBaseline } from "@mui/material";
 import { theme } from "./theme";
 import { Navbar } from "./components/Navbar";
+import { SnackbarProvider } from "./components/SnackbarGlobal";
 import { FormPedido } from "./pages/FormPedido/FormPedido";
 import { ListaPedidos } from "./pages/ListaPedidos";
 import { DetallePedido } from "./pages/DetallePedido";
@@ -24,6 +25,7 @@ function App() {
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
+      <SnackbarProvider>
       <BrowserRouter>
         <Navbar />
         <Routes>
@@ -168,6 +170,7 @@ function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
+      </SnackbarProvider>
     </ThemeProvider>
   );
 }

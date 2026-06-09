@@ -190,6 +190,7 @@ beforeEach(() => {
     equipos: [{ id: 1, nombre: "Microscopio", tipo: { id: 1, nombre: "Equipo" } }],
     materiales: [{ id: 2, nombre: "Vasos", tipo: { id: 2, nombre: "Material" } }],
     reactivos: [],
+    sustanciasBasicas: [],
   });
   vi.mocked(apiStock.getByRecursoId).mockResolvedValue([{ recursoId: 1, cantidadActual: 10 }]);
 

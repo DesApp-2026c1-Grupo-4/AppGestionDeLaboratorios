@@ -32,26 +32,39 @@ import { FiltrosBuscador } from "./FiltrosBuscador";
 import { useNavigate } from "react-router-dom";
 import { apiStock } from "../../services/api";
 import { toLocalStock } from "../../utils/transformaciones";
+import { useSnackbar } from "../../hooks/useSnackbar";
+
+interface SustanciaData {
+  sustanciaId: number;
+  cantidad: number;
+  id?: number;
+}
 
 interface RecursosTablaProps {
-  tipoId: "material" | "reactivo";
+  tipoId: "material" | "reactivo" | "sustancia_basica";
   recursos: Recurso[];
   stock: Stock[];
   edificios?: { id: number; nombre: string; ubicacion?: string }[];
-  onCrear: (data: RecursoSinId) => void;
-  onEditar: (id: number, data: RecursoSinId) => void;
-  onEliminar: (id: number) => void;
+  onCrear: (data: RecursoSinId, sustancias?: SustanciaData[]) => Promise<number | undefined>;
+  onEditar: (id: number, data: RecursoSinId, sustancias?: SustanciaData[]) => void;
+  onEliminar: (id: number) => Promise<void>;
   onStock: (recursoId: number, op: "sumar" | "restar", cantidad: number, tipoMovimiento?: string, edificioId?: number) => void;
   onHistorial?: (recursoId: number) => void;
 }
 
 export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear, onEditar, onEliminar, onStock, onHistorial }: RecursosTablaProps) {
-  const tipoLabel = tipoId === "material" ? "Material" : "Reactivo";
+  const tipoLabel = tipoId === "material" ? "Material" : tipoId === "sustancia_basica" ? "Sustancia básica" : "Reactivo";
   const navigate = useNavigate();
+  const { mostrarSnackbar } = useSnackbar();
 
   const [busqueda, setBusqueda] = useState("");
   const [filtroPrep, setFiltroPrep] = useState<string[]>([]);
   const [filtroReutilizable, setFiltroReutilizable] = useState<string[]>([]);
+
+  const sustanciasBasicas = useMemo(() =>
+    recursos.filter(r => r.tipo_nombre === "sustancia_basica"),
+    [recursos]
+  );
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<Recurso | null>(null);
@@ -63,17 +76,19 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear
     return recursos.filter(r => {
       if (r.tipo_nombre !== tipoId) return false;
       if (busqueda && !r.nombre.toLowerCase().includes(busqueda.toLowerCase())) return false;
-      if (filtroPrep.length > 0) {
-        const soloConPrep = filtroPrep.includes("con_prep") && !filtroPrep.includes("sin_prep");
-        const soloSinPrep = filtroPrep.includes("sin_prep") && !filtroPrep.includes("con_prep");
-        if (soloConPrep && !r.requiere_preparacion) return false;
-        if (soloSinPrep && r.requiere_preparacion) return false;
-      }
-      if (filtroReutilizable.length > 0) {
-        const soloReutilizable = filtroReutilizable.includes("reutilizable") && !filtroReutilizable.includes("no_reutilizable");
-        const soloNoReutilizable = filtroReutilizable.includes("no_reutilizable") && !filtroReutilizable.includes("reutilizable");
-        if (soloReutilizable && !r.es_reutilizable) return false;
-        if (soloNoReutilizable && r.es_reutilizable) return false;
+      if (tipoId !== "sustancia_basica") {
+        if (filtroPrep.length > 0) {
+          const soloConPrep = filtroPrep.includes("con_prep") && !filtroPrep.includes("sin_prep");
+          const soloSinPrep = filtroPrep.includes("sin_prep") && !filtroPrep.includes("con_prep");
+          if (soloConPrep && !r.requiere_preparacion) return false;
+          if (soloSinPrep && r.requiere_preparacion) return false;
+        }
+        if (filtroReutilizable.length > 0) {
+          const soloReutilizable = filtroReutilizable.includes("reutilizable") && !filtroReutilizable.includes("no_reutilizable");
+          const soloNoReutilizable = filtroReutilizable.includes("no_reutilizable") && !filtroReutilizable.includes("reutilizable");
+          if (soloReutilizable && !r.es_reutilizable) return false;
+          if (soloNoReutilizable && r.es_reutilizable) return false;
+        }
       }
       return true;
     });
@@ -93,9 +108,13 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear
     }
   };
 
-  const handleGuardar = (data: RecursoSinId, id?: number) => {
-    if (id !== undefined) onEditar(id, data);
-    else onCrear(data);
+  const handleGuardar = async (data: RecursoSinId, id?: number, sustancias?: SustanciaData[]): Promise<number | undefined> => {
+    if (id !== undefined) {
+      await onEditar(id, data, sustancias);
+      return id;
+    } else {
+      return await onCrear(data, sustancias);
+    }
   };
 
   return (
@@ -105,7 +124,7 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear
           searchValue={busqueda}
           onSearchChange={setBusqueda}
           searchPlaceholder={`Buscar ${tipoLabel.toLowerCase()}...`}
-          grupos={[
+          grupos={tipoId !== "sustancia_basica" ? [
             {
               titulo: "Preparación previa",
               opciones: [
@@ -120,7 +139,7 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear
                 { label: "No reutilizable", value: "no_reutilizable" },
               ],
             },
-          ]}
+          ] : []}
           valoresFiltros={[...filtroPrep, ...filtroReutilizable]}
           onFiltroChange={(vals) => {
             const prep = vals.filter(v => v === "con_prep" || v === "sin_prep");
@@ -134,19 +153,21 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear
         </Button>
       </Box>
 
-      <Alert severity="info" icon={<InfoOutlined fontSize="small" />} sx={{ mb: 2, py: 0, px: 1.5, "& .MuiAlert-message": { py: 1 } }}>
-        <Typography variant="caption">
-          Para materiales y reactivos no reutilizables, el stock mostrado es el disponible (lo reservado ya está descontado).
-        </Typography>
-      </Alert>
+      {tipoId !== "sustancia_basica" && (
+        <Alert severity="info" icon={<InfoOutlined fontSize="small" />} sx={{ mb: 2, py: 0, px: 1.5, "& .MuiAlert-message": { py: 1 } }}>
+          <Typography variant="caption">
+            Para materiales y reactivos no reutilizables, el stock mostrado es el disponible (lo reservado ya está descontado).
+          </Typography>
+        </Alert>
+      )}
 
       <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
         <Table size="small">
           <TableHead>
             <TableRow sx={{ bgcolor: "grey.50" }}>
               <TableCell sx={{ fontWeight: 600 }}>Nombre</TableCell>
-              <TableCell sx={{ fontWeight: 600 }}>Prep. previa</TableCell>
-              <TableCell sx={{ fontWeight: 600 }}>Reutilizable</TableCell>
+              {tipoId !== "sustancia_basica" && <TableCell sx={{ fontWeight: 600 }}>Prep. previa</TableCell>}
+              {tipoId !== "sustancia_basica" && <TableCell sx={{ fontWeight: 600 }}>Reutilizable</TableCell>}
               <TableCell sx={{ fontWeight: 600 }} align="center">Stock</TableCell>
               <TableCell sx={{ fontWeight: 600 }} align="right">Acciones</TableCell>
             </TableRow>
@@ -154,7 +175,7 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear
           <TableBody>
             {filtrados.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={5} sx={{ textAlign: "center", py: 4, color: "text.secondary" }}>
+                <TableCell colSpan={tipoId !== "sustancia_basica" ? 5 : 3} sx={{ textAlign: "center", py: 4, color: "text.secondary" }}>
                   Sin {tipoLabel.toLowerCase()}s registrados.
                 </TableCell>
               </TableRow>
@@ -166,30 +187,22 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear
                     <TableCell>
                       <Typography variant="body2" sx={{ fontWeight: 500 }}>{r.nombre}</Typography>
                     </TableCell>
-                    <TableCell>
-                      {r.requiere_preparacion
-                        ? <Chip label="Sí" size="small" color="warning" variant="outlined" />
-                        : <Chip label="No" size="small" variant="outlined" />}
-                    </TableCell>
-                    <TableCell>
-                      {r.es_reutilizable
-                        ? <Chip label="Sí" size="small" color="primary" variant="outlined" />
-                        : <Chip label="No" size="small" variant="outlined" />}
-                    </TableCell>
+                    {tipoId !== "sustancia_basica" && (
+                      <TableCell>
+                        {r.requiere_preparacion
+                          ? <Chip label="Sí" size="small" color="warning" variant="outlined" />
+                          : <Chip label="No" size="small" variant="outlined" />}
+                      </TableCell>
+                    )}
+                    {tipoId !== "sustancia_basica" && (
+                      <TableCell>
+                        {r.es_reutilizable
+                          ? <Chip label="Sí" size="small" color="primary" variant="outlined" />
+                          : <Chip label="No" size="small" variant="outlined" />}
+                      </TableCell>
+                    )}
                     <TableCell align="center">
-                      <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 0.5 }}>
-                        <Tooltip title="Restar stock">
-                          <span>
-                            <IconButton
-                              size="small"
-                              color="error"
-                              onClick={() => void handleOpenStockByEdificio(r, "restar")}
-                              sx={{ p: 0.25 }}
-                            >
-                              <RemoveCircleOutlined fontSize="small" />
-                            </IconButton>
-                          </span>
-                        </Tooltip>
+                      {r.tipo_nombre === 'reactivo' && r.requiere_preparacion ? (
                         <Chip
                           label={`${stockActual} ${r.unidad || "unidades"}`}
                           size="small"
@@ -197,17 +210,39 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear
                           sx={{ minWidth: 64, cursor: 'pointer' }}
                           onClick={() => void handleOpenStockByEdificio(r, "sumar")}
                         />
-                        <Tooltip title="Sumar stock">
-                          <IconButton
+                      ) : (
+                        <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 0.5 }}>
+                          <Tooltip title="Restar stock">
+                            <span>
+                              <IconButton
+                                size="small"
+                                color="error"
+                                onClick={() => void handleOpenStockByEdificio(r, "restar")}
+                                sx={{ p: 0.25 }}
+                              >
+                                <RemoveCircleOutlined fontSize="small" />
+                              </IconButton>
+                            </span>
+                          </Tooltip>
+                          <Chip
+                            label={`${stockActual} ${r.unidad || "unidades"}`}
                             size="small"
-                            color="success"
+                            color={stockActual === 0 ? "error" : stockActual < 5 ? "warning" : "default"}
+                            sx={{ minWidth: 64, cursor: 'pointer' }}
                             onClick={() => void handleOpenStockByEdificio(r, "sumar")}
-                            sx={{ p: 0.25 }}
-                          >
-                            <AddCircleOutlined fontSize="small" />
-                          </IconButton>
-                        </Tooltip>
-                      </Box>
+                          />
+                          <Tooltip title="Sumar stock">
+                            <IconButton
+                              size="small"
+                              color="success"
+                              onClick={() => void handleOpenStockByEdificio(r, "sumar")}
+                              sx={{ p: 0.25 }}
+                            >
+                              <AddCircleOutlined fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
+                        </Box>
+                      )}
                     </TableCell>
                     <TableCell align="right">
                       <Box sx={{ display: "flex", gap: 0.5, justifyContent: "flex-end" }}>
@@ -242,12 +277,19 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear
         tipoId={tipoId}
         onClose={() => setDialogOpen(false)}
         onGuardar={handleGuardar}
+        sustanciasBasicas={sustanciasBasicas}
       />
 
       <DeleteDialog
         open={!!deleteTarget}
         nombre={deleteTarget?.nombre ?? ""}
-        onConfirm={() => { if (deleteTarget) { onEliminar(deleteTarget.id); setDeleteTarget(null); } }}
+        onConfirm={() => {
+          if (!deleteTarget) return;
+          onEliminar(deleteTarget.id)
+            .then(() => { mostrarSnackbar("Recurso eliminado correctamente", "success"); })
+            .catch(() => { mostrarSnackbar("Error al eliminar el recurso", "error"); })
+            .finally(() => setDeleteTarget(null));
+        }}
         onClose={() => setDeleteTarget(null)}
       />
 
@@ -261,6 +303,7 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear
           ubicacion: edificio.ubicacion ?? "",
         }))}
         initialOperacion={stockByEdificioOpen?.operacion}
+        readOnly={stockByEdificioOpen?.recurso?.tipo_nombre === 'reactivo' && !!stockByEdificioOpen?.recurso?.requiere_preparacion}
         onClose={() => setStockByEdificioOpen(null)}
         onGuardar={(recursoId, op, cantidad, tipoMovimiento, edificioId) => { onStock(recursoId, op, cantidad, tipoMovimiento, edificioId); setStockByEdificioOpen(null); }}
       />

@@ -67,6 +67,15 @@ export class ReactivoSustanciaService {
     return this.reactivoSustanciaRepository.save(entity);
   }
 
+  async update(id: number, data: { cantidad: number }): Promise<ReactivoSustancia> {
+    const entity = await this.findOne(id);
+    if (!entity) {
+      throw new NotFoundException(`Vínculo con ID ${id} no encontrado`);
+    }
+    entity.cantidad = data.cantidad;
+    return this.reactivoSustanciaRepository.save(entity);
+  }
+
   async delete(id: number): Promise<void> {
     const entity = await this.findOne(id);
     if (!entity) {

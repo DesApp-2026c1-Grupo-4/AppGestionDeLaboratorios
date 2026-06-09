@@ -20,9 +20,7 @@ import {
   Tabs,
   Tab,
   Fade,
-  alpha,
-  Snackbar,
-  Alert
+  alpha
 } from "@mui/material";
 import {
   ArrowBack,
@@ -38,6 +36,7 @@ import { useState, useMemo, useEffect, useRef } from "react";
 import { useNavigate, useParams } from "react-router";
 import { CircularProgress } from "@mui/material";
 import { getCurrentUser, getRoleHome } from "../utils/auth";
+import { useSnackbar } from "../hooks/useSnackbar";
 import { DetallesGenerales } from "../components/DetallesGenerales";
 import { TareaItem } from "../components/TareaItem";
 import { apiPedidos, apiTareas, apiReactivosSustancias, type PedidoResponse } from "../services/api";
@@ -76,21 +75,13 @@ export function TareasPedido() {
   const [busqueda, setBusqueda] = useState("");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [nuevaDesc, setNuevaDesc] = useState("");
-  const [snackbar, setSnackbar] = useState<{ open: boolean; message: string; severity: "success" | "error" }>({
-    open: false,
-    message: "",
-    severity: "success",
-  });
+  const { mostrarSnackbar } = useSnackbar();
 
   const lastActiveRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (dialogOpen) lastActiveRef.current = document.activeElement as HTMLElement | null;
   }, [dialogOpen]);
-
-  const mostrarSnackbar = (message: string, severity: "success" | "error") => {
-    setSnackbar({ open: true, message, severity });
-  };
 
   // ── Lista filtrada (useMemo siempre llamado) ──────────────────────────────
   const tareasFiltradas = useMemo(() => {
@@ -571,19 +562,7 @@ export function TareasPedido() {
         </DialogActions>
       </Dialog>
 
-      <Snackbar
-        open={snackbar.open}
-        autoHideDuration={3000}
-        onClose={() => setSnackbar({ ...snackbar, open: false })}
-      >
-        <Alert
-          severity={snackbar.severity}
-          onClose={() => setSnackbar({ ...snackbar, open: false })}
-          sx={{ width: "100%" }}
-        >
-          {snackbar.message}
-        </Alert>
-      </Snackbar>
+
     </Box>
   );
 }

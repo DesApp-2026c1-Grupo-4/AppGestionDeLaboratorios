@@ -166,9 +166,9 @@ Sin cambios. La documentación Swagger es responsabilidad del backend.
 | `components/PostClase/EstadoEquipoDialog.tsx` | ✅ Completo | Sin cambios |
 | `pages/PostClase.tsx` | ✅ Completo | Pasar `historialEquiposMap`, Snackbar bottom-left |
 | `components/GestionRecursos/HistorialEquipoDialog.tsx` | ✅ Completo | Nuevo componente + columna Usos restantes |
-| `components/GestionRecursos/EquiposTabla.tsx` | ✅ Completo | Botón `History` color secondary, Editar color primary |
-| `components/GestionRecursos/LaboratoriosTabla.tsx` | ✅ Completo | Editar color primary |
-| `components/GestionRecursos/EdificiosTabla.tsx` | ✅ Completo | Editar color primary |
+| `components/GestionRecursos/EquiposTabla.tsx` | ✅ Completo | Botón `History` color secondary, Editar color primary, Snackbar global |
+| `components/GestionRecursos/LaboratoriosTabla.tsx` | ✅ Completo | Editar color primary, Snackbar global |
+| `components/GestionRecursos/EdificiosTabla.tsx` | ✅ Completo | Editar color primary, Snackbar global |
 | `components/GestionRecursos/index.ts` | ✅ Completo | Export |
 | `pages/GestionRecursos.tsx` | ✅ Completo | Wire del diálogo, persistencia de pestaña en localStorage |
 
@@ -223,31 +223,59 @@ Cuando una tarea de preparación involucra un reactivo con `requierePreparacion`
 - `components/TareaItem.tsx` — Sub-items indentados con estilo
 - `pages/TareasPedido.tsx` — Fetch de sustancias por tarea, cálculo de cantidades derivadas, pass a TareaItem
 
-### 2. ⏳ Gestión de Recursos — Pestaña "Sustancias Básicas" para CRUD
+### 2. ✅ Gestión de Recursos — Pestaña "Sustancias Básicas" para CRUD
 
-**Pendiente.**
+**Implementado en sesión actual.**
 
-Agregar en la página `GestionRecursos.tsx` una nueva pestaña "Sustancias Básicas" (junto a Materiales, Reactivos, Equipos) que permita crear, editar y eliminar recursos de tipo `sustancia_basica`. Reutilizar el componente `RecursosTabla` existente con `tipoId="sustancia_basica"`. El backend ya soporta esto: `/recursos/agrupados` devuelve `sustanciasBasicas`.
+- Nueva pestaña "Sust. básicas" (index 2) en `GestionRecursos.tsx` con icono `BiotechOutlined`
+- `RecursosTabla.tsx` soporta `tipoId="sustancia_basica"`: oculta columnas Prep. previa y Reutilizable, muestra Stock siempre
+- `useGestionRecursos.ts`: `crearRecurso` retorna el ID del recurso creado
+- Backend `stock.service.ts`: `getAgrupadosPorTipo()` retorna `sustanciasBasicas`
 
-### 3. ⏳ Gestión de Recursos — Vincular sustancias a un reactivo con preparación
+### 3. ✅ Gestión de Recursos — Vincular sustancias a un reactivo con preparación
 
-**Pendiente.**
+**Implementado en sesión actual.**
 
-En el diálogo de crear/editar un recurso de tipo `reactivo`, cuando el usuario marque `requierePreparacion = true`, mostrar una sección adicional "Sustancias básicas requeridas" con:
+En `RecursoDialog.tsx`, cuando `requierePreparacion = true` y tipo es `reactivo`:
+- Autocomplete de sustancias básicas cargado desde la API
+- Input numérico para cantidad (min 0.01, step 0.01)
+- Botón "Agregar" con validación de no duplicados
+- Lista con eliminación por fila
 
-- Dropdown para seleccionar una sustancia básica (cargado desde `/recursos/agrupados` → `sustanciasBasicas`)
-- Input numérico para la cantidad necesaria por unidad (min 0.01, step 0.01)
-- Botón "Agregar" para añadir a la lista
-- Lista de sustancias vinculadas con opción a eliminar
-- Validar que no se duplique la misma sustancia
+**Guardado:** Crear/Editar → `crearRecurso`/`editarRecurso` en `useGestionRecursos` recibe las sustancias, vincula via API y luego fetchea el stock real desde el backend (ya no hardcodea 0).
 
-**Guardado:** Al crear el recurso:
-1. `POST /recursos` con `requierePreparacion = true`
-2. Por cada sustancia vinculada, `POST /reactivos-sustancias` con `{ reactivoId, sustanciaId, cantidad }`
+### 4. ✅ RecursoDialog — Tabs en edición de reactivos con preparación
 
-Al editar: eliminar vínculos viejos vía `DELETE /reactivos-sustancias/:id` y crear los nuevos.
+**Implementado en sesión actual.**
 
-### 4. ⏳ Detalle de recurso (`DetalleRecurso` o página similar)
+- Al editar un reactivo con `requierePreparacion = true`, el modal se divide en pestañas: "Editar" (campos básicos) y "Sustancias básicas" (vinculación)
+- Validación obligatoria: no se puede guardar sin al menos una sustancia vinculada
+- Al desactivar `requierePreparacion` se limpia la lista de sustancias
+
+### 5. ✅ Stock por edificio — Vista readOnly para reactivos con preparación
+
+**Implementado en sesión actual.**
+
+- `StockByEdificioDialog` acepta prop `readOnly`
+- Cuando es readOnly: muestra solo el stock total (sin desglose por edificio), con aviso "El stock es global (no se almacena por edificio), ya que se calcula a partir de las sustancias básicas disponibles"
+- `RecursosTabla`: chip de stock clickeable para reactivos con preparación, abre el diálogo en modo vista
+
+### 6. ✅ Snackbar global — EquiposTabla, LaboratoriosTabla, EdificiosTabla
+
+**Implementado en sesión actual.**
+
+- `useGestionRecursos.ts`: se agregó `useSnackbar()` y `mostrarSnackbar` en todos los métodos CRUD de equipos, laboratorios y edificios (crear, editar, eliminar)
+- Ahora muestra feedback visual al crear/editar/eliminar equipos, laboratorios y edificios
+
+### 7. ✅ useSnackbar — Movido a hooks/ para cumplir react-refresh
+
+**Implementado en sesión actual.**
+
+- `useSnackbar` extraído a `src/hooks/useSnackbar.ts`
+- `SnackbarProvider` permanece en `src/components/SnackbarGlobal.tsx`
+- Todas las importaciones actualizadas
+
+### 8. ⏳ Detalle de recurso
 
 Cuando se visualiza un recurso de tipo `reactivo` con `requierePreparacion = true`, mostrar la lista de sustancias básicas que lo componen.
 
@@ -256,7 +284,15 @@ Cuando se visualiza un recurso de tipo `reactivo` con `requierePreparacion = tru
 
 Para sustancias básicas, mostrar en qué reactivos se utilizan (opcional).
 
-### 5. ✅ Tipos (types.ts)
+### 9. ✅ Vincular sustancias — PUT para actualizar cantidad (sin DELETE+POST)
+
+**Implementado en sesión actual.**
+
+- `apiReactivosSustancias.update(id, { cantidad })` agregado en `api.ts`
+- `vincularSustancias` en `useGestionRecursos.ts` ahora hace PUT si el vínculo tiene `id`, POST si no, y DELETE solo para los removidos
+- `Number(s.cantidad)` en el TextField para evitar mostrar `0.500` → `0.5`
+
+### 9. ✅ Tipos (types.ts)
 
 ```typescript
 export interface ReactivoSustancia {
@@ -275,13 +311,29 @@ export interface ReactivoSustancia {
 
 | Archivo | Cambio | Estado |
 |---------|--------|--------|
-| `src/types.ts` | Agregar `ReactivoSustancia` interface + `recursoId` en `Tarea` | ✅ |
-| `src/services/api.ts` | Agregar `apiReactivosSustancias.getByReactivo()` | ✅ |
+| `src/types.ts` | Interfaces `ReactivoSustancia`, `sustanciasBasicas` en `RecursosAgrupados`/`StockAgrupadoResponse` | ✅ |
+| `src/services/api.ts` | `apiReactivosSustancias.getByReactivo()`, `.create()`, `.update()`, `.delete()` | ✅ |
 | `src/components/TareaItem.tsx` | Sub-items de sustancias básicas | ✅ |
-| `src/pages/TareasPedido.tsx` | Fetch y display de sustancias en tareas | ✅ |
-| `src/pages/GestionRecursos.tsx` | Agregar pestaña "Sustancias Básicas" con `RecursosTabla` | ⏳ |
-| `src/components/GestionRecursos/RecursosTabla.tsx` | Vincular sustancias a reactivo con `requierePreparacion` | ⏳ |
-| `src/components/GestionRecursos/RecursosTabla.tsx` | Sección dinámica "Sustancias básicas requeridas" en diálogo crear/editar reactivo | ⏳ |
+| `src/pages/TareasPedido.tsx` | Fetch y display de sustancias en tareas, Snackbar global | ✅ |
+| `src/pages/GestionRecursos.tsx` | Pestaña "Sust. Básicas", wire HistorialEquipoDialog, persistencia pestaña | ✅ |
+| `src/components/GestionRecursos/RecursosTabla.tsx` | `sustancia_basica`, ocultar columnas, snackbar global, stock clickeable para reactivos con prep. | ✅ |
+| `src/components/GestionRecursos/RecursoDialog.tsx` | Tabs editar/sustancias, validación obligatoria, pasa sustancias a `onGuardar` (sin llamar API directamente), snackbar global | ✅ |
+| `src/components/GestionRecursos/StockByEdificioDialog.tsx` | Prop `readOnly` con aviso de preparación, snackbar global | ✅ |
+| `src/components/GestionRecursos/DeleteDialog.tsx` | Snackbar migrado a global | ✅ |
+| `src/components/GestionRecursos/EquiposTabla.tsx` | Snackbar global, `History` color secondary, Editar color primary | ✅ |
+| `src/components/GestionRecursos/LaboratoriosTabla.tsx` | Snackbar global, Editar color primary | ✅ |
+| `src/components/GestionRecursos/EdificiosTabla.tsx` | Snackbar global, Editar color primary | ✅ |
+| `src/components/GestionRecursos/HistorialEquipoDialog.tsx` | Nuevo componente | ✅ |
+| `src/components/GestionRecursos/index.ts` | Export HistorialEquipoDialog | ✅ |
+| `src/hooks/useGestionRecursos.ts` | `crearRecurso`/`editarRecurso` aceptan sustancias, las vinculan via API y fetchean stock real; `useSnackbar()` en CRUD de equipos/labs/edificios | ✅ |
+| `src/hooks/useSnackbar.ts` | Nuevo: hook `useSnackbar` + `SnackbarContext` | ✅ |
+| `src/components/SnackbarGlobal.tsx` | Solo `SnackbarProvider` (useSnackbar movido a hooks/) | ✅ |
+| `src/App.tsx` | Envuelto con `<SnackbarProvider>` | ✅ |
+| `src/hooks/usePostClase.ts` | Descartes + Historial equipos + Snackbar global | ✅ |
+| `src/pages/PostClase.tsx` | Pasar `historialEquiposMap`, Snackbar bottom-left | ✅ |
+| `src/pages/FormPedido/FormPedido.tsx` | Snackbar global | ✅ |
+| `src/pages/EdicionPedido/EdicionPedido.tsx` | Snackbar global | ✅ |
+| `src/pages/EvaluacionPedido.tsx` | Snackbar global | ✅ |
 | `src/pages/DetalleRecurso.tsx` | Mostrar ingredientes si es reactivo con preparación | ⏳ |
 
 ---
@@ -291,6 +343,7 @@ export interface ReactivoSustancia {
 | Método | Endpoint | Uso |
 |--------|----------|-----|
 | `GET` | `/reactivos-sustancias/reactivo/:reactivoId` | Obtener ingredientes de un reactivo ✅ |
-| `POST` | `/reactivos-sustancias` | Crear vínculo reactivo ↔ sustancia |
-| `DELETE` | `/reactivos-sustancias/:id` | Eliminar vínculo |
-| `GET` | `/recursos/agrupados` | Obtener sustancias básicas disponibles para el dropdown |
+| `POST` | `/reactivos-sustancias` | Crear vínculo reactivo ↔ sustancia  ✅ |
+| `PUT` | `/reactivos-sustancias/:id` | Actualizar cantidad de un vínculo  ✅ |
+| `DELETE` | `/reactivos-sustancias/:id` | Eliminar vínculo  ✅ |
+| `GET` | `/recursos/agrupados` | Obtener sustancias básicas disponibles para el dropdown  ✅ |

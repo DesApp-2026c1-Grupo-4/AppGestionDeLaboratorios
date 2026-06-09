@@ -111,3 +111,12 @@ Para `GET /equipos/:equipoId/historial`:
 - [x] Verificar que la UI de Swagger esté accesible en `/api/docs`.
 - [x] Agregar `EquipoHistorial` al listado de entidades del seeder y al truncate.
 - [x] Seedear registro "Ingreso del equipo" para cada equipo al inicializar, más entrada adicional para equipos en MANTENIMIENTO.
+
+## 5. PUT /reactivos-sustancias/:id — actualizar cantidad de vínculo ✅
+
+**Implementado en sesión actual.**
+
+- [x] `UpdateReactivoSustanciaDto` en `dto/reactivo-sustancia.dto.ts` — solo `cantidad`
+- [x] `update(id, data)` en `reactivo-sustancia.service.ts` — busca entidad por ID y actualiza cantidad
+- [x] `@Put(':id')` en `reactivo-sustancia.controller.ts` — endpoint con decoradores Swagger
+- [x] Registro del middleware `ReactivoSustanciaExistsMiddleware` para PUT en `reactivo-sustancia.module.ts`

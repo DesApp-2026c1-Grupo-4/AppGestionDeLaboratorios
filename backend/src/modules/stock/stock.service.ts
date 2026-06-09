@@ -568,6 +568,7 @@ export class StockService {
   async getAgrupadosPorTipo(): Promise<{
     materiales: any[];
     reactivos: any[];
+    sustanciasBasicas: any[];
   }> {
     const stocks = await this.stockRepository.find({
       relations: ['recurso', 'recurso.tipo'],
@@ -590,6 +591,7 @@ export class StockService {
 
     const materiales: any[] = [];
     const reactivos: any[] = [];
+    const sustanciasBasicas: any[] = [];
 
     const { map: derivedMap, recursos: derivedRecursos } = await this.getDerivedStockData();
     for (const [id, cantidad] of derivedMap) {
@@ -617,9 +619,11 @@ export class StockService {
         materiales.push(entry);
       } else if (item.tipo === 'reactivo') {
         reactivos.push(entry);
+      } else if (item.tipo === 'sustancia_basica') {
+        sustanciasBasicas.push(entry);
       }
     }
 
-    return { materiales, reactivos };
+    return { materiales, reactivos, sustanciasBasicas };
   }
 }

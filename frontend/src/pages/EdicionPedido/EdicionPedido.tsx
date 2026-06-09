@@ -8,11 +8,11 @@ import {
   Paper,
   Typography,
   Alert,
-  Snackbar,
   useTheme,
 } from "@mui/material";
 import { ArrowBack, Save } from "@mui/icons-material";
 import { useForm, useWatch } from "react-hook-form";
+import { useSnackbar } from "../../hooks/useSnackbar";
 import { apiPedidos, apiRecursos, apiLaboratorios, apiStock, type Recurso, type RecursosAgrupados } from "../../services/api";
 import type { PedidoDetalle, StockRecurso } from "../../types";
 import { useRecursosForm } from "../../hooks/useRecursosForm";
@@ -55,19 +55,11 @@ export function EdicionPedido() {
     reactivos: false,
   });
   const [error, setError] = useState<string | null>(null);
-  const [snackbar, setSnackbar] = useState<{ open: boolean; message: string; severity: "success" | "error" }>({
-    open: false,
-    message: "",
-    severity: "success",
-  });
+  const { mostrarSnackbar } = useSnackbar();
 
   const mostrarSnackbarErrorGeneral = useCallback(() => {
-    setSnackbar({
-      open: true,
-      message: "Error al editar pedido, complete correctamente los campos",
-      severity: "error",
-    });
-  }, []);
+    mostrarSnackbar("Error al editar pedido, complete correctamente los campos", "error");
+  }, [mostrarSnackbar]);
 
   const {
     control,
@@ -103,20 +95,12 @@ export function EdicionPedido() {
   });
 
   const handleEquiposNoDisponiblesRemovidos = useCallback(() => {
-    setSnackbar({
-      open: true,
-      message: "Se eliminaron equipos no disponibles para ese edificio.",
-      severity: "error",
-    });
-  }, []);
+    mostrarSnackbar("Se eliminaron equipos no disponibles para ese edificio.", "error");
+  }, [mostrarSnackbar]);
 
   const handleLaboratorioNoDisponibleRemovido = useCallback(() => {
-    setSnackbar({
-      open: true,
-      message: "Se eliminó el laboratorio seleccionado porque no está disponible para la nueva fecha o jornada.",
-      severity: "error",
-    });
-  }, []);
+    mostrarSnackbar("Se eliminó el laboratorio seleccionado porque no está disponible para la nueva fecha o jornada.", "error");
+  }, [mostrarSnackbar]);
 
   const watchedFecha = useWatch({ control, name: "fecha" }) as string;
   const watchedJornada = useWatch({ control, name: "jornada" }) as string;
@@ -233,7 +217,7 @@ export function EdicionPedido() {
     const appendFn = tipo === "equipos" ? recursosPorSeccion.equipo.append : tipo === "materiales" ? recursosPorSeccion.material.append : recursosPorSeccion.reactivo.append;
     const result = await appendFn({ recursoId: recurso.id, nombre: recurso.nombre, cantidad });
     if (!result) {
-      setSnackbar({ open: true, message: "No se pudo agregar el recurso. Verifique que no esté duplicado y tenga stock disponible.", severity: "error" });
+      mostrarSnackbar("No se pudo agregar el recurso. Verifique que no esté duplicado y tenga stock disponible.", "error");
     }
     handleCloseModal(tipo);
   };
@@ -263,10 +247,10 @@ export function EdicionPedido() {
         reactivos: data.reactivos.map((r) => ({ recursoId: r.recursoId, cantidad: r.cantidad })),
       });
 
-      setSnackbar({ open: true, message: "Pedido actualizado correctamente", severity: "success" });
+      mostrarSnackbar("Pedido actualizado correctamente", "success");
       setTimeout(() => navigate(`/pedidos/${pedido.id}`), 3000);
     } catch (err) {
-      setSnackbar({ open: true, message: err instanceof Error ? err.message : "Error al guardar los cambios", severity: "error" });
+      mostrarSnackbar(err instanceof Error ? err.message : "Error al guardar los cambios", "error");
       setGuardando(false);
       submitRef.current = false;
     }
@@ -380,14 +364,6 @@ export function EdicionPedido() {
         </form>
       </Paper>
 
-      <Snackbar
-        open={snackbar.open}
-        onClose={() => setSnackbar({ ...snackbar, open: false })}
-      >
-        <Alert severity={snackbar.severity} onClose={() => setSnackbar({ ...snackbar, open: false })}>
-          {snackbar.message}
-        </Alert>
-      </Snackbar>
     </Container>
   );
 }

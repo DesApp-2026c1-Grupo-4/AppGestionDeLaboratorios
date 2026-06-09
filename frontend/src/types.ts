@@ -494,6 +494,7 @@ export interface Stock {
 export interface StockAgrupadoResponse {
   materiales: StockRecurso[];
   reactivos: StockRecurso[];
+  sustanciasBasicas: StockRecurso[];
 }
 
 export interface DisponibilidadLaboratorio {
@@ -563,6 +564,7 @@ export interface RecursosAgrupados {
   equipos: Recurso[];
   materiales: Recurso[];
   reactivos: Recurso[];
+  sustanciasBasicas: Recurso[];
 }
 
 // --- Tipos para respuestas de pedidos agrupados ---

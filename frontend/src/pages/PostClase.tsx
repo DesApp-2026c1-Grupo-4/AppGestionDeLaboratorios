@@ -1,4 +1,4 @@
-import { Alert, Box, Chip, CircularProgress, Container, IconButton, Snackbar, Tooltip, Typography, Button } from "@mui/material";
+import { Box, Chip, CircularProgress, Container, IconButton, Tooltip, Typography, Button } from "@mui/material";
 import { ArrowBack } from "@mui/icons-material";
 import { useParams, useNavigate } from "react-router";
 import { usePostClase, type DescarteTarget } from "../hooks/usePostClase";
@@ -23,11 +23,9 @@ export function PostClase() {
     equiposPedido,
     descarteTarget,
     equipoTarget,
-    mensajeOk,
     setDescarteTarget,
     setEquipoTarget,
     setHistorialEditando,
-    setMensajeOk,
     handleConfirmarDescarte,
     handleConfirmarCambioEstado,
     handleEliminarHistorial,
@@ -97,17 +95,6 @@ export function PostClase() {
       <Box sx={{ mb: 4 }}>
         <DetallesGenerales pedido={pedido} />
       </Box>
-
-      <Snackbar
-        open={!!mensajeOk}
-        autoHideDuration={3000}
-        onClose={() => setMensajeOk("")}
-        anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
-      >
-        <Alert severity="success" onClose={() => setMensajeOk("")}>
-          {mensajeOk}
-        </Alert>
-      </Snackbar>
 
       <MaterialesDescarteTable
         materiales={materialesPedido}

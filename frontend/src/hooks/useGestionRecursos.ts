@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { apiRecursos, apiEquipos, apiLaboratorios, apiEdificios, apiStock, apiTiposRecurso, type TipoRecurso, type EquipoDetallado } from "../services/api";
+import { apiRecursos, apiEquipos, apiLaboratorios, apiEdificios, apiStock, apiTiposRecurso, apiReactivosSustancias, type TipoRecurso, type EquipoDetallado } from "../services/api";
 import {
   toLocalRecurso,
   toLocalStock,
@@ -14,6 +14,7 @@ import {
   type LaboratorioSinId,
   type Edificio,
 } from "../utils/transformaciones";
+import { useSnackbar } from "./useSnackbar";
 
 const initRecursos = async (): Promise<Recurso[]> => {
   const res = await apiRecursos.getAll();
@@ -22,7 +23,7 @@ const initRecursos = async (): Promise<Recurso[]> => {
 
 const initStock = async (): Promise<Stock[]> => {
   const res = await apiStock.getAgrupados();
-  const todos = [...res.materiales, ...res.reactivos];
+  const todos = [...res.materiales, ...res.reactivos, ...(res.sustanciasBasicas ?? [])];
   return todos.map(toLocalStock);
 };
 
@@ -45,6 +46,7 @@ const initEdificios = async (): Promise<Edificio[]> => {
 };
 
 export function useGestionRecursos() {
+  const { mostrarSnackbar } = useSnackbar();
   const [recursos, setRecursos] = useState<Recurso[]>([]);
   const [stock, setStock] = useState<Stock[]>([]);
   const [equipos, setEquipos] = useState<Equipo[]>([]);
@@ -85,67 +87,111 @@ export function useGestionRecursos() {
     return tipo?.id ?? 0;
   };
 
-  const crearRecurso = async (data: RecursoSinId & { tipo_nombre?: string }) => {
-    try {
-      const tipoId = data.tipo_nombre ? getTipoIdPorNombre(data.tipo_nombre) : (data.tipo_id ?? 0);
-      if (!tipoId) throw new Error("Tipo de recurso no encontrado");
-      const tipoRecurso = tiposRecurso.find(t => t.id === tipoId);
-      const res = await apiRecursos.create({
-        nombre: data.nombre,
-        tipoId,
-        unidad: data.unidad,
-        requierePreparacion: data.requiere_preparacion,
-        esReutilizable: data.es_reutilizable,
-      });
-      setRecursos(prev => [...prev, {
-        id: res.id,
-        nombre: res.nombre,
-        tipo_id: tipoId,
-        tipo_nombre: tipoRecurso?.nombre ?? data.tipo_nombre ?? "",
-        unidad: data.unidad,
-        requiere_preparacion: data.requiere_preparacion ?? false,
-        es_reutilizable: data.es_reutilizable ?? false,
-      }]);
-      setStock(prev => [...prev, { recurso_id: res.id, cantidad_actual: 0 }]);
-    } catch (error) {
-      console.error("Error al crear recurso:", error);
+  const vincularSustancias = async (
+    recursoId: number,
+    sustancias: Array<{ sustanciaId: number; cantidad: number; id?: number }>,
+    isEdit: boolean
+  ) => {
+    if (isEdit) {
+      const existing = await apiReactivosSustancias.getByReactivo(recursoId);
+      const incomingIds = sustancias.filter(s => s.id).map(s => s.id!);
+      for (const link of existing) {
+        if (!incomingIds.includes(link.id)) {
+          await apiReactivosSustancias.delete(link.id).catch(() => {});
+        }
+      }
+    }
+    for (const s of sustancias) {
+      if (s.id) {
+        await apiReactivosSustancias.update(s.id, { cantidad: s.cantidad }).catch(() => {});
+      } else {
+        await apiReactivosSustancias.create({ reactivoId: recursoId, sustanciaId: s.sustanciaId, cantidad: s.cantidad }).catch(() => {});
+      }
     }
   };
 
-  const editarRecurso = async (id: number, data: RecursoSinId & { tipo_nombre?: string }) => {
+  const actualizarStockRecurso = async (recursoId: number) => {
     try {
-      const tipoId = data.tipo_nombre ? getTipoIdPorNombre(data.tipo_nombre) : (data.tipo_id ?? 0);
-      if (!tipoId) throw new Error("Tipo de recurso no encontrado");
-      const tipoRecurso = tiposRecurso.find(t => t.id === tipoId);
-      await apiRecursos.update(id, {
-        nombre: data.nombre,
-        tipoId,
-        unidad: data.unidad,
-        requierePreparacion: data.requiere_preparacion,
-        esReutilizable: data.es_reutilizable,
+      const stockEntries = await apiStock.getByRecursoId(recursoId);
+      const totalStock = stockEntries.reduce((sum, s) => sum + Number(s.cantidadActual), 0);
+      setStock(prev => {
+        const idx = prev.findIndex(s => s.recurso_id === recursoId);
+        if (idx >= 0) {
+          return prev.map(s => s.recurso_id === recursoId ? { ...s, cantidad_actual: totalStock } : s);
+        }
+        return [...prev, { recurso_id: recursoId, cantidad_actual: totalStock }];
       });
-      setRecursos(prev => prev.map(r => r.id === id ? {
-        ...r,
-        nombre: data.nombre,
-        tipo_id: tipoId,
-        tipo_nombre: tipoRecurso?.nombre ?? data.tipo_nombre ?? r.tipo_nombre ?? "",
-        unidad: data.unidad,
-        requiere_preparacion: data.requiere_preparacion ?? false,
-        es_reutilizable: data.es_reutilizable ?? false,
-      } : r));
-    } catch (error) {
-      console.error("Error al editar recurso:", error);
+    } catch {
+      setStock(prev => [...prev, { recurso_id: recursoId, cantidad_actual: 0 }]);
+    }
+  };
+
+  const crearRecurso = async (
+    data: RecursoSinId & { tipo_nombre?: string },
+    sustancias?: Array<{ sustanciaId: number; cantidad: number; id?: number }>
+  ): Promise<number | undefined> => {
+    const tipoId = data.tipo_nombre ? getTipoIdPorNombre(data.tipo_nombre) : (data.tipo_id ?? 0);
+    if (!tipoId) throw new Error("Tipo de recurso no encontrado");
+    const tipoRecurso = tiposRecurso.find(t => t.id === tipoId);
+    const res = await apiRecursos.create({
+      nombre: data.nombre,
+      tipoId,
+      unidad: data.unidad,
+      requierePreparacion: data.requiere_preparacion,
+      esReutilizable: data.es_reutilizable,
+    });
+    setRecursos(prev => [...prev, {
+      id: res.id,
+      nombre: res.nombre,
+      tipo_id: tipoId,
+      tipo_nombre: tipoRecurso?.nombre ?? data.tipo_nombre ?? "",
+      unidad: data.unidad,
+      requiere_preparacion: data.requiere_preparacion ?? false,
+      es_reutilizable: data.es_reutilizable ?? false,
+    }]);
+    if (sustancias && sustancias.length > 0) {
+      await vincularSustancias(res.id, sustancias, false);
+      await actualizarStockRecurso(res.id);
+    } else {
+      setStock(prev => [...prev, { recurso_id: res.id, cantidad_actual: 0 }]);
+    }
+    return res.id;
+  };
+
+  const editarRecurso = async (
+    id: number,
+    data: RecursoSinId & { tipo_nombre?: string },
+    sustancias?: Array<{ sustanciaId: number; cantidad: number; id?: number }>
+  ) => {
+    const tipoId = data.tipo_nombre ? getTipoIdPorNombre(data.tipo_nombre) : (data.tipo_id ?? 0);
+    if (!tipoId) throw new Error("Tipo de recurso no encontrado");
+    const tipoRecurso = tiposRecurso.find(t => t.id === tipoId);
+    await apiRecursos.update(id, {
+      nombre: data.nombre,
+      tipoId,
+      unidad: data.unidad,
+      requierePreparacion: data.requiere_preparacion,
+      esReutilizable: data.es_reutilizable,
+    });
+    setRecursos(prev => prev.map(r => r.id === id ? {
+      ...r,
+      nombre: data.nombre,
+      tipo_id: tipoId,
+      tipo_nombre: tipoRecurso?.nombre ?? data.tipo_nombre ?? r.tipo_nombre ?? "",
+      unidad: data.unidad,
+      requiere_preparacion: data.requiere_preparacion ?? false,
+      es_reutilizable: data.es_reutilizable ?? false,
+    } : r));
+    if (sustancias !== undefined) {
+      await vincularSustancias(id, sustancias, true);
+      await actualizarStockRecurso(id);
     }
   };
 
   const eliminarRecurso = async (id: number) => {
-    try {
-      await apiRecursos.delete(id);
-      setRecursos(prev => prev.filter(r => r.id !== id));
-      setStock(prev => prev.filter(s => s.recurso_id !== id));
-    } catch (error) {
-      console.error("Error al eliminar recurso:", error);
-    }
+    await apiRecursos.delete(id);
+    setRecursos(prev => prev.filter(r => r.id !== id));
+    setStock(prev => prev.filter(s => s.recurso_id !== id));
   };
 
   const actualizarStock = async (
@@ -210,8 +256,10 @@ export function useGestionRecursos() {
         cantidad_usos: data.cantidad_usos ?? 10,
       }]);
       await inicializar();
+      mostrarSnackbar("Equipo creado correctamente", "success");
     } catch (error) {
       console.error("Error al crear equipo:", error);
+      mostrarSnackbar("Error al crear el equipo", "error");
     }
   };
 
@@ -244,8 +292,10 @@ export function useGestionRecursos() {
         cantidad_usos: data.cantidad_usos ?? e.cantidad_usos,
       } : e));
       await inicializar();
+      mostrarSnackbar("Equipo actualizado correctamente", "success");
     } catch (error) {
       console.error("Error al editar equipo:", error);
+      mostrarSnackbar("Error al editar el equipo", "error");
     }
   };
 
@@ -254,8 +304,10 @@ export function useGestionRecursos() {
       await apiEquipos.delete(id);
       setEquipos(prev => prev.filter(e => e.id !== id));
       await inicializar();
+      mostrarSnackbar("Equipo eliminado correctamente", "success");
     } catch (error) {
       console.error("Error al eliminar equipo:", error);
+      mostrarSnackbar("Error al eliminar el equipo", "error");
     }
   };
 
@@ -298,8 +350,10 @@ export function useGestionRecursos() {
         cantidad_usos: equipoData.cantidad_usos ?? 10,
       }]);
       await inicializar();
+      mostrarSnackbar("Equipo creado correctamente", "success");
     } catch (error) {
       console.error("Error al crear equipo con nuevo recurso:", error);
+      mostrarSnackbar("Error al crear el equipo", "error");
     }
   };
 
@@ -316,8 +370,10 @@ export function useGestionRecursos() {
         capacidad: res.capacidad,
         edificio_id: data.edificio_id,
       }]);
+      mostrarSnackbar("Laboratorio creado correctamente", "success");
     } catch (error) {
       console.error("Error al crear laboratorio:", error);
+      mostrarSnackbar("Error al crear el laboratorio", "error");
     }
   };
 
@@ -329,8 +385,10 @@ export function useGestionRecursos() {
         edificioId: data.edificio_id,
       });
       setLaboratorios(prev => prev.map(l => l.id === id ? { ...l, ...data } : l));
+      mostrarSnackbar("Laboratorio actualizado correctamente", "success");
     } catch (error) {
       console.error("Error al editar laboratorio:", error);
+      mostrarSnackbar("Error al editar el laboratorio", "error");
     }
   };
 
@@ -338,8 +396,10 @@ export function useGestionRecursos() {
     try {
       await apiLaboratorios.delete(id);
       setLaboratorios(prev => prev.filter(l => l.id !== id));
+      mostrarSnackbar("Laboratorio eliminado correctamente", "success");
     } catch (error) {
       console.error("Error al eliminar laboratorio:", error);
+      mostrarSnackbar("Error al eliminar el laboratorio", "error");
     }
   };
 
@@ -347,8 +407,10 @@ export function useGestionRecursos() {
     try {
       const res = await apiEdificios.create(data);
       setEdificios(prev => [...prev, res]);
+      mostrarSnackbar("Edificio creado correctamente", "success");
     } catch (error) {
       console.error("Error al crear edificio:", error);
+      mostrarSnackbar("Error al crear el edificio", "error");
     }
   };
 
@@ -356,8 +418,10 @@ export function useGestionRecursos() {
     try {
       await apiEdificios.update(id, data);
       setEdificios(prev => prev.map(e => e.id === id ? { ...e, ...data } : e));
+      mostrarSnackbar("Edificio actualizado correctamente", "success");
     } catch (error) {
       console.error("Error al editar edificio:", error);
+      mostrarSnackbar("Error al editar el edificio", "error");
     }
   };
 
@@ -365,8 +429,10 @@ export function useGestionRecursos() {
     try {
       await apiEdificios.delete(id);
       setEdificios(prev => prev.filter(e => e.id !== id));
+      mostrarSnackbar("Edificio eliminado correctamente", "success");
     } catch (error) {
       console.error("Error al eliminar edificio:", error);
+      mostrarSnackbar("Error al eliminar el edificio", "error");
     }
   };
 
