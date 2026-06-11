@@ -568,6 +568,7 @@ export interface RecursosAgrupados {
 // --- Tipos para respuestas de pedidos agrupados ---
 export interface PedidoResponse {
   id: number;
+  creadoEn?: string;
   fecha: string;
   jornada: string;
   actividad: string;

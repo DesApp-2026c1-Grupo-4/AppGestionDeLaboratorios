@@ -14,7 +14,7 @@ import {
 } from "@mui/material";
 import SortIcon from "@mui/icons-material/Sort";
 
-export type SortField = "docente" | "fecha" | "laboratorio";
+export type SortField = "docente" | "fecha" | "laboratorio" | "creadoEn";
 export type SortDirection = "asc" | "desc";
 
 export interface SortConfig {
@@ -26,6 +26,7 @@ const fieldLabels: Record<SortField, string> = {
   docente: "Docente",
   fecha: "Fecha",
   laboratorio: "Laboratorio",
+  creadoEn: "Creación",
 };
 
 interface Props {
@@ -43,7 +44,7 @@ export function OrdenarPedidosDialog({
   onClose,
   onApply,
   onClear,
-  initialField = "fecha",
+  initialField = "creadoEn",
   initialDirection = "desc",
   lastActiveElementRef,
 }: Props) {
@@ -55,7 +56,7 @@ export function OrdenarPedidosDialog({
   };
 
   const handleLimpiar = () => {
-    setField("fecha");
+    setField("creadoEn");
     setDirection("desc");
     if (onClear) onClear();
   };

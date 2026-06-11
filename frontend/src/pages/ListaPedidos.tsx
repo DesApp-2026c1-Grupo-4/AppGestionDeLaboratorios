@@ -62,7 +62,7 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
   const [filtroEstado, setFiltroEstado] = useState<string>(initialEstado ?? "");
 
   const [sortModalAbierto, setSortModalAbierto] = useState(false);
-  const [sortField, setSortField] = useState<SortField>("fecha");
+  const [sortField, setSortField] = useState<SortField>("creadoEn");
   const [sortDirection, setSortDirection] = useState<SortDirection>("desc");
 
   const handleAbrirSortModal = () => {
@@ -81,11 +81,11 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
   };
 
   const handleLimpiarSort = () => {
-    setSortField("fecha");
+    setSortField("creadoEn");
     setSortDirection("desc");
   };
 
-  const haySortActivo = sortField !== "fecha" || sortDirection !== "desc";
+  const haySortActivo = sortField !== "creadoEn" || sortDirection !== "desc";
 
   const handleEvaluarPedido = async (pedido: PedidoResponse) => {
     try {
@@ -140,6 +140,9 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
           break;
         case "fecha":
           cmp = a.fecha.localeCompare(b.fecha);
+          break;
+        case "creadoEn":
+          cmp = (a.creadoEn ?? "").localeCompare(b.creadoEn ?? "");
           break;
         case "laboratorio":
           cmp = (a.laboratorio?.nombre ?? "").localeCompare(b.laboratorio?.nombre ?? "");
@@ -256,7 +259,7 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
               )}
               {haySortActivo && (
                 <Chip
-                  label={`Orden: ${sortField === "fecha" ? "Fecha" : sortField === "docente" ? "Docente" : "Laboratorio"} ${sortDirection === "asc" ? "↑" : "↓"}`}
+                  label={`Orden: ${sortField === "fecha" ? "Fecha" : sortField === "docente" ? "Docente" : sortField === "creadoEn" ? "Creación" : "Laboratorio"} ${sortDirection === "asc" ? "↑" : "↓"}`}
                   color="secondary"
                   variant="outlined"
                   onDelete={handleLimpiarSort}
