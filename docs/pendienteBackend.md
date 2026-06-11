@@ -123,53 +123,7 @@ Para `GET /equipos/:equipoId/historial`:
 
 ---
 
-## 6. ⏳ Stock decimal para sustancias básicas
-
-El endpoint `POST /stock/movimiento` acepta decimales (usa `@IsNumber()` no `@IsInt()`), y la BD almacena como `decimal(10,3)`. Sin embargo hay dos problemas:
-
-### 6.1 DTO — @Min(1) impide valores < 1
-
-**Archivo:** `backend/src/modules/stock/dto/stock.dto.ts`
-
-```typescript
-@Min(1)
-cantidad!: number;
-```
-
-`@Min(1)` rechaza valores como `0.5`. Para sustancias básicas debería permitirse `@Min(0.01)` (o un mínimo más pequeño).
-
-**Posible solución:** Agregar un campo opcional `esSustanciaBasica` al DTO o crear un DTO separado para sustancias básicas.
-
-### 6.2 GET endpoints — Math.floor() y parseInt() truncan decimales
-
-Múltiples endpoints de lectura aplican `Math.floor()` o `parseInt()` sobre `cantidadActual`, perdiendo la parte fraccionaria. Ejemplos:
-
-| Archivo | Línea | Código |
-|---------|-------|--------|
-| `stock.service.ts` | 52 | `entry.cantidadActual = Math.floor(entry.cantidadActual);` |
-| `stock.service.ts` | 400 | `Math.floor(entry.cantidadActual)` |
-| `stock.service.ts` | 616 | `Math.floor(item.cantidadActual)` |
-| `stock.service.ts` | 439, 497, 558, 561 | `parseInt(row.total, 10) \|\| 0` |
-
-**Impacto:** Aunque el POST almacene correctamente `1.5`, los GET devuelven `1`.
-
-**Posible solución:** Reemplazar `Math.floor()` por `Math.trunc()` o `Number()` en los endpoints de lectura, o aplicar `Math.floor()` solo cuando el recurso NO sea `sustancia_basica`.
-
-### 6.3 Frontend — @Min(1) en StockByEdificioDialog
-
-Ya se actualizó el frontend para enviar decimales (`step=0.01`, `min=0.01`) para sustancias básicas. El backend debe validar correctamente.
-
-### 6.4 Nota: Math.floor() en reactivos con preparación es intencional
-
-En `getStockConDetalles` (línea ~349), `Math.floor()` se usa para:
-- `cantidadActual` del reactivo derivado
-- `stockActual` de cada sustancia en la composición
-
-Para reactivos con preparación esto es correcto (no tiene sentido tener 0.5 unidades de un reactivo preparado). El problema documentado en §6.2 aplica solo a sustancias básicas y otros recursos con stock continuo.
-
----
-
-## 7. ✅ getStockConDetalles — reactivos con preparación siempre por ruta derivada
+## 6. ✅ getStockConDetalles — reactivos con preparación siempre por ruta derivada
 
 **Implementado.**
 
@@ -221,63 +175,49 @@ stock.cantidadActual = Number(stock.cantidadActual) || 0;
 
 ---
 
-## 8. ⏳ Stock decimal para reactivos con preparación y sustancias básicas
+## 7. ⏳ Stock decimal para reactivos y sustancias básicas
 
-Tanto los **reactivos con preparación** como las **sustancias básicas** deben trabajar con cantidades decimales exactas (ej. `1.5` litros, `0.75` kg). Actualmente el backend trunca estos valores en múltiples puntos. A continuación se listan todos los cambios necesarios.
+Todos los **reactivos** y **sustancias básicas** deben trabajar con cantidades decimales exactas (ej. `1.5` litros, `0.75` kg). Actualmente el backend trunca estos valores en múltiples puntos. A continuación se listan todos los cambios necesarios.
 
-### 8.1 Backend — GET endpoints: remover Math.floor() también en reactivos con preparación
+### 7.1 Backend — GET endpoints: remover Math.floor() en todos los reactivos
 
-A diferencia de lo documentado en §6.4 (que decía que el truncamiento era intencional para reactivos), ahora también deben devolverse valores exactos. Eliminar `Math.floor()` en:
+Eliminar `Math.floor()` en todos los reactivos:
 
 | Archivo | Ubicación | Cambio |
 |---------|-----------|--------|
 | `stock.service.ts` | `getStockConDetalles` (~349) | `Math.floor(stock.cantidadActual)` → `Number(stock.cantidadActual)` |
 | `stock.service.ts` | `getStockConDetalles` (~349) | `Math.floor(sustancia.stockActual)` → `Number(sustancia.stockActual)` |
 
-### 8.2 Backend — DTO: @Min(0.01) para todos los tipos
+### 7.2 Backend — DTO: @Min(0.01) para todos los tipos
 
 **Archivo:** `backend/src/modules/stock/dto/stock.dto.ts`
 
 Cambiar `@Min(1)` → `@Min(0.01)` para permitir decimales en cualquier movimiento de stock, independientemente del tipo de recurso.
 
-### 8.3 Backend — seed con valores decimales
+### 7.3 Backend — seed con valores decimales
 
-El seeder (`seed.ts`) debe usar valores decimales de ejemplo (ej. `5.5`, `0.75`) para los stocks de sustancias básicas y reactivos con preparación, para verificar el flujo decimal end-to-end.
+El seeder (`seed.ts`) debe usar valores decimales de ejemplo (ej. `5.5`, `0.75`) para los stocks de sustancias básicas y reactivos, para verificar el flujo decimal end-to-end.
 
-### 8.4 Backend — DTO de creación/edición de recursos
+### 7.4 Backend — DTO de creación/edición de recursos
 
 El DTO de `POST /recursos` y `PUT /recursos/:id` no debe tener `@IsInt()` en campos de stock/cantidad. Verificar que `cantidadActual` acepte `number` con decimales.
 
-### 8.5 Frontend — StockByEdificioDialog: extender a reactivos con preparación
+### 7.5 Backend — Endpoints deben aceptar múltiplos de 0.25
 
-Ya tiene `step=0.01`, `min=0.01` para sustancias básicas. Extender la misma lógica condicional a reactivos con preparación:
+Todos los endpoints que reciban cantidades de reactivos deben validar que el valor ingresado sea múltiplo de 0.25 (ej. `0.25`, `0.5`, `0.75`, `1.0`, `1.25`, etc.), para evitar que el usuario ingrese valores excesivamente precisos como `0.849`.
 
-```typescript
-const permitirDecimales = tipo === 'sustancia_basica' || recurso?.requierePreparacion;
-```
+**Cambios necesarios:**
 
-### 8.6 Frontend — RecursoDialog: stock inicial decimal
+1. **Custom validator**: Crear decorator `@IsMultiploDe025()` en `common/validators/` que valide `cantidad % 0.25 === 0`.
+2. **DTOs de movimiento stock**: `CreateMovimientoStockDto.cantidad` y `UpdateMovimientoStockDto.cantidad` deben aplicar `@IsMultiploDe025()` para reactivos.
+3. **DTOs de pedido-recurso**: Los campos `cantidad` de recursos en sección reactivos deben usar `@IsMultiploDe025()` en los DTOs de `POST /pedidos` y `PUT /pedidos/:id`.
+4. **DTOs de evaluación**: Los endpoints `PUT /pedidos/:id/evaluacion/reactivos/:recursoId` deben validar cantidad con `@IsMultiploDe025()`.
 
-El formulario de crear/editar recurso debe aceptar decimales en el campo de stock inicial cuando el tipo es `sustancia_basica` o `reactivo` con preparación.
+### 7.6 Backend — Crear/editar pedido admiten decimales en reactivos
 
-### 8.7 Frontend — mostrar decimales sin redondeo
+Los endpoints `POST /pedidos` y `PUT /pedidos/:id` deben aceptar cantidades con decimales para los reactivos (actualmente `RecursoPedidoDto.cantidad` ya usa `@IsNumber()`, por lo que ya acepta decimales).
 
-En todos los componentes que muestren `cantidadActual` o `stockActual`:
+**Cambios necesarios:**
 
-- **SeccionRecursos.tsx** / **SeccionRecursosForm.tsx**: Mostrar `{cantidad.toFixed(2)}` cuando corresponda.
-- **HistorialStockView.tsx**: La columna de cantidad debe mostrar decimales exactos.
-- **PanelDisponibilidad.tsx**: Mostrar cantidades disponibles exactas.
-- **DetallePedido.tsx** / **ListaPedidos.tsx**: Cualquier badge o columna con stock debe respetar decimales.
-
-### 8.8 Frontend — formateo condicional
-
-Para recursos tipo `equipo` o `material` (no divisibles) se puede seguir mostrando enteros. El formateo debe ser condicional:
-
-```typescript
-const formatearCantidad = (cantidad: number, tipo?: string, requierePrep?: boolean) => {
-  if (tipo === 'sustancia_basica' || requierePrep) {
-    return cantidad.toFixed(2);
-  }
-  return Math.round(cantidad).toString();
-};
-```
+1. **Validación**: Aplicar `@Min(0.01)` + `@IsMultiploDe025()` en `RecursoPedidoDto.cantidad` específicamente para la sección de reactivos (separar DTOs por tipo de recurso si es necesario para no afectar equipos/materiales).
+2. **DTO de evaluación**: `UpdateCantidadRecursoDto.cantidad` ya usa `@IsNumber()` + `@IsPositive()` — agregar `@IsMultiploDe025()`.

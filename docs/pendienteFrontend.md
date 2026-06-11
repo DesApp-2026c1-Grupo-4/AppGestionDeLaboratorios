@@ -527,3 +527,117 @@ All files          |   81.86 |    71.13 |   66.18 |   85.15 |
 | `src/test/pages/useGestionRecursos.test.tsx` | 25 (nuevos) | `getStock`, `getTipoIdPorNombre`, CRUD equipos/labs/edificios (éxito + error), `eliminarRecurso`, `actualizarStock` error, error tipo_nombre, vincularSustancias edit path |
 
 Total: **211 tests** (128 → 211) en **20 archivos** de test.
+
+---
+
+## 16. Stock decimal para reactivos
+
+### 16.1 StockByEdificioDialog: step=0.25 para reactivos
+
+El campo de cantidad debe usar `step=0.25` y `min=0.25` cuando el recurso es tipo `reactivo` o `sustancia_basica`:
+
+```typescript
+const permitirDecimales = tipo === 'reactivo' || tipo === 'sustancia_basica';
+const step = permitirDecimales ? 0.25 : 1;
+const min = permitirDecimales ? 0.25 : 1;
+```
+
+### 16.2 RecursoDialog: stock inicial decimal con step=0.25
+
+El formulario de crear/editar recurso debe aceptar decimales con step=`0.25` en el campo de stock inicial cuando el tipo es `sustancia_basica` o `reactivo`.
+
+### 16.3 Mostrar decimales sin redondeo
+
+En todos los componentes que muestren `cantidadActual` o `stockActual` de reactivos o sustancias básicas, mostrar valores exactos sin truncar (`Math.trunc`/`Math.floor` eliminados).
+
+**Componentes afectados:**
+- **HistorialStockView.tsx** — columna cantidad con decimales exactos
+- **RecursosTabla.tsx** — `getStock()` debe retornar `Number()` sin truncar
+- **SeccionRecursos.tsx** / **SeccionRecursosForm.tsx** — mostrar `{cantidad.toFixed(2)}` cuando corresponda
+- **PanelDisponibilidad.tsx** — cantidades disponibles exactas
+- **DetallePedido.tsx** / **ListaPedidos.tsx** — badges y columnas de stock respetan decimales
+
+### 16.4 Formateo condicional
+
+Para recursos tipo `equipo` o `material` (no divisibles) se puede seguir mostrando enteros. Para `reactivo` y `sustancia_basica` mostrar con 2 decimales:
+
+```typescript
+const formatearCantidad = (cantidad: number, tipo?: string) => {
+  if (tipo === 'reactivo' || tipo === 'sustancia_basica') {
+    return cantidad.toFixed(2);
+  }
+  return Math.round(cantidad).toString();
+};
+```
+
+### 16.5 Múltiplos de 0.25 en inputs de formularios
+
+Todos los inputs de cantidad para reactivos deben tener `step={0.25}` y validar que el valor ingresado sea múltiplo de 0.25.
+
+**Componentes afectados:**
+- **FormPedido** (SeccionRecursosForm) — inputs de reactivos
+- **EdicionPedido** (SeccionRecursosForm) — inputs de reactivos
+- **EvaluacionPedido** (RecursosEditables) — inputs de reactivos
+- **PostClase** (DescarteDialog) — inputs de descarte de reactivos
+
+### 16.6 api.ts — Nuevos/actualizados endpoints
+
+Actualizar `api.ts` para que los payloads de creación/edición de pedidos envíen cantidades decimales para reactivos.
+
+- **`apiPedidos.crear(payload)`**: La sección `reactivos` debe aceptar `cantidad: number` (decimal)
+- **`apiPedidos.editar(id, payload)`**: La sección `reactivos` debe aceptar `cantidad: number` (decimal)
+- **`apiPedidos.evaluarActualizarReactivo(pedidoId, recursoId, cantidad)`**: Enviar `cantidad` como número decimal
+
+---
+
+## 17. Archivos a modificar — Stock decimal en reactivos
+
+A continuación se listan todos los archivos del frontend que manejan reactivos y deben ser modificados para soportar cantidades decimales con step=0.25.
+
+### 17.1 Inputs de cantidad (step + min)
+
+| Archivo | Cambio necesario |
+|---------|-----------------|
+| `components/FormPedidoYEditarPedido/SeccionRecursosForm.tsx` | `min: 1` → `min: 0.25`, agregar `step: 0.25` condicional para reactivos; `parseInt` → `Number()` |
+| `components/FormPedidoYEditarPedido/ModalAgregarRecurso.tsx` | `min: 1` → `min: 0.25` condicional para reactivos; `Number()` para aceptar decimales |
+| `components/GestionRecursos/StockDialog.tsx` | `min: 1` → `min: 0.25` para reactivos/sustancias; `parseInt` → `Number()` |
+| `components/GestionRecursos/StockByEdificioDialog.tsx` | `step: 0.01` → `step: 0.25` y `min: 0.01` → `min: 0.25` para reactivos y sustancias |
+| `components/GestionRecursos/RecursoDialog.tsx` | `step: 0.01` → `step: 0.25` en sustancias vinculadas |
+| `components/EvaluacionPedido/RecursosEditables.tsx` | Regex `/^\d+$/` → permitir decimales; `parseInt` → `Number()`; agregar `step` condicional |
+| `components/PostClase/DescarteDialog.tsx` | `parseInt` → `Number()`; `Math.trunc` → valor exacto; `min: 1` → `min: 0.25` para reactivos |
+
+### 17.2 Validación de cantidad
+
+| Archivo | Cambio necesario |
+|---------|-----------------|
+| `hooks/useRecursosForm.ts` | Regla `Number(value) >= 1` → `>= 0.25` condicional para reactivos; `Number(draft.cantidad)` sin redondeo |
+| `hooks/useDisponibilidad.ts` | `stock >= rea.cantidad` ya funciona con `Number()` — verificar step 0.25 en la UI |
+| `hooks/useEvaluacionPedido.ts` | `guardarCantidad` ya usa `apiPedidos.updateCantidadRecurso` con decimal — verificar tipos |
+| `hooks/usePostClase.ts` | Helpers de descarte (`parseInt`/`Math.trunc`) → `Number()` para soportar decimales |
+
+### 17.3 Display de stock (sin truncar)
+
+| Archivo | Cambio necesario |
+|---------|-----------------|
+| `components/GestionRecursos/RecursosTabla.tsx` | `getStock()` eliminar `Math.trunc()`, retornar `Number()` |
+| `components/HistorialStock/HistorialStockView.tsx` | Eliminar `Math.trunc(stockActual)` en todas las cards y filas |
+| `components/PostClase/MaterialesDescarteTable.tsx` | Eliminar helper `int = Math.trunc`, usar `Number()` |
+| `components/SeccionRecursos.tsx` | Mostrar `cantidad.toFixed(2)` si es reactivo |
+| `components/EvaluacionPedido/PanelDisponibilidad.tsx` | Mostrar `stockActual` exacto sin truncar |
+| `pages/DetallePedido.tsx` | Stock en badges/columnas sin truncar |
+| `pages/ListaPedidos.tsx` | Stock en badges/columnas sin truncar |
+
+### 17.4 PDF / exportaciones
+
+| Archivo | Cambio necesario |
+|---------|-----------------|
+| `utils/historialStock.ts` | Eliminar `Math.trunc()`, usar `Number()` para valores exactos |
+
+### 17.5 Servicios API
+
+| Archivo | Cambio necesario |
+|---------|-----------------|
+| `services/api.ts` | `apiPedidos.crear`/`.editar` — la sección `reactivos` envía `cantidad: number` (decimal); `apiPedidos.evaluarActualizarReactivo` envía `cantidad` como decimal |
+| `types.ts` | Verificar que `VerificacionReactivo.stockActual`, `StockRecurso.cantidadActual`, `DisponibilidadReactivo.stockActual` usen `number` (ya es así) |
+
+---
