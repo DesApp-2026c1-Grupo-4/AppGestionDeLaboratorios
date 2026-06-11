@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Put, Delete, Body, Param, Query, HttpCode, HttpStatus } from '@nestjs/common';
+import { Controller, Get, Post, Put, Patch, Delete, Body, Param, Query, HttpCode, HttpStatus } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBody, ApiQuery, ApiParam } from '@nestjs/swagger';
 import { EquipoService } from './equipo.service';
 import { CreateEquipoDto, UpdateEquipoDto } from './dto/equipo.dto';
@@ -148,6 +148,29 @@ export class EquipoController {
   })
   create(@Body() createDto: CreateEquipoDto) {
     return this.equipoService.create(createDto);
+  }
+
+  @Patch(':id/completar-mantenimiento')
+  @ApiOperation({ summary: 'Completar mantenimiento de un equipo: pasa a disponible y restablece usos' })
+  @ApiParam({ name: 'id', description: 'ID del equipo', type: Number })
+  @ApiResponse({
+    status: 200,
+    description: 'Mantenimiento completado',
+    schema: {
+      type: 'object',
+      example: {
+        id: 1,
+        estado: 'disponible',
+        usosRestantes: 10,
+        recurso: { id: 1, nombre: 'Microscopio', tipo: { id: 1, nombre: 'equipo' } },
+        laboratorio: { id: 1, nombre: 'Laboratorio de Química 1' }
+      }
+    }
+  })
+  @ApiResponse({ status: 404, description: 'Equipo no encontrado' })
+  @ApiResponse({ status: 400, description: 'El equipo no está en estado mantenimiento' })
+  completarMantenimiento(@Param('id') id: string) {
+    return this.equipoService.completarMantenimiento(+id);
   }
 
   @Put(':id')

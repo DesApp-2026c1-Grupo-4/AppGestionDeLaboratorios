@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Equipo, EstadoEquipo } from './equipo.entity';
@@ -104,6 +104,31 @@ export class EquipoService {
       await this.historialEquipoService.createAutomatico(equipoId);
     }
     await this.equipoRepository.save(equipo);
+  }
+
+  async completarMantenimiento(equipoId: number): Promise<Equipo> {
+    const equipo = await this.equipoRepository.findOne({
+      where: { id: equipoId },
+      relations: ['recurso', 'laboratorio'],
+    });
+    if (!equipo) {
+      throw new NotFoundException(`Equipo con ID ${equipoId} no encontrado`);
+    }
+    if (equipo.estado !== EstadoEquipo.MANTENIMIENTO) {
+      throw new BadRequestException('El equipo no está en estado mantenimiento');
+    }
+
+    equipo.estado = EstadoEquipo.DISPONIBLE;
+    equipo.usosRestantes = equipo.cantidadUsos;
+    const saved = await this.equipoRepository.save(equipo);
+
+    await this.historialEquipoService.create({
+      equipoId,
+      estadoNuevo: EstadoEquipo.DISPONIBLE,
+      comentario: 'Mantenimiento completado',
+    });
+
+    return this.excludeKeys(saved, ['recursoId', 'laboratorioId']);
   }
 
   async update(id: number, data: Partial<Equipo>): Promise<Equipo> {

@@ -294,3 +294,60 @@ export interface ReactivoSustancia {
 | `POST` | `/reactivos-sustancias` | Crear vínculo reactivo ↔ sustancia |
 | `DELETE` | `/reactivos-sustancias/:id` | Eliminar vínculo |
 | `GET` | `/recursos/agrupados` | Obtener sustancias básicas disponibles para el dropdown |
+
+---
+
+# Frontend — Botón "Realizar mantenimiento" en Gestión de Equipos
+
+> ⏳ **PENDIENTE**
+
+## Resumen
+Agregar un botón "Realizar mantenimiento" en la tabla de equipos (`EquiposTabla`) que solo aparezca cuando el equipo esté en estado `"mantenimiento"`. Al presionarlo, llama al endpoint `PATCH /equipos/:id/completar-mantenimiento`, el equipo vuelve a `"disponible"` y se resetear los usos restantes.
+
+## Cambios necesarios
+
+### 1. `services/api.ts` — Nuevo método
+
+```typescript
+completarMantenimiento: (id: number) =>
+  fetchJson<Equipo>(`/equipos/${id}/completar-mantenimiento`, {
+    method: 'PATCH',
+  }),
+```
+
+Agregar dentro del objeto `apiEquipos`, después de `deleteHistorial` o al final.
+
+### 2. `hooks/useGestionRecursos.ts` — Nuevo método `completarMantenimientoEquipo`
+
+```typescript
+const completarMantenimientoEquipo = async (id: number) => {
+  try {
+    await apiEquipos.completarMantenimiento(id);
+    await inicializar(); // refrescar datos
+  } catch (error) {
+    console.error("Error al completar mantenimiento:", error);
+  }
+};
+```
+
+Agregar en el return del hook.
+
+### 3. `components/GestionRecursos/EquiposTabla.tsx` — Botón en columna Acciones
+
+- Agregar prop `onCompletarMantenimiento?: (id: number) => void`
+- En cada fila, cuando `eq.estado === "mantenimiento"`, mostrar un botón con icono `BuildCheck` (o `CheckCircle`) y tooltip "Realizar mantenimiento"
+- Al hacer click, llamar `onCompletarMantenimiento(eq.id)`
+
+### 4. `pages/GestionRecursos.tsx` — Wired del botón
+
+- Extraer `completarMantenimientoEquipo` del hook
+- Pasarlo como prop `onCompletarMantenimiento` a `EquiposTablaComp`
+
+## Resumen de archivos a modificar
+
+| Archivo | Cambio | Estado |
+|---------|--------|--------|
+| `services/api.ts` | Agregar `apiEquipos.completarMantenimiento()` | ⏳ |
+| `hooks/useGestionRecursos.ts` | Agregar `completarMantenimientoEquipo()` | ⏳ |
+| `components/GestionRecursos/EquiposTabla.tsx` | Botón "Realizar mantenimiento" en filas con estado mantenimiento | ⏳ |
+| `pages/GestionRecursos.tsx` | Wire del nuevo método al componente | ⏳ |
