@@ -63,6 +63,7 @@ export function RecursoDialog({ open, tipoId, recurso, onClose, onGuardar, susta
   const [sustanciasVinculadas, setSustanciasVinculadas] = useState<SustanciaVinculada[]>([]);
   const [selectedSustancia, setSelectedSustancia] = useState<{ id: number; nombre: string } | null>(null);
   const [cantidadSustancia, setCantidadSustancia] = useState("");
+  const [sustanciaDrafts, setSustanciaDrafts] = useState<Record<number, string>>({});
 
   useEffect(() => {
     if (open && !wasOpen.current) lastActiveRef.current = document.activeElement as HTMLElement | null;
@@ -86,6 +87,7 @@ export function RecursoDialog({ open, tipoId, recurso, onClose, onGuardar, susta
         setSustanciasVinculadas([]);
         setSelectedSustancia(null);
         setCantidadSustancia("");
+        setSustanciaDrafts({});
         setTab(0);
       }, 0);
     }
@@ -218,7 +220,7 @@ export function RecursoDialog({ open, tipoId, recurso, onClose, onGuardar, susta
       <Typography variant="caption" color="text.secondary">
         Seleccioná las sustancias básicas que componen este reactivo y la cantidad necesaria por unidad.
       </Typography>
-      <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+      <Stack direction="row" spacing={1} sx={{ alignItems: "stretch" }}>
         <Autocomplete
           options={sustanciasDisponibles}
           getOptionLabel={opt => opt.nombre}
@@ -256,28 +258,36 @@ export function RecursoDialog({ open, tipoId, recurso, onClose, onGuardar, susta
       ) : (
         <List dense disablePadding>
           {sustanciasVinculadas.map((s, i) => (
-            <ListItem
-              key={i}
-              secondaryAction={
-                <IconButton edge="end" size="small" onClick={() => handleEliminarSustancia(i)}>
-                  <DeleteOutlined fontSize="small" />
-                </IconButton>
-              }
-              sx={{ px: 0 }}
-            >
+            <ListItem key={i} sx={{ px: 0 }}>
               <ListItemText
                 primary={s.nombre}
                 slotProps={{ primary: { variant: "body2" } }}
-                sx={{ mr: 1 }}
+                sx={{ mr: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
               />
               <TextField
                 type="number"
                 size="small"
-                value={Number(s.cantidad)}
-                onChange={e => handleCambiarCantidadSustancia(i, Number(e.target.value))}
-                slotProps={{ htmlInput: { min: 0.01, step: 0.01, style: { width: 70 } } }}
-                sx={{ width: 100, mr: 1 }}
+                value={sustanciaDrafts[i] ?? String(s.cantidad)}
+                onChange={e => {
+                  const val = e.target.value;
+                  if (val === "" || /^\d+(\.\d*)?$/.test(val)) {
+                    setSustanciaDrafts(prev => ({ ...prev, [i]: val }));
+                  }
+                }}
+                onBlur={() => {
+                  const draft = sustanciaDrafts[i];
+                  if (draft === undefined) return;
+                  setSustanciaDrafts(prev => { const { [i]: _, ...rest } = prev; return rest; });
+                  if (draft === "") return;
+                  const num = Number(draft);
+                  if (num > 0) handleCambiarCantidadSustancia(i, num);
+                }}
+                slotProps={{ htmlInput: { min: 0.01, step: 0.01, style: { width: 90 } } }}
+                sx={{ width: 120, mr: 1, flexShrink: 0 }}
               />
+              <IconButton edge="end" size="small" onClick={() => handleEliminarSustancia(i)} sx={{ flexShrink: 0 }}>
+                <DeleteOutlined fontSize="small" />
+              </IconButton>
             </ListItem>
           ))}
         </List>
@@ -294,15 +304,15 @@ export function RecursoDialog({ open, tipoId, recurso, onClose, onGuardar, susta
       fullScreen={isMobile}
       slotProps={{ transition: { onExited: () => { const lastActive = lastActiveRef.current; if (lastActive && document.contains(lastActive)) lastActive.focus(); } } }}
     >
-      <DialogTitle>
+      <DialogTitle sx={{ pb: showTabs ? 0 : undefined }}>
         {isEdit ? `Editar ${tipoLabel}` : `Nuevo ${tipoLabel}`}
-        {showTabs && (
-          <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ mt: 1 }}>
-            <Tab label="Editar" />
-            <Tab label="Sustancias básicas" />
-          </Tabs>
-        )}
       </DialogTitle>
+      {showTabs && (
+        <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ px: 3 }}>
+          <Tab label="Editar" />
+          <Tab label="Sustancias básicas" />
+        </Tabs>
+      )}
       <DialogContent>
         {showTabs ? (
           tab === 0 ? renderCamposBasicos() : renderSustancias()

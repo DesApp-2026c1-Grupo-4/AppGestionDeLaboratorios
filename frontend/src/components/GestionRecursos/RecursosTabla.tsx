@@ -71,7 +71,7 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear
   const [deleteTarget, setDeleteTarget] = useState<Recurso | null>(null);
   const [stockByEdificioOpen, setStockByEdificioOpen] = useState<{ recurso: Recurso; stockEntries: Stock[]; operacion: "sumar" | "restar" } | null>(null);
 
-  const getStock = (id: number) => stock.filter(s => s.recurso_id === id).reduce((sum, s) => sum + s.cantidad_actual, 0);
+  const getStock = (id: number) => Math.trunc(stock.filter(s => s.recurso_id === id).reduce((sum, s) => sum + s.cantidad_actual, 0));
   const filtrados = useMemo(() => {
     return recursos.filter(r => {
       if (r.tipo_nombre !== tipoId) return false;

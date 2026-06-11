@@ -671,6 +671,15 @@ export class PedidoService {
             }
           }
         }
+
+        const tipoMovimientoPrep = pr.recurso?.esReutilizable ? 'en_uso' : 'desecho';
+        movimientosPorRecurso.push({
+          recursoId: pr.recursoId,
+          edificioId: edificioIdLab,
+          cantidad: pr.cantidad,
+          tipo: tipoMovimientoPrep,
+          nombre: pr.recurso?.nombre || `Recurso ${pr.recursoId}`,
+        });
       } else {
         const stockTotal = await this.stockService.getCantidadDisponible(pr.recursoId);
         if (pr.cantidad > stockTotal) {

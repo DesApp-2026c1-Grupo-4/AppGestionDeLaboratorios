@@ -112,12 +112,12 @@ export function HistorialStockResumen({
   unidad: string;
 }) {
   const cards = [
-    { label: "Stock actual", value: `${stockActual ?? 0}`, detail: unidad, color: "primary.main",
+    { label: "Stock actual", value: `${Math.trunc(stockActual ?? 0)}`, detail: unidad, color: "primary.main",
       tooltip: "Para materiales y reactivos no reutilizables, el stock disponible ya descuenta las cantidades reservadas. Muestra lo que hay físicamente menos lo comprometido." },
-    { label: "Stock reservado", value: `${stockReservado}`, detail: unidad, color: "warning.main",
+    { label: "Stock reservado", value: `${Math.trunc(stockReservado)}`, detail: unidad, color: "warning.main",
       tooltip: "Cantidad actualmente en uso o reservada en pedidos activos." },
-    { label: "Total entradas", value: `${totalEntradas}`, detail: unidad, color: "success.main" },
-    { label: "Total salidas", value: `${totalSalidas}`, detail: unidad, color: "error.main" },
+    { label: "Total entradas", value: `${Math.trunc(totalEntradas)}`, detail: unidad, color: "success.main" },
+    { label: "Total salidas", value: `${Math.trunc(totalSalidas)}`, detail: unidad, color: "error.main" },
     { label: "Movimientos", value: `${totalMovimientos}`, detail: "registros", color: "text.primary" },
   ];
 
@@ -153,7 +153,7 @@ export function HistorialStockResumenTipos({ resumenPorTipo, unidad, label }: { 
           return (
             <Chip
               key={tipo}
-              label={`${cfg.label}: ${resumenPorTipo[tipo]} ${unidad}`}
+              label={`${cfg.label}: ${Math.trunc(resumenPorTipo[tipo])} ${unidad}`}
               color={cfg.color}
               variant="outlined"
               sx={{ fontWeight: 700 }}
@@ -232,9 +232,9 @@ export function HistorialStockPorEdificio({
         {perEdificioStats.map((entry) => {
         const accent = getColorForEdificio(entry.edificioId);
         const cards = [
-          { label: "Stock actual", value: `${entry.stockActual}`, detail: unidad, color: "primary.main" },
-          { label: "Total entradas", value: `${entry.totalEntradas}`, detail: unidad, color: "success.main" },
-          { label: "Total salidas", value: `${entry.totalSalidas}`, detail: unidad, color: "error.main" },
+          { label: "Stock actual", value: `${Math.trunc(entry.stockActual)}`, detail: unidad, color: "primary.main" },
+          { label: "Total entradas", value: `${Math.trunc(entry.totalEntradas)}`, detail: unidad, color: "success.main" },
+          { label: "Total salidas", value: `${Math.trunc(entry.totalSalidas)}`, detail: unidad, color: "error.main" },
           { label: "Movimientos", value: `${entry.totalMovimientos}`, detail: "registros", color: "text.primary" },
         ];
         return (
@@ -303,7 +303,7 @@ export function HistorialStockTabla({ movimientos, unidad, edificioNombreMap }: 
                   </TableCell>
                   <TableCell align="right">
                     <Typography variant="body2" sx={{ fontWeight: 600, color: cfg.color === "success" ? "success.main" : "error.main" }}>
-                      {cfg.signo}{movimiento.cantidad} {unidad}
+                      {cfg.signo}{Math.trunc(movimiento.cantidad)} {unidad}
                     </Typography>
                   </TableCell>
                   <TableCell align="center">

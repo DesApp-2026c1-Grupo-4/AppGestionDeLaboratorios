@@ -105,6 +105,8 @@ export function StockDialog({ open, recurso, stockActual, initialOperacion = "su
             fullWidth
             value={cantidad}
             onChange={e => setCantidad(e.target.value)}
+            error={cantidad !== "" && !isValid}
+            helperText={cantidad !== "" && !isValid && !isNegative ? "La cantidad debe ser al menos 1" : ""}
             slotProps={{ htmlInput: { min: 1 } }}
           />
 

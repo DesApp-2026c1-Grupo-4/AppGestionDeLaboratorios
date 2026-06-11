@@ -222,10 +222,10 @@ export function buildHistorialStockPdf(params: {
   const cardWidth3 = (usableWidth - gap * 2) / 3;
   const cardWidth2 = (usableWidth - gap) / 2;
   const cardHeight = 76;
-  drawSmallCard(marginX, cursorY, cardWidth3, cardHeight, "Stock actual", `${stockActual ?? 0}`, unidad, [37, 99, 235]);
-  drawSmallCard(marginX + cardWidth3 + gap, cursorY, cardWidth3, cardHeight, "Stock reservado", `${stockReservado}`, unidad, [180, 83, 9]);
-  drawSmallCard(marginX + (cardWidth3 + gap) * 2, cursorY, cardWidth3, cardHeight, "Total entradas", `${totalEntradas}`, unidad, [21, 128, 61]);
-  drawSmallCard(marginX, cursorY + cardHeight + gap, cardWidth2, cardHeight, "Total salidas", `${totalSalidas}`, unidad, [185, 28, 28]);
+  drawSmallCard(marginX, cursorY, cardWidth3, cardHeight, "Stock actual", `${Math.trunc(stockActual ?? 0)}`, unidad, [37, 99, 235]);
+  drawSmallCard(marginX + cardWidth3 + gap, cursorY, cardWidth3, cardHeight, "Stock reservado", `${Math.trunc(stockReservado)}`, unidad, [180, 83, 9]);
+  drawSmallCard(marginX + (cardWidth3 + gap) * 2, cursorY, cardWidth3, cardHeight, "Total entradas", `${Math.trunc(totalEntradas)}`, unidad, [21, 128, 61]);
+  drawSmallCard(marginX, cursorY + cardHeight + gap, cardWidth2, cardHeight, "Total salidas", `${Math.trunc(totalSalidas)}`, unidad, [185, 28, 28]);
   drawSmallCard(marginX + cardWidth2 + gap, cursorY + cardHeight + gap, cardWidth2, cardHeight, "Movimientos", `${movimientos.length}`, "registros", [15, 23, 42]);
   cursorY += cardHeight * 2 + gap + 28;
 
@@ -240,7 +240,7 @@ export function buildHistorialStockPdf(params: {
       const width = rowIndex === 1 ? (usableWidth - pillGap) / 2 : pillWidth;
       const x = marginX + colIndex * (width + pillGap);
       const cfg = TIPO_CONFIG[tipo];
-      drawPillCard(x, rowY, width, pillHeight, cfg.label, `${resumenPorTipo[tipo]} ${unidad}`, typeAccent[tipo]);
+      drawPillCard(x, rowY, width, pillHeight, cfg.label, `${Math.trunc(resumenPorTipo[tipo])} ${unidad}`, typeAccent[tipo]);
     });
   });
   cursorY += pillHeight * 2 + 34;
@@ -263,9 +263,9 @@ export function buildHistorialStockPdf(params: {
       doc.setFontSize(9);
       doc.text(entry.nombre, x + 12, y + 14);
       const stats: { label: string; value: number; color: [number, number, number] }[] = [
-        { label: "Stock actual", value: entry.stockActual, color: [37, 99, 235] },
-        { label: "Total entradas", value: entry.totalEntradas, color: [21, 128, 61] },
-        { label: "Total salidas", value: entry.totalSalidas, color: [185, 28, 28] },
+        { label: "Stock actual", value: Math.trunc(entry.stockActual), color: [37, 99, 235] },
+        { label: "Total entradas", value: Math.trunc(entry.totalEntradas), color: [21, 128, 61] },
+        { label: "Total salidas", value: Math.trunc(entry.totalSalidas), color: [185, 28, 28] },
         { label: "Movimientos", value: entry.totalMovimientos, color: [15, 23, 42] },
       ];
       stats.forEach((s, si) => {
@@ -338,7 +338,7 @@ export function buildHistorialStockPdf(params: {
     const pedidoLabel = movimiento.pedidoId != null ? `#${movimiento.pedidoId}` : "—";
     doc.text(pedidoLabel, tableContentX + fechaW + tipoW + 12, rowY + 20);
     doc.setFontSize(10);
-    doc.text(`${TIPO_CONFIG[movimiento.tipo].signo}${movimiento.cantidad} ${unidad}`, tableContentX + fechaW + tipoW + pedidoW + 12, rowY + 20);
+    doc.text(`${TIPO_CONFIG[movimiento.tipo].signo}${Math.trunc(movimiento.cantidad)} ${unidad}`, tableContentX + fechaW + tipoW + pedidoW + 12, rowY + 20);
   };
 
   if (movimientos.length === 0) {

@@ -43,7 +43,7 @@ export function StockByEdificioDialog({ open, recurso, stockEntries, edificios, 
 }
 
 function StockByEdificioDialogContent({ recurso, stockEntries, edificios, initialOperacion = "sumar", readOnly = false, onClose, onGuardar }: Omit<Props, "open">) {
-  const [localAmount, setLocalAmount] = useState(0);
+  const [localAmount, setLocalAmount] = useState("");
   const [localOp, setLocalOp] = useState<"sumar" | "restar">(initialOperacion);
   const [selectedEdificio, setSelectedEdificio] = useState<number | "">("");
   const [tipoSalida, setTipoSalida] = useState<'desecho' | 'rotura' | 'expirado'>('desecho');
@@ -53,12 +53,14 @@ function StockByEdificioDialogContent({ recurso, stockEntries, edificios, initia
     : stockEntries.find((entry) => entry.edificio?.id === selectedEdificio) ?? null;
 
   const availableStock = selectedStockEntry?.cantidad_actual ?? 0;
-  const validationError =
-    localOp === "restar" && selectedEdificio !== ""
+  const localAmountNum = Number(localAmount);
+  const validationError = localAmount !== "" && localAmountNum <= 0
+    ? "La cantidad debe ser al menos 1"
+    : localOp === "restar" && selectedEdificio !== ""
       ? availableStock <= 0
         ? "El edificio seleccionado no tiene stock asignado para restar."
-        : localAmount > 0 && localAmount > availableStock
-          ? `No puedes restar ${localAmount} porque el edificio seleccionado solo tiene ${availableStock}.`
+        : localAmountNum > 0 && localAmountNum > availableStock
+          ? `No puedes restar ${localAmountNum} porque el edificio seleccionado solo tiene ${availableStock}.`
           : ""
       : "";
 
@@ -67,9 +69,9 @@ function StockByEdificioDialogContent({ recurso, stockEntries, edificios, initia
   };
 
   const handleApply = () => {
-    if (!recurso || localAmount <= 0 || selectedEdificio === "" || validationError) return;
+    if (!recurso || localAmountNum <= 0 || selectedEdificio === "" || validationError) return;
     const tipo = localOp === 'restar' ? tipoSalida : undefined;
-    onGuardar(recurso.id, localOp, localAmount, tipo, selectedEdificio);
+    onGuardar(recurso.id, localOp, localAmountNum, tipo, selectedEdificio);
     onClose();
   };
 
@@ -162,7 +164,7 @@ function StockByEdificioDialogContent({ recurso, stockEntries, edificios, initia
                 type="number"
                 size="small"
                 value={localAmount}
-                onChange={(e) => setLocalAmount(Number(e.target.value))}
+                onChange={(e) => setLocalAmount(e.target.value)}
                 fullWidth
               />
             </Box>
@@ -190,7 +192,7 @@ function StockByEdificioDialogContent({ recurso, stockEntries, edificios, initia
             ) : null}
 
             <Box sx={{ display: "flex", justifyContent: "flex-end" }}>
-              <Button variant="contained" onClick={handleApply} disabled={!recurso || localAmount <= 0 || selectedEdificio === "" || !!validationError} sx={{ minWidth: 140 }}>
+              <Button variant="contained" onClick={handleApply} disabled={!recurso || localAmountNum <= 0 || selectedEdificio === "" || !!validationError} sx={{ minWidth: 140 }}>
                 Aplicar
               </Button>
             </Box>
