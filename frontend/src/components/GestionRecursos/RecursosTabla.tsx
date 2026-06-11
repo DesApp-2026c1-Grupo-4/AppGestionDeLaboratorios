@@ -71,7 +71,7 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear
   const [deleteTarget, setDeleteTarget] = useState<Recurso | null>(null);
   const [stockByEdificioOpen, setStockByEdificioOpen] = useState<{ recurso: Recurso; stockEntries: Stock[]; operacion: "sumar" | "restar" } | null>(null);
 
-  const getStock = (id: number) => Math.trunc(stock.filter(s => s.recurso_id === id).reduce((sum, s) => sum + s.cantidad_actual, 0));
+  const getStock = (id: number) => Math.trunc(stock.filter(s => s.recurso_id === id).reduce((sum, s) => sum + Number(s.cantidad_actual), 0));
   const filtrados = useMemo(() => {
     return recursos.filter(r => {
       if (r.tipo_nombre !== tipoId) return false;
@@ -98,7 +98,6 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear
   const handleNuevo = () => { setEditTarget(null); setDialogOpen(true); };
 
   const handleOpenStockByEdificio = async (recurso: Recurso, operacion: "sumar" | "restar") => {
-    setStockByEdificioOpen({ recurso, stockEntries: [], operacion });
     try {
       const stockEntries = await apiStock.getByRecursoId(recurso.id);
       setStockByEdificioOpen({ recurso, stockEntries: stockEntries.map(toLocalStock), operacion });
@@ -246,6 +245,13 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear
                     </TableCell>
                     <TableCell align="right">
                       <Box sx={{ display: "flex", gap: 0.5, justifyContent: "flex-end" }}>
+                        {r.requiere_preparacion && (
+                          <Tooltip title="Detalle de preparación">
+                            <IconButton size="small" color="info" onClick={() => navigate(`/recurso/${r.id}`)}>
+                              <InfoOutlined fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
+                        )}
                         <Tooltip title="Historial">
                           <IconButton size="small" color="secondary" onClick={() => (onHistorial ? onHistorial(r.id) : navigate(`/historial/${r.id}`))}>
                             <History fontSize="small" />
@@ -278,6 +284,7 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear
         onClose={() => setDialogOpen(false)}
         onGuardar={handleGuardar}
         sustanciasBasicas={sustanciasBasicas}
+        hasStock={editTarget ? getStock(editTarget.id) > 0 : false}
       />
 
       <DeleteDialog
@@ -305,7 +312,7 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear
         initialOperacion={stockByEdificioOpen?.operacion}
         readOnly={stockByEdificioOpen?.recurso?.tipo_nombre === 'reactivo' && !!stockByEdificioOpen?.recurso?.requiere_preparacion}
         onClose={() => setStockByEdificioOpen(null)}
-        onGuardar={(recursoId, op, cantidad, tipoMovimiento, edificioId) => { onStock(recursoId, op, cantidad, tipoMovimiento, edificioId); setStockByEdificioOpen(null); }}
+        onGuardar={async (recursoId, op, cantidad, tipoMovimiento, edificioId) => { await onStock(recursoId, op, cantidad, tipoMovimiento, edificioId); setStockByEdificioOpen(null); }}
       />
     </>
   );

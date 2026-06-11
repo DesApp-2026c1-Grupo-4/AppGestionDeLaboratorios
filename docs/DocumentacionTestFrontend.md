@@ -19,18 +19,21 @@ Validar el correcto funcionamiento de los flujos críticos del sistema desde la 
 | Evaluación de pedidos | `EvaluacionPedido.test.tsx` |
 | Creación de pedidos | `FormPedido.test.tsx` |
 | Gestión de recursos | `GestionRecursos.test.tsx` |
+| Gestión de recursos (hook) | `useGestionRecursos.test.tsx` |
 | Historial de stock | `HistorialStock.test.tsx` |
 | Lista de pedidos | `ListaPedidos.test.tsx` |
 | Detalle de pedido | `DetallePedido.test.tsx` |
 | Inicio de sesión | `Login.test.tsx` |
 | Rutas protegidas | `ProtectedRoute.test.tsx` |
 | Calendario de reservas | `CalendarioReservas.test.tsx` |
+| Ordenar pedidos (diálogo) | `OrdenarPedidosDialog.test.tsx` |
 | PostClase — Reportar estado equipos | `EstadoEquipoDialog.test.tsx` |
 | PostClase — Tabla de estado de equipos | `EquiposEstadoTable.test.tsx` |
 | PostClase — Descartes de materiales | `DescarteDialog.test.tsx` |
 | PostClase — Tabla de descartes de materiales | `MaterialesDescarteTable.test.tsx` |
 | PostClase — Sección de recursos | `SeccionRecursos.test.tsx` |
 | PostClase — Hook usePostClase | `usePostClase.test.ts` |
+| Transformaciones (utilidades) | `transformaciones.test.ts` |
 
 ---
 
@@ -270,6 +273,75 @@ Validar el correcto funcionamiento de los flujos críticos del sistema desde la 
 | 10 | Edificios para recurso | `getEdificiosParaRecurso` agrupa movimientos en uso por edificio. |
 | 11 | Cantidad máxima descarte | `getCantidadMaximaDescarte` calcula restando el otro tipo. |
 
+### 4.16 Ordenar pedidos — diálogo (`OrdenarPedidosDialog.test.tsx`)
+
+| # | Caso | Descripción |
+|---|---|---|
+| 1 | No renderiza si open=false | Retorna contenido vacío cuando el diálogo está cerrado. |
+| 2 | Título y opciones visibles | Muestra el título "Ordenar pedidos" y los campos/direcciones disponibles. |
+| 3 | Valores por defecto | Fecha y Descendente seleccionados por defecto al abrir. |
+| 4 | Cambiar campo de ordenamiento | Seleccionar Docente y luego Laboratorio se refleja en los radios. |
+| 5 | Cambiar dirección | Seleccionar Ascendente se refleja en el radio. |
+| 6 | Aplicar ordenamiento | Llama a `onApply` con `{ field, direction }` al hacer clic en Ordenar. |
+| 7 | Valores iniciales custom | Si se pasan `initialField` y `initialDirection`, se usan en `onApply`. |
+| 8 | Cancelar cierra el diálogo | Llama a `onClose` al hacer clic en Cancelar. |
+| 9 | Limpiar resetea a valores por defecto | Llama a `onClear` y restaura field=fecha, direction=desc. |
+| 10 | Funciona sin onClear | Limpiar sin callback no rompe y resetea internamente. |
+
+### 4.17 Transformaciones — utilidades (`transformaciones.test.ts`)
+
+| # | Caso | Descripción |
+|---|---|---|
+| 1 | `toLocalRecurso` mapea todos los campos | Incluye tipo anidado con `tipo_id` y `tipo_nombre`. |
+| 2 | `toLocalRecurso` usa valores por defecto | Cuando faltan campos, asigna "unidades", false, 0, "". |
+| 3 | `toLocalRecurso` soporta snake_case antiguo | Acepta `requiere_preparacion` (snake_case) desde backend legacy. |
+| 4 | `toLocalRecurso` prefiere camelCase | `requierePreparacion` tiene prioridad sobre `requiere_preparacion`. |
+| 5 | `toLocalEquipo` mapea todos los campos | Incluye objetos anidados recurso y laboratorio. |
+| 6 | `toLocalEquipo` usa 0 cuando falta objeto | `recurso_id` y `laboratorio_id` son 0 si no existen. |
+| 7 | `toLocalEquipo` default cantidad_usos=10 | Cuando faltan `cantidadUsos` y `usosRestantes`, usa 10. |
+| 8 | `toLocalEquipo` usa usosRestantes | `usosRestantes` se usa cuando falta `cantidadUsos`. |
+| 9 | `toLocalLaboratorio` mapea con edificio | Incluye `edificio_id` desde el objeto anidado. |
+| 10 | `toLocalLaboratorio` usa 0 sin edificio | `edificio_id` es 0 cuando no hay objeto edificio. |
+| 11 | `toLocalStock` mapea stock simple | Sin edificio, `edificio: null`, `esDerivado: false`. |
+| 12 | `toLocalStock` con edificio | Mapea el objeto edificio correctamente. |
+| 13 | `toLocalStock` derivado con sustancias | Mapea `esDerivado: true` y array de sustancias. |
+
+### 4.18 Gestión de Recursos — Hook (`useGestionRecursos.test.tsx`)
+
+| # | Caso | Descripción |
+|---|---|---|
+| 1 | Inicializar carga datos | Llama a APIs y setea recursos, stock, equipos, laboratorios, edificios. |
+| 2 | actualizarStock ingreso | Crea movimiento con `tipo: "ingreso"` y refresca stock. |
+| 3 | actualizarStock egreso | Crea movimiento con tipo específico (desecho). |
+| 4 | crearRecurso con sustancias | Vincula sustancias y refresca stock del nuevo recurso. |
+| 5 | editarRecurso con sustancias | Actualiza vínculos existentes (PUT) y crea nuevos (POST). |
+| 6 | crearRecurso sin sustancias | No vincula ni refresca. |
+| 7 | getTipoIdPorNombre | Retorna el ID correcto (case-insensitive) o 0 si no existe. |
+| 8 | getStock | Retorna cantidad total del recurso o 0 si no existe. |
+| 9 | eliminarRecurso | Elimina recurso y lo remueve del estado local. |
+| 10 | crearEquipo exitoso | Crea equipo y su historial de ingreso. |
+| 11 | crearEquipo error | Muestra snackbar de error si falla la API. |
+| 12 | editarEquipo con cambio de estado | Crea historial cuando el estado cambia. |
+| 13 | editarEquipo sin cambio de estado | No crea historial si el estado no cambia. |
+| 14 | editarEquipo error | Muestra snackbar de error si falla la API. |
+| 15 | eliminarEquipo exitoso | Elimina y muestra snackbar de éxito. |
+| 16 | eliminarEquipo error | Muestra snackbar de error si falla la API. |
+| 17 | crearLaboratorio exitoso | Crea laboratorio y lo agrega al estado. |
+| 18 | crearLaboratorio error | Muestra snackbar de error si falla. |
+| 19 | editarLaboratorio exitoso | Actualiza laboratorio y muestra éxito. |
+| 20 | editarLaboratorio error | Muestra snackbar de error si falla. |
+| 21 | eliminarLaboratorio exitoso | Elimina y lo remueve del estado. |
+| 22 | eliminarLaboratorio error | Muestra snackbar de error si falla. |
+| 23 | crearEdificio exitoso | Crea edificio y lo agrega al estado. |
+| 24 | crearEdificio error | Muestra snackbar de error si falla. |
+| 25 | eliminarEdificio exitoso | Elimina y lo remueve del estado. |
+| 26 | eliminarEdificio error | Muestra snackbar de error si falla. |
+| 27 | actualizarStock error | Muestra error en consola si falla la API. |
+| 28 | crearRecurso tipo_nombre inválido | Lanza "Tipo de recurso no encontrado". |
+| 29 | editarRecurso tipo_nombre inválido | Lanza "Tipo de recurso no encontrado". |
+| 30 | editarRecurso sin sustancias | No vincula ni refresca. |
+| 31 | vincularSustancias en edición elimina enlaces removidos | DELETE + PUT sobre vínculos existentes. |
+
 ---
 
 ## 5. Resultados actuales
@@ -278,19 +350,19 @@ Validar el correcto funcionamiento de los flujos críticos del sistema desde la 
 
 | Métrica | Valor |
 |---|---|
-| Archivos de test | 15 |
-| Tests totales | 128 |
-| Tests pasados | 128 (100%) |
+| Archivos de test | 20 |
+| Tests totales | 211 |
+| Tests pasados | 211 (100%) |
 | Tests fallidos | 0 |
 
 ### 5.2 Cobertura de código
 
 | Métrica | Porcentaje |
-|---|---|---|
-| Statements (sentencias) | 81.6% |
-| Branches (ramas condicionales) | 70.98% |
-| Functions (funciones) | 63.79% |
-| Lines (líneas) | 83.88% |
+|---|---|
+| Statements (sentencias) | 81.86% |
+| Branches (ramas condicionales) | 71.13% |
+| Functions (funciones) | 66.18% |
+| Lines (líneas) | 85.15% |
 
 ### 5.3 Desglose por módulo
 
@@ -298,27 +370,32 @@ Validar el correcto funcionamiento de los flujos críticos del sistema desde la 
 |---|---|---|---|---|
 | `theme.ts` | 100% | 100% | 100% | 100% |
 | `types.ts` | 100% | 50% | 100% | 100% |
-| `ProtectedRoute.tsx` | 100% | 87.5% | 100% | 100% |
+| `transformaciones.ts` | 100% | 100% | 100% | 100% |
+| `formPedidoConfig.ts` | 100% | 100% | 100% | 100% |
 | `SeccionRecursos.tsx` | 100% | 100% | 100% | 100% |
 | `EstadoEquipoDialog.tsx` | 100% | 100% | 100% | 100% |
-| `formPedidoConfig.ts` | 100% | 100% | 100% | 100% |
+| `ProtectedRoute.tsx` | 100% | 87.5% | 100% | 100% |
 | `EquiposEstadoTable.tsx` | 100% | 81.25% | 100% | 100% |
-| `HistorialStockView.tsx` | 97.29% | 78.94% | 100% | 100% |
-| `historialStock.ts` | 95.45% | 68.75% | 100% | 95.45% |
-| `useHistorialStock.ts` | 94.3% | 76.11% | 100% | 99.07% |
-| `HistorialStock.tsx` | 93.1% | 75% | 83.33% | 96.15% |
-| `DescarteDialog.tsx` | 90.41% | 73.38% | 95.45% | 91.07% |
+| `useSnackbar.ts` | 100% | 100% | 100% | 100% |
+| `HistorialStockView.tsx` | 97.5% | 82% | 100% | 100% |
+| `useHistorialStock.ts` | 95.16% | 78.26% | 100% | 100% |
+| `historialStock.ts` | 95.45% | 67.64% | 100% | 95.45% |
+| `HistorialStock.tsx` | 96.77% | 90.9% | 100% | 100% |
+| `DescarteDialog.tsx` | 90.66% | 72.99% | 95.65% | 91.22% |
+| `FormPedido.tsx` | 88.88% | 82.81% | 60% | 91.96% |
 | `Login.tsx` | 88.57% | 85.29% | 100% | 88.23% |
 | `CalendarioReservas.tsx` | 87.17% | 72.72% | 91.3% | 90.82% |
-| `GestionRecursos.tsx` | 85.18% | 100% | 75% | 88.46% |
-| `EvaluacionPedido.tsx` | 84.61% | 75.71% | 66.66% | 88.99% |
-| `FormPedido.tsx` | 82.35% | 76.56% | 56.25% | 85.08% |
+| `GestionRecursos.tsx` | 82.75% | 94.44% | 71.42% | 85.71% |
 | `usePostClase.ts` | 81.76% | 57.14% | 79.31% | 85.54% |
-| `ListaPedidos.tsx` | 76.61% | 73.43% | 61.11% | 78.81% |
-| `MaterialesDescarteTable.tsx` | 74.35% | 55.55% | 65% | 80% |
 | `DetallePedido.tsx` | 98.03% | 71.42% | 92.85% | 100% |
-| `OrdenarPedidosDialog.tsx` | 41.17% | 25% | 28.57% | 43.75% |
-| `api.ts` | 14.72% | 6.66% | 2.29% | 15.7% |
+| `EvaluacionPedido.tsx` | 85.34% | 75.71% | 69.56% | 89.81% |
+| `ListaPedidos.tsx` | 76.61% | 73.43% | 61.11% | 78.81% |
+| `useGestionRecursos.ts` | 76.19% | 72.13% | 76.19% | 85.07% |
+| `MaterialesDescarteTable.tsx` | 75.6% | 55.55% | 66.66% | 80.64% |
+| `StockByEdificioDialog.tsx` | 86.36% | 76.62% | 86.66% | 92.3% |
+| `RecursoDialog.tsx` | 72.58% | 68.86% | 72.91% | 82.1% |
+| `OrdenarPedidosDialog.tsx` | 82.35% | 50% | 85.71% | 81.25% |
+| `api.ts` | 14.92% | 6.66% | 2.19% | 15.87% |
 
 ---
 

@@ -45,9 +45,10 @@ interface RecursoDialogProps {
   onClose: () => void;
   onGuardar: (data: RecursoSinId, id?: number, sustancias?: SustanciaData[]) => Promise<number | undefined>;
   sustanciasBasicas?: Array<{ id: number; nombre: string }>;
+  hasStock?: boolean;
 }
 
-export function RecursoDialog({ open, tipoId, recurso, onClose, onGuardar, sustanciasBasicas = [] }: RecursoDialogProps) {
+export function RecursoDialog({ open, tipoId, recurso, onClose, onGuardar, sustanciasBasicas = [], hasStock = false }: RecursoDialogProps) {
   const isEdit = !!recurso;
   const tipoLabel = tipoId === "material" ? "Material" : tipoId === "sustancia_basica" ? "Sustancia básica" : "Reactivo";
   const isMobile = useMediaQuery(useTheme().breakpoints.down("sm"));
@@ -193,9 +194,10 @@ export function RecursoDialog({ open, tipoId, recurso, onClose, onGuardar, susta
                   if (!e.target.checked) setSustanciasVinculadas([]);
                 }}
                 color="warning"
+                disabled={hasStock}
               />
             }
-            label="Requiere preparación previa"
+            label={hasStock ? "Requiere preparación previa (no editable, tiene stock asociado)" : "Requiere preparación previa"}
           />
           <FormControlLabel
             control={
@@ -277,7 +279,7 @@ export function RecursoDialog({ open, tipoId, recurso, onClose, onGuardar, susta
                 onBlur={() => {
                   const draft = sustanciaDrafts[i];
                   if (draft === undefined) return;
-                  setSustanciaDrafts(prev => { const { [i]: _, ...rest } = prev; return rest; });
+                  setSustanciaDrafts(prev => { const { [i]: _unused, ...rest } = prev; void _unused; return rest; });
                   if (draft === "") return;
                   const num = Number(draft);
                   if (num > 0) handleCambiarCantidadSustancia(i, num);

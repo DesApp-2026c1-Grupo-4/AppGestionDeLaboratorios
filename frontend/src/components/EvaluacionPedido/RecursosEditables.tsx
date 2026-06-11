@@ -190,7 +190,7 @@ export function RecursosEditables({
                 const syncDraft = (id: string) => {
                   const draft = draftValues[id];
                   if (draft === undefined) return;
-                  setDraftValues(prev => { const { [id]: _, ...rest } = prev; return rest; });
+                  setDraftValues(prev => { const { [id]: _unused, ...rest } = prev; void _unused; return rest; });
                   if (draft === "") return;
                   const num = parseInt(draft, 10);
                   if (num >= 1) {

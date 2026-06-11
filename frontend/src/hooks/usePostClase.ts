@@ -275,12 +275,12 @@ export function usePostClase(id: string | undefined) {
   const getCantidadMaximaEnUso = useCallback((recursoId: number): number => {
     return enUsoMovs
       .filter((m) => m.recursoId === recursoId)
-      .reduce((sum, m) => sum + m.cantidad, 0);
+      .reduce((sum, m) => sum + Number(m.cantidad), 0);
   }, [enUsoMovs]);
 
   const sumaMap = (m?: EdificioEntries) => {
     let s = 0;
-    if (m) for (const e of m.values()) s += e.cantidad;
+    if (m) for (const e of m.values()) s += Number(e.cantidad);
     return s;
   };
   const getCantidadMaximaDescarte = useCallback((recursoId: number, tipo: "expirado" | "rotura"): number => {
@@ -298,7 +298,7 @@ export function usePostClase(id: string | undefined) {
       if (m.recursoId === recursoId && m.edificio) {
         const existing = agg.get(m.edificio.id);
         if (existing) {
-          existing.cantidad += m.cantidad;
+          existing.cantidad += Number(m.cantidad);
         } else {
           agg.set(m.edificio.id, { id: m.edificio.id, nombre: m.edificio.nombre, cantidad: m.cantidad });
         }

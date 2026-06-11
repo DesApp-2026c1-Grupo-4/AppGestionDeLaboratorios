@@ -108,7 +108,7 @@ export function TareasPedido() {
         map[t.id] = vinculos.map(v => ({
           nombre: v.sustancia?.nombre || `Sustancia #${v.sustanciaId}`,
           cantidad: Number((cantidadPedido * v.cantidad).toFixed(3)),
-          unidad: "",
+          unidad: v.sustancia?.unidad || "",
         }));
       } catch {
         // ignore errors fetching sustancias

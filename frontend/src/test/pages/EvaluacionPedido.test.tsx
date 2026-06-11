@@ -1,9 +1,23 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ThemeProvider } from "@mui/material/styles";
 import { EvaluacionPedido } from "../../pages/EvaluacionPedido";
 import { useDisponibilidad } from "../../hooks/useDisponibilidad";
 import { useEvaluacionPedido } from "../../hooks/useEvaluacionPedido";
+import { SnackbarProvider } from "../../components/SnackbarGlobal";
+import { theme } from "../../theme";
+import type { ReactElement } from "react";
+
+function renderWithProviders(ui: ReactElement) {
+  return render(
+    <SnackbarProvider>
+      <ThemeProvider theme={theme}>
+        {ui}
+      </ThemeProvider>
+    </SnackbarProvider>
+  );
+}
 
 const mockNavigate = vi.fn();
 
@@ -117,8 +131,8 @@ vi.mock("../../components/EvaluacionPedido/EvaluacionPedidoContenido", () => ({
       <div data-testid="errores-validacion">{props.erroresValidacion.join(" | ")}</div>
       <div data-testid="laboratorios-filtrados">{props.laboratoriosFiltrados.length}</div>
       <div data-testid="editable">{String(props.editable)}</div>
-      <div data-testid="snackbar-open">{String(props.snackbarEvaluacion.open)}</div>
-      <div data-testid="snackbar-message">{props.snackbarEvaluacion.message}</div>
+      <div data-testid="snackbar-open">{String(props.snackbarEvaluacion?.open ?? false)}</div>
+      <div data-testid="snackbar-message">{props.snackbarEvaluacion?.message ?? ""}</div>
       <div data-testid="puede-aprobar">{String(props.puedeAprobar)}</div>
       <div data-testid="hay-conflictos">{String(props.hayConflictosCriticos)}</div>
     </div>
@@ -206,7 +220,7 @@ describe("EvaluacionPedido page", () => {
       actions: crearActionsBase(),
     });
 
-    render(<EvaluacionPedido />);
+    renderWithProviders(<EvaluacionPedido />);
 
     expect(screen.getByRole("progressbar")).toBeInTheDocument();
   });
@@ -221,7 +235,7 @@ describe("EvaluacionPedido page", () => {
       actions: crearActionsBase(),
     });
 
-    render(<EvaluacionPedido />);
+    renderWithProviders(<EvaluacionPedido />);
 
     expect(screen.getByText("Error al cargar el pedido")).toBeInTheDocument();
     expect(screen.getByText("Fallo al cargar")).toBeInTheDocument();
@@ -238,7 +252,7 @@ describe("EvaluacionPedido page", () => {
       actions: crearActionsBase(),
     });
 
-    render(<EvaluacionPedido />);
+    renderWithProviders(<EvaluacionPedido />);
 
     await user.click(screen.getByRole("button", { name: "Volver" }));
     expect(mockNavigate).toHaveBeenCalledWith("/pedidos");
@@ -257,7 +271,7 @@ describe("EvaluacionPedido page", () => {
       actions: crearActionsBase(),
     });
 
-    render(<EvaluacionPedido />);
+    renderWithProviders(<EvaluacionPedido />);
 
     await user.click(screen.getByRole("button", { name: "aprobar" }));
 
@@ -277,7 +291,7 @@ describe("EvaluacionPedido page", () => {
       actions: crearActionsBase(),
     });
 
-    render(<EvaluacionPedido />);
+    renderWithProviders(<EvaluacionPedido />);
 
     await user.click(screen.getByRole("button", { name: "rechazar" }));
 
@@ -308,7 +322,7 @@ describe("EvaluacionPedido page", () => {
       actions,
     });
 
-    render(<EvaluacionPedido />);
+    renderWithProviders(<EvaluacionPedido />);
 
     await user.click(screen.getByRole("button", { name: "aprobar" }));
     await user.click(screen.getByRole("button", { name: "select-personal" }));
@@ -338,16 +352,13 @@ describe("EvaluacionPedido page", () => {
       actions,
     });
 
-    render(<EvaluacionPedido />);
+    renderWithProviders(<EvaluacionPedido />);
 
     await user.click(screen.getByRole("button", { name: "aprobar" }));
     await user.click(screen.getByRole("button", { name: "select-personal" }));
     await user.click(screen.getByRole("button", { name: "confirmar" }));
 
-    await waitFor(() => {
-      expect(screen.getByTestId("snackbar-open")).toHaveTextContent("true");
-    });
-    expect(screen.getByTestId("snackbar-message")).toHaveTextContent("Pedido aprobado exitosamente.");
+    expect(await screen.findByText("Pedido aprobado exitosamente.")).toBeInTheDocument();
 
     await waitFor(
       () => {
@@ -368,7 +379,7 @@ describe("EvaluacionPedido page", () => {
       advertencias: [],
     });
 
-    render(<EvaluacionPedido />);
+    renderWithProviders(<EvaluacionPedido />);
 
     expect(screen.getByTestId("puede-aprobar")).toHaveTextContent("false");
     expect(screen.getByTestId("hay-conflictos")).toHaveTextContent("true");
@@ -384,7 +395,7 @@ describe("EvaluacionPedido page", () => {
       actions,
     });
 
-    render(<EvaluacionPedido />);
+    renderWithProviders(<EvaluacionPedido />);
 
     await user.click(screen.getByRole("button", { name: "guardar-laboratorio" }));
     await user.click(screen.getByRole("button", { name: "guardar-justificacion" }));
@@ -410,16 +421,13 @@ describe("EvaluacionPedido page", () => {
       actions,
     });
 
-    render(<EvaluacionPedido />);
+    renderWithProviders(<EvaluacionPedido />);
 
     await user.click(screen.getByRole("button", { name: "aprobar" }));
     await user.click(screen.getByRole("button", { name: "select-personal" }));
     await user.click(screen.getByRole("button", { name: "confirmar" }));
 
-    await waitFor(() => {
-      expect(screen.getByTestId("snackbar-open")).toHaveTextContent("true");
-    });
-    expect(screen.getByTestId("snackbar-message")).toHaveTextContent("Error de aprobacion");
+    expect(await screen.findByText("Error de aprobacion")).toBeInTheDocument();
   });
 
   it("rechaza pedido y navega al listado", async () => {
@@ -435,14 +443,13 @@ describe("EvaluacionPedido page", () => {
       actions,
     });
 
-    render(<EvaluacionPedido />);
+    renderWithProviders(<EvaluacionPedido />);
 
     await user.click(screen.getByRole("button", { name: "rechazar" }));
     await user.click(screen.getByRole("button", { name: "confirmar" }));
 
-    await waitFor(() => {
-      expect(screen.getByTestId("snackbar-message")).toHaveTextContent("Pedido rechazado exitosamente.");
-    });
+    expect(await screen.findByText("Pedido rechazado exitosamente.")).toBeInTheDocument();
+
     await waitFor(
       () => {
         expect(mockNavigate).toHaveBeenCalledWith("/pedidos");
@@ -464,14 +471,12 @@ describe("EvaluacionPedido page", () => {
       actions,
     });
 
-    render(<EvaluacionPedido />);
+    renderWithProviders(<EvaluacionPedido />);
 
     await user.click(screen.getByRole("button", { name: "rechazar" }));
     await user.click(screen.getByRole("button", { name: "confirmar" }));
 
-    await waitFor(() => {
-      expect(screen.getByTestId("snackbar-message")).toHaveTextContent("No se pudo rechazar");
-    });
+    expect(await screen.findByText("No se pudo rechazar")).toBeInTheDocument();
   });
 
   it("captura excepcion en aprobacion y muestra mensaje", async () => {
@@ -484,15 +489,13 @@ describe("EvaluacionPedido page", () => {
       actions,
     });
 
-    render(<EvaluacionPedido />);
+    renderWithProviders(<EvaluacionPedido />);
 
     await user.click(screen.getByRole("button", { name: "aprobar" }));
     await user.click(screen.getByRole("button", { name: "select-personal" }));
     await user.click(screen.getByRole("button", { name: "confirmar" }));
 
-    await waitFor(() => {
-      expect(screen.getByTestId("snackbar-message")).toHaveTextContent("Fallo inesperado");
-    });
+    expect(await screen.findByText("Fallo inesperado")).toBeInTheDocument();
   });
 
   it("filtra laboratorios por capacidad y marca editable segun estado", () => {
@@ -512,7 +515,7 @@ describe("EvaluacionPedido page", () => {
       actions: crearActionsBase(),
     });
 
-    render(<EvaluacionPedido />);
+    renderWithProviders(<EvaluacionPedido />);
 
     expect(screen.getByTestId("laboratorios-filtrados")).toHaveTextContent("1");
     expect(screen.getByTestId("editable")).toHaveTextContent("false");

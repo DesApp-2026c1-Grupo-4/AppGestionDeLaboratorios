@@ -174,7 +174,8 @@ export class StockService {
         edificioId: dto.edificioId,
         cantidadActual: 0,
       });
-      await this.stockRepository.save(stock);
+      stock = await this.stockRepository.save(stock);
+      stock.cantidadActual = Number(stock.cantidadActual) || 0;
     }
 
     const tipoEnum = dto.tipo as TipoMovimiento;
@@ -192,13 +193,13 @@ export class StockService {
 
       if (existingMovimiento) {
         const diferencia = dto.cantidad - existingMovimiento.cantidad;
-        if (diferencia > 0 && stock.cantidadActual < diferencia) {
+        if (diferencia > 0 && Number(stock.cantidadActual) < diferencia) {
           throw new BadRequestException('Stock insuficiente para actualizar el movimiento');
         }
         if (diferencia > 0) {
-          stock.cantidadActual = Math.max(0, stock.cantidadActual - diferencia);
+          stock.cantidadActual = Math.max(0, Number(stock.cantidadActual) - diferencia);
         } else if (diferencia < 0) {
-          stock.cantidadActual += Math.abs(diferencia);
+          stock.cantidadActual = Number(stock.cantidadActual) + Math.abs(diferencia);
         }
         existingMovimiento.cantidad = dto.cantidad;
         await this.stockRepository.save(stock);
@@ -208,14 +209,14 @@ export class StockService {
 
     switch (tipoEnum) {
       case TipoMovimiento.INGRESO:
-        stock.cantidadActual += dto.cantidad;
+        stock.cantidadActual = Number(stock.cantidadActual) + dto.cantidad;
         break;
       case TipoMovimiento.EN_USO:
         break;
       case TipoMovimiento.DESECHO:
       case TipoMovimiento.ROTURA:
       case TipoMovimiento.EXPIRADO:
-        stock.cantidadActual = Math.max(0, stock.cantidadActual - dto.cantidad);
+        stock.cantidadActual = Math.max(0, Number(stock.cantidadActual) - dto.cantidad);
         break;
     }
 
@@ -260,15 +261,15 @@ export class StockService {
     if (stock) {
       const tipoEnum = movimiento.tipo as TipoMovimiento;
       if (tipoEnum === TipoMovimiento.INGRESO) {
-        stock.cantidadActual += diferencia;
+        stock.cantidadActual = Number(stock.cantidadActual) + diferencia;
       } else if (tipoEnum === TipoMovimiento.EN_USO) {
         // en_uso no modifica stock
       } else {
         // desecho, rotura, expirado
-        if (diferencia > 0 && stock.cantidadActual < diferencia) {
+        if (diferencia > 0 && Number(stock.cantidadActual) < diferencia) {
           throw new BadRequestException('Stock insuficiente para actualizar el movimiento');
         }
-        stock.cantidadActual = Math.max(0, stock.cantidadActual - diferencia);
+        stock.cantidadActual = Math.max(0, Number(stock.cantidadActual) - diferencia);
       }
       await this.stockRepository.save(stock);
     }
@@ -290,14 +291,14 @@ export class StockService {
       const tipoEnum = movimiento.tipo as TipoMovimiento;
       switch (tipoEnum) {
         case TipoMovimiento.INGRESO:
-          stock.cantidadActual = Math.max(0, stock.cantidadActual - movimiento.cantidad);
+          stock.cantidadActual = Math.max(0, Number(stock.cantidadActual) - movimiento.cantidad);
           break;
         case TipoMovimiento.EN_USO:
           break;
         case TipoMovimiento.DESECHO:
         case TipoMovimiento.ROTURA:
         case TipoMovimiento.EXPIRADO:
-          stock.cantidadActual += movimiento.cantidad;
+          stock.cantidadActual = Number(stock.cantidadActual) + movimiento.cantidad;
           break;
       }
       await this.stockRepository.save(stock);
@@ -323,41 +324,45 @@ export class StockService {
     if (edificioId !== undefined) {
       where.edificioId = edificioId;
     }
-    const stocks = await this.stockRepository.find({
-      where,
-      relations: ['recurso', 'recurso.tipo', 'edificio'],
-    });
-    if (stocks.length === 0) {
-      const recurso = await this.recursoRepository.findOne({
+    const [stocks, recurso] = await Promise.all([
+      this.stockRepository.find({
+        where,
+        relations: ['recurso', 'recurso.tipo', 'edificio'],
+      }),
+      this.recursoRepository.findOne({
         where: { id: recursoId },
         relations: ['tipo'],
+      }),
+    ]);
+
+    if (recurso?.tipo?.nombre?.toLowerCase() === 'reactivo' && recurso.requierePreparacion) {
+      const vinculos = await this.reactivoSustanciaRepository.find({
+        where: { reactivoId: recursoId },
+        relations: ['sustancia', 'sustancia.tipo'],
       });
-      if (recurso?.tipo?.nombre?.toLowerCase() === 'reactivo' && recurso.requierePreparacion) {
-        const vinculos = await this.reactivoSustanciaRepository.find({
-          where: { reactivoId: recursoId },
-          relations: ['sustancia', 'sustancia.tipo'],
-        });
-        return [{
-          recursoId,
-          edificioId: undefined,
-          cantidadActual: Math.floor(await this.getCantidadDerivadaReactivo(recursoId)),
-          esDerivado: true,
-          sustancias: await Promise.all(vinculos.map(async (v) => {
-            const stockSustancia = await this.getCantidadDisponible(v.sustanciaId);
-            return {
-              sustanciaId: v.sustanciaId,
-              nombre: v.sustancia?.nombre,
-              cantidadPorUnidad: v.cantidad,
-              stockActual: Math.floor(stockSustancia),
-            };
-          })),
-          recurso: {
-            id: recurso.id,
-            nombre: recurso.nombre,
-            tipo: recurso.tipo ? { id: recurso.tipo.id, nombre: recurso.tipo.nombre } : undefined,
-          },
-        }];
-      }
+      return [{
+        recursoId,
+        edificioId: undefined,
+        cantidadActual: Math.floor(await this.getCantidadDerivadaReactivo(recursoId)),
+        esDerivado: true,
+        sustancias: await Promise.all(vinculos.map(async (v) => {
+          const stockSustancia = await this.getCantidadDisponible(v.sustanciaId);
+          return {
+            sustanciaId: v.sustanciaId,
+            nombre: v.sustancia?.nombre,
+            cantidadPorUnidad: v.cantidad,
+            stockActual: Math.floor(stockSustancia),
+          };
+        })),
+        recurso: {
+          id: recurso.id,
+          nombre: recurso.nombre,
+          tipo: recurso.tipo ? { id: recurso.tipo.id, nombre: recurso.tipo.nombre } : undefined,
+        },
+      }];
+    }
+
+    if (stocks.length === 0) {
       return [];
     }
     return stocks.map(s => ({

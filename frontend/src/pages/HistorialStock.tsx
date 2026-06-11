@@ -22,6 +22,7 @@ export function HistorialStock() {
   const [descargandoPdf, setDescargandoPdf] = useState(false);
 
   const historial = useHistorialStock(id);
+  const esReactivoConPrep = historial.recurso?.requierePreparacion === true;
 
   const handleVolver = () => navigate("/gestion-recursos");
   const handleInicio = () => navigate("/");
@@ -29,18 +30,15 @@ export function HistorialStock() {
   const handleDescargarPdf = () => {
     if (!historial.recurso || !historial.esPermitido) return;
 
-    const edificioNombre = historial.edificioId !== undefined
-      ? historial.edificiosDisponibles.find((ed) => ed.id === historial.edificioId)?.nombre ?? null
-      : historial.stockRecurso?.edificio?.nombre ?? null;
+    const nombresEdificios = historial.edificiosDisponibles.map(e => e.nombre);
 
     setDescargandoPdf(true);
     try {
       buildHistorialStockPdf({
         recurso: historial.recurso,
-        edificio: edificioNombre,
+        edificio: nombresEdificios.join(" — "),
         movimientos: historial.movimientos,
         stockActual: historial.stockActual,
-        stockReservado: historial.stockReservado,
         resumenPorTipo: historial.resumenPorTipo,
         totalEntradas: historial.totalEntradas,
         totalSalidas: historial.totalSalidas,
@@ -90,7 +88,7 @@ export function HistorialStock() {
 
       <HistorialStockHeader
         recurso={historial.recurso}
-        edificio={historial.stockRecurso?.edificio?.nombre ?? null}
+        edificios={historial.edificiosDisponibles.map(e => e.nombre)}
         esMaterial={historial.esMaterial}
         descargandoPdf={descargandoPdf}
         onVolver={handleVolver}
@@ -99,18 +97,19 @@ export function HistorialStock() {
 
       <HistorialStockResumen
         stockActual={historial.stockActual}
-        stockReservado={historial.stockReservado}
         totalEntradas={historial.totalEntradas}
         totalSalidas={historial.totalSalidas}
         totalMovimientos={historial.totalMovimientos}
         unidad={historial.unidad}
       />
 
-      <HistorialStockPorEdificio perEdificioStats={historial.perEdificioStats} unidad={historial.unidad} />
+      {!esReactivoConPrep && (
+        <HistorialStockPorEdificio perEdificioStats={historial.perEdificioStats} unidad={historial.unidad} />
+      )}
 
       <HistorialStockResumenTipos resumenPorTipo={historial.resumenPorTipo} unidad={historial.unidad} />
 
-      {Object.entries(historial.resumenPorEdificioYTipo).map(([edIdStr, resumen]) => {
+      {!esReactivoConPrep && Object.entries(historial.resumenPorEdificioYTipo).map(([edIdStr, resumen]) => {
         const edId = Number(edIdStr);
         const nombre = historial.edificioNombreMap[edId] ?? `Edificio ${edId}`;
         return (
@@ -123,13 +122,15 @@ export function HistorialStock() {
         );
       })}
 
-      <HistorialStockFilterEdificio
-        edificioId={historial.edificioId}
-        edificiosDisponibles={historial.edificiosDisponibles}
-        onChange={historial.setEdificioId}
-      />
+      {!esReactivoConPrep && (
+        <HistorialStockFilterEdificio
+          edificioId={historial.edificioId}
+          edificiosDisponibles={historial.edificiosDisponibles}
+          onChange={historial.setEdificioId}
+        />
+      )}
 
-      <HistorialStockTabla movimientos={historial.movimientos} unidad={historial.unidad} edificioNombreMap={historial.edificioNombreMap} />
+      <HistorialStockTabla movimientos={historial.movimientos} unidad={historial.unidad} edificioNombreMap={historial.edificioNombreMap} ocultarEdificio={esReactivoConPrep} />
     </Box>
   );
 }

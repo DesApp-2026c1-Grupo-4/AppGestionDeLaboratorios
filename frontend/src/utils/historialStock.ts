@@ -44,7 +44,7 @@ export function sanitizeFileName(value: string): string {
 export function sumByTipos(movimientos: MovimientoStock[]): HistorialStockResumen {
   return movimientos.reduce<HistorialStockResumen>((acc, movimiento) => {
     if (movimiento.tipo in acc) {
-      acc[movimiento.tipo] += movimiento.cantidad;
+      acc[movimiento.tipo] += Number(movimiento.cantidad);
     }
     return acc;
   }, {
@@ -61,14 +61,13 @@ export function buildHistorialStockPdf(params: {
   edificio?: string | null;
   movimientos: MovimientoStock[];
   stockActual: number | null;
-  stockReservado: number;
   resumenPorTipo: HistorialStockResumen;
   totalEntradas: number;
   totalSalidas: number;
   unidad: string;
   perEdificioStats?: PerEdificioStats[];
 }): string {
-  const { recurso, edificio, movimientos, stockActual, stockReservado, resumenPorTipo, totalEntradas, totalSalidas, unidad, perEdificioStats } = params;
+  const { recurso, edificio, movimientos, stockActual, resumenPorTipo, totalEntradas, totalSalidas, unidad, perEdificioStats } = params;
   const doc = new jsPDF({ unit: "pt", format: "a4" });
   const marginX = 34;
   const marginY = 34;
@@ -196,7 +195,13 @@ export function buildHistorialStockPdf(params: {
     doc.setTextColor(71, 85, 105);
     doc.setFontSize(9);
     const prefixTipo = recurso.tipo?.nombre === "material" ? "Material" : "Reactivo";
-    doc.text(`${prefixTipo} - ${edificio ?? "Sin edificio"}`, resourceBoxX + 14, resourceBoxY + 68);
+    const esReactivoConPrep = recurso.requierePreparacion;
+    const edificioLabel = esReactivoConPrep
+      ? prefixTipo
+      : edificio
+        ? `${prefixTipo} — ${edificio}`
+        : `${prefixTipo} — Sin edificio`;
+    doc.text(edificioLabel, resourceBoxX + 14, resourceBoxY + 68);
 
     cursorY += headerHeight + 22;
   };
@@ -219,12 +224,10 @@ export function buildHistorialStockPdf(params: {
   renderHeader();
 
   drawSectionTitle("Resumen general", "Indicadores clave del comportamiento del stock");
-  const cardWidth3 = (usableWidth - gap * 2) / 3;
   const cardWidth2 = (usableWidth - gap) / 2;
   const cardHeight = 76;
-  drawSmallCard(marginX, cursorY, cardWidth3, cardHeight, "Stock actual", `${Math.trunc(stockActual ?? 0)}`, unidad, [37, 99, 235]);
-  drawSmallCard(marginX + cardWidth3 + gap, cursorY, cardWidth3, cardHeight, "Stock reservado", `${Math.trunc(stockReservado)}`, unidad, [180, 83, 9]);
-  drawSmallCard(marginX + (cardWidth3 + gap) * 2, cursorY, cardWidth3, cardHeight, "Total entradas", `${Math.trunc(totalEntradas)}`, unidad, [21, 128, 61]);
+  drawSmallCard(marginX, cursorY, cardWidth2, cardHeight, "Stock actual", `${Math.trunc(stockActual ?? 0)}`, unidad, [37, 99, 235]);
+  drawSmallCard(marginX + cardWidth2 + gap, cursorY, cardWidth2, cardHeight, "Total entradas", `${Math.trunc(totalEntradas)}`, unidad, [21, 128, 61]);
   drawSmallCard(marginX, cursorY + cardHeight + gap, cardWidth2, cardHeight, "Total salidas", `${Math.trunc(totalSalidas)}`, unidad, [185, 28, 28]);
   drawSmallCard(marginX + cardWidth2 + gap, cursorY + cardHeight + gap, cardWidth2, cardHeight, "Movimientos", `${movimientos.length}`, "registros", [15, 23, 42]);
   cursorY += cardHeight * 2 + gap + 28;

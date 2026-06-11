@@ -71,9 +71,9 @@ export function useHistorialStock(id?: string): UseHistorialStockResult {
         setRecurso(recursoData);
 
         const tipoNombre = recursoData.tipo?.nombre?.toLowerCase() ?? "";
-        const esMaterialOReactivo = tipoNombre === "material" || tipoNombre === "reactivo";
+        const esTipoPermitido = tipoNombre === "material" || tipoNombre === "reactivo" || tipoNombre === "sustancia_basica";
 
-        if (!esMaterialOReactivo) {
+        if (!esTipoPermitido) {
           setAccesoRestringido(true);
           setLoading(false);
           return;
@@ -91,7 +91,7 @@ export function useHistorialStock(id?: string): UseHistorialStockResult {
         setStockData(stockArr);
 
         const totalStock = Array.isArray(stockArr)
-          ? stockArr.reduce((acc, s) => acc + (s?.cantidadActual ?? 0), 0)
+          ? stockArr.reduce((acc, s) => acc + Number(s?.cantidadActual ?? 0), 0)
           : 0;
         const stockConUbicacionUnica = Array.isArray(stockArr)
           && stockArr.length > 0
@@ -166,7 +166,7 @@ export function useHistorialStock(id?: string): UseHistorialStockResult {
         map[m.edificioId] = { ingreso: 0, en_uso: 0, desecho: 0, rotura: 0, expirado: 0 };
       }
       if (m.tipo in map[m.edificioId]) {
-        map[m.edificioId][m.tipo] += m.cantidad;
+        map[m.edificioId][m.tipo] += Number(m.cantidad);
       }
     }
     return map;
@@ -190,7 +190,7 @@ export function useHistorialStock(id?: string): UseHistorialStockResult {
         return {
           edificioId: edId,
           nombre: s.edificio!.nombre ?? `Edificio ${edId}`,
-          stockActual: s.cantidadActual,
+          stockActual: Number(s.cantidadActual),
           totalEntradas: movs.ingreso,
           totalSalidas: totalSalidasEdificio,
           totalMovimientos: totalMovimientosEdificio,
@@ -210,7 +210,8 @@ export function useHistorialStock(id?: string): UseHistorialStockResult {
   const tipoNombre = recurso?.tipo?.nombre?.toLowerCase() ?? "";
   const esMaterial = tipoNombre === "material";
   const esReactivo = tipoNombre === "reactivo";
-  const esPermitido = esMaterial || esReactivo;
+  const esSustanciaBasica = tipoNombre === "sustancia_basica";
+  const esPermitido = esMaterial || esReactivo || esSustanciaBasica;
   const unidad = recurso?.unidad?.trim() || "unidades";
 
   return {

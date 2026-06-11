@@ -188,6 +188,13 @@ export interface StockRecurso {
     tipo?: { id: number; nombre: string };
   };
   edificio?: { id: number; nombre: string };
+  esDerivado?: boolean;
+  sustancias?: {
+    sustanciaId: number;
+    nombre: string;
+    cantidadPorUnidad: number;
+    stockActual: number;
+  }[];
 }
 
 export interface EstadisticasStockPorEdificio {
@@ -265,6 +272,7 @@ export interface ReactivoSustancia {
   sustancia?: {
     id: number;
     nombre: string;
+    unidad?: string;
     tipo?: { id: number; nombre: string };
   };
 }

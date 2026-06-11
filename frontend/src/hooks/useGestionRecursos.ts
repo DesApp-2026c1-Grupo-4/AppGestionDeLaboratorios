@@ -113,16 +113,15 @@ export function useGestionRecursos() {
   const actualizarStockRecurso = async (recursoId: number) => {
     try {
       const stockEntries = await apiStock.getByRecursoId(recursoId);
-      const totalStock = stockEntries.reduce((sum, s) => sum + Number(s.cantidadActual), 0);
-      setStock(prev => {
-        const idx = prev.findIndex(s => s.recurso_id === recursoId);
-        if (idx >= 0) {
-          return prev.map(s => s.recurso_id === recursoId ? { ...s, cantidad_actual: totalStock } : s);
-        }
-        return [...prev, { recurso_id: recursoId, cantidad_actual: totalStock }];
-      });
+      setStock(prev => [
+        ...prev.filter(s => s.recurso_id !== recursoId),
+        ...stockEntries.map(toLocalStock),
+      ]);
     } catch {
-      setStock(prev => [...prev, { recurso_id: recursoId, cantidad_actual: 0 }]);
+      setStock(prev => {
+        if (prev.some(s => s.recurso_id === recursoId)) return prev;
+        return [...prev, { recurso_id: recursoId, cantidad_actual: 0, edificio: null }];
+      });
     }
   };
 
@@ -215,17 +214,11 @@ export function useGestionRecursos() {
       }
 
       await apiStock.createMovimiento(payload);
-      setStock(prev => {
-        const existingIdx = prev.findIndex(s => s.recurso_id === recursoId);
-        if (existingIdx >= 0) {
-          return prev.map(s =>
-            s.recurso_id === recursoId
-              ? { ...s, cantidad_actual: op === "sumar" ? s.cantidad_actual + cantidad : s.cantidad_actual - cantidad }
-              : s
-          );
-        }
-        return [...prev, { recurso_id: recursoId, cantidad_actual: op === "sumar" ? cantidad : 0 }];
-      });
+      const fresh = await initStock();
+      setStock(fresh);
+      const opLabel = op === "sumar" ? "sumó" : "restó";
+      const cantStr = cantidad % 1 === 0 ? String(cantidad) : cantidad.toFixed(2);
+      mostrarSnackbar(`Se ${opLabel} ${cantStr} unidad(es) de stock correctamente`, "success");
     } catch (error) {
       console.error("Error al actualizar stock:", error);
     }

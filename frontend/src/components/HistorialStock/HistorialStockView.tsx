@@ -1,5 +1,5 @@
 import { Alert, Box, Button, Chip, CircularProgress, Container, FormControl, IconButton, InputLabel, MenuItem, Paper, Select, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tooltip, Typography } from "@mui/material";
-import { ArrowBack, DownloadOutlined, InfoOutlined, Inventory2Outlined, ScienceOutlined } from "@mui/icons-material";
+import { ArrowBack, DownloadOutlined, Inventory2Outlined, ScienceOutlined } from "@mui/icons-material";
 import type { Edificio, MovimientoStock, Recurso } from "../../types";
 import type { PerEdificioStats } from "../../utils/historialStock";
 import { TIPO_CONFIG, TIPOS_ORDEN, formatFecha } from "../../utils/historialStock";
@@ -38,7 +38,7 @@ export function HistorialStockRestricted({ onVolver }: { onVolver: () => void })
     <Container maxWidth="md" sx={{ py: 6 }}>
       <Stack spacing={2}>
         <Alert severity="warning">
-          El historial de stock solo está disponible para materiales y reactivos.
+          El historial de stock solo está disponible para materiales, reactivos y sustancias básicas.
         </Alert>
         <Button variant="contained" onClick={onVolver} sx={{ alignSelf: "flex-start" }}>
           Volver a gestión de recursos
@@ -50,21 +50,29 @@ export function HistorialStockRestricted({ onVolver }: { onVolver: () => void })
 
 export function HistorialStockHeader({
   recurso,
-  edificio,
+  edificios,
   esMaterial,
   descargandoPdf,
   onVolver,
   onDescargarPdf,
 }: {
   recurso: Recurso | null;
-  edificio?: string | null;
+  edificios: string[];
   esMaterial: boolean;
   descargandoPdf: boolean;
   onVolver: () => void;
   onDescargarPdf: () => void;
 }) {
   const Icon = esMaterial ? Inventory2Outlined : ScienceOutlined;
-  const accentColor = esMaterial ? "success" : "secondary";
+  const accentColor: "success" | "secondary" | "info" = esMaterial ? "success" : recurso?.tipo?.nombre === "sustancia_basica" ? "info" : "secondary";
+
+  const tipoNombre = esMaterial ? "Material" : recurso?.tipo?.nombre === "sustancia_basica" ? "Sustancia básica" : "Reactivo";
+  const esReactivoConPrep = recurso?.requierePreparacion;
+  const subtitle = esReactivoConPrep
+    ? "Reactivo"
+    : edificios.length > 0
+      ? `${tipoNombre} — ${edificios.join(" — ")}`
+      : `${tipoNombre} — Sin edificio`;
 
   return (
     <>
@@ -80,7 +88,7 @@ export function HistorialStockHeader({
             {recurso?.nombre}
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            {esMaterial ? "Material" : "Reactivo"} - {edificio ?? "Sin edificio"}
+            {subtitle}
           </Typography>
         </Box>
         <Button
@@ -98,41 +106,29 @@ export function HistorialStockHeader({
 
 export function HistorialStockResumen({
   stockActual,
-  stockReservado,
   totalEntradas,
   totalSalidas,
   totalMovimientos,
   unidad,
 }: {
   stockActual: number | null;
-  stockReservado: number;
   totalEntradas: number;
   totalSalidas: number;
   totalMovimientos: number;
   unidad: string;
 }) {
   const cards = [
-    { label: "Stock actual", value: `${Math.trunc(stockActual ?? 0)}`, detail: unidad, color: "primary.main",
-      tooltip: "Para materiales y reactivos no reutilizables, el stock disponible ya descuenta las cantidades reservadas. Muestra lo que hay físicamente menos lo comprometido." },
-    { label: "Stock reservado", value: `${Math.trunc(stockReservado)}`, detail: unidad, color: "warning.main",
-      tooltip: "Cantidad actualmente en uso o reservada en pedidos activos." },
+    { label: "Stock actual", value: `${Math.trunc(stockActual ?? 0)}`, detail: unidad, color: "primary.main" },
     { label: "Total entradas", value: `${Math.trunc(totalEntradas)}`, detail: unidad, color: "success.main" },
     { label: "Total salidas", value: `${Math.trunc(totalSalidas)}`, detail: unidad, color: "error.main" },
     { label: "Movimientos", value: `${totalMovimientos}`, detail: "registros", color: "text.primary" },
   ];
 
   return (
-    <Box sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", sm: "repeat(3, minmax(0, 1fr))", md: "repeat(5, minmax(0, 1fr))" }, gap: 2, mb: 3 }}>
+    <Box sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", sm: "repeat(3, minmax(0, 1fr))", md: "repeat(4, minmax(0, 1fr))" }, gap: 2, mb: 3 }}>
       {cards.map((card) => (
         <Paper key={card.label} variant="outlined" sx={{ p: 2, borderRadius: 2, textAlign: "center" }}>
-          <Box sx={{ display: "inline-flex", alignItems: "center", gap: 0.25 }}>
-            <Typography variant="caption" color="text.secondary">{card.label}</Typography>
-            {card.tooltip ? (
-              <Tooltip title={card.tooltip} arrow>
-                <InfoOutlined sx={{ fontSize: 12, color: "text.disabled", cursor: "help" }} />
-              </Tooltip>
-            ) : null}
-          </Box>
+          <Typography variant="caption" color="text.secondary">{card.label}</Typography>
           <Typography variant="h5" sx={{ fontWeight: 700, color: card.color }}>{card.value}</Typography>
           <Typography variant="caption" color="text.secondary">{card.detail}</Typography>
         </Paper>
@@ -261,7 +257,7 @@ export function HistorialStockPorEdificio({
   );
 }
 
-export function HistorialStockTabla({ movimientos, unidad, edificioNombreMap }: { movimientos: MovimientoStock[]; unidad: string; edificioNombreMap: Record<number, string> }) {
+export function HistorialStockTabla({ movimientos, unidad, edificioNombreMap, ocultarEdificio }: { movimientos: MovimientoStock[]; unidad: string; edificioNombreMap: Record<number, string>; ocultarEdificio?: boolean }) {
   return (
     <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
       <Table size="small">
@@ -271,20 +267,20 @@ export function HistorialStockTabla({ movimientos, unidad, edificioNombreMap }: 
             <TableCell sx={{ fontWeight: 600 }} align="center">Tipo</TableCell>
             <TableCell sx={{ fontWeight: 600 }} align="right">Cantidad</TableCell>
             <TableCell sx={{ fontWeight: 600 }} align="center">Pedido</TableCell>
-            <TableCell sx={{ fontWeight: 600 }}>Edificio</TableCell>
+            {!ocultarEdificio && <TableCell sx={{ fontWeight: 600 }}>Edificio</TableCell>}
           </TableRow>
         </TableHead>
         <TableBody>
           {movimientos.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={5} sx={{ textAlign: "center", py: 4, color: "text.secondary" }}>
+              <TableCell colSpan={ocultarEdificio ? 4 : 5} sx={{ textAlign: "center", py: 4, color: "text.secondary" }}>
                 Sin movimientos registrados.
               </TableCell>
             </TableRow>
           ) : (
             movimientos.map((movimiento) => {
               const cfg = TIPO_CONFIG[movimiento.tipo];
-              const nombreEdificio = movimiento.edificioId !== undefined
+              const nombreEdificio = !ocultarEdificio && movimiento.edificioId !== undefined
                 ? edificioNombreMap[movimiento.edificioId] ?? `Edificio ${movimiento.edificioId}`
                 : null;
               return (
@@ -313,13 +309,15 @@ export function HistorialStockTabla({ movimientos, unidad, edificioNombreMap }: 
                       <Typography variant="body2" color="text.disabled">—</Typography>
                     )}
                   </TableCell>
-                  <TableCell>
-                    {nombreEdificio ? (
-                      <Typography variant="body2" color="text.secondary">{nombreEdificio}</Typography>
-                    ) : (
-                      <Typography variant="body2" color="text.disabled">—</Typography>
-                    )}
-                  </TableCell>
+                  {!ocultarEdificio && (
+                    <TableCell>
+                      {nombreEdificio ? (
+                        <Typography variant="body2" color="text.secondary">{nombreEdificio}</Typography>
+                      ) : (
+                        <Typography variant="body2" color="text.disabled">—</Typography>
+                      )}
+                    </TableCell>
+                  )}
                 </TableRow>
               );
             })
