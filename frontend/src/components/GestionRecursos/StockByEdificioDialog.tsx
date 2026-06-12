@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Select, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, ToggleButton, ToggleButtonGroup, Typography } from "@mui/material";
 import { AddCircleOutlined, RemoveCircleOutlined } from "@mui/icons-material";
+import { sugerirRedondeoMultiplos } from "../../utils/formatearCantidad";
 import type { Recurso, Stock } from "../../utils/transformaciones";
 import type { Edificio } from "../../utils/transformaciones";
 
@@ -58,15 +59,18 @@ function StockByEdificioDialogContent({ recurso, stockEntries, edificios, initia
   const step = permitirDecimales ? 0.25 : 1;
   const min = permitirDecimales ? 0.25 : 1;
   const localAmountNum = Number(localAmount);
+  const esMultiploValido = !permitirDecimales || localAmount === "" || isNaN(localAmountNum) || localAmountNum % 0.25 === 0;
   const validationError = localAmount !== "" && (isNaN(localAmountNum) || localAmountNum < min)
     ? `La cantidad debe ser al menos ${min}`
-    : localOp === "restar" && selectedEdificio !== ""
-      ? availableStock <= 0
-        ? "El edificio seleccionado no tiene stock asignado para restar."
-        : localAmountNum > 0 && localAmountNum > availableStock
-          ? `No puedes restar ${localAmountNum} porque el edificio seleccionado solo tiene ${availableStock}.`
-          : ""
-      : "";
+    : localAmount !== "" && !esMultiploValido
+      ? `La cantidad debe ser múltiplo de 0.25. ${sugerirRedondeoMultiplos(localAmountNum)}`
+      : localOp === "restar" && selectedEdificio !== ""
+        ? availableStock <= 0
+          ? "El edificio seleccionado no tiene stock asignado para restar."
+          : localAmountNum > 0 && localAmountNum > availableStock
+            ? `No puedes restar ${localAmountNum} porque el edificio seleccionado solo tiene ${availableStock}.`
+            : ""
+        : "";
 
   const handleClose = () => {
     onClose();

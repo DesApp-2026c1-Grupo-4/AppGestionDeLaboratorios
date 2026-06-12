@@ -13,7 +13,7 @@ import {
   Chip,
 } from "@mui/material";
 import type { Recurso } from "../../services/api";
-import { formatearCantidad } from "../../utils/formatearCantidad";
+import { formatearCantidad, sugerirRedondeoMultiplos } from "../../utils/formatearCantidad";
 
 interface ModalAgregarRecursoProps {
   open: boolean;
@@ -53,6 +53,10 @@ export function ModalAgregarRecurso({
     const cantidadNum = Number(cantidad);
     if (!cantidad || cantidadNum < minCant) {
       setError(`La cantidad debe ser al menos ${minCant}`);
+      return;
+    }
+    if (esReactivo && cantidadNum % 0.25 !== 0) {
+      setError(`La cantidad debe ser múltiplo de 0.25. ${sugerirRedondeoMultiplos(cantidadNum)}`);
       return;
     }
 

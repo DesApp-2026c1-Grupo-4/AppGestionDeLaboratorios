@@ -13,7 +13,7 @@ import {
 import { Delete as DeleteIcon, Save } from "@mui/icons-material";
 import { PrecisionManufacturingOutlined, Inventory2Outlined, ScienceOutlined } from "@mui/icons-material";
 import type { RecursoItem, VerificacionEquipo, VerificacionMaterial, VerificacionReactivo } from "../../types";
-import { formatearCantidad } from "../../utils/formatearCantidad";
+import { formatearCantidad, sugerirRedondeoMultiplos } from "../../utils/formatearCantidad";
 
 interface RecursosEditablesProps {
   equiposIniciales: RecursoItem[];
@@ -180,15 +180,18 @@ export function RecursosEditables({
                       ? (verifItem as VerificacionEquipo).disponible
                       : (verifItem as VerificacionMaterial | VerificacionReactivo).stockActual)
                   : undefined;
-                const tieneDraft = draftValues[item.id] !== undefined;
-                const valorDraft = tieneDraft ? draftValues[item.id] : null;
-                const cantidadInvalida = stockDisponible !== undefined && (
-                  (tieneDraft && valorDraft !== "" && (Number(valorDraft) <= 0 || Number(valorDraft) > stockDisponible)) ||
-                  (!tieneDraft && (item.cantidad <= 0 || item.cantidad > stockDisponible))
-                );
-
                 const section = recurso.label.toLowerCase() as "equipos" | "materiales" | "reactivos";
                 const esReactivo = section === "reactivos";
+                const tieneDraft = draftValues[item.id] !== undefined;
+                const valorDraft = tieneDraft ? draftValues[item.id] : null;
+                const esMultiploValido = !esReactivo || !tieneDraft || valorDraft === "" || Number(valorDraft) % 0.25 === 0;
+                const cantidadInvalida = stockDisponible !== undefined && (
+                  (tieneDraft && valorDraft !== "" && (Number(valorDraft) <= 0 || Number(valorDraft) > stockDisponible || (esReactivo && Number(valorDraft) % 0.25 !== 0))) ||
+                  (!tieneDraft && (item.cantidad <= 0 || item.cantidad > stockDisponible))
+                );
+                const textoMultiplo = esReactivo && tieneDraft && valorDraft !== "" && Number(valorDraft) >= 0.25 && !esMultiploValido
+                  ? `La cantidad debe ser múltiplo de 0.25. ${sugerirRedondeoMultiplos(Number(valorDraft))}`
+                  : null;
                 const syncDraft = (id: string) => {
                   const draft = draftValues[id];
                   if (draft === undefined) return;
@@ -396,6 +399,11 @@ export function RecursosEditables({
                           );
                         })()}
                     </Box>
+                    {textoMultiplo && (
+                      <Alert severity="error" sx={{ mt: 1 }}>
+                        <Typography variant="body2">{textoMultiplo}</Typography>
+                      </Alert>
+                    )}
                     {mensajePorItem[item.id] && (
                       <Alert severity={mensajePorItem[item.id].tipo} sx={{ mt: 1 }}>
                         <Typography variant="body2">{mensajePorItem[item.id].mensaje}</Typography>

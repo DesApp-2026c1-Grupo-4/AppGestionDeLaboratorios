@@ -19,6 +19,7 @@ import {
   MenuItem,
 } from "@mui/material";
 import { Add, Edit, Business, DeleteSweep, WarningAmber, Close, Delete } from "@mui/icons-material";
+import { sugerirRedondeoMultiplos } from "../../utils/formatearCantidad";
 
 interface EntradaDescarte {
   movimientoId: number;
@@ -111,14 +112,17 @@ export function DescarteDialog({
   const maxDelEdificio = edificioId !== "" ? cantEdificio : 0;
   const cantNum = Number(cantidad) || 0;
   const minCant = esReactivo ? 0.25 : 1;
-  const isValid = edificioId !== "" && cantNum >= minCant && cantNum <= maxDelEdificio;
+  const esMultiploValido = !esReactivo || cantNum === 0 || cantNum % 0.25 === 0;
+  const isValid = edificioId !== "" && cantNum >= minCant && cantNum <= maxDelEdificio && esMultiploValido;
   const errorMsg = edificioId === ""
     ? ""
     : cantNum > maxDelEdificio
       ? `Stock insuficiente: el edificio "${edificioSeleccionado?.nombre}" dispone de ${cantEdificio} ${recursoUnidad}`
       : cantNum < minCant
         ? `Debe ser al menos ${minCant}`
-        : "";
+        : !esMultiploValido
+          ? `La cantidad debe ser múltiplo de 0.25. ${sugerirRedondeoMultiplos(cantNum)}`
+          : "";
 
   const handleClose = () => { setClosing(true); onClose(); };
 

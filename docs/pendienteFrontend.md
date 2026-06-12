@@ -641,6 +641,18 @@ Todos los inputs de cantidad para reactivos deben tener `step={0.25}` y validar 
 - **EdicionPedido** (SeccionRecursosForm) — inputs de reactivos ✅ (comparte SeccionRecursosForm)
 - **EvaluacionPedido** (RecursosEditables) — inputs de reactivos ✅
 - **PostClase** (DescarteDialog) — inputs de descarte de reactivos ✅
+
+### 16.6 Sugerencia de redondeo en error de múltiplo ✅
+
+Cuando el usuario ingrese un valor no múltiplo de 0.25 para reactivos, el mensaje de error debe sugerir los valores múltiplos más cercanos (floor y ceil). Ejemplo: si ingresa `0.30`, mostrar `"Usá 0.25 o 0.50 en su lugar."`.
+
+**Componentes afectados:**
+- **SeccionRecursosForm.tsx** — helperText del inline edit ✅
+- **RecursosEditables.tsx** — display de error con sugerencia ✅
+- **ModalAgregarRecurso.tsx** — error en handleConfirm con sugerencia ✅
+- **StockDialog.tsx** — helperText con sugerencia ✅
+- **DescarteDialog.tsx** — errorMsg con sugerencia ✅
+- **StockByEdificioDialog.tsx** — validationError con sugerencia ✅
 ---
 
 ## 17. Archivos a modificar — Stock decimal en reactivos
