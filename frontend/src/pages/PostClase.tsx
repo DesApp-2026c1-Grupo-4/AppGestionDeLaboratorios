@@ -119,6 +119,7 @@ export function PostClase() {
         recursoNombre={descarteTarget?.recurso.nombre ?? ""}
         recursoUnidad={getUnidad(descarteTarget?.recurso.id ?? 0)}
         tipo={descarteTarget?.tipo ?? "expirado"}
+        esReactivo={descarteTarget?.recurso.tipo_nombre === 'reactivo'}
         existente={descarteTarget ? getExistente(descarteTarget.recurso.id, descarteTarget.tipo, descarteTarget.edificioId) : null}
         existingEntries={descarteTarget?.existingEntries}
         edificioId={descarteTarget?.edificioId}

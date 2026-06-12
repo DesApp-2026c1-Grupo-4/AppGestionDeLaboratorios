@@ -54,9 +54,9 @@ function StockByEdificioDialogContent({ recurso, stockEntries, edificios, initia
     : stockEntries.find((entry) => entry.edificio?.id === selectedEdificio) ?? null;
 
   const availableStock = selectedStockEntry?.cantidad_actual ?? 0;
-  const esSustanciaBasica = recurso?.tipo_nombre === 'sustancia_basica';
-  const step = esSustanciaBasica ? 0.01 : 1;
-  const min = esSustanciaBasica ? 0.01 : 1;
+  const permitirDecimales = recurso?.tipo_nombre === 'reactivo' || recurso?.tipo_nombre === 'sustancia_basica';
+  const step = permitirDecimales ? 0.25 : 1;
+  const min = permitirDecimales ? 0.01 : 1;
   const localAmountNum = Number(localAmount);
   const validationError = localAmount !== "" && (isNaN(localAmountNum) || localAmountNum < min)
     ? `La cantidad debe ser al menos ${min}`

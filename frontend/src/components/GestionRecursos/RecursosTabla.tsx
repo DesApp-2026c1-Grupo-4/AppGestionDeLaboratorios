@@ -33,6 +33,7 @@ import { useNavigate } from "react-router-dom";
 import { apiStock } from "../../services/api";
 import { toLocalStock } from "../../utils/transformaciones";
 import { useSnackbar } from "../../hooks/useSnackbar";
+import { formatearCantidad } from "../../utils/formatearCantidad";
 
 interface SustanciaData {
   sustanciaId: number;
@@ -71,7 +72,7 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear
   const [deleteTarget, setDeleteTarget] = useState<Recurso | null>(null);
   const [stockByEdificioOpen, setStockByEdificioOpen] = useState<{ recurso: Recurso; stockEntries: Stock[]; operacion: "sumar" | "restar" } | null>(null);
 
-  const getStock = (id: number) => Math.trunc(stock.filter(s => s.recurso_id === id).reduce((sum, s) => sum + Number(s.cantidad_actual), 0));
+  const getStock = (id: number) => stock.filter(s => s.recurso_id === id).reduce((sum, s) => sum + Number(s.cantidad_actual), 0);
   const filtrados = useMemo(() => {
     return recursos.filter(r => {
       if (r.tipo_nombre !== tipoId) return false;
@@ -203,7 +204,7 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear
                     <TableCell align="center">
                       {r.tipo_nombre === 'reactivo' && r.requiere_preparacion ? (
                         <Chip
-                          label={`${stockActual} ${r.unidad || "unidades"}`}
+                          label={`${formatearCantidad(stockActual, r.tipo_nombre)} ${r.unidad || "unidades"}`}
                           size="small"
                           color={stockActual === 0 ? "error" : stockActual < 5 ? "warning" : "default"}
                           sx={{ minWidth: 64, cursor: 'pointer' }}
@@ -224,7 +225,7 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear
                             </span>
                           </Tooltip>
                           <Chip
-                            label={`${stockActual} ${r.unidad || "unidades"}`}
+                            label={`${formatearCantidad(stockActual, r.tipo_nombre)} ${r.unidad || "unidades"}`}
                             size="small"
                             color={stockActual === 0 ? "error" : stockActual < 5 ? "warning" : "default"}
                             sx={{ minWidth: 64, cursor: 'pointer' }}

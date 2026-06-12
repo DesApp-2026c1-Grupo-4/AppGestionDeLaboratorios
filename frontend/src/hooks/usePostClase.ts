@@ -35,7 +35,7 @@ interface EdificioOption {
 }
 
 export interface DescarteTarget {
-  recurso:        { id: number; nombre: string; unidad?: string };
+  recurso:        { id: number; nombre: string; unidad?: string; tipo_nombre?: string };
   cantidadMaxima: number;
   tipo:           "expirado" | "rotura";
   edificiosDisponibles: EdificioOption[];

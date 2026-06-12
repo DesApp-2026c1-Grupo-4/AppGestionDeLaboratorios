@@ -24,7 +24,7 @@ interface EntradaDescarte {
 }
 
 interface DescarteTarget {
-  recurso:        { id: number; nombre: string; unidad?: string };
+  recurso:        { id: number; nombre: string; unidad?: string; tipo_nombre?: string };
   cantidadMaxima: number;
   tipo:           "expirado" | "rotura";
   edificiosDisponibles: { id: number; nombre: string; cantidad: number; total?: number }[];
@@ -41,7 +41,7 @@ interface MaterialesDescarteTableProps {
   onRegistrar: (target: DescarteTarget) => void;
 }
 
-const int = (n: number) => Math.trunc(n);
+
 
 export function MaterialesDescarteTable({
   materiales,
@@ -111,7 +111,7 @@ export function MaterialesDescarteTable({
                     ? (disponibles.find((d) => d.id === edificioId)?.cantidad ?? 0)
                     : getCantidadMaximaDescarte(recurso.id, tipo);
                   return {
-                    recurso: { id: recurso.id, nombre: recurso.nombre, unidad },
+                    recurso: { id: recurso.id, nombre: recurso.nombre, unidad, tipo_nombre: recurso.tipo?.nombre },
                     cantidadMaxima: max,
                     tipo,
                     edificiosDisponibles: disponibles,
@@ -129,7 +129,7 @@ export function MaterialesDescarteTable({
                     </TableCell>
 
                     <TableCell align="center">
-                      <Typography variant="body2">{int(enUsoTotal)} {unidad}</Typography>
+                      <Typography variant="body2">{enUsoTotal} {unidad}</Typography>
                     </TableCell>
 
                     <TableCell>
@@ -140,7 +140,7 @@ export function MaterialesDescarteTable({
                           <Box sx={{ display: "flex", alignItems: "center" }}>
                             <Box sx={{ flex: 1 }} />
                             {entExpirado.length > 0 ? (
-                              <Chip label={`${int(entExpirado.reduce((s, e) => s + e.cantidad, 0))} ${unidad}`} size="small" variant="outlined" />
+                              <Chip label={`${entExpirado.reduce((s, e) => s + e.cantidad, 0)} ${unidad}`} size="small" variant="outlined" />
                             ) : (
                               <Chip label="Sin registro" size="small" variant="outlined" />
                             )}
@@ -162,7 +162,7 @@ export function MaterialesDescarteTable({
                           <Box sx={{ display: "flex", alignItems: "center" }}>
                             <Box sx={{ flex: 1 }} />
                             {entRotura.length > 0 ? (
-                              <Chip label={`${int(entRotura.reduce((s, e) => s + e.cantidad, 0))} ${unidad}`} size="small" variant="outlined" />
+                              <Chip label={`${entRotura.reduce((s, e) => s + e.cantidad, 0)} ${unidad}`} size="small" variant="outlined" />
                             ) : (
                               <Chip label="Sin registro" size="small" variant="outlined" />
                             )}
