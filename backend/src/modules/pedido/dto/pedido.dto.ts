@@ -1,7 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsString, IsNumber, IsOptional, IsDateString, IsArray, ValidateNested, IsEnum, IsPositive } from 'class-validator';
+import { IsString, IsNumber, IsOptional, IsDateString, IsArray, ValidateNested, IsEnum, IsPositive, IsInt, Min } from 'class-validator';
 import { Type } from 'class-transformer';
 import { EstadoPedido } from '../pedido.entity';
+import { IsMultiploDe025 } from '../../../common/validators/is-multiplo-de-025.validator';
 
 export class RecursoPedidoDto {
   @ApiProperty({ description: 'ID del recurso', example: 1 })
@@ -10,6 +11,39 @@ export class RecursoPedidoDto {
 
   @ApiProperty({ description: 'Cantidad solicitada', example: 5 })
   @IsNumber()
+  cantidad!: number;
+}
+
+export class RecursoEquipoDto {
+  @ApiProperty({ description: 'ID del recurso', example: 1 })
+  @IsNumber()
+  recursoId!: number;
+
+  @ApiProperty({ description: 'Cantidad solicitada', example: 5 })
+  @IsInt()
+  @Min(1)
+  cantidad!: number;
+}
+
+export class RecursoMaterialDto {
+  @ApiProperty({ description: 'ID del recurso', example: 1 })
+  @IsNumber()
+  recursoId!: number;
+
+  @ApiProperty({ description: 'Cantidad solicitada', example: 20 })
+  @IsInt()
+  @Min(1)
+  cantidad!: number;
+}
+
+export class RecursoReactivoDto {
+  @ApiProperty({ description: 'ID del recurso', example: 1 })
+  @IsNumber()
+  recursoId!: number;
+
+  @ApiProperty({ description: 'Cantidad solicitada', example: 0.75 })
+  @Min(0.01)
+  @IsMultiploDe025()
   cantidad!: number;
 }
 
@@ -44,23 +78,23 @@ export class CreatePedidoDto {
   @IsNumber()
   laboratorioId?: number;
 
-  @ApiProperty({ description: 'Lista de equipos solicitados', type: [RecursoPedidoDto], example: [{ recursoId: 1, cantidad: 5 }, { recursoId: 2, cantidad: 10 }] })
+  @ApiProperty({ description: 'Lista de equipos solicitados', type: [RecursoEquipoDto], example: [{ recursoId: 1, cantidad: 5 }, { recursoId: 2, cantidad: 10 }] })
   @IsArray()
   @ValidateNested({ each: true })
-  @Type(() => RecursoPedidoDto)
-  equipos!: RecursoPedidoDto[];
+  @Type(() => RecursoEquipoDto)
+  equipos!: RecursoEquipoDto[];
 
-  @ApiProperty({ description: 'Lista de materiales solicitados', type: [RecursoPedidoDto], example: [{ recursoId: 3, cantidad: 20 }] })
+  @ApiProperty({ description: 'Lista de materiales solicitados', type: [RecursoMaterialDto], example: [{ recursoId: 3, cantidad: 20 }] })
   @IsArray()
   @ValidateNested({ each: true })
-  @Type(() => RecursoPedidoDto)
-  materiales!: RecursoPedidoDto[];
+  @Type(() => RecursoMaterialDto)
+  materiales!: RecursoMaterialDto[];
 
-  @ApiProperty({ description: 'Lista de reactivos solicitados', type: [RecursoPedidoDto], example: [{ recursoId: 4, cantidad: 15 }, { recursoId: 5, cantidad: 8 }] })
+  @ApiProperty({ description: 'Lista de reactivos solicitados', type: [RecursoReactivoDto], example: [{ recursoId: 4, cantidad: 0.75 }, { recursoId: 5, cantidad: 1.5 }] })
   @IsArray()
   @ValidateNested({ each: true })
-  @Type(() => RecursoPedidoDto)
-  reactivos!: RecursoPedidoDto[];
+  @Type(() => RecursoReactivoDto)
+  reactivos!: RecursoReactivoDto[];
 }
 
 export class UpdatePedidoDto {
@@ -98,22 +132,22 @@ export class UpdatePedidoDto {
   @IsOptional()
   @IsArray()
   @ValidateNested({ each: true })
-  @Type(() => RecursoPedidoDto)
-  equipos?: RecursoPedidoDto[];
+  @Type(() => RecursoEquipoDto)
+  equipos?: RecursoEquipoDto[];
 
   @ApiProperty({ description: 'Lista de materiales', required: false })
   @IsOptional()
   @IsArray()
   @ValidateNested({ each: true })
-  @Type(() => RecursoPedidoDto)
-  materiales?: RecursoPedidoDto[];
+  @Type(() => RecursoMaterialDto)
+  materiales?: RecursoMaterialDto[];
 
   @ApiProperty({ description: 'Lista de reactivos', required: false })
   @IsOptional()
   @IsArray()
   @ValidateNested({ each: true })
-  @Type(() => RecursoPedidoDto)
-  reactivos?: RecursoPedidoDto[];
+  @Type(() => RecursoReactivoDto)
+  reactivos?: RecursoReactivoDto[];
 }
 
 export class QueryPedidoDto {
@@ -185,9 +219,10 @@ export class UpdateLaboratorioEvaluacionDto {
 }
 
 export class UpdateCantidadRecursoDto {
-  @ApiProperty({ description: 'Nueva cantidad (debe ser mayor a 0)', example: 5 })
+  @ApiProperty({ description: 'Nueva cantidad (debe ser mayor a 0 y múltiplo de 0.25 para reactivos)', example: 5 })
   @IsNumber()
   @IsPositive({ message: 'La cantidad debe ser un número positivo' })
+  @IsMultiploDe025()
   cantidad!: number;
 }
 

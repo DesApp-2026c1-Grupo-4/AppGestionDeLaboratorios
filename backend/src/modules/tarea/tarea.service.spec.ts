@@ -6,6 +6,8 @@ import { Tarea, EstadoTarea } from './tarea.entity';
 import { Pedido } from '../pedido/pedido.entity';
 import { Recurso } from '../recurso/recurso.entity';
 import { HistorialService } from '../historial/historial.service';
+import { EquipoService } from '../equipo/equipo.service';
+import { ReservaEquipo } from '../reserva/entities/reserva-equipo.entity';
 import { NotFoundException } from '@nestjs/common';
 
 describe('TareaService', () => {
@@ -35,6 +37,14 @@ describe('TareaService', () => {
     registrarCambio: jest.fn(),
   };
 
+  const mockReservaEquipoRepository = {
+    find: jest.fn(),
+  };
+
+  const mockEquipoService = {
+    findByLaboratorio: jest.fn(),
+  };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -52,8 +62,16 @@ describe('TareaService', () => {
           useValue: mockRecursoRepository,
         },
         {
+          provide: getRepositoryToken(ReservaEquipo),
+          useValue: mockReservaEquipoRepository,
+        },
+        {
           provide: HistorialService,
           useValue: mockHistorialService,
+        },
+        {
+          provide: EquipoService,
+          useValue: mockEquipoService,
         },
       ],
     }).compile();

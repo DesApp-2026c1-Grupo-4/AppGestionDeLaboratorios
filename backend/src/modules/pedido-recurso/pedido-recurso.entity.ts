@@ -22,7 +22,7 @@ export class PedidoRecurso {
   tipoId!: number;
 
   @ApiProperty({ description: 'Cantidad solicitada del recurso', example: 5 })
-  @Column()
+  @Column({ type: 'decimal', precision: 10, scale: 3 })
   cantidad!: number;
 
   @ManyToOne(() => Pedido, (pedido) => pedido.pedidoRecursos, { onDelete: 'CASCADE' })

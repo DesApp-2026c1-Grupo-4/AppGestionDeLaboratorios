@@ -5,6 +5,7 @@ import { Stock } from './stock.entity';
 import { MovimientoStock } from './movimiento-stock.entity';
 import { Recurso } from '../recurso/recurso.entity';
 import { Pedido } from '../pedido/pedido.entity';
+import { ReactivoSustancia } from '../reactivo-sustancia/reactivo-sustancia.entity';
 import { NotFoundException } from '@nestjs/common';
 
 describe('StockService', () => {
@@ -35,10 +36,16 @@ describe('StockService', () => {
 
   const mockRecursoRepository = {
     findOneBy: jest.fn(),
+    findOne: jest.fn(),
+    find: jest.fn(),
   };
 
   const mockPedidoRepository = {
     findOneBy: jest.fn(),
+  };
+
+  const mockReactivoSustanciaRepository = {
+    find: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -49,6 +56,7 @@ describe('StockService', () => {
         { provide: getRepositoryToken(MovimientoStock), useValue: mockMovimientoStockRepository },
         { provide: getRepositoryToken(Recurso), useValue: mockRecursoRepository },
         { provide: getRepositoryToken(Pedido), useValue: mockPedidoRepository },
+        { provide: getRepositoryToken(ReactivoSustancia), useValue: mockReactivoSustanciaRepository },
       ],
     }).compile();
 
@@ -66,6 +74,7 @@ describe('StockService', () => {
         { id: 2, recursoId: 1, cantidadActual: 20, recurso: { id: 1, nombre: 'Tubos', tipo: { id: 2, nombre: 'material' } } },
       ];
       mockStockRepository.find.mockResolvedValue(mockStocks);
+      mockRecursoRepository.find.mockResolvedValue([]);
 
       const result = await service.findAll();
 
@@ -164,7 +173,7 @@ describe('StockService', () => {
       const mockStock = { id: 1, recursoId: 1, edificioId: 1, cantidadActual: 50 };
       const mockMovimiento = { id: 1, recursoId: 1, edificioId: 1, cantidad: 20, tipo: 'ingreso' };
 
-      mockRecursoRepository.findOneBy.mockResolvedValue(mockRecurso);
+      mockRecursoRepository.findOne.mockResolvedValue({ ...mockRecurso, tipo: { nombre: 'material' } });
       mockStockRepository.find.mockResolvedValue([mockStock]);
       mockStockRepository.create.mockReturnValue(mockStock);
       mockStockRepository.save.mockResolvedValue({ ...mockStock, cantidadActual: 70 });
@@ -179,7 +188,7 @@ describe('StockService', () => {
     });
 
     it('should throw NotFoundException when recurso not found', async () => {
-      mockRecursoRepository.findOneBy.mockResolvedValue(null);
+      mockRecursoRepository.findOne.mockResolvedValue(null);
 
       const dto = { recursoId: 999, cantidad: 20, tipo: 'ingreso' };
 
@@ -191,7 +200,7 @@ describe('StockService', () => {
       const mockStock = { id: 1, recursoId: 1, edificioId: 1, cantidadActual: 0 };
       const mockMovimiento = { id: 1, recursoId: 1, edificioId: 1, cantidad: 10, tipo: 'ingreso' };
 
-      mockRecursoRepository.findOneBy.mockResolvedValue(mockRecurso);
+      mockRecursoRepository.findOne.mockResolvedValue({ ...mockRecurso, tipo: { nombre: 'material' } });
       mockStockRepository.find.mockResolvedValue([]);
       mockStockRepository.create.mockReturnValue(mockStock);
       mockStockRepository.save.mockResolvedValue({ ...mockStock, cantidadActual: 10 });
@@ -255,6 +264,7 @@ describe('StockService', () => {
         },
       ];
       mockStockRepository.find.mockResolvedValue(mockStocks);
+      mockRecursoRepository.find.mockResolvedValue([]);
 
       const result = await service.getStockWithRelations();
 

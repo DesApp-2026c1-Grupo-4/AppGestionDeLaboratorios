@@ -187,13 +187,14 @@ export function RecursosEditables({
                 );
 
                 const section = recurso.label.toLowerCase() as "equipos" | "materiales" | "reactivos";
+                const esReactivo = section === "reactivos";
                 const syncDraft = (id: string) => {
                   const draft = draftValues[id];
                   if (draft === undefined) return;
                   setDraftValues(prev => { const { [id]: _unused, ...rest } = prev; void _unused; return rest; });
                   if (draft === "") return;
-                  const num = parseInt(draft, 10);
-                  if (num >= 1) {
+                  const num = esReactivo ? parseFloat(draft) : parseInt(draft, 10);
+                  if (esReactivo ? num >= 0.01 : num >= 1) {
                     handleCantidadChange(section, id, num);
                   }
                 };
@@ -227,7 +228,7 @@ export function RecursosEditables({
                         </Typography>
                         <TextField
                           type="text"
-                          inputMode="numeric"
+                          inputMode={esReactivo ? "decimal" : "numeric"}
                           size="small"
                           value={draftValues[item.id] ?? String(item.cantidad)}
                           disabled={!editable}
@@ -235,7 +236,8 @@ export function RecursosEditables({
                           onChange={(event) => {
                             if (!editable) return;
                             const val = event.target.value;
-                            if (val === "" || /^\d+$/.test(val)) {
+                            const regex = esReactivo ? /^\d*\.?\d{0,2}$/ : /^\d+$/;
+                            if (val === "" || regex.test(val)) {
                               setDraftValues(prev => ({ ...prev, [item.id]: val }));
                             }
                           }}

@@ -49,7 +49,10 @@ export class StockService {
     }
 
     for (const entry of grouped.values()) {
-      entry.cantidadActual = Math.floor(entry.cantidadActual);
+      const tipo = entry.recurso?.tipo?.nombre?.toLowerCase();
+      if (tipo === 'equipo' || tipo === 'material') {
+        entry.cantidadActual = Math.floor(entry.cantidadActual);
+      }
     }
 
     const { map: derivedMap, recursos: derivedRecursos } = await this.getDerivedStockData();
@@ -86,7 +89,7 @@ export class StockService {
       relations: ['tipo'],
     });
     if (recurso?.tipo?.nombre?.toLowerCase() === 'reactivo' && recurso.requierePreparacion) {
-      return Math.floor(await this.getCantidadDerivadaReactivo(recursoId));
+      return this.getCantidadDerivadaReactivo(recursoId);
     }
     const stocks = await this.findByRecursoId(recursoId, edificioId);
     return Math.floor(stocks.reduce((sum, s) => sum + Number(s.cantidadActual), 0));
@@ -103,7 +106,7 @@ export class StockService {
       const stockSustancia = await this.getCantidadDisponible(v.sustanciaId);
       minStock = Math.min(minStock, stockSustancia / v.cantidad);
     }
-    return minStock === Infinity ? 0 : Math.floor(minStock);
+    return minStock === Infinity ? 0 : minStock;
   }
 
   private async getDerivedStockData(): Promise<{
@@ -160,7 +163,16 @@ export class StockService {
         throw new NotFoundException(`Pedido con ID ${dto.pedidoId} no encontrado`);
       }
     }
-    if (dto.tipo === 'ingreso' && recurso.tipo?.nombre?.toLowerCase() === 'reactivo' && recurso.requierePreparacion) {
+    const tipoRecurso = recurso.tipo?.nombre?.toLowerCase();
+    if (tipoRecurso === 'equipo' || tipoRecurso === 'material') {
+      if (dto.cantidad % 1 !== 0) {
+        throw new BadRequestException(
+          `La cantidad para "${recurso.nombre}" (${tipoRecurso}) debe ser un número entero`,
+        );
+      }
+    }
+
+    if (dto.tipo === 'ingreso' && tipoRecurso === 'reactivo' && recurso.requierePreparacion) {
       throw new BadRequestException(
         `No se puede ingresar stock de "${recurso.nombre}" porque requiere preparación. Su stock se deriva de las sustancias básicas vinculadas.`,
       );
@@ -254,6 +266,21 @@ export class StockService {
       throw new BadRequestException('Solo se puede actualizar movimientos asociados a un pedido');
     }
 
+    const recurso = await this.recursoRepository.findOne({
+      where: { id: movimiento.recursoId },
+      relations: ['tipo'],
+    });
+    if (recurso) {
+      const tipoRecurso = recurso.tipo?.nombre?.toLowerCase();
+      if (tipoRecurso === 'equipo' || tipoRecurso === 'material') {
+        if (dto.cantidad % 1 !== 0) {
+          throw new BadRequestException(
+            `La cantidad para "${recurso.nombre}" (${tipoRecurso}) debe ser un número entero`,
+          );
+        }
+      }
+    }
+
     const diferencia = dto.cantidad - movimiento.cantidad;
     const stocks = await this.findByRecursoId(movimiento.recursoId, movimiento.edificioId);
     const stock = stocks.length > 0 ? stocks[0] : null;
@@ -343,7 +370,7 @@ export class StockService {
       return [{
         recursoId,
         edificioId: undefined,
-        cantidadActual: Math.floor(await this.getCantidadDerivadaReactivo(recursoId)),
+        cantidadActual: await this.getCantidadDerivadaReactivo(recursoId),
         esDerivado: true,
         sustancias: await Promise.all(vinculos.map(async (v) => {
           const stockSustancia = await this.getCantidadDisponible(v.sustanciaId);
@@ -351,7 +378,7 @@ export class StockService {
             sustanciaId: v.sustanciaId,
             nombre: v.sustancia?.nombre,
             cantidadPorUnidad: v.cantidad,
-            stockActual: Math.floor(stockSustancia),
+            stockActual: stockSustancia,
           };
         })),
         recurso: {
@@ -402,7 +429,10 @@ export class StockService {
     }
 
     for (const entry of grouped.values()) {
-      entry.cantidadActual = Math.floor(entry.cantidadActual);
+      const tipo = entry.recurso?.tipo?.nombre?.toLowerCase();
+      if (tipo === 'equipo' || tipo === 'material') {
+        entry.cantidadActual = Math.floor(entry.cantidadActual);
+      }
     }
 
     const { map: derivedMap, recursos: derivedRecursos } = await this.getDerivedStockData();
@@ -441,7 +471,7 @@ export class StockService {
       result[t] = 0;
     }
     for (const row of rows) {
-      result[row.tipo] = parseInt(row.total, 10) || 0;
+      result[row.tipo] = Number(row.total) || 0;
     }
     return result;
   }
@@ -499,7 +529,7 @@ export class StockService {
         });
       }
       const item = recursoMap.get(recursoId);
-      const edificioTotal = parseInt(row.total, 10) || 0;
+      const edificioTotal = Number(row.total) || 0;
       item.total += edificioTotal;
       if (row.edificioId !== null) {
         item.porEdificio.push({
@@ -560,10 +590,10 @@ export class StockService {
         edificio: row.edificio || null,
       };
       if (tipo) {
-        item[tipo] = parseInt(row[tipo], 10) || 0;
+        item[tipo] = Number(row[tipo]) || 0;
       } else {
         for (const t of Object.values(TipoMovimiento)) {
-          item[t] = parseInt(row[t], 10) || 0;
+          item[t] = Number(row[t]) || 0;
         }
       }
       return item;
@@ -618,7 +648,9 @@ export class StockService {
       const entry = {
         recursoId: item.recursoId,
         recurso: { nombre: item.nombre },
-        cantidadActual: Math.floor(item.cantidadActual),
+        cantidadActual: item.tipo === 'reactivo' || item.tipo === 'sustancia_basica'
+          ? item.cantidadActual
+          : Math.floor(item.cantidadActual),
       };
       if (item.tipo === 'material') {
         materiales.push(entry);

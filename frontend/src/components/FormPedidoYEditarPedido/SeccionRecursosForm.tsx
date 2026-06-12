@@ -81,9 +81,12 @@ export function SeccionRecursosForm({
   };
 
   const handleGuardarEdicion = (index: number) => {
-    const nuevaCantidad = parseInt(cantidadEditada, 10);
-    if (nuevaCantidad >= 1 && updateCantidad) {
-      updateCantidad(index, nuevaCantidad);
+    const esReactivo = seccion.id === "reactivo";
+    const nuevaCantidad = esReactivo ? parseFloat(cantidadEditada) : parseInt(cantidadEditada, 10);
+    if (esReactivo ? nuevaCantidad >= 0.01 : nuevaCantidad >= 1) {
+      if (updateCantidad) {
+        updateCantidad(index, nuevaCantidad);
+      }
       setEditandoIndex(null);
     }
   };
@@ -131,14 +134,26 @@ export function SeccionRecursosForm({
                         type="number"
                         value={cantidadEditada}
                         onChange={(e) => setCantidadEditada(e.target.value)}
-                        slotProps={{ htmlInput: { min: 1, style: { width: 60 } } }}
-                        error={cantidadEditada !== "" && (parseInt(cantidadEditada, 10) < 1 || parseInt(cantidadEditada, 10) > stock)}
+                        slotProps={{ htmlInput: { min: seccion.id === "reactivo" ? 0.01 : 1, step: seccion.id === "reactivo" ? 0.25 : 1, style: { width: 80 } } }}
+                        error={
+                          cantidadEditada !== "" && (
+                            seccion.id === "reactivo"
+                              ? parseFloat(cantidadEditada) < 0.01 || parseFloat(cantidadEditada) > stock
+                              : parseInt(cantidadEditada, 10) < 1 || parseInt(cantidadEditada, 10) > stock
+                          )
+                        }
                         helperText={
-                          cantidadEditada !== "" && parseInt(cantidadEditada, 10) > stock
-                            ? `Stock: ${stock}`
-                            : cantidadEditada !== "" && parseInt(cantidadEditada, 10) < 1
-                              ? "Debe ser al menos 1"
-                              : ""
+                          cantidadEditada !== "" ? (
+                            seccion.id === "reactivo" && parseFloat(cantidadEditada) > stock
+                              ? `Stock: ${stock}`
+                              : seccion.id === "reactivo" && parseFloat(cantidadEditada) < 0.01
+                                ? "Debe ser al menos 0.01"
+                                : !(seccion.id === "reactivo") && parseInt(cantidadEditada, 10) > stock
+                                  ? `Stock: ${stock}`
+                                  : !(seccion.id === "reactivo") && parseInt(cantidadEditada, 10) < 1
+                                    ? "Debe ser al menos 1"
+                                    : ""
+                          ) : ""
                         }
                       />
                       <IconButton size="small" color="success" onClick={() => handleGuardarEdicion(index)}>

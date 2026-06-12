@@ -12,7 +12,7 @@ import { HistorialService } from '../historial/historial.service';
 import { ReservaService } from '../reserva/reserva.service';
 import { TareaService } from '../tarea/tarea.service';
 import { EventoPedido } from '../historial/historial-pedido.entity';
-import { CreatePedidoDto, UpdatePedidoDto, QueryPedidoDto, RecursoPedidoDto } from './dto/pedido.dto';
+import { CreatePedidoDto, UpdatePedidoDto, QueryPedidoDto, RecursoPedidoDto, RecursoEquipoDto, RecursoMaterialDto, RecursoReactivoDto } from './dto/pedido.dto';
 import { EstadoPedido } from './pedido.entity';
 
 @Injectable()
@@ -69,7 +69,7 @@ export class PedidoService {
 
     const pedidoCompleto = await this.findOne(savedPedido.id);
     
-    const agruparRecursos = async (recursos: RecursoPedidoDto[], tipo: string): Promise<string[]> => {
+    const agruparRecursos = async (recursos: (RecursoEquipoDto | RecursoMaterialDto | RecursoReactivoDto)[], tipo: string): Promise<string[]> => {
       const nombres: string[] = [];
       for (const r of recursos) {
         const recurso = await this.recursoRepository.findOneBy({ id: r.recursoId });
@@ -102,7 +102,7 @@ export class PedidoService {
     return pedidoCompleto!;
   }
 
-  private async savePedidoRecursos(pedidoId: number, recursos: RecursoPedidoDto[]) {
+  private async savePedidoRecursos(pedidoId: number, recursos: (RecursoEquipoDto | RecursoMaterialDto | RecursoReactivoDto)[]) {
     if (recursos && recursos.length > 0) {
       for (const r of recursos) {
         const recurso = await this.recursoRepository.findOneBy({ id: r.recursoId });
@@ -469,6 +469,16 @@ export class PedidoService {
       });
     }
 
+    if (tipoRecurso === 'equipo' || tipoRecurso === 'material') {
+      if (cantidad % 1 !== 0) {
+        throw new BadRequestException({
+          statusCode: 400,
+          message: `La cantidad para ${tipoRecurso} debe ser un número entero`,
+          error: 'Bad Request',
+        });
+      }
+    }
+
     const stockDisponible = await this.stockService.getCantidadDisponible(recursoId);
     if (cantidad > stockDisponible) {
       throw new BadRequestException({
@@ -658,7 +668,7 @@ export class PedidoService {
           let remaining = cantidadNecesaria;
           for (const stock of stocks) {
             if (remaining <= 0) break;
-            const deduct = Math.min(remaining, stock.cantidadActual);
+            const deduct = Math.min(remaining, Number(stock.cantidadActual));
             if (deduct > 0) {
               movimientosPorRecurso.push({
                 recursoId: v.sustanciaId,
@@ -706,7 +716,7 @@ export class PedidoService {
           let remaining = pr.cantidad;
           for (const stock of stocks) {
             if (remaining <= 0) break;
-            const deduct = Math.min(remaining, stock.cantidadActual);
+            const deduct = Math.min(remaining, Number(stock.cantidadActual));
             if (deduct > 0) {
               movimientosPorRecurso.push({
                 recursoId: pr.recursoId,
