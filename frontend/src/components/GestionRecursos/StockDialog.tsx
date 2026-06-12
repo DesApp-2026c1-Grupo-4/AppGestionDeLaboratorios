@@ -2,6 +2,7 @@ import { useEffect, useState, useRef } from "react";
 import { AddCircleOutlined, RemoveCircleOutlined, TuneOutlined } from "@mui/icons-material";
 import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography } from "@mui/material";
 import type { Recurso } from "../../utils/transformaciones";
+import { formatearCantidad } from "../../utils/formatearCantidad";
 
 interface StockDialogProps {
   open: boolean;
@@ -33,10 +34,12 @@ export function StockDialog({ open, recurso, stockActual, initialOperacion = "su
     return () => { if (t) clearTimeout(t); };
   }, [open, initialOperacion]);
 
-  const cantNum = parseInt(cantidad) || 0;
+  const esReactivo = recurso?.tipo_nombre === 'reactivo';
+  const minCant = esReactivo ? 0.01 : 1;
+  const cantNum = Number(cantidad) || 0;
   const preview = operacion === "sumar" ? stockActual + cantNum : stockActual - cantNum;
   const isNegative = preview < 0;
-  const isValid = cantNum > 0 && !isNegative;
+  const isValid = cantNum >= minCant && !isNegative;
   const unidad = (() => {
     const value = (recurso?.unidad || "unidades").trim();
     return /^unidad(es+)?$/i.test(value) ? "unidades" : value;
@@ -74,7 +77,7 @@ export function StockDialog({ open, recurso, stockActual, initialOperacion = "su
               {recurso?.nombre}
             </Typography>
             <Typography variant="h4" sx={{ fontWeight: 700, mt: 0.25 }}>
-              {stockActual}
+              {formatearCantidad(stockActual, recurso?.tipo_nombre)}
             </Typography>
             <Typography variant="caption" color="text.secondary">
               {unidad} en stock
@@ -106,8 +109,8 @@ export function StockDialog({ open, recurso, stockActual, initialOperacion = "su
             value={cantidad}
             onChange={e => setCantidad(e.target.value)}
             error={cantidad !== "" && !isValid}
-            helperText={cantidad !== "" && !isValid && !isNegative ? "La cantidad debe ser al menos 1" : ""}
-            slotProps={{ htmlInput: { min: 1 } }}
+            helperText={cantidad !== "" && !isValid && !isNegative ? `La cantidad debe ser al menos ${minCant}` : ""}
+            slotProps={{ htmlInput: { min: minCant, step: esReactivo ? 0.25 : 1 } }}
           />
 
           {operacion === 'restar' && (recurso?.tipo_nombre === 'material' || recurso?.tipo_nombre === 'reactivo') && (

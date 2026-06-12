@@ -13,6 +13,7 @@ import {
   Chip,
 } from "@mui/material";
 import type { Recurso } from "../../services/api";
+import { formatearCantidad } from "../../utils/formatearCantidad";
 
 interface ModalAgregarRecursoProps {
   open: boolean;
@@ -40,6 +41,9 @@ export function ModalAgregarRecurso({
   const [cantidad, setCantidad] = useState<number | "">("");
   const [error, setError] = useState<string>("");
 
+  const esReactivo = recursoSeleccionado?.tipo?.nombre === 'reactivo';
+  const minCant = esReactivo ? 0.01 : 1;
+
   const handleConfirm = () => {
     if (!recursoSeleccionado) {
       setError("Debe seleccionar un recurso");
@@ -47,8 +51,8 @@ export function ModalAgregarRecurso({
     }
 
     const cantidadNum = Number(cantidad);
-    if (!cantidad || cantidadNum < 1) {
-      setError("La cantidad debe ser al menos 1");
+    if (!cantidad || cantidadNum < minCant) {
+      setError(`La cantidad debe ser al menos ${minCant}`);
       return;
     }
 
@@ -107,7 +111,7 @@ export function ModalAgregarRecurso({
                 <Box sx={{ display: "flex", justifyContent: "space-between", width: "100%", alignItems: "center" }}>
                   <Typography>{r.nombre}</Typography>
                   <Chip 
-                    label={`Stock: ${stockPorRecurso[r.id] ?? 0}`} 
+                    label={`Stock: ${formatearCantidad(stockPorRecurso[r.id] ?? 0, r.tipo?.nombre)}`} 
                     size="small" 
                     color={stockPorRecurso[r.id] ? "success" : "error"}
                     variant="outlined"
@@ -123,7 +127,7 @@ export function ModalAgregarRecurso({
             type="number"
             value={cantidad}
             onChange={(e) => setCantidad(e.target.value === "" ? "" : Number(e.target.value))}
-            slotProps={{ htmlInput: { min: 1 } }}
+            slotProps={{ htmlInput: { min: minCant, step: esReactivo ? 0.25 : 1 } }}
             fullWidth
           />
 

@@ -652,8 +652,8 @@ A continuación se listan todos los archivos del frontend que manejan reactivos 
 | Archivo | Cambio necesario | Estado |
 |---------|-----------------|--------|
 | `components/FormPedidoYEditarPedido/SeccionRecursosForm.tsx` | `min: 1` → `min: 0.25`, agregar `step: 0.25` condicional para reactivos; `parseInt` → `Number()` | ✅ |
-| `components/FormPedidoYEditarPedido/ModalAgregarRecurso.tsx` | `min: 1` → `min: 0.25` condicional para reactivos; `Number()` para aceptar decimales | ⏳ |
-| `components/GestionRecursos/StockDialog.tsx` | `min: 1` → `min: 0.25` para reactivos/sustancias; `parseInt` → `Number()` | ⏳ |
+| `components/FormPedidoYEditarPedido/ModalAgregarRecurso.tsx` | `min: 1` → `min: 0.25` condicional para reactivos; `Number()` para aceptar decimales | ✅ |
+| `components/GestionRecursos/StockDialog.tsx` | `min: 1` → `min: 0.25` para reactivos/sustancias; `parseInt` → `Number()` | ✅ |
 | `components/GestionRecursos/StockByEdificioDialog.tsx` | `step: 0.01` → `step: 0.25` y `min: 0.01` → `min: 0.25` para reactivos y sustancias | ✅ |
 | `components/GestionRecursos/RecursoDialog.tsx` | `step: 0.01` → `step: 0.25` en sustancias vinculadas | ✅ |
 | `components/EvaluacionPedido/RecursosEditables.tsx` | Regex `/^\d+$/` → permitir decimales; `parseInt` → `Number()`; agregar `step` condicional | ✅ |
@@ -681,5 +681,5 @@ A continuación se listan todos los archivos del frontend que manejan reactivos 
 
 | Archivo | Cambio necesario |
 |---------|-----------------|
-| `utils/historialStock.ts` | Eliminar `Math.trunc()`, usar `Number()` para valores exactos |
+| `utils/historialStock.ts` | Eliminar `Math.trunc()`, usar `Number()` para valores exactos | ✅ |
 ---
