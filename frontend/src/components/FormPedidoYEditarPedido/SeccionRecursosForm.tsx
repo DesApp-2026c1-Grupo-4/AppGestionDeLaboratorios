@@ -132,8 +132,14 @@ export function SeccionRecursosForm({
                         value={cantidadEditada}
                         onChange={(e) => setCantidadEditada(e.target.value)}
                         slotProps={{ htmlInput: { min: 1, style: { width: 60 } } }}
-                        error={parseInt(cantidadEditada, 10) < 1 || parseInt(cantidadEditada, 10) > stock}
-                        helperText={parseInt(cantidadEditada, 10) > stock ? `Stock: ${stock}` : ""}
+                        error={cantidadEditada !== "" && (parseInt(cantidadEditada, 10) < 1 || parseInt(cantidadEditada, 10) > stock)}
+                        helperText={
+                          cantidadEditada !== "" && parseInt(cantidadEditada, 10) > stock
+                            ? `Stock: ${stock}`
+                            : cantidadEditada !== "" && parseInt(cantidadEditada, 10) < 1
+                              ? "Debe ser al menos 1"
+                              : ""
+                        }
                       />
                       <IconButton size="small" color="success" onClick={() => handleGuardarEdicion(index)}>
                         <CheckIcon />

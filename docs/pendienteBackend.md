@@ -111,3 +111,113 @@ Para `GET /equipos/:equipoId/historial`:
 - [x] Verificar que la UI de Swagger esté accesible en `/api/docs`.
 - [x] Agregar `EquipoHistorial` al listado de entidades del seeder y al truncate.
 - [x] Seedear registro "Ingreso del equipo" para cada equipo al inicializar, más entrada adicional para equipos en MANTENIMIENTO.
+
+## 5. PUT /reactivos-sustancias/:id — actualizar cantidad de vínculo ✅
+
+**Implementado en sesión actual.**
+
+- [x] `UpdateReactivoSustanciaDto` en `dto/reactivo-sustancia.dto.ts` — solo `cantidad`
+- [x] `update(id, data)` en `reactivo-sustancia.service.ts` — busca entidad por ID y actualiza cantidad
+- [x] `@Put(':id')` en `reactivo-sustancia.controller.ts` — endpoint con decoradores Swagger
+- [x] Registro del middleware `ReactivoSustanciaExistsMiddleware` para PUT en `reactivo-sustancia.module.ts`
+
+---
+
+## 6. ✅ getStockConDetalles — reactivos con preparación siempre por ruta derivada
+
+**Implementado.**
+
+`getStockConDetalles` se reestructuró para priorizar el tipo de recurso sobre la existencia de entradas directas en `stock`.
+
+### Antes
+```typescript
+const stocks = await this.stockRepository.find({ where, relations: [...] });
+if (stocks.length === 0) {
+  // solo si no hay entradas directas → reactivo con preparación
+}
+return stocks.map(...);
+```
+
+**Problema:** Si un reactivo con preparación tenía entradas directas en `stock` (por migraciones o carga manual), se saltaba la ruta derivada y se devolvían entradas de stock sin `esDerivado` ni `sustancias`, rompiendo la composición en el frontend.
+
+### Después
+```typescript
+const [stocks, recurso] = await Promise.all([
+  this.stockRepository.find({ where, relations: [...] }),
+  this.recursoRepository.findOne({ where: { id: recursoId }, relations: ['tipo'] }),
+]);
+if (recurso?.tipo?.nombre === 'reactivo' && recurso.requierePreparacion) {
+  // siempre por ruta derivada, independientemente de stocks.length
+  return [{ esDerivado: true, sustancias: [...], ... }];
+}
+if (stocks.length === 0) return [];
+return stocks.map(...);
+```
+
+### Number() en operaciones aritméticas de stock
+
+PostgreSQL pg driver devuelve `decimal` como string. Se agregó `Number()` en todas las operaciones aritméticas de `createMovimiento`, `updateMovimiento` y `deleteMovimiento`:
+
+```typescript
+// Antes (string concatenation risk)
+stock.cantidadActual += dto.cantidad;
+
+// Después
+stock.cantidadActual = Number(stock.cantidadActual) + dto.cantidad;
+```
+
+Además, después de `stockRepository.save()`, se asigna:
+```typescript
+stock.cantidadActual = Number(stock.cantidadActual) || 0;
+```
+
+**Archivo modificado:** `backend/src/modules/stock/stock.service.ts`
+
+---
+
+## 7. ⏳ Stock decimal para reactivos y sustancias básicas
+
+Todos los **reactivos** y **sustancias básicas** deben trabajar con cantidades decimales exactas (ej. `1.5` litros, `0.75` kg). Actualmente el backend trunca estos valores en múltiples puntos. A continuación se listan todos los cambios necesarios.
+
+### 7.1 Backend — GET endpoints: remover Math.floor() en todos los reactivos
+
+Eliminar `Math.floor()` en todos los reactivos:
+
+| Archivo | Ubicación | Cambio |
+|---------|-----------|--------|
+| `stock.service.ts` | `getStockConDetalles` (~349) | `Math.floor(stock.cantidadActual)` → `Number(stock.cantidadActual)` |
+| `stock.service.ts` | `getStockConDetalles` (~349) | `Math.floor(sustancia.stockActual)` → `Number(sustancia.stockActual)` |
+
+### 7.2 Backend — DTO: @Min(0.01) para todos los tipos
+
+**Archivo:** `backend/src/modules/stock/dto/stock.dto.ts`
+
+Cambiar `@Min(1)` → `@Min(0.01)` para permitir decimales en cualquier movimiento de stock, independientemente del tipo de recurso.
+
+### 7.3 Backend — seed con valores decimales
+
+El seeder (`seed.ts`) debe usar valores decimales de ejemplo (ej. `5.5`, `0.75`) para los stocks de sustancias básicas y reactivos, para verificar el flujo decimal end-to-end.
+
+### 7.4 Backend — DTO de creación/edición de recursos
+
+El DTO de `POST /recursos` y `PUT /recursos/:id` no debe tener `@IsInt()` en campos de stock/cantidad. Verificar que `cantidadActual` acepte `number` con decimales.
+
+### 7.5 Backend — Endpoints deben aceptar múltiplos de 0.25
+
+Todos los endpoints que reciban cantidades de reactivos deben validar que el valor ingresado sea múltiplo de 0.25 (ej. `0.25`, `0.5`, `0.75`, `1.0`, `1.25`, etc.), para evitar que el usuario ingrese valores excesivamente precisos como `0.849`.
+
+**Cambios necesarios:**
+
+1. **Custom validator**: Crear decorator `@IsMultiploDe025()` en `common/validators/` que valide `cantidad % 0.25 === 0`.
+2. **DTOs de movimiento stock**: `CreateMovimientoStockDto.cantidad` y `UpdateMovimientoStockDto.cantidad` deben aplicar `@IsMultiploDe025()` para reactivos.
+3. **DTOs de pedido-recurso**: Los campos `cantidad` de recursos en sección reactivos deben usar `@IsMultiploDe025()` en los DTOs de `POST /pedidos` y `PUT /pedidos/:id`.
+4. **DTOs de evaluación**: Los endpoints `PUT /pedidos/:id/evaluacion/reactivos/:recursoId` deben validar cantidad con `@IsMultiploDe025()`.
+
+### 7.6 Backend — Crear/editar pedido admiten decimales en reactivos
+
+Los endpoints `POST /pedidos` y `PUT /pedidos/:id` deben aceptar cantidades con decimales para los reactivos (actualmente `RecursoPedidoDto.cantidad` ya usa `@IsNumber()`, por lo que ya acepta decimales).
+
+**Cambios necesarios:**
+
+1. **Validación**: Aplicar `@Min(0.01)` + `@IsMultiploDe025()` en `RecursoPedidoDto.cantidad` específicamente para la sección de reactivos (separar DTOs por tipo de recurso si es necesario para no afectar equipos/materiales).
+2. **DTO de evaluación**: `UpdateCantidadRecursoDto.cantidad` ya usa `@IsNumber()` + `@IsPositive()` — agregar `@IsMultiploDe025()`.

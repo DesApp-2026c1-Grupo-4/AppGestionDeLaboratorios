@@ -8,6 +8,7 @@ const mockNavigate = vi.fn();
 
 vi.mock("@mui/icons-material", () => ({
   ApartmentOutlined: () => null,
+  BiotechOutlined: () => null,
   Inventory2Outlined: () => null,
   MeetingRoomOutlined: () => null,
   PrecisionManufacturingOutlined: () => null,

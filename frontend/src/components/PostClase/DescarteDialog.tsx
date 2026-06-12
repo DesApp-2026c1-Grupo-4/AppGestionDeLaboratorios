@@ -115,7 +115,7 @@ export function DescarteDialog({
     ? ""
     : cantNum > maxDelEdificio
       ? `Stock insuficiente: el edificio "${edificioSeleccionado?.nombre}" dispone de ${int(cantEdificio)} ${recursoUnidad}`
-      : cantNum < 1 && cantidad !== ""
+      : cantNum < 1
         ? "Debe ser al menos 1"
         : "";
 

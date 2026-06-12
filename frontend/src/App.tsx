@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { ThemeProvider, CssBaseline } from "@mui/material";
 import { theme } from "./theme";
 import { Navbar } from "./components/Navbar";
+import { SnackbarProvider } from "./components/SnackbarGlobal";
 import { FormPedido } from "./pages/FormPedido/FormPedido";
 import { ListaPedidos } from "./pages/ListaPedidos";
 import { DetallePedido } from "./pages/DetallePedido";
@@ -9,6 +10,7 @@ import { EvaluacionPedido } from "./pages/EvaluacionPedido";
 import { CalendarioReservas } from "./pages/CalendarioReservas";
 import { TareasPedido } from "./pages/TareasPedido";
 import { GestionRecursos } from "./pages/GestionRecursos";
+import { DetalleRecurso } from "./pages/DetalleRecurso";
 import { HistorialStock } from "./pages/HistorialStock";
 import { EdicionPedido } from "./pages/EdicionPedido/EdicionPedido";
 import { PostClase } from "./pages/PostClase";
@@ -24,6 +26,7 @@ function App() {
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
+      <SnackbarProvider>
       <BrowserRouter>
         <Navbar />
         <Routes>
@@ -158,6 +161,14 @@ function App() {
             }
           />
           <Route
+            path="/recurso/:id"
+            element={
+              <ProtectedRoute allowedRoles="Gestor">
+                <DetalleRecurso />
+              </ProtectedRoute>
+            }
+          />
+          <Route
             path="/historial/:id"
             element={
               <ProtectedRoute allowedRoles="Gestor">
@@ -168,6 +179,7 @@ function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
+      </SnackbarProvider>
     </ThemeProvider>
   );
 }

@@ -53,11 +53,13 @@ export function RecursosEditables({
   const [guardandoId, setGuardandoId] = useState<string | null>(null);
   const [sinGuardar, setSinGuardar] = useState<Set<string>>(new Set());
   const [mensajePorItem, setMensajePorItem] = useState<Record<string, { tipo: "success" | "error"; mensaje: string }>>({});
+  const [draftValues, setDraftValues] = useState<Record<string, string>>({});
 
   useEffect(() => {
     setEquipos(equiposIniciales);
     setMateriales(materialesIniciales);
     setReactivos(reactivosIniciales);
+    setDraftValues({});
   }, [equiposIniciales, materialesIniciales, reactivosIniciales]);
 
   const notifyChange = (newEquipos: RecursoItem[], newMateriales: RecursoItem[], newReactivos: RecursoItem[], itemId?: string, esCambio?: boolean) => {
@@ -177,8 +179,24 @@ export function RecursosEditables({
                       ? (verifItem as VerificacionEquipo).disponible
                       : (verifItem as VerificacionMaterial | VerificacionReactivo).stockActual)
                   : undefined;
-                const cantidadInvalida =
-                  stockDisponible !== undefined && (item.cantidad <= 0 || item.cantidad > stockDisponible);
+                const tieneDraft = draftValues[item.id] !== undefined;
+                const valorDraft = tieneDraft ? draftValues[item.id] : null;
+                const cantidadInvalida = stockDisponible !== undefined && (
+                  (tieneDraft && valorDraft !== "" && (Number(valorDraft) <= 0 || Number(valorDraft) > stockDisponible)) ||
+                  (!tieneDraft && (item.cantidad <= 0 || item.cantidad > stockDisponible))
+                );
+
+                const section = recurso.label.toLowerCase() as "equipos" | "materiales" | "reactivos";
+                const syncDraft = (id: string) => {
+                  const draft = draftValues[id];
+                  if (draft === undefined) return;
+                  setDraftValues(prev => { const { [id]: _unused, ...rest } = prev; void _unused; return rest; });
+                  if (draft === "") return;
+                  const num = parseInt(draft, 10);
+                  if (num >= 1) {
+                    handleCantidadChange(section, id, num);
+                  }
+                };
 
                 return (
                   <Box
@@ -211,29 +229,17 @@ export function RecursosEditables({
                           type="text"
                           inputMode="numeric"
                           size="small"
-                          value={item.cantidad}
+                          value={draftValues[item.id] ?? String(item.cantidad)}
                           disabled={!editable}
                           error={cantidadInvalida}
                           onChange={(event) => {
                             if (!editable) return;
-                            const value = event.target.value;
-                            if (value === "") {
-                              handleCantidadChange(
-                                recurso.label.toLowerCase() as "equipos" | "materiales" | "reactivos",
-                                item.id,
-                                0
-                              );
-                            } else {
-                              const numValue = Number(value);
-                              if (!isNaN(numValue) && numValue >= 0) {
-                                handleCantidadChange(
-                                  recurso.label.toLowerCase() as "equipos" | "materiales" | "reactivos",
-                                  item.id,
-                                  numValue
-                                );
-                              }
+                            const val = event.target.value;
+                            if (val === "" || /^\d+$/.test(val)) {
+                              setDraftValues(prev => ({ ...prev, [item.id]: val }));
                             }
                           }}
+                          onBlur={() => syncDraft(item.id)}
                           sx={{ width: 80 }}
                         />
                       </Box>
@@ -258,6 +264,7 @@ export function RecursosEditables({
                         disabled={!editable || guardandoId === item.id || item.cantidad === item.cantidadOriginal}
                         onClick={async () => {
                           if (!editable) return;
+                          syncDraft(item.id);
                           if (stockDisponible !== undefined && item.cantidad > stockDisponible) {
                             setMensajePorItem(prev => ({
                               ...prev,

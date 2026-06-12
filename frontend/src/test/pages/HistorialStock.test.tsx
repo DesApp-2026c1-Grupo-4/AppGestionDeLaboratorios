@@ -50,7 +50,6 @@ vi.mock("jspdf", () => ({
 vi.mock("@mui/icons-material", () => ({
   ArrowBack: () => null,
   DownloadOutlined: () => null,
-  InfoOutlined: () => null,
   Inventory2Outlined: () => null,
   ScienceOutlined: () => null,
 }));
@@ -74,6 +73,21 @@ const recursoReactivo = {
   nombre: "Ácido clorhídrico",
   tipo: { id: 2, nombre: "reactivo" },
   unidad: "ml",
+};
+
+const recursoReactivoConPrep = {
+  id: 4,
+  nombre: "Solución buffer",
+  tipo: { id: 2, nombre: "reactivo" },
+  unidad: "litro",
+  requierePreparacion: true,
+};
+
+const recursoSustanciaBasica = {
+  id: 5,
+  nombre: "Agua destilada",
+  tipo: { id: 4, nombre: "sustancia_basica" },
+  unidad: "litro",
 };
 
 const recursoEquipo = {
@@ -175,7 +189,7 @@ describe("HistorialStock", () => {
     renderHistorial();
 
     expect(await screen.findByText("Alcohol 70%")).toBeInTheDocument();
-    expect(screen.getByText((_, el) => el?.textContent === "Material - Edificio Central")).toBeInTheDocument();
+    expect(screen.getByText((_, el) => el?.textContent === "Material — Edificio Central")).toBeInTheDocument();
     expect(screen.getAllByText("Stock actual")[0].closest(".MuiPaper-root")!.textContent).toMatch(/23/);
     expect(screen.getAllByText("Total entradas")[0].closest(".MuiPaper-root")!.textContent).toMatch(/10/);
     expect(screen.getAllByText("Total salidas")[0].closest(".MuiPaper-root")!.textContent).toMatch(/7/);
@@ -259,7 +273,7 @@ describe("HistorialStock", () => {
 
     renderHistorial("3");
 
-    expect(await screen.findByText(/solo está disponible para materiales y reactivos/i)).toBeInTheDocument();
+    expect(await screen.findByText(/solo está disponible para materiales, reactivos y sustancias básicas/i)).toBeInTheDocument();
     expect(apiStock.getHistorial).not.toHaveBeenCalled();
   });
 
@@ -316,5 +330,55 @@ describe("HistorialStock", () => {
     await user.click(centralOption);
 
     expect(screen.getAllByText("Movimientos")[0].closest(".MuiPaper-root")!.textContent).toMatch(/1/);
+  });
+
+  it("reactivo con preparacion muestra header sin edificio y oculta desglose por edificio", async () => {
+    const stockDerivado = [
+      { recursoId: 4, cantidadActual: 5, esDerivado: true, sustancias: [], edificio: undefined },
+    ];
+
+    mockApiSuccess({ recurso: recursoReactivoConPrep as any, stockPorEdificio: stockDerivado as any, estadisticas: estadisticasConPorEdificio as any });
+
+    renderHistorial("4");
+
+    expect(await screen.findByText("Solución buffer")).toBeInTheDocument();
+    expect(screen.getByText("Reactivo")).toBeInTheDocument();
+    expect(screen.queryByText("Desglose por edificio")).not.toBeInTheDocument();
+  });
+
+  it("reactivo con preparacion oculta columna Edificio en tabla de movimientos", async () => {
+    const stockDerivado = [
+      { recursoId: 4, cantidadActual: 5, esDerivado: true, sustancias: [], edificio: undefined },
+    ];
+
+    mockApiSuccess({ recurso: recursoReactivoConPrep as any, stockPorEdificio: stockDerivado as any, estadisticas: estadisticasConPorEdificio as any });
+
+    renderHistorial("4");
+
+    expect(await screen.findByText("Solución buffer")).toBeInTheDocument();
+    expect(screen.queryByText("Edificio Central")).not.toBeInTheDocument();
+    expect(screen.queryByText("Edificio")).not.toBeInTheDocument();
+  });
+
+  it("reactivo con preparacion no muestra filtro de edificio", async () => {
+    const stockDerivado = [
+      { recursoId: 4, cantidadActual: 5, esDerivado: true, sustancias: [], edificio: undefined },
+    ];
+
+    mockApiSuccess({ recurso: recursoReactivoConPrep as any, stockPorEdificio: stockDerivado as any, estadisticas: estadisticasConPorEdificio as any });
+
+    renderHistorial("4");
+
+    expect(await screen.findByText("Solución buffer")).toBeInTheDocument();
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+  });
+
+  it("permite renderizar historial para sustancias basicas", async () => {
+    mockApiSuccess({ recurso: recursoSustanciaBasica as any });
+
+    renderHistorial("5");
+
+    expect(await screen.findByText("Agua destilada")).toBeInTheDocument();
+    expect(screen.getByText("Sustancia básica — Edificio Central")).toBeInTheDocument();
   });
 });

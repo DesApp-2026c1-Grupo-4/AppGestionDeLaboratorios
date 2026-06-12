@@ -1,5 +1,6 @@
 import {
   ApartmentOutlined,
+  BiotechOutlined,
   Inventory2Outlined,
   MeetingRoomOutlined,
   PrecisionManufacturingOutlined,
@@ -21,11 +22,12 @@ import { RecursosTabla as RecursosTablaComp, EquiposTabla as EquiposTablaComp, L
 import { useGestionRecursos } from "../hooks/useGestionRecursos";
 
 const TABS = [
-  { label: "Materiales",   icon: <Inventory2Outlined fontSize="small" />            },
-  { label: "Reactivos",    icon: <ScienceOutlined fontSize="small" />               },
-  { label: "Equipos",      icon: <PrecisionManufacturingOutlined fontSize="small" />},
-  { label: "Laboratorios", icon: <MeetingRoomOutlined fontSize="small" />           },
-  { label: "Edificios",    icon: <ApartmentOutlined fontSize="small" />             },
+  { label: "Materiales",        icon: <Inventory2Outlined fontSize="small" />            },
+  { label: "Reactivos",         icon: <ScienceOutlined fontSize="small" />               },
+  { label: "Sust. básicas",     icon: <BiotechOutlined fontSize="small" />               },
+  { label: "Equipos",           icon: <PrecisionManufacturingOutlined fontSize="small" />},
+  { label: "Laboratorios",      icon: <MeetingRoomOutlined fontSize="small" />           },
+  { label: "Edificios",         icon: <ApartmentOutlined fontSize="small" />             },
 ] as const;
 
 const STORAGE_KEY = "gestionRecursos_tab";
@@ -75,6 +77,7 @@ export function GestionRecursos() {
   const counts = [
     recursos.filter(r => r.tipo_nombre === "material").length,
     recursos.filter(r => r.tipo_nombre === "reactivo").length,
+    recursos.filter(r => r.tipo_nombre === "sustancia_basica").length,
     equiposDetallados.length,
     laboratorios.length,
     edificios.length,
@@ -106,7 +109,7 @@ export function GestionRecursos() {
           Gestión de recursos
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-          Administrá materiales, reactivos, equipos y laboratorios del sistema.
+          Administrá materiales, reactivos, sustancias básicas, equipos y laboratorios del sistema.
         </Typography>
       </Box>
 
@@ -165,6 +168,19 @@ export function GestionRecursos() {
             />
           )}
           {tab === 2 && (
+            <RecursosTablaComp
+              tipoId="sustancia_basica"
+              recursos={recursos}
+              stock={stock}
+              edificios={edificios}
+              onCrear={crearRecurso}
+              onEditar={editarRecurso}
+              onEliminar={eliminarRecurso}
+              onStock={actualizarStock}
+              onHistorial={(recursoId) => navigate(`/historial/${recursoId}`)}
+            />
+          )}
+          {tab === 3 && (
             <EquiposTablaComp
               equiposDetallados={equiposDetallados}
               recursos={recursos}
@@ -177,7 +193,7 @@ export function GestionRecursos() {
               onHistorial={(id, nombre) => { setHistorialEquipoId(id); setHistorialEquipoNombre(nombre); }}
             />
           )}
-          {tab === 3 && (
+          {tab === 4 && (
             <LaboratoriosTablaComp
               laboratorios={laboratorios}
               edificios={edificios}
@@ -186,7 +202,7 @@ export function GestionRecursos() {
               onEliminar={eliminarLaboratorio}
             />
           )}
-          {tab === 4 && (
+          {tab === 5 && (
             <EdificiosTablaComp
               edificios={edificios}
               onCrear={crearEdificio}
