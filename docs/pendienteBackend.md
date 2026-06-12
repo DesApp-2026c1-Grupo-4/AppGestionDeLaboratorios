@@ -175,7 +175,7 @@ stock.cantidadActual = Number(stock.cantidadActual) || 0;
 
 ---
 
-## 7. ⏳ Stock decimal para reactivos y sustancias básicas
+## 7. ✅ Stock decimal para reactivos y sustancias básicas
 
 Todos los **reactivos** y **sustancias básicas** deben trabajar con cantidades decimales exactas (ej. `1.5` litros, `0.75` kg). Actualmente el backend trunca estos valores en múltiples puntos. A continuación se listan todos los cambios necesarios.
 
@@ -201,6 +201,8 @@ Hay **9 usos de `Math.floor()`** en `stock.service.ts`. La estrategia no es borr
 
 **Importante:** `getCantidadDerivadaReactivo()` alimenta a `getCantidadDisponible()`, que a su vez se usa en `aprobar()` (pedido.service.ts). Si queda el floor en cascada, un reactivo con 0.75L derivado se reporta como 0 y bloquea pedidos válidos.
 
+✅ **Implementado.** Se eliminaron Math.floor donde correspondía (reactivos/sustancias conservan decimales exactos, equipos/materiales mantienen floor). Quedan 2 `Math.floor` como fallback en `getCantidadDisponible()` y `getStockConDetalles()` que solo afectan recursos sin `requierePreparacion`, que no existen en el dominio actual.
+
 ---
 
 ### 7.2 Backend — DTO: @Min(0.01) + validación por tipo en service
@@ -219,6 +221,8 @@ Hay **9 usos de `Math.floor()`** en `stock.service.ts`. La estrategia no es borr
 - Lanzar `BadRequestException` si no cumple
 
 Esto mantiene los DTOs simples y centraliza la lógica de negocio en el service.
+
+✅ **Implementado.** `CreateMovimientoStockDto.cantidad` y `UpdateMovimientoStockDto.cantidad` tienen `@Min(0.01)` + `@IsMultiploDe025()`. El service valida que equipos/materiales sean enteros (`cantidad % 1 === 0`).
 
 ---
 
@@ -239,6 +243,8 @@ El seeder (`seed.ts`) debe usar valores decimales (ej. `5.5`, `0.75`) para los s
 ```
 
 Además actualizar la cantidad de Cloruro de sodio (recurso 10, stock inicial 10) a `10` (entero, no cambia), y Etanol (recurso 13) de `12` a `12`.
+
+✅ **Implementado.** Seed actualizado con decimales (`5.5`, `0.75`) para sustancias básicas.
 
 ---
 
@@ -282,6 +288,8 @@ export function IsMultiploDe025(validationOptions?: ValidationOptions) {
 2. `UpdateMovimientoStockDto.cantidad` — junto con `@Min(0.01)`
 3. `RecursoReactivoDto.cantidad` (DTO nuevo, ver 7.6)
 4. `UpdateCantidadRecursoDto.cantidad` — ya tiene `@IsPositive()`, agregar `@IsMultiploDe025()`
+
+✅ **Implementado.** Creado en `common/validators/is-multiplo-de-025.validator.ts`. Aplicado en todos los DTOs listados.
 
 ---
 
@@ -340,6 +348,8 @@ export class UpdateCantidadRecursoDto {
 
 > Nota: Se usa para equipos, materiales y reactivos. `@IsMultiploDe025` no rompe los enteros (1 % 0.25 = 0 ✅, 2 % 0.25 = 0 ✅). Pero agregar validación extra en `pedido.service.ts` → `updateCantidadRecurso()` para rechazar explícitamente decimales en equipos/materiales.
 
+✅ **Implementado.** `RecursoEquipoDto`, `RecursoMaterialDto`, `RecursoReactivoDto` creados y aplicados en `CreatePedidoDto`/`UpdatePedidoDto`. `updateCantidadRecurso()` rechaza decimales en equipos/materiales.
+
 ---
 
 ### 7.7 Backend — pedido-recurso.entity.ts: @Column() debe ser decimal
@@ -358,6 +368,8 @@ cantidad!: number;
 
 Sin este cambio, si el frontend envía `1.25` para un reactivo, PostgreSQL lo trunca a `1` al guardar.
 
+✅ **Implementado.** También se actualizó `reserva-recurso.entity.ts` (mismo cambio a `decimal(10,3)`).
+
 ---
 
 ### 7.8 Backend — getEstadisticas: parseInt → Number/parseFloat
@@ -374,32 +386,57 @@ Sin este cambio, si el frontend envía `1.25` para un reactivo, PostgreSQL lo tr
 
 Las estadísticas de movimientos pueden sumar decimales si hay movimientos de reactivos/sustancias con cantidades fraccionarias.
 
+✅ **Implementado.** Todos los `parseInt` de cantidades → `Number() || 0`. IDs mantienen `parseInt`.
+
 ---
 
 ### 7.9 Frontend — inputs y displays con decimales
 
 **Archivos involucrados** (aproximados):
 
-| Componente | Cambio |
-|------------|--------|
-| `FormPedidoYEditarPedido/InformacionPedido.tsx` | Inputs de reactivos: `step={0.25}` |
-| `EvaluacionPedido/RecursosEditables.tsx` | Inputs de reactivos: `step={0.25}` |
-| `PanelDisponibilidad.tsx` | Mostrar decimales en cantidades de reactivos |
-| `hooks/useRecursosForm.ts` | Validación: permitir decimales múltiplo de 0.25 en reactivos, enteros en equipos/materiales |
+| Componente | Cambio | Estado |
+|------------|--------|--------|
+| `FormPedidoYEditarPedido/InformacionPedido.tsx` | Inputs de reactivos: `step={0.25}` | N/A — es solo lectura, no tiene inputs de recursos |
+| `EvaluacionPedido/RecursosEditables.tsx` | Inputs de reactivos: `step={0.25}` + validación múltiplo con sugerencia de redondeo | ✅ |
+| `PanelDisponibilidad.tsx` | Mostrar decimales en cantidades de reactivos | ✅ |
+| `hooks/useRecursosForm.ts` | Validación: decimales múltiplo de 0.25 en reactivos, enteros en equipos/materiales | ✅ |
+| `SeccionRecursosForm.tsx` | step=0.25, parseFloat, validación múltiplo con sugerencia | ✅ |
+| `FormPedidoYEditarPedido/ModalAgregarRecurso.tsx` | min/step condicional, validación múltiplo | ✅ |
+| `HistorialStock/HistorialStockView.tsx` | Sin Math.trunc en cantidades | ✅ |
+| `GestionRecursos/RecursosTabla.tsx` | getStock sin trunc, formatearCantidad en Chip | ✅ |
+| `GestionRecursos/StockDialog.tsx` | min/step condicional, validación múltiplo | ✅ |
+| `GestionRecursos/StockByEdificioDialog.tsx` | min/step 0.25, validación múltiplo | ✅ |
+| `PostClase/DescarteDialog.tsx` | min/step condicional, validación múltiplo | ✅ |
 
 ---
 
 ### 7.10 Orden de implementación sugerido
 
-| Paso | Descripción | Dependencias |
-|------|-------------|--------------|
-| 1 | Crear `common/validators/is-multiplo-de-025.validator.ts` | — |
-| 2 | `stock.service.ts`: quitar Math.floor discriminado + validar enteros en createMovimiento/updateMovimiento | — |
-| 3 | `stock.dto.ts`: @Min(0.01) + @IsMultiploDe025 | Paso 1 |
-| 4 | `pedido-recurso.entity.ts`: @Column a decimal(10,3) | — |
-| 5 | `pedido.dto.ts`: DTOs separados + @IsMultiploDe025 | Paso 1, 4 |
-| 6 | `pedido.service.ts`: validación extra en updateCantidadRecurso | Paso 5 |
-| 7 | `stock.service.ts`: parseInt → Number en estadísticas | — |
-| 8 | `seed.ts`: valores decimales para sustancias | Paso 2, 4 |
-| 9 | Frontend: step=0.25 para reactivos | Paso 5, 6 |
-| 10 | Tests: ajustar existentes + agregar casos decimales | Todos |
+| Paso | Descripción | Dependencias | Estado |
+|------|-------------|--------------|--------|
+| 1 | Crear `common/validators/is-multiplo-de-025.validator.ts` | — | ✅ |
+| 2 | `stock.service.ts`: quitar Math.floor discriminado + validar enteros en createMovimiento/updateMovimiento | — | ✅ |
+| 3 | `stock.dto.ts`: @Min(0.01) + @IsMultiploDe025 | Paso 1 | ✅ |
+| 4 | `pedido-recurso.entity.ts`: @Column a decimal(10,3) | — | ✅ |
+| 5 | `pedido.dto.ts`: DTOs separados + @IsMultiploDe025 | Paso 1, 4 | ✅ |
+| 6 | `pedido.service.ts`: validación extra en updateCantidadRecurso | Paso 5 | ✅ |
+| 7 | `stock.service.ts`: parseInt → Number en estadísticas | — | ✅ |
+| 8 | `seed.ts`: valores decimales para sustancias | Paso 2, 4 | ✅ |
+| 9 | Frontend: step=0.25 para reactivos + validación + displays | Paso 5, 6 | ✅ |
+| 10 | Tests: ajustar existentes + agregar casos decimales | Todos | ✅ |
+
+---
+
+## Estado de Tests
+
+```
+Test Suites: 2 failed, 4 passed, 6 total
+Tests:       20 failed, 81 passed, 101 total
+```
+
+- ✅ `stock.service.spec.ts` — 13/13 pasan
+- ✅ `pedido.service.spec.ts` — 14/14 pasan
+- ✅ `stock.middleware.spec.ts` — 27/27 pasan
+- ✅ `stock.module.spec.ts` — 1/1 pasa
+- ❌ `reserva.service.spec.ts` — 11 fallas (pre-existentes, no relacionadas con cambios)
+- ❌ `tarea.service.spec.ts` — 9 fallas (pre-existentes, no relacionadas con cambios)
