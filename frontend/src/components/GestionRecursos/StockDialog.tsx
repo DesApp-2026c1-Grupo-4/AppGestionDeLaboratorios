@@ -35,7 +35,7 @@ export function StockDialog({ open, recurso, stockActual, initialOperacion = "su
   }, [open, initialOperacion]);
 
   const esReactivo = recurso?.tipo_nombre === 'reactivo';
-  const minCant = esReactivo ? 0.01 : 1;
+  const minCant = esReactivo ? 0.25 : 1;
   const cantNum = Number(cantidad) || 0;
   const preview = operacion === "sumar" ? stockActual + cantNum : stockActual - cantNum;
   const isNegative = preview < 0;

@@ -195,7 +195,7 @@ export function RecursosEditables({
                   setDraftValues(prev => { const { [id]: _unused, ...rest } = prev; void _unused; return rest; });
                   if (draft === "") return;
                   const num = esReactivo ? parseFloat(draft) : parseInt(draft, 10);
-                  if (esReactivo ? num >= 0.01 : num >= 1) {
+                  if (esReactivo ? num >= 0.25 : num >= 1) {
                     handleCantidadChange(section, id, num);
                   }
                 };

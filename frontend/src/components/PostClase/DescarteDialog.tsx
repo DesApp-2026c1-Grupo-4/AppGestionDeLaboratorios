@@ -110,7 +110,7 @@ export function DescarteDialog({
   const cantEdificio = edificioSeleccionado?.cantidad ?? 0;
   const maxDelEdificio = edificioId !== "" ? cantEdificio : 0;
   const cantNum = Number(cantidad) || 0;
-  const minCant = esReactivo ? 0.01 : 1;
+  const minCant = esReactivo ? 0.25 : 1;
   const isValid = edificioId !== "" && cantNum >= minCant && cantNum <= maxDelEdificio;
   const errorMsg = edificioId === ""
     ? ""

@@ -42,7 +42,7 @@ export function ModalAgregarRecurso({
   const [error, setError] = useState<string>("");
 
   const esReactivo = recursoSeleccionado?.tipo?.nombre === 'reactivo';
-  const minCant = esReactivo ? 0.01 : 1;
+  const minCant = esReactivo ? 0.25 : 1;
 
   const handleConfirm = () => {
     if (!recursoSeleccionado) {

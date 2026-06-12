@@ -135,11 +135,11 @@ export function SeccionRecursosForm({
                         type="number"
                         value={cantidadEditada}
                         onChange={(e) => setCantidadEditada(e.target.value)}
-                        slotProps={{ htmlInput: { min: seccion.id === "reactivo" ? 0.01 : 1, step: seccion.id === "reactivo" ? 0.25 : 1, style: { width: 80 } } }}
+                        slotProps={{ htmlInput: { min: seccion.id === "reactivo" ? 0.25 : 1, step: seccion.id === "reactivo" ? 0.25 : 1, style: { width: 80 } } }}
                         error={
                           cantidadEditada !== "" && (
                             seccion.id === "reactivo"
-                              ? parseFloat(cantidadEditada) < 0.01 || parseFloat(cantidadEditada) > stock
+                              ? parseFloat(cantidadEditada) < 0.25 || parseFloat(cantidadEditada) > stock
                               : parseInt(cantidadEditada, 10) < 1 || parseInt(cantidadEditada, 10) > stock
                           )
                         }

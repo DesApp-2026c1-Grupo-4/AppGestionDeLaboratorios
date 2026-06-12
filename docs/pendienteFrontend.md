@@ -604,7 +604,7 @@ const min = permitirDecimales ? 0.25 : 1;
 
 ### 16.2 RecursoDialog: step=0.25 en cantidad de sustancias vinculadas ✅
 
-Las cantidades de cada sustancia vinculada en la preparación deben usar `step=0.25` y mantener `min=0.01`, dado que esos valores se consumen de stock (validado con `@IsMultiploDe025()`).
+Las cantidades de cada sustancia vinculada en la preparación deben usar `step=0.25` y `min=0.25`, dado que esos valores se consumen de stock (validado con `@IsMultiploDe025()`).
 
 ### 16.3 Mostrar decimales sin redondeo ✅
 
