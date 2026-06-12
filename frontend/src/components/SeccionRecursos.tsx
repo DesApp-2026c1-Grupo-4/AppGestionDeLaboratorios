@@ -10,6 +10,7 @@ import {
   Typography,
 } from "@mui/material";
 import type { RecursoItem } from "../types";
+import { formatearCantidad } from "../utils/formatearCantidad";
 
 // ──────────────────────────────────────────────
 // Props
@@ -21,6 +22,7 @@ export interface SeccionRecursosProps {
   bgColor: string;
   chipColor: "primary" | "secondary" | "success";
   items: RecursoItem[];
+  formatearComo?: string;
 }
 
 // ──────────────────────────────────────────────
@@ -33,6 +35,7 @@ export function SeccionRecursos({
   bgColor,
   chipColor,
   items,
+  formatearComo,
 }: SeccionRecursosProps) {
   return (
     <Box>
@@ -103,7 +106,7 @@ export function SeccionRecursos({
                 {/* Cantidad */}
                 <TableCell align="right" sx={{ width: 80 }}>
                   <Chip
-                    label={recurso.cantidad}
+                    label={formatearCantidad(recurso.cantidad, formatearComo)}
                     size="small"
                     color={chipColor}
                     variant="outlined"

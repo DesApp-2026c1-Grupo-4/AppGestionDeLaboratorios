@@ -17,6 +17,7 @@ import { Delete as DeleteIcon, Add as AddIcon, Edit as EditIcon, Check as CheckI
 import type { Recurso } from "../../services/api";
 import { type SeccionRecurso } from "../../pages/FormPedido/formPedidoConfig";
 import { ModalAgregarRecurso } from "./ModalAgregarRecurso";
+import { formatearCantidad } from "../../utils/formatearCantidad";
 
 interface RecursoItem {
   id: string;
@@ -165,7 +166,7 @@ export function SeccionRecursosForm({
                     </Box>
                   ) : (
                     <Typography variant="body2" color="text.secondary">
-                      Cantidad: {item.cantidad}
+                      Cantidad: {formatearCantidad(item.cantidad, seccion.id)}
                       {!cantidadValida && (
                         <Typography component="span" variant="caption" color="error" sx={{ ml: 1 }}>
                           (Stock insuficiente: {stock})

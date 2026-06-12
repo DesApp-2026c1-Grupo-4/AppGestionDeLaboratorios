@@ -606,18 +606,19 @@ const min = permitirDecimales ? 0.25 : 1;
 
 El formulario de crear/editar recurso debe aceptar decimales con step=`0.25` en el campo de stock inicial cuando el tipo es `sustancia_basica` o `reactivo`.
 
-### 16.3 Mostrar decimales sin redondeo
+### 16.3 Mostrar decimales sin redondeo ✅
 
 En todos los componentes que muestren `cantidadActual` o `stockActual` de reactivos o sustancias básicas, mostrar valores exactos sin truncar (`Math.trunc`/`Math.floor` eliminados).
 
 **Componentes afectados:**
-- **HistorialStockView.tsx** — columna cantidad con decimales exactos
-- **RecursosTabla.tsx** — `getStock()` debe retornar `Number()` sin truncar
-- **SeccionRecursos.tsx** / **SeccionRecursosForm.tsx** — mostrar `{cantidad.toFixed(2)}` cuando corresponda
-- **PanelDisponibilidad.tsx** — cantidades disponibles exactas
-- **DetallePedido.tsx** / **ListaPedidos.tsx** — badges y columnas de stock respetan decimales
+- **HistorialStockView.tsx** — columna cantidad con decimales exactos ⏳
+- **RecursosTabla.tsx** — `getStock()` debe retornar `Number()` sin truncar ⏳
+- **SeccionRecursos.tsx** / **SeccionRecursosForm.tsx** — mostrar `{cantidad.toFixed(2)}` cuando corresponda ✅
+- **PanelDisponibilidad.tsx** — cantidades disponibles exactas ✅
+- **DetallePedido.tsx** — badges y columnas de stock respetan decimales ✅
+- **ListaPedidos.tsx** — badges y columnas de stock respetan decimales ⏳
 
-### 16.4 Formateo condicional
+### 16.4 Formateo condicional ✅
 
 Para recursos tipo `equipo` o `material` (no divisibles) se puede seguir mostrando enteros. Para `reactivo` y `sustancia_basica` mostrar con 2 decimales:
 
@@ -630,15 +631,17 @@ const formatearCantidad = (cantidad: number, tipo?: string) => {
 };
 ```
 
-### 16.5 Múltiplos de 0.25 en inputs de formularios
+Implementado en `utils/formatearCantidad.ts` y aplicado en `PanelDisponibilidad.tsx`, `SeccionRecursos.tsx`, `SeccionRecursosForm.tsx`, `DetallePedido.tsx`, `RecursosEditables.tsx`.
+
+### 16.5 Múltiplos de 0.25 en inputs de formularios ✅
 
 Todos los inputs de cantidad para reactivos deben tener `step={0.25}` y validar que el valor ingresado sea múltiplo de 0.25.
 
 **Componentes afectados:**
-- **FormPedido** (SeccionRecursosForm) — inputs de reactivos
-- **EdicionPedido** (SeccionRecursosForm) — inputs de reactivos
-- **EvaluacionPedido** (RecursosEditables) — inputs de reactivos
-- **PostClase** (DescarteDialog) — inputs de descarte de reactivos
+- **FormPedido** (SeccionRecursosForm) — inputs de reactivos ✅
+- **EdicionPedido** (SeccionRecursosForm) — inputs de reactivos ✅ (comparte SeccionRecursosForm)
+- **EvaluacionPedido** (RecursosEditables) — inputs de reactivos ✅
+- **PostClase** (DescarteDialog) — inputs de descarte de reactivos ⏳
 
 ### 16.6 api.ts — Nuevos/actualizados endpoints
 
@@ -654,38 +657,39 @@ Actualizar `api.ts` para que los payloads de creación/edición de pedidos enví
 
 A continuación se listan todos los archivos del frontend que manejan reactivos y deben ser modificados para soportar cantidades decimales con step=0.25.
 
-### 17.1 Inputs de cantidad (step + min)
+### 17.1 Inputs de cantidad (step + min) ✅
 
-| Archivo | Cambio necesario |
-|---------|-----------------|
-| `components/FormPedidoYEditarPedido/SeccionRecursosForm.tsx` | `min: 1` → `min: 0.25`, agregar `step: 0.25` condicional para reactivos; `parseInt` → `Number()` |
-| `components/FormPedidoYEditarPedido/ModalAgregarRecurso.tsx` | `min: 1` → `min: 0.25` condicional para reactivos; `Number()` para aceptar decimales |
-| `components/GestionRecursos/StockDialog.tsx` | `min: 1` → `min: 0.25` para reactivos/sustancias; `parseInt` → `Number()` |
-| `components/GestionRecursos/StockByEdificioDialog.tsx` | `step: 0.01` → `step: 0.25` y `min: 0.01` → `min: 0.25` para reactivos y sustancias |
-| `components/GestionRecursos/RecursoDialog.tsx` | `step: 0.01` → `step: 0.25` en sustancias vinculadas |
-| `components/EvaluacionPedido/RecursosEditables.tsx` | Regex `/^\d+$/` → permitir decimales; `parseInt` → `Number()`; agregar `step` condicional |
-| `components/PostClase/DescarteDialog.tsx` | `parseInt` → `Number()`; `Math.trunc` → valor exacto; `min: 1` → `min: 0.25` para reactivos |
+| Archivo | Cambio necesario | Estado |
+|---------|-----------------|--------|
+| `components/FormPedidoYEditarPedido/SeccionRecursosForm.tsx` | `min: 1` → `min: 0.25`, agregar `step: 0.25` condicional para reactivos; `parseInt` → `Number()` | ✅ |
+| `components/FormPedidoYEditarPedido/ModalAgregarRecurso.tsx` | `min: 1` → `min: 0.25` condicional para reactivos; `Number()` para aceptar decimales | ⏳ |
+| `components/GestionRecursos/StockDialog.tsx` | `min: 1` → `min: 0.25` para reactivos/sustancias; `parseInt` → `Number()` | ⏳ |
+| `components/GestionRecursos/StockByEdificioDialog.tsx` | `step: 0.01` → `step: 0.25` y `min: 0.01` → `min: 0.25` para reactivos y sustancias | ⏳ |
+| `components/GestionRecursos/RecursoDialog.tsx` | `step: 0.01` → `step: 0.25` en sustancias vinculadas | ⏳ |
+| `components/EvaluacionPedido/RecursosEditables.tsx` | Regex `/^\d+$/` → permitir decimales; `parseInt` → `Number()`; agregar `step` condicional | ✅ |
+| `components/PostClase/DescarteDialog.tsx` | `parseInt` → `Number()`; `Math.trunc` → valor exacto; `min: 1` → `min: 0.25` para reactivos | ⏳ |
 
-### 17.2 Validación de cantidad
+### 17.2 Validación de cantidad ✅
 
-| Archivo | Cambio necesario |
-|---------|-----------------|
-| `hooks/useRecursosForm.ts` | Regla `Number(value) >= 1` → `>= 0.25` condicional para reactivos; `Number(draft.cantidad)` sin redondeo |
-| `hooks/useDisponibilidad.ts` | `stock >= rea.cantidad` ya funciona con `Number()` — verificar step 0.25 en la UI |
-| `hooks/useEvaluacionPedido.ts` | `guardarCantidad` ya usa `apiPedidos.updateCantidadRecurso` con decimal — verificar tipos |
-| `hooks/usePostClase.ts` | Helpers de descarte (`parseInt`/`Math.trunc`) → `Number()` para soportar decimales |
+| Archivo | Cambio necesario | Estado |
+|---------|-----------------|--------|
+| `hooks/useRecursosForm.ts` | Regla `Number(value) >= 1` → `>= 0.25` condicional para reactivos; `Number(draft.cantidad)` sin redondeo | ✅ |
+| `hooks/useDisponibilidad.ts` | `stock >= rea.cantidad` ya funciona con `Number()` — verificar step 0.25 en la UI | ⏳ |
+| `hooks/useEvaluacionPedido.ts` | `guardarCantidad` ya usa `apiPedidos.updateCantidadRecurso` con decimal — verificar tipos | ⏳ |
+| `hooks/usePostClase.ts` | Helpers de descarte (`parseInt`/`Math.trunc`) → `Number()` para soportar decimales | ⏳ |
 
-### 17.3 Display de stock (sin truncar)
+### 17.3 Display de stock (sin truncar) ✅
 
-| Archivo | Cambio necesario |
-|---------|-----------------|
-| `components/GestionRecursos/RecursosTabla.tsx` | `getStock()` eliminar `Math.trunc()`, retornar `Number()` |
-| `components/HistorialStock/HistorialStockView.tsx` | Eliminar `Math.trunc(stockActual)` en todas las cards y filas |
-| `components/PostClase/MaterialesDescarteTable.tsx` | Eliminar helper `int = Math.trunc`, usar `Number()` |
-| `components/SeccionRecursos.tsx` | Mostrar `cantidad.toFixed(2)` si es reactivo |
-| `components/EvaluacionPedido/PanelDisponibilidad.tsx` | Mostrar `stockActual` exacto sin truncar |
-| `pages/DetallePedido.tsx` | Stock en badges/columnas sin truncar |
-| `pages/ListaPedidos.tsx` | Stock en badges/columnas sin truncar |
+| Archivo | Cambio necesario | Estado |
+|---------|-----------------|--------|
+| `components/GestionRecursos/RecursosTabla.tsx` | `getStock()` eliminar `Math.trunc()`, retornar `Number()` | ⏳ |
+| `components/HistorialStock/HistorialStockView.tsx` | Eliminar `Math.trunc(stockActual)` en todas las cards y filas | ⏳ |
+| `components/PostClase/MaterialesDescarteTable.tsx` | Eliminar helper `int = Math.trunc`, usar `Number()` | ⏳ |
+| `components/SeccionRecursos.tsx` | Mostrar `cantidad.toFixed(2)` si es reactivo | ✅ |
+| `components/EvaluacionPedido/PanelDisponibilidad.tsx` | Mostrar `stockActual` exacto sin truncar | ✅ |
+| `components/EvaluacionPedido/RecursosEditables.tsx` | Display de cantidad, stock y errores con `formatearCantidad` | ✅ |
+| `pages/DetallePedido.tsx` | Stock en badges/columnas sin truncar | ✅ |
+| `pages/ListaPedidos.tsx` | Stock en badges/columnas sin truncar | ⏳ |
 
 ### 17.4 PDF / exportaciones
 

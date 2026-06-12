@@ -13,6 +13,7 @@ import {
 import { Delete as DeleteIcon, Save } from "@mui/icons-material";
 import { PrecisionManufacturingOutlined, Inventory2Outlined, ScienceOutlined } from "@mui/icons-material";
 import type { RecursoItem, VerificacionEquipo, VerificacionMaterial, VerificacionReactivo } from "../../types";
+import { formatearCantidad } from "../../utils/formatearCantidad";
 
 interface RecursosEditablesProps {
   equiposIniciales: RecursoItem[];
@@ -230,7 +231,7 @@ export function RecursosEditables({
                           type="text"
                           inputMode={esReactivo ? "decimal" : "numeric"}
                           size="small"
-                          value={draftValues[item.id] ?? String(item.cantidad)}
+                          value={draftValues[item.id] ?? formatearCantidad(item.cantidad, esReactivo ? 'reactivo' : undefined)}
                           disabled={!editable}
                           error={cantidadInvalida}
                           onChange={(event) => {
@@ -251,8 +252,8 @@ export function RecursosEditables({
                           Stock: {" "}
                           <strong style={{ color: suficiente ? theme.palette.success.main : theme.palette.error.main }}>
                             {"disponible" in verifItem
-                              ? (verifItem as VerificacionEquipo).disponible
-                              : (verifItem as VerificacionMaterial | VerificacionReactivo).stockActual}
+                              ? formatearCantidad((verifItem as VerificacionEquipo).disponible)
+                              : formatearCantidad((verifItem as VerificacionMaterial | VerificacionReactivo).stockActual, esReactivo ? 'reactivo' : undefined)}
                           </strong>
                         </Typography>
                       )}
@@ -272,7 +273,7 @@ export function RecursosEditables({
                               ...prev,
                               [item.id]: {
                                 tipo: "error",
-                                mensaje: `Cantidad solicitada (${item.cantidad}) excede el stock disponible (${stockDisponible})`,
+                                mensaje: `Cantidad solicitada (${formatearCantidad(item.cantidad, esReactivo ? 'reactivo' : undefined)}) excede el stock disponible (${stockDisponible})`,
                               }
                             }));
                             return;

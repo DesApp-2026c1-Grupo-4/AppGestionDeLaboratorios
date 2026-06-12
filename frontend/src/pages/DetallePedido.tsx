@@ -156,6 +156,7 @@ export function DetallePedido() {
       bgColor:   theme.palette.reactivos.light,
       chipColor: "secondary",
       items:     reactivos,
+      formatearComo: "reactivo",
     },
   ];
 
