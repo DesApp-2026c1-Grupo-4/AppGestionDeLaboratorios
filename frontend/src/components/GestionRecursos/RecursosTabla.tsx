@@ -206,8 +206,15 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear
                         <Chip
                           label={`${formatearCantidad(stockActual)} ${r.unidad || "unidades"}`}
                           size="small"
-                          color={stockActual === 0 ? "error" : stockActual < 5 ? "warning" : "default"}
-                          sx={{ minWidth: 64, cursor: 'pointer' }}
+                          color={stockActual === 0 ? "error" : "default"}
+                          sx={{
+                            minWidth: 64,
+                            cursor: 'pointer',
+                            ...(stockActual > 0 && stockActual < 5 && {
+                              bgcolor: "warning.light",
+                              color: "white",
+                            }),
+                          }}
                           onClick={() => void handleOpenStockByEdificio(r, "sumar")}
                         />
                       ) : (
@@ -227,8 +234,15 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear
                           <Chip
                             label={`${formatearCantidad(stockActual)} ${r.unidad || "unidades"}`}
                             size="small"
-                            color={stockActual === 0 ? "error" : stockActual < 5 ? "warning" : "default"}
-                            sx={{ minWidth: 64, cursor: 'pointer' }}
+                            color={stockActual === 0 ? "error" : "default"}
+                            sx={{
+                              minWidth: 64,
+                              cursor: 'pointer',
+                              ...(stockActual > 0 && stockActual < 5 && {
+                                bgcolor: "warning.light",
+                                color: "white",
+                              }),
+                            }}
                             onClick={() => void handleOpenStockByEdificio(r, "sumar")}
                           />
                           <Tooltip title="Sumar stock">
