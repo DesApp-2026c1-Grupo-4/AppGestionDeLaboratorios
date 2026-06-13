@@ -59,7 +59,7 @@ export function TareasPedido() {
   const tareasVolverUrl = currentUser?.role === "Docente"
     ? "/docente/mis-pedidos"
     : currentUser?.role === "Mantenimiento"
-    ? "/mantenimiento"
+    ? "/mantenimiento/pedidos"
     : "/pedidos";
 
   const [loading, setLoading] = useState(true);

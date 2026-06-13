@@ -46,7 +46,7 @@ export function DetallePedido() {
   const navigate = useNavigate();
   const theme = useTheme();
   const currentUser = getCurrentUser();
-  const detalleVolverUrl = currentUser?.role === "Docente" ? "/docente/mis-pedidos" : currentUser?.role === "Mantenimiento" ? "/mantenimiento" : "/pedidos";
+  const detalleVolverUrl = currentUser?.role === "Docente" ? "/docente/mis-pedidos" : currentUser?.role === "Mantenimiento" ? "/mantenimiento/pedidos" : "/pedidos";
   
   const [loading, setLoading] = useState(true);
   const [pedido, setPedido] = useState<PedidoResponse | null>(null);
