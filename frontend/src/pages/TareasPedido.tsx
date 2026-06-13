@@ -1,6 +1,5 @@
 import {
   Box,
-  Breadcrumbs,
   Button,
   Chip,
   Divider,
@@ -57,9 +56,7 @@ export function TareasPedido() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const currentUser = getCurrentUser();
-  const tareasVolverUrl = id
-    ? `/pedidos/${id}`
-    : currentUser?.role === "Docente"
+  const tareasVolverUrl = currentUser?.role === "Docente"
     ? "/docente/mis-pedidos"
     : currentUser?.role === "Mantenimiento"
     ? "/mantenimiento"
@@ -285,41 +282,9 @@ export function TareasPedido() {
   return (
     <Box sx={{ maxWidth: 900, mx: "auto", px: { xs: 2, sm: 3 }, py: 4 }}>
 
-      {/* ── Breadcrumbs ──────────────────────────────────────────────────── */}
-      <Breadcrumbs sx={{ mb: 2 }}>
-        <Link
-          underline="hover"
-          color="inherit"
-          component="button"
-          sx={{ cursor: "pointer" }}
-          onClick={() => navigate(getRoleHome())}
-        >
-          Inicio
-        </Link>
-        <Link
-          underline="hover"
-          color="inherit"
-          component="button"
-          sx={{ cursor: "pointer" }}
-          onClick={() => navigate(tareasVolverUrl)}
-        >
-          Pedidos
-        </Link>
-        <Link
-          underline="hover"
-          color="inherit"
-          component="button"
-          sx={{ cursor: "pointer" }}
-          onClick={() => navigate(`/pedidos/${pedido.id}`)}
-        >
-          Pedido #{pedido.id}
-        </Link>
-        <Typography color="text.primary">Tareas</Typography>
-      </Breadcrumbs>
-
       {/* ── Encabezado ───────────────────────────────────────────────────── */}
       <Box sx={{ display: "flex", alignItems: "flex-start", gap: 1.5, mb: 3 }}>
-        <Tooltip title="Volver al pedido">
+        <Tooltip title="Volver al listado">
           <IconButton size="small" sx={{ mt: 0.5 }} onClick={() => navigate(tareasVolverUrl)}>
             <ArrowBack fontSize="small" />
           </IconButton>

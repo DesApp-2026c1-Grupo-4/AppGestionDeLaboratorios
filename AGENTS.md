@@ -300,3 +300,4 @@ npm run test:e2e      # tests end-to-end
 - [x] Agregar flecha "Volver al inicio" en `CalendarioReservas.tsx` para gestor
 - [x] Reemplazar Breadcrumbs por flecha "Volver al inicio" en `GestionRecursos.tsx` para gestor
 - [x] Eliminar Breadcrumbs redundantes en `DetallePedido.tsx
+- [x] Corregir `tareasVolverUrl` y eliminar Breadcrumbs en `TareasPedido.tsx`
