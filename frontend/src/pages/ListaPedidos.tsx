@@ -353,7 +353,7 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
                                   </IconButton>
                                 </Tooltip>
                               )}
-                              {!docenteId && !isMantenimiento && (
+                              {!docenteId && !isMantenimiento && (pedido.estado === "Pendiente" || pedido.estado === "En Curso") && (
                                 <Tooltip title="Evaluar pedido">
                                   <IconButton
                                     size="small"
@@ -442,7 +442,7 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
                                   </IconButton>
                                 </Tooltip>
                               )}
-                              {!docenteId && !isMantenimiento && (
+                              {!docenteId && !isMantenimiento && (pedido.estado === "Pendiente" || pedido.estado === "En Curso") && (
                                 <Tooltip title="Evaluar pedido">
                                   <IconButton
                                     size="small"
