@@ -296,3 +296,4 @@ npm run test:e2e      # tests end-to-end
 
 ### Frontend
 - [x] Agregar flecha "Volver al inicio" en `ListaPedidos.tsx` para docente, mantenimiento y gestión
+- [x] Navegación del `ArrowBack` en `EdicionPedido.tsx` según rol (docente → `/docente/mis-pedidos`, gestor → `/pedidos`)

@@ -13,6 +13,7 @@ import {
 import { ArrowBack, Save } from "@mui/icons-material";
 import { useForm, useWatch } from "react-hook-form";
 import { useSnackbar } from "../../hooks/useSnackbar";
+import { getCurrentUser } from "../../utils/auth";
 import { apiPedidos, apiRecursos, apiLaboratorios, apiStock, type Recurso, type RecursosAgrupados } from "../../services/api";
 import type { PedidoDetalle, StockRecurso } from "../../types";
 import { useRecursosForm } from "../../hooks/useRecursosForm";
@@ -42,6 +43,9 @@ export function EdicionPedido() {
   const navigate = useNavigate();
   const theme = useTheme();
   const submitRef = useRef(false);
+
+  const currentUser = getCurrentUser();
+  const backToList = currentUser?.role === "Docente" ? "/docente/mis-pedidos" : "/pedidos";
 
   const [loading, setLoading] = useState(true);
   const [guardando, setGuardando] = useState(false);
@@ -285,7 +289,7 @@ export function EdicionPedido() {
 
   return (
     <Container maxWidth="md" sx={{ py: 4 }}>
-      <Button startIcon={<ArrowBack />} onClick={() => navigate("/pedidos")} sx={{ mb: 2 }}>
+      <Button startIcon={<ArrowBack />} onClick={() => navigate(backToList)} sx={{ mb: 2 }}>
         Volver a la lista
       </Button>
 
@@ -349,7 +353,7 @@ export function EdicionPedido() {
           })}
 
           <Box sx={{ mt: 4, display: "flex", justifyContent: "flex-end", gap: 2 }}>
-            <Button variant="outlined" onClick={() => navigate("/pedidos")}>
+            <Button variant="outlined" onClick={() => navigate(backToList)}>
               Cancelar
             </Button>
             <Button
