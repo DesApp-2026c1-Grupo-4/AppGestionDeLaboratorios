@@ -1,6 +1,5 @@
 import {
   Box,
-  Breadcrumbs,
   Chip,
   CircularProgress,
   Divider,
@@ -167,18 +166,6 @@ export function DetallePedido() {
 
   return (
     <Box sx={{ maxWidth: 900, mx: "auto", px: { xs: 2, sm: 3 }, py: 4 }}>
-      <Breadcrumbs sx={{ mb: 2 }}>
-        <Link
-          underline="hover"
-          color="inherit"
-          component="button"
-          onClick={handleVolver}
-        >
-          Volver
-        </Link>
-        <Typography color="text.primary">Detalle</Typography>
-      </Breadcrumbs>
-
       <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mb: 3 }}>
         <Tooltip title="Volver">
           <IconButton onClick={handleVolver} size="small">

@@ -299,3 +299,4 @@ npm run test:e2e      # tests end-to-end
 - [x] Navegación del `ArrowBack` en `EdicionPedido.tsx` según rol (docente → `/docente/mis-pedidos`, gestor → `/pedidos`)
 - [x] Agregar flecha "Volver al inicio" en `CalendarioReservas.tsx` para gestor
 - [x] Reemplazar Breadcrumbs por flecha "Volver al inicio" en `GestionRecursos.tsx` para gestor
+- [x] Eliminar Breadcrumbs redundantes en `DetallePedido.tsx
