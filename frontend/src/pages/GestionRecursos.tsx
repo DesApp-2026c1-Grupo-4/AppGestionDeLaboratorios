@@ -1,5 +1,6 @@
 import {
   ApartmentOutlined,
+  ArrowBack,
   BiotechOutlined,
   Inventory2Outlined,
   MeetingRoomOutlined,
@@ -8,7 +9,7 @@ import {
 } from "@mui/icons-material";
 import {
   Box,
-  Breadcrumbs,
+  Button,
   Chip,
   CircularProgress,
   Paper,
@@ -18,6 +19,7 @@ import {
 } from "@mui/material";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { getRoleHome } from "../utils/auth";
 import { RecursosTabla as RecursosTablaComp, EquiposTabla as EquiposTablaComp, LaboratoriosTabla as LaboratoriosTablaComp, EdificiosTabla as EdificiosTablaComp, HistorialEquipoDialog } from "../components/GestionRecursos";
 import { useGestionRecursos } from "../hooks/useGestionRecursos";
 
@@ -93,16 +95,9 @@ export function GestionRecursos() {
 
   return (
     <Box sx={{ maxWidth: 1100, mx: "auto", px: { xs: 2, sm: 3 }, py: 4 }}>
-      <Breadcrumbs sx={{ mb: 2 }}>
-        <Typography
-          color="inherit"
-          sx={{ cursor: "pointer", "&:hover": { textDecoration: "underline" } }}
-          onClick={() => navigate("/")}
-        >
-          Inicio
-        </Typography>
-        <Typography color="text.primary">Gestión de recursos</Typography>
-      </Breadcrumbs>
+      <Button startIcon={<ArrowBack />} onClick={() => navigate(getRoleHome())} sx={{ mb: 2 }}>
+        Volver al inicio
+      </Button>
 
       <Box sx={{ mb: 3 }}>
         <Typography variant="h5" sx={{ fontWeight: 700 }}>
