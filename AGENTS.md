@@ -294,4 +294,5 @@ npm run test:e2e      # tests end-to-end
 
 ## Pendientes
 
-No hay tareas pendientes.
+### Frontend
+- [x] Agregar flecha "Volver al inicio" en `ListaPedidos.tsx` para docente, mantenimiento y gestión
