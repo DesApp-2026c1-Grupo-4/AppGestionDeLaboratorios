@@ -204,7 +204,7 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear
                     <TableCell align="center">
                       {r.tipo_nombre === 'reactivo' && r.requiere_preparacion ? (
                         <Chip
-                          label={`${formatearCantidad(stockActual, r.tipo_nombre)} ${r.unidad || "unidades"}`}
+                          label={`${formatearCantidad(stockActual)} ${r.unidad || "unidades"}`}
                           size="small"
                           color={stockActual === 0 ? "error" : stockActual < 5 ? "warning" : "default"}
                           sx={{ minWidth: 64, cursor: 'pointer' }}
@@ -225,7 +225,7 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear
                             </span>
                           </Tooltip>
                           <Chip
-                            label={`${formatearCantidad(stockActual, r.tipo_nombre)} ${r.unidad || "unidades"}`}
+                            label={`${formatearCantidad(stockActual)} ${r.unidad || "unidades"}`}
                             size="small"
                             color={stockActual === 0 ? "error" : stockActual < 5 ? "warning" : "default"}
                             sx={{ minWidth: 64, cursor: 'pointer' }}

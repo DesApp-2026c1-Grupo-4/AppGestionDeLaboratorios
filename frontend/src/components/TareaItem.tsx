@@ -16,6 +16,7 @@ import {
   RadioButtonUnchecked,
   ScienceOutlined,
 } from "@mui/icons-material";
+import { formatearCantidad } from "../utils/formatearCantidad";
 import type { Tarea } from "../types";
 
 interface SustanciaInfo {
@@ -30,6 +31,10 @@ interface TareaItemProps {
   onToggle: (id: number) => void;
   onEliminar: (id: number) => void;
   sustancias?: SustanciaInfo[];
+}
+
+function limpiarDecimales(desc: string): string {
+  return desc.replace(/\b(\d+\.\d+)\b/g, (_, num) => Number(num).toString());
 }
 
 export function TareaItem({ tarea, numero, onToggle, onEliminar, sustancias }: TareaItemProps) {
@@ -82,7 +87,7 @@ export function TareaItem({ tarea, numero, onToggle, onEliminar, sustancias }: T
             }),
           }}
         >
-          {tarea.descripcion}
+          {limpiarDecimales(tarea.descripcion)}
         </Typography>
 
         <Chip
@@ -123,7 +128,7 @@ export function TareaItem({ tarea, numero, onToggle, onEliminar, sustancias }: T
               {sustancias.map((s, i) => (
                 <ListItem key={i} sx={{ py: 0, px: 0 }}>
                   <ListItemText
-                    primary={`${s.nombre}: ${s.cantidad} ${s.unidad}`}
+                    primary={`${s.nombre}: ${formatearCantidad(s.cantidad)} ${s.unidad}`}
                     slotProps={{
                       primary: {
                         variant: "caption",

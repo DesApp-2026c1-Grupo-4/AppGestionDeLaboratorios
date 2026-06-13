@@ -168,7 +168,7 @@ export function SeccionRecursosForm({
                     </Box>
                   ) : (
                     <Typography variant="body2" color="text.secondary">
-                      Cantidad: {formatearCantidad(item.cantidad, seccion.id)}
+                      Cantidad: {formatearCantidad(item.cantidad)}
                       {!cantidadValida && (
                         <Typography component="span" variant="caption" color="error" sx={{ ml: 1 }}>
                           (Stock insuficiente: {stock})

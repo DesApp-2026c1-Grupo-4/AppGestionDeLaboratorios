@@ -104,7 +104,7 @@ export function TareasPedido() {
         const vinculos: ReactivoSustancia[] = await apiReactivosSustancias.getByReactivo(t.recursoId);
         if (!vinculos || vinculos.length === 0) continue;
         const pr = pedidoData.pedidoRecursos?.find(r => r.recurso.id === t.recursoId);
-        const cantidadPedido = pr?.cantidad ?? 1;
+        const cantidadPedido = Number(pr?.cantidad ?? 1);
         map[t.id] = vinculos.map(v => ({
           nombre: v.sustancia?.nombre || `Sustancia #${v.sustanciaId}`,
           cantidad: Number((cantidadPedido * v.cantidad).toFixed(3)),
@@ -138,7 +138,7 @@ export function TareasPedido() {
 
         if (tareasData.length === 0 && recursosReactivos.length > 0) {
           const tareasAuto = recursosReactivos.map((item) => ({
-            descripcion: `Preparar ${item.cantidad} ${item.recurso.unidad ?? "unidades"} de ${item.recurso.nombre}`,
+            descripcion: `Preparar ${Number(item.cantidad)} ${item.recurso.unidad ?? "unidades"} de ${item.recurso.nombre}`,
             recursoId: item.recurso.id,
           }));
           const createdTasks = await apiTareas.createBatch({

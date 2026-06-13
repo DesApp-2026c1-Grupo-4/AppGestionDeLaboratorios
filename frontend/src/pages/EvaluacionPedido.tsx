@@ -137,7 +137,7 @@ export function EvaluacionPedido() {
               solicitado: number;
               disponible: number;
             }) =>
-              `${recurso.tipo === "equipo" ? "Equipo" : recurso.tipo === "material" ? "Material" : "Reactivo"} "${recurso.nombre}": se solicitan ${recurso.solicitado}, pero solo hay ${recurso.disponible} disponibles.`
+              `${recurso.tipo === "equipo" ? "Equipo" : recurso.tipo === "material" ? "Material" : "Reactivo"} "${recurso.nombre}": se solicitan ${Number(recurso.solicitado)}, pero solo hay ${Number(recurso.disponible)} disponibles.`
             ) ?? []),
           ];
           setDialogAbierto(false);

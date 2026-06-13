@@ -22,6 +22,7 @@ describe('TareaService', () => {
     save: jest.fn(),
     update: jest.fn(),
     delete: jest.fn(),
+    softDelete: jest.fn(),
   };
 
   const mockPedidoRepository = {
@@ -108,6 +109,7 @@ describe('TareaService', () => {
       expect(result[0].pedidoId).toBeUndefined();
       expect(mockTareaRepository.find).toHaveBeenCalledWith({
         where: { pedidoId: 42 },
+        relations: ['recurso', 'recurso.tipo'],
         order: { creadoEn: 'ASC' },
       });
     });
@@ -287,11 +289,11 @@ describe('TareaService', () => {
       };
 
       mockTareaRepository.findOne.mockResolvedValue(mockTarea);
-      mockTareaRepository.delete.mockResolvedValue({ affected: 1 });
+      mockTareaRepository.softDelete.mockResolvedValue({ affected: 1 });
 
       await service.delete(1);
 
-      expect(mockTareaRepository.delete).toHaveBeenCalledWith(1);
+      expect(mockTareaRepository.softDelete).toHaveBeenCalledWith(1);
       expect(mockHistorialService.registrarCambio).toHaveBeenCalledWith(
         42,
         expect.any(String),
@@ -367,7 +369,7 @@ describe('TareaService', () => {
       expect(mockTareaRepository.save).not.toHaveBeenCalled();
     });
 
-    it('should return empty array when pedido has only equipos (no materials/reactivos)', async () => {
+    it('should create tareas for equipos', async () => {
       const mockPedido = {
         id: 42,
         pedidoRecursos: [
@@ -377,13 +379,23 @@ describe('TareaService', () => {
           },
         ],
       };
+      const mockTareasCreadas = [
+        { id: 1, pedidoId: 42, descripcion: 'Preparar 2 Microscopio', estado: EstadoTarea.PENDIENTE },
+      ];
+
       mockPedidoRepository.findOne.mockResolvedValue(mockPedido);
+      mockTareaRepository.create.mockImplementation((data) => data);
+      mockTareaRepository.save.mockResolvedValue(mockTareasCreadas);
 
       const result = await service.createFromPedido(42);
 
-      expect(result).toEqual([]);
-      expect(mockTareaRepository.create).not.toHaveBeenCalled();
-      expect(mockTareaRepository.save).not.toHaveBeenCalled();
+      expect(result).toHaveLength(1);
+      expect(mockTareaRepository.create).toHaveBeenCalledWith({
+        pedidoId: 42,
+        descripcion: 'Preparar 2 Microscopio',
+        estado: EstadoTarea.PENDIENTE,
+        recursoId: 1,
+      });
     });
 
     it('should create tareas for materials', async () => {
@@ -444,6 +456,7 @@ describe('TareaService', () => {
         pedidoId: 42,
         descripcion: 'Preparar Cloruro de sodio (5 kg)',
         estado: EstadoTarea.PENDIENTE,
+        recursoId: 5,
       });
     });
 

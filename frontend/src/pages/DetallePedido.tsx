@@ -119,17 +119,17 @@ export function DetallePedido() {
   const equipos = (recursosAgrupados?.equipos ?? []).map(r => ({
     id: String(r.recursoId),
     nombre: r.nombre,
-    cantidad: r.cantidad,
+    cantidad: Number(r.cantidad),
   }));
   const materiales = (recursosAgrupados?.materiales ?? []).map(r => ({
     id: String(r.recursoId),
     nombre: r.nombre,
-    cantidad: r.cantidad,
+    cantidad: Number(r.cantidad),
   }));
   const reactivos = (recursosAgrupados?.reactivos ?? []).map(r => ({
     id: String(r.recursoId),
     nombre: r.nombre,
-    cantidad: r.cantidad,
+    cantidad: Number(r.cantidad),
   }));
 
   const secciones: SeccionRecursosProps[] = [
@@ -156,7 +156,6 @@ export function DetallePedido() {
       bgColor:   theme.palette.reactivos.light,
       chipColor: "secondary",
       items:     reactivos,
-      formatearComo: "reactivo",
     },
   ];
 

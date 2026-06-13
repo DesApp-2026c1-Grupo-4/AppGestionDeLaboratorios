@@ -22,7 +22,6 @@ export interface SeccionRecursosProps {
   bgColor: string;
   chipColor: "primary" | "secondary" | "success";
   items: RecursoItem[];
-  formatearComo?: string;
 }
 
 // ──────────────────────────────────────────────
@@ -35,7 +34,6 @@ export function SeccionRecursos({
   bgColor,
   chipColor,
   items,
-  formatearComo,
 }: SeccionRecursosProps) {
   return (
     <Box>
@@ -106,7 +104,7 @@ export function SeccionRecursos({
                 {/* Cantidad */}
                 <TableCell align="right" sx={{ width: 80 }}>
                   <Chip
-                    label={formatearCantidad(recurso.cantidad, formatearComo)}
+                    label={formatearCantidad(recurso.cantidad)}
                     size="small"
                     color={chipColor}
                     variant="outlined"

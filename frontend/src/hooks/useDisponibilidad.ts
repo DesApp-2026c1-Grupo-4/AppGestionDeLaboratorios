@@ -138,7 +138,7 @@ export function useDisponibilidad({
     const equiposVerificados = equipos.map(eq => {
       const key = String(eq.id);
       const stockFromApi = apiStockPorRecurso ? apiStockPorRecurso[key] : undefined;
-      const stock = stockFromApi !== undefined ? stockFromApi : stockPorRecurso ? stockPorRecurso[eq.id] : 0;
+      const stock = stockFromApi !== undefined ? stockFromApi : stockPorRecurso ? Number(stockPorRecurso[eq.id]) : 0;
       const suficiente = stock >= eq.cantidad;
       if (!suficiente) {
         erroresCriticos.push(
@@ -161,7 +161,7 @@ export function useDisponibilidad({
     const materialesVerificados = materiales.map(mat => {
       const key = String(mat.id);
       const stockFromApi = apiStockPorRecurso ? apiStockPorRecurso[key] : undefined;
-      const stock = stockFromApi !== undefined ? stockFromApi : stockPorRecurso ? stockPorRecurso[mat.id] : 0;
+      const stock = stockFromApi !== undefined ? stockFromApi : stockPorRecurso ? Number(stockPorRecurso[mat.id]) : 0;
       const suficiente = stock >= mat.cantidad;
       if (!suficiente) {
         erroresCriticos.push(
@@ -181,7 +181,7 @@ export function useDisponibilidad({
     const reactivosVerificados = reactivos.map(rea => {
       const key = String(rea.id);
       const stockFromApi = apiStockPorRecurso ? apiStockPorRecurso[key] : undefined;
-      const stock = stockFromApi !== undefined ? stockFromApi : stockPorRecurso ? stockPorRecurso[rea.id] : 0;
+      const stock = stockFromApi !== undefined ? stockFromApi : stockPorRecurso ? Number(stockPorRecurso[rea.id]) : 0;
       const suficiente = stock >= rea.cantidad;
       if (!suficiente) {
         erroresCriticos.push(

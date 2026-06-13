@@ -234,7 +234,7 @@ export function RecursosEditables({
                           type="text"
                           inputMode={esReactivo ? "decimal" : "numeric"}
                           size="small"
-                          value={draftValues[item.id] ?? formatearCantidad(item.cantidad, esReactivo ? 'reactivo' : undefined)}
+                          value={draftValues[item.id] ?? formatearCantidad(item.cantidad)}
                           disabled={!editable}
                           error={cantidadInvalida}
                           onChange={(event) => {
@@ -256,7 +256,7 @@ export function RecursosEditables({
                           <strong style={{ color: suficiente ? theme.palette.success.main : theme.palette.error.main }}>
                             {"disponible" in verifItem
                               ? formatearCantidad((verifItem as VerificacionEquipo).disponible)
-                              : formatearCantidad((verifItem as VerificacionMaterial | VerificacionReactivo).stockActual, esReactivo ? 'reactivo' : undefined)}
+                              : formatearCantidad((verifItem as VerificacionMaterial | VerificacionReactivo).stockActual)}
                           </strong>
                         </Typography>
                       )}
@@ -276,7 +276,7 @@ export function RecursosEditables({
                               ...prev,
                               [item.id]: {
                                 tipo: "error",
-                                mensaje: `Cantidad solicitada (${formatearCantidad(item.cantidad, esReactivo ? 'reactivo' : undefined)}) excede el stock disponible (${stockDisponible})`,
+                                mensaje: `Cantidad solicitada (${formatearCantidad(item.cantidad)}) excede el stock disponible (${stockDisponible})`,
                               }
                             }));
                             return;

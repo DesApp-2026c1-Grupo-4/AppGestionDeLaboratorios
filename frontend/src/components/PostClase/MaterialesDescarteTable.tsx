@@ -15,6 +15,7 @@ import {
   Edit,
   Inventory2Outlined,
 } from "@mui/icons-material";
+import { formatearCantidad } from "../../utils/formatearCantidad";
 import { type RecursoResponse } from "../../services/api";
 
 interface EntradaDescarte {
@@ -87,14 +88,14 @@ export function MaterialesDescarteTable({
                 const unidad      = getUnidad(recurso.id);
 
                 const edificiosDisponibles = getEdificiosParaRecurso(recurso.id);
-                const enUsoTotal = edificiosDisponibles.reduce((s, e) => s + e.cantidad, 0);
+                const enUsoTotal = edificiosDisponibles.reduce((s, e) => s + Number(e.cantidad), 0);
                 const makeTarget = (tipo: "expirado" | "rotura", edificioId?: number, allBuildings?: boolean): DescarteTarget => {
                   const otherTipo = tipo === "expirado" ? "rotura" : "expirado";
                   const yaOcupados = new Set(
                     getExistentesParaTipo(recurso.id, tipo).map((e) => e.edificioId)
                   );
                   const otrosPorEdificio = getExistentesParaTipo(recurso.id, otherTipo).reduce(
-                    (acc, e) => { acc.set(e.edificioId ?? 0, (acc.get(e.edificioId ?? 0) ?? 0) + e.cantidad); return acc; },
+                    (acc, e) => { acc.set(e.edificioId ?? 0, (acc.get(e.edificioId ?? 0) ?? 0) + Number(e.cantidad)); return acc; },
                     new Map<number, number>()
                   );
                   const base = allBuildings
@@ -104,8 +105,8 @@ export function MaterialesDescarteTable({
                       : edificiosDisponibles.filter((ed) => !yaOcupados.has(ed.id));
                   const disponibles = base.map((ed) => ({
                     ...ed,
-                    cantidad: Math.max(0, ed.cantidad - (otrosPorEdificio.get(ed.id) ?? 0)),
-                    total: ed.cantidad,
+                    cantidad: Math.max(0, Number(ed.cantidad) - (otrosPorEdificio.get(ed.id) ?? 0)),
+                    total: Number(ed.cantidad),
                   }));
                   const max = edificioId
                     ? (disponibles.find((d) => d.id === edificioId)?.cantidad ?? 0)
@@ -129,7 +130,7 @@ export function MaterialesDescarteTable({
                     </TableCell>
 
                     <TableCell align="center">
-                      <Typography variant="body2">{enUsoTotal} {unidad}</Typography>
+                      <Typography variant="body2">{formatearCantidad(enUsoTotal)} {unidad}</Typography>
                     </TableCell>
 
                     <TableCell>
@@ -140,7 +141,7 @@ export function MaterialesDescarteTable({
                           <Box sx={{ display: "flex", alignItems: "center" }}>
                             <Box sx={{ flex: 1 }} />
                             {entExpirado.length > 0 ? (
-                              <Chip label={`${entExpirado.reduce((s, e) => s + e.cantidad, 0)} ${unidad}`} size="small" variant="outlined" />
+                              <Chip label={`${formatearCantidad(entExpirado.reduce((s, e) => s + Number(e.cantidad), 0))} ${unidad}`} size="small" variant="outlined" />
                             ) : (
                               <Chip label="Sin registro" size="small" variant="outlined" />
                             )}
@@ -162,7 +163,7 @@ export function MaterialesDescarteTable({
                           <Box sx={{ display: "flex", alignItems: "center" }}>
                             <Box sx={{ flex: 1 }} />
                             {entRotura.length > 0 ? (
-                              <Chip label={`${entRotura.reduce((s, e) => s + e.cantidad, 0)} ${unidad}`} size="small" variant="outlined" />
+                              <Chip label={`${formatearCantidad(entRotura.reduce((s, e) => s + Number(e.cantidad), 0))} ${unidad}`} size="small" variant="outlined" />
                             ) : (
                               <Chip label="Sin registro" size="small" variant="outlined" />
                             )}

@@ -202,10 +202,10 @@ export function PanelDisponibilidad({ verificacion }: PanelDisponibilidadProps) 
                 )}
                 <Box sx={{ display: "flex", justifyContent: "space-between", mt: 1, alignItems: "center" }}>
                   <Typography variant="caption">
-                    Solicitado: <strong>{formatearCantidad(rea.solicitado, 'reactivo')}</strong>
+                    Solicitado: <strong>{formatearCantidad(rea.solicitado)}</strong>
                   </Typography>
                   <Typography variant="caption" sx={{ color: rea.suficiente ? theme.palette.success.main : theme.palette.error.main }}>
-                    Disponible sin reserva: <strong>{formatearCantidad(rea.stockActual, 'reactivo')}</strong>
+                    Disponible sin reserva: <strong>{formatearCantidad(rea.stockActual)}</strong>
                   </Typography>
                 </Box>
               </Box>

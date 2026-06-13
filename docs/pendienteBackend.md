@@ -201,7 +201,17 @@ Hay **9 usos de `Math.floor()`** en `stock.service.ts`. La estrategia no es borr
 
 **Importante:** `getCantidadDerivadaReactivo()` alimenta a `getCantidadDisponible()`, que a su vez se usa en `aprobar()` (pedido.service.ts). Si queda el floor en cascada, un reactivo con 0.75L derivado se reporta como 0 y bloquea pedidos válidos.
 
-✅ **Implementado.** Se eliminaron Math.floor donde correspondía (reactivos/sustancias conservan decimales exactos, equipos/materiales mantienen floor). Quedan 2 `Math.floor` como fallback en `getCantidadDisponible()` y `getStockConDetalles()` que solo afectan recursos sin `requierePreparacion`, que no existen en el dominio actual.
+✅ **Implementado.** Se eliminaron Math.floor donde correspondía (reactivos/sustancias conservan decimales exactos, equipos/materiales mantienen floor). Los 3 `Math.floor` restantes en `stock.service.ts` (líneas 54, 434, 653) están acotados exclusivamente a equipos/materiales.
+
+**Cambios adicionales en esta sesión:**
+
+| Archivo | Línea original | Cambio |
+|---------|---------------|--------|
+| `stock.service.ts:findByRecursoId` | (sin floor antes) | Se removió el `Math.floor` que truncaba `cantidadActual` al retornar stocks (quedó solo `Number()`) |
+| `stock.service.ts:getCantidadDisponible` | 92 (`Math.floor` sobre suma genérica) | Se eliminó `Math.floor` — ahora retorna `sum + Number(cantidadActual)` exacto |
+| `reserva.service.ts:getMaterialesDisponibles` | 656 (`Math.floor`) | Se eliminó `Math.floor` — retorna valores exactos |
+| `reserva.service.ts:getReactivosDisponibles` | 730-734 (`Math.floor`) | Se eliminó `Math.floor` — retorna valores exactos |
+| `formatearCantidad.ts` | (con `toFixed(n)`) | Simplificado a `Number(cantidad).toString()` — muestra decimales solo cuando existen |
 
 ---
 

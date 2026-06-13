@@ -115,7 +115,7 @@ export function ModalAgregarRecurso({
                 <Box sx={{ display: "flex", justifyContent: "space-between", width: "100%", alignItems: "center" }}>
                   <Typography>{r.nombre}</Typography>
                   <Chip 
-                    label={`Stock: ${formatearCantidad(stockPorRecurso[r.id] ?? 0, r.tipo?.nombre)}`} 
+                    label={`Stock: ${formatearCantidad(stockPorRecurso[r.id] ?? 0)}`} 
                     size="small" 
                     color={stockPorRecurso[r.id] ? "success" : "error"}
                     variant="outlined"

@@ -37,10 +37,10 @@ describe("OrdenarPedidosDialog", () => {
   it("selecciona Fecha y Descendente por defecto", () => {
     renderDialog();
 
-    const fechaRadio = screen.getByRole("radio", { name: "Fecha" });
+    const creacionRadio = screen.getByRole("radio", { name: "Creación" });
     const descRadio = screen.getByRole("radio", { name: "Descendente (Z-A / más reciente)" });
 
-    expect(fechaRadio).toBeChecked();
+    expect(creacionRadio).toBeChecked();
     expect(descRadio).toBeChecked();
   });
 
@@ -107,7 +107,7 @@ describe("OrdenarPedidosDialog", () => {
     expect(onClear).toHaveBeenCalled();
 
     await user.click(screen.getByRole("button", { name: "Ordenar" }));
-    expect(onApply).toHaveBeenCalledWith({ field: "fecha", direction: "desc" });
+    expect(onApply).toHaveBeenCalledWith({ field: "creadoEn", direction: "desc" });
   });
 
   it("funciona sin onClear (opcional)", async () => {
@@ -115,6 +115,6 @@ describe("OrdenarPedidosDialog", () => {
     renderDialog();
 
     await user.click(screen.getByRole("button", { name: "Limpiar" }));
-    expect(screen.getByRole("radio", { name: "Fecha" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "Creación" })).toBeChecked();
   });
 });

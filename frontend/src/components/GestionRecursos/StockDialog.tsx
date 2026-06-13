@@ -78,7 +78,7 @@ export function StockDialog({ open, recurso, stockActual, initialOperacion = "su
               {recurso?.nombre}
             </Typography>
             <Typography variant="h4" sx={{ fontWeight: 700, mt: 0.25 }}>
-              {formatearCantidad(stockActual, recurso?.tipo_nombre)}
+              {formatearCantidad(stockActual)}
             </Typography>
             <Typography variant="caption" color="text.secondary">
               {unidad} en stock

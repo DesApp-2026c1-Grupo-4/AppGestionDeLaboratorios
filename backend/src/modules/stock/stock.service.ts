@@ -92,7 +92,7 @@ export class StockService {
       return this.getCantidadDerivadaReactivo(recursoId);
     }
     const stocks = await this.findByRecursoId(recursoId, edificioId);
-    return Math.floor(stocks.reduce((sum, s) => sum + Number(s.cantidadActual), 0));
+    return stocks.reduce((sum, s) => sum + Number(s.cantidadActual), 0);
   }
 
   private async getCantidadDerivadaReactivo(reactivoId: number): Promise<number> {
@@ -178,9 +178,10 @@ export class StockService {
       );
     }
 
+    const esReactivoPreparacion = tipoRecurso === 'reactivo' && recurso.requierePreparacion;
     const stocks = await this.findByRecursoId(dto.recursoId, dto.edificioId);
     let stock = stocks.length > 0 ? stocks[0] : null;
-    if (!stock) {
+    if (!stock && !esReactivoPreparacion) {
       stock = this.stockRepository.create({
         recursoId: dto.recursoId,
         edificioId: dto.edificioId,
@@ -205,31 +206,35 @@ export class StockService {
 
       if (existingMovimiento) {
         const diferencia = dto.cantidad - existingMovimiento.cantidad;
-        if (diferencia > 0 && Number(stock.cantidadActual) < diferencia) {
-          throw new BadRequestException('Stock insuficiente para actualizar el movimiento');
-        }
-        if (diferencia > 0) {
-          stock.cantidadActual = Math.max(0, Number(stock.cantidadActual) - diferencia);
-        } else if (diferencia < 0) {
-          stock.cantidadActual = Number(stock.cantidadActual) + Math.abs(diferencia);
+        if (stock) {
+          if (diferencia > 0 && Number(stock.cantidadActual) < diferencia) {
+            throw new BadRequestException('Stock insuficiente para actualizar el movimiento');
+          }
+          if (diferencia > 0) {
+            stock.cantidadActual = Math.max(0, Number(stock.cantidadActual) - diferencia);
+          } else if (diferencia < 0) {
+            stock.cantidadActual = Number(stock.cantidadActual) + Math.abs(diferencia);
+          }
+          await this.stockRepository.save(stock);
         }
         existingMovimiento.cantidad = dto.cantidad;
-        await this.stockRepository.save(stock);
         return this.movimientoStockRepository.save(existingMovimiento);
       }
     }
 
-    switch (tipoEnum) {
-      case TipoMovimiento.INGRESO:
-        stock.cantidadActual = Number(stock.cantidadActual) + dto.cantidad;
-        break;
-      case TipoMovimiento.EN_USO:
-        break;
-      case TipoMovimiento.DESECHO:
-      case TipoMovimiento.ROTURA:
-      case TipoMovimiento.EXPIRADO:
-        stock.cantidadActual = Math.max(0, Number(stock.cantidadActual) - dto.cantidad);
-        break;
+    if (stock) {
+      switch (tipoEnum) {
+        case TipoMovimiento.INGRESO:
+          stock.cantidadActual = Number(stock.cantidadActual) + dto.cantidad;
+          break;
+        case TipoMovimiento.EN_USO:
+          break;
+        case TipoMovimiento.DESECHO:
+        case TipoMovimiento.ROTURA:
+        case TipoMovimiento.EXPIRADO:
+          stock.cantidadActual = Math.max(0, Number(stock.cantidadActual) - dto.cantidad);
+          break;
+      }
     }
 
     const movimiento = this.movimientoStockRepository.create({
@@ -240,7 +245,9 @@ export class StockService {
       pedidoId: dto.pedidoId,
     });
 
-    await this.stockRepository.save(stock);
+    if (stock) {
+      await this.stockRepository.save(stock);
+    }
     return this.movimientoStockRepository.save(movimiento);
   }
 
@@ -395,7 +402,7 @@ export class StockService {
     return stocks.map(s => ({
       recursoId: s.recursoId,
       edificioId: s.edificioId,
-      cantidadActual: Math.floor(Number(s.cantidadActual)),
+      cantidadActual: Number(s.cantidadActual),
       edificio: s.edificio ? { id: s.edificio.id, nombre: s.edificio.nombre } : undefined,
       recurso: s.recurso ? {
         id: s.recurso.id,
