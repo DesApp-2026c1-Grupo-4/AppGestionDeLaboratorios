@@ -111,3 +111,50 @@ Para `GET /equipos/:equipoId/historial`:
 - [x] Verificar que la UI de Swagger esté accesible en `/api/docs`.
 - [x] Agregar `EquipoHistorial` al listado de entidades del seeder y al truncate.
 - [x] Seedear registro "Ingreso del equipo" para cada equipo al inicializar, más entrada adicional para equipos en MANTENIMIENTO.
+
+---
+
+## 5. ✅ Historial equipos — permitir 2 registros por (equipoId, pedidoId)
+
+### Problema
+La unique constraint `@Unique(['equipoId', 'pedidoId'])` en `historial_equipos` solo permite 1 registro por equipo+pedido, pero pueden existir 2:
+
+1. **Reporte**: creado desde PostClase con `estadoNuevo = "mantenimiento"` o `"fuera_servicio"` (asociado al pedido).
+2. **Mantenimiento completado**: creado por `completarMantenimiento` con `estadoNuevo = "disponible"`.
+
+### Cambios necesarios
+
+#### 5.1 `historial-equipo.entity.ts` — Quitar unique constraint
+
+- [x] Eliminar `@Unique(['equipoId', 'pedidoId'])` de la entidad.
+- Se mantiene la lógica por software para evitar duplicados de reportes (ver 5.2).
+- **Impacto**: `GET /equipos/historial?pedidoId=:id` ahora puede devolver hasta 2 registros por `(equipoId, pedidoId)` (1 reporte + 1 mantenimiento completado), en lugar de máximo 1.
+
+#### 5.2 `historial-equipo.service.ts` — `create()` validar duplicado por tipo
+
+Puede haber como máximo 2 registros por `(equipoId, pedidoId)`:
+- **1 reporte** con `estadoNuevo IN ("mantenimiento", "fuera_servicio")`
+- **1 mantenimiento completado** con `estadoNuevo = "disponible"`
+
+- [x] En `create()`, buscar duplicado con el mismo `(equipoId, pedidoId)` y filtrar por tipo según el `estadoNuevo` que se está creando:
+  - Si `estadoNuevo IN ("mantenimiento", "fuera_servicio")` → rechazar si ya existe un registro con `estadoNuevo IN ("mantenimiento", "fuera_servicio")` para ese `(equipoId, pedidoId)`.
+  - Si `estadoNuevo = "disponible"` → rechazar si ya existe un registro con `estadoNuevo = "disponible"` para ese `(equipoId, pedidoId)`.
+
+#### 5.3 `equipo.controller.ts` — `completarMantenimiento` aceptar `pedidoId` opcional
+
+- [x] Agregar `@Query('pedidoId') pedidoId?: string` opcional al endpoint `PATCH /equipos/:id/completar-mantenimiento`.
+- [x] Pasar `+pedidoId` al service solo si está presente.
+
+#### 5.4 `equipo.service.ts` — `completarMantenimiento` pasar `pedidoId` al historial
+
+- [x] Modificar `completarMantenimiento(equipoId, pedidoId?: number)`.
+- [x] Al llamar `historialEquipoService.create()`, pasar `pedidoId` si está disponible.
+
+### Resumen de cambios
+
+| Archivo | Cambio | Estado |
+|---------|--------|--------|
+| `historial-equipo.entity.ts` | Eliminar `@Unique(['equipoId', 'pedidoId'])` | ✅ |
+| `historial-equipo.service.ts` | `create()` — rechazar duplicado según tipo: reporte (`mantenimiento`/`fuera_servicio`) o completado (`disponible`) | ✅ |
+| `equipo.controller.ts` | `completarMantenimiento` — query param `pedidoId` opcional | ✅ |
+| `equipo.service.ts` | `completarMantenimiento` — pasar `pedidoId` a historial | ✅ |

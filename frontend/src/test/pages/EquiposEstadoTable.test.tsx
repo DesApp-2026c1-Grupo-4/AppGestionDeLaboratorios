@@ -16,9 +16,12 @@ function renderWithTheme(ui: React.ReactElement) {
 
 vi.mock("@mui/icons-material", () => ({
   Build: () => null,
+  CheckCircle: () => null,
+  Delete: () => null,
   Edit: () => null,
   PrecisionManufacturingOutlined: () => null,
   ReportProblemOutlined: () => null,
+  Undo: () => null,
   Warning: () => null,
 }));
 
@@ -35,8 +38,7 @@ const historialMock = {
   updatedAt: "2026-06-01T10:00:00Z",
 };
 
-const historialMap = new Map([[2, historialMock]]);
-
+const reportesMap = new Map([[2, historialMock]]);
 const getNombreTipo = (rid: number) => (rid === 10 ? "Microscopio" : "Otro");
 
 describe("EquiposEstadoTable", () => {
@@ -45,7 +47,9 @@ describe("EquiposEstadoTable", () => {
       <EquiposEstadoTable
         equiposPedido={[]}
         instancias={[instanciaDisponible]}
-        historialEquiposMap={new Map()}
+        historialEquipos={[]}
+        reportesEquiposMap={new Map()}
+        completadosEquiposMap={new Map()}
         getNombreTipo={getNombreTipo}
         onReportar={vi.fn()}
       />
@@ -58,7 +62,9 @@ describe("EquiposEstadoTable", () => {
       <EquiposEstadoTable
         equiposPedido={[{ recurso: { id: 10, nombre: "Microscopio" } }] as any[]}
         instancias={[]}
-        historialEquiposMap={new Map()}
+        historialEquipos={[]}
+        reportesEquiposMap={new Map()}
+        completadosEquiposMap={new Map()}
         getNombreTipo={getNombreTipo}
         onReportar={vi.fn()}
       />
@@ -71,7 +77,9 @@ describe("EquiposEstadoTable", () => {
       <EquiposEstadoTable
         equiposPedido={[{ recurso: { id: 10, nombre: "Microscopio" } }] as any[]}
         instancias={[instanciaDisponible]}
-        historialEquiposMap={new Map()}
+        historialEquipos={[]}
+        reportesEquiposMap={new Map()}
+        completadosEquiposMap={new Map()}
         getNombreTipo={getNombreTipo}
         onReportar={vi.fn()}
       />
@@ -80,18 +88,21 @@ describe("EquiposEstadoTable", () => {
     expect(reportarBtn).toBeInTheDocument();
   });
 
-  it("muestra 'Reportado' para instancia con historial", () => {
+  it("muestra 'Reportado' para instancia con reporte", () => {
     renderWithTheme(
       <EquiposEstadoTable
         equiposPedido={[{ recurso: { id: 10, nombre: "Microscopio" } }] as any[]}
         instancias={[instanciaMantenimiento]}
-        historialEquiposMap={historialMap}
+        historialEquipos={[historialMock]}
+        reportesEquiposMap={reportesMap}
+        completadosEquiposMap={new Map()}
         getNombreTipo={getNombreTipo}
         onReportar={vi.fn()}
       />
     );
     expect(screen.getByText("Reportado")).toBeInTheDocument();
-    expect(screen.getByText("Mantenimiento")).toBeInTheDocument();
+    const mantBtns = screen.getAllByText("Mantenimiento");
+    expect(mantBtns.length).toBe(2);
   });
 
   it("llama a onReportar con la instancia al hacer clic en Reportar", async () => {
@@ -101,13 +112,32 @@ describe("EquiposEstadoTable", () => {
       <EquiposEstadoTable
         equiposPedido={[{ recurso: { id: 10, nombre: "Microscopio" } }] as any[]}
         instancias={[instanciaDisponible]}
-        historialEquiposMap={new Map()}
+        historialEquipos={[]}
+        reportesEquiposMap={new Map()}
+        completadosEquiposMap={new Map()}
         getNombreTipo={getNombreTipo}
         onReportar={onReportar}
       />
     );
     await user.click(screen.getByRole("button", { name: /Reportar/i }));
     expect(onReportar).toHaveBeenCalledWith(instanciaDisponible);
+  });
+
+  it("muestra 'Completado' en lugar de 'Mantenimiento' cuando existe completado", () => {
+    const completadosMap = new Map([[1, { ...historialMock, id: 99, estadoNuevo: "disponible", equipoId: 1 }]]);
+    renderWithTheme(
+      <EquiposEstadoTable
+        equiposPedido={[{ recurso: { id: 10, nombre: "Microscopio" } }] as any[]}
+        instancias={[instanciaDisponible]}
+        historialEquipos={[{ ...historialMock, id: 99, estadoNuevo: "disponible", equipoId: 1 }]}
+        reportesEquiposMap={new Map()}
+        completadosEquiposMap={completadosMap}
+        getNombreTipo={getNombreTipo}
+        onReportar={vi.fn()}
+      />
+    );
+    expect(screen.getByText("Completado")).toBeInTheDocument();
+    expect(screen.getByText("Disponible")).toBeInTheDocument();
   });
 
   it("llama a onReportar con la instancia al hacer clic en Reportado", async () => {
@@ -117,7 +147,9 @@ describe("EquiposEstadoTable", () => {
       <EquiposEstadoTable
         equiposPedido={[{ recurso: { id: 10, nombre: "Microscopio" } }] as any[]}
         instancias={[instanciaMantenimiento]}
-        historialEquiposMap={historialMap}
+        historialEquipos={[historialMock]}
+        reportesEquiposMap={reportesMap}
+        completadosEquiposMap={new Map()}
         getNombreTipo={getNombreTipo}
         onReportar={onReportar}
       />

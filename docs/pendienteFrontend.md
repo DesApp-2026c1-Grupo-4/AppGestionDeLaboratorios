@@ -102,26 +102,42 @@
 - [x] **`apiEquipos.getHistorialByPedido(pedidoId)`**: `GET /equipos/historial?pedidoId=:id`
 - [x] **`apiEquipos.getHistorialByEquipo(equipoId)`**: `GET /equipos/:equipoId/historial`
 
-### 3.3 usePostClase.ts — Historial de equipos
+### 3.3 usePostClase.ts — Historial de equipos ✅
 
 - [x] Fetch inicial de `apiEquipos.getHistorialByPedido(pedidoData.id)`
-- [x] Poblar `historialEquiposMap` (Map claveado por `equipoId`)
 - [x] En `handleConfirmarCambioEstado`, usar historial en lugar de `apiEquipos.updateEstado`
-- [x] Exponer `historialEquiposMap` en el return del hook
+- [x] **CORRECCIÓN**: `GET /equipos/historial?pedidoId=:id` ahora puede devolver hasta 2 registros por equipo (1 reporte + 1 mantenimiento completado). Almacenar TODOS los registros separados en:
+  - `reportesEquiposMap`: registros con `estadoNuevo !== "disponible"`.
+  - `completadosEquiposMap`: registros con `estadoNuevo === "disponible"`.
+- [x] **NUEVO**: Agregar `completarMantenimientoEquipo(id)` que llama al PATCH y **refetchea** `getHistorialByPedido` para reconstruir ambos maps con los IDs reales del backend (ya no crea un completado local con `id: 0`).
+- [x] **NUEVO**: Agregar `handleEliminarCompletado(historialId, equipoId)` que elimina historial y **refetchea** `getHistorialByPedido` para que el reporte vuelva a `reportesEquiposMap` (ya no setea `inst.estado` manualmente).
+- [x] **CORRECCIÓN**: `handleEliminarHistorial` ahora usa `reportesEquiposMap` y refresca `inst.estado` a `"disponible"`.
+- [x] Exponer `reportesEquiposMap`, `completadosEquiposMap`, `completarMantenimientoEquipo`, `handleEliminarCompletado` en el return del hook.
 
-### 3.4 EquiposEstadoTable.tsx — Usar historial en lugar de estado actual
+### 3.4 EquiposEstadoTable.tsx — Botones de acción ✅
 
-- [x] Recibir `historialEquiposMap` via props
-- [x] Cambiar lógica de `yaReportado`: usar `historialEquiposMap.has(inst.id)` en lugar de `inst.estado !== "disponible"`
-- [x] Mostrar "Reportado" con chip del estado al que cambió si tiene historial
+- [x] Prop `historialEquiposMap` reemplazada por `reportesEquiposMap` y `completadosEquiposMap`.
+- [x] **2 botones** siempre visibles: "Reportar"/"Reportado" y "Mantenimiento" (se eliminó "Deshacer").
+- [x] **"Reportar"/"Reportado"**: `disabled={!!completado}`. Si hay reporte, cambia a "Reportado" con color según `estadoNuevo`, habilitado para editar.
+- [x] **"Mantenimiento"** (icono `CheckCircle`): siempre habilitado. Abre `ConfirmarMantenimientoDialog` con modo "completar" o "deshacer" según exista completado.
+- [x] Chip: muestra `reporte.estadoNuevo` si hay reporte ("Mantenimiento" / "Fuera de servicio"), o `inst.estado` si no hay reporte ("Disponible" / etc.).
 
-### 3.5 EstadoEquipoDialog.tsx ✅
+### 3.5 EstadoEquipoDialog.tsx — Corrección de key ✅
 
-- [x] Sin cambios. El diálogo solo llama a `onConfirmar()`.
+- [x] Se eliminó el `key` interno del `<Dialog>` y se movió al componente padre (`PostClase.tsx`), para que `useState(comentarioInicial)` se reinicie al editar un reporte y el comentario se precargue correctamente.
 
-### 3.6 PostClase.tsx — Pasar nuevas props
+### 3.6 ConfirmarMantenimientoDialog.tsx — Nuevo componente ✅
 
-- [x] Pasar `historialEquiposMap` al `EquiposEstadoTable`
+- [x] Diálogo de confirmación con dos modos:
+  - `"completar"`: "¿Confirmás que el mantenimiento fue realizado?" → botón "Confirmar mantenimiento"
+  - `"deshacer"`: "¿Eliminar el registro de mantenimiento completado?" → botón "Eliminar registro"
+
+### 3.7 PostClase.tsx — Wire de props y diálogos ✅
+
+- [x] Pasar `reportesEquiposMap`, `completadosEquiposMap`, `completarMantenimientoEquipo` al `EquiposEstadoTable`.
+- [x] El callback `onCompletarMantenimiento` determina el modo dinámicamente según `completadosEquiposMap.has(inst.id)`.
+- [x] Estado `mantenimientoConfirm` que controla `ConfirmarMantenimientoDialog`.
+- [x] En `handleReportarEquipo`, usa `reportesEquiposMap.get(inst.id)`.
 
 ### 3.7 Historial de equipos en GestionRecursos ✅
 
@@ -158,13 +174,14 @@ Sin cambios. La documentación Swagger es responsabilidad del backend.
 | Archivo | Estado | Cambio |
 |---------|--------|--------|
 | `types.ts` | ✅ Completo | Agregar `EquipoHistorial`, `CreateEquipoHistorialPayload`, `UpdateEquipoHistorialPayload` |
-| `services/api.ts` | ✅ Completo | `apiStock.getMovimientosByPedido` ✅ — `apiEquipos.*Historial*` ✅ |
-| `hooks/usePostClase.ts` | ✅ Completo | Descartes completo ✅ — Historial equipos ✅ |
+| `services/api.ts` | ✅ Completo | `apiStock.getMovimientosByPedido` ✅ — `apiEquipos.*Historial*` ✅ — `apiEquipos.completarMantenimiento` (con `pedidoId` opcional) ✅ |
+| `hooks/usePostClase.ts` | ✅ Completo | Descartes ✅ — Separar historial en 2 Maps ✅ — `completarMantenimientoEquipo` ✅ — `handleEliminarCompletado` ✅ |
 | `components/PostClase/DescarteDialog.tsx` | ✅ Completo | Toggle, auto-switch, close button, error Chip, closing state, selector edificio |
 | `components/PostClase/MaterialesDescarteTable.tsx` | ✅ Completo | Edit icon siempre visible |
-| `components/PostClase/EquiposEstadoTable.tsx` | ✅ Completo | Recibir `historialEquiposMap`, cambiar lógica `yaReportado` |
-| `components/PostClase/EstadoEquipoDialog.tsx` | ✅ Completo | Sin cambios |
-| `pages/PostClase.tsx` | ✅ Completo | Pasar `historialEquiposMap`, Snackbar bottom-left |
+| `components/PostClase/EquiposEstadoTable.tsx` | ✅ Completo | Ambos Maps + 2 botones siempre visibles (Reportar y Mantenimiento) + chip con estado real |
+| `components/PostClase/ConfirmarMantenimientoDialog.tsx` | ✅ Completo | Nuevo componente — modal de confirmación con modos completar/deshacer |
+| `components/PostClase/EstadoEquipoDialog.tsx` | ✅ Completo | Corrección de key para precargar comentario al editar |
+| `pages/PostClase.tsx` | ✅ Completo | Wire de Maps, diálogos, manejo dinámico de modo mantenimiento |
 | `components/GestionRecursos/HistorialEquipoDialog.tsx` | ✅ Completo | Nuevo componente + columna Usos restantes |
 | `components/GestionRecursos/EquiposTabla.tsx` | ✅ Completo | Botón `History` color secondary, Editar color primary |
 | `components/GestionRecursos/LaboratoriosTabla.tsx` | ✅ Completo | Editar color primary |
@@ -297,57 +314,99 @@ export interface ReactivoSustancia {
 
 ---
 
-# Frontend — Botón "Realizar mantenimiento" en Gestión de Equipos
+# Frontend — Botón "Realizar mantenimiento" en PostClase
 
-> ⏳ **PENDIENTE**
+> ✅ **COMPLETADO**
 
 ## Resumen
-Agregar un botón "Realizar mantenimiento" en la tabla de equipos (`EquiposTabla`) que solo aparezca cuando el equipo esté en estado `"mantenimiento"`. Al presionarlo, llama al endpoint `PATCH /equipos/:id/completar-mantenimiento`, el equipo vuelve a `"disponible"` y se resetear los usos restantes.
+Agregar un botón "Realizar mantenimiento" en el componente `EquiposEstadoTable.tsx` (página `PostClase.tsx`) que aparezca cuando el equipo esté en estado `"mantenimiento"` (según `inst.estado` o según el `reportesEquiposMap` con `estadoNuevo === "mantenimiento"`). Al presionarlo, llama al endpoint `PATCH /equipos/:id/completar-mantenimiento`, el equipo vuelve a `"disponible"`.
+
+Además, ahora se almacenan **2 tipos de registros** por equipo+pedido:
+- **Reporte** (`estadoNuevo = "mantenimiento"` o `"fuera_servicio"`)
+- **Mantenimiento completado** (`estadoNuevo = "disponible"`)
+
+Cada uno se almacena en su propio Map y se pueden eliminar individualmente.
+
+**UX — 2 botones siempre visibles + modal de confirmación:**
+- **"Reportar" / "Reportado"** (icono `ReportProblemOutlined`): Siempre visible. `disabled={!!completado}`. Si hay reporte, cambia a "Reportado" con color según `estadoNuevo`, habilitado para editar.
+- **"Mantenimiento"** (icono `CheckCircle`): Siempre visible y habilitado. Al hacer clic, abre `ConfirmarMantenimientoDialog`:
+  - Si no hay completado → modal en modo "completar" para confirmar que el mantenimiento fue realizado.
+  - Si hay completado → modal en modo "deshacer" con botón "Eliminar registro".
+- **Chip "Estado actual"** muestra `inst.estado` real del equipo (desde backend), no el reporte ni "Mantenimiento completado".
 
 ## Cambios necesarios
 
-### 1. `services/api.ts` — Nuevo método
+### 1. `services/api.ts` — Nuevo método (con `pedidoId` opcional)
 
 ```typescript
-completarMantenimiento: (id: number) =>
-  fetchJson<Equipo>(`/equipos/${id}/completar-mantenimiento`, {
+completarMantenimiento: (id: number, pedidoId?: number) =>
+  fetchJson<Equipo>(`/equipos/${id}/completar-mantenimiento${pedidoId ? `?pedidoId=${pedidoId}` : ''}`, {
     method: 'PATCH',
   }),
 ```
 
-Agregar dentro del objeto `apiEquipos`, después de `deleteHistorial` o al final.
+Agregar dentro del objeto `apiEquipos`.
 
-### 2. `hooks/useGestionRecursos.ts` — Nuevo método `completarMantenimientoEquipo`
+### 2. `hooks/usePostClase.ts` — Correcciones y nuevos métodos
 
-```typescript
-const completarMantenimientoEquipo = async (id: number) => {
-  try {
-    await apiEquipos.completarMantenimiento(id);
-    await inicializar(); // refrescar datos
-  } catch (error) {
-    console.error("Error al completar mantenimiento:", error);
-  }
-};
-```
+#### 2.1 Poblar `reportesEquiposMap` y `completadosEquiposMap`
 
-Agregar en el return del hook.
+- [x] Al recibir historial del pedido (fetch inicial), separar en dos Maps:
+  - `reportesEquiposMap`: registros con `estadoNuevo !== "disponible"`.
+  - `completadosEquiposMap`: registros con `estadoNuevo === "disponible"`.
+- [x] Eliminar `historialEquiposMap`, reemplazar por `reportesEquiposMap` y `completadosEquiposMap`.
 
-### 3. `components/GestionRecursos/EquiposTabla.tsx` — Botón en columna Acciones
+#### 2.2 Nuevo método `completarMantenimientoEquipo`
 
-- Agregar prop `onCompletarMantenimiento?: (id: number) => void`
-- En cada fila, cuando `eq.estado === "mantenimiento"`, mostrar un botón con icono `BuildCheck` (o `CheckCircle`) y tooltip "Realizar mantenimiento"
-- Al hacer click, llamar `onCompletarMantenimiento(eq.id)`
+- [x] Llama a `apiEquipos.completarMantenimiento(id, pedido!.id)`.
+- [x] Refrescar `instancias` localmente cambiando `inst.estado` a `"disponible"`.
+- [x] Remover la entrada del `reportesEquiposMap` para ese equipo.
+- [x] Agregar la entrada al `completadosEquiposMap` (creado localmente con datos mínimos).
+- [x] Exponer en el return del hook.
 
-### 4. `pages/GestionRecursos.tsx` — Wired del botón
+#### 2.3 Nuevo método `handleEliminarCompletado`
 
-- Extraer `completarMantenimientoEquipo` del hook
-- Pasarlo como prop `onCompletarMantenimiento` a `EquiposTablaComp`
+- [x] Llama a `apiEquipos.deleteHistorial(historialId)` (reusa el endpoint existente).
+- [x] Remover la entrada del `completadosEquiposMap`.
+- [x] Refrescar `inst.estado` a `"mantenimiento"` (revierte al estado del reporte).
+- [x] Si no hay reporte asociado, el backend deja el equipo en `"disponible"` (comportamiento actual).
+- [x] Exponer en el return del hook.
+
+#### 2.4 `handleEliminarHistorial` — adaptar
+
+- [x] Ahora usa `reportesEquiposMap` en lugar de `historialEquiposMap`.
+- [x] Al eliminar un reporte: remover del `reportesEquiposMap` y refrescar `inst.estado` a `"disponible"`.
+
+### 3. `components/PostClase/EquiposEstadoTable.tsx` — Botones en columna Acciones ✅
+
+- [x] Prop `historialEquiposMap` reemplazada por `reportesEquiposMap` y `completadosEquiposMap`.
+- [x] **2 botones** siempre visibles (se eliminó "Deshacer").
+- [x] **"Reportar"/"Reportado"**: `disabled={!!completado}`. Color e ícono según `estadoNuevo` del reporte.
+- [x] **"Mantenimiento"** (icono `CheckCircle`): siempre habilitado. Abre `ConfirmarMantenimientoDialog`.
+- [x] Chip muestra `inst.estado` real del equipo, no el reporte ni "Mantenimiento completado".
+
+### 4. `pages/PostClase.tsx` — Wire de botones y diálogos ✅
+
+- [x] Estado `mantenimientoConfirm` para controlar `ConfirmarMantenimientoDialog`.
+- [x] `onCompletarMantenimiento` determina modo dinámicamente según `completadosEquiposMap`.
+- [x] `onConfirmar` del diálogo llama a `completarMantenimientoEquipo` (modo completar).
+- [x] `onEliminar` del diálogo llama a `handleEliminarCompletado` (modo deshacer).
+- [x] `key` dinámico en `<EstadoEquipoDialog>` para forzar remount con datos correctos.
+
+### 5. `components/PostClase/ConfirmarMantenimientoDialog.tsx` — Nuevo componente ✅
+
+- [x] Diálogo de confirmación con dos modos según contexto.
+- [x] Botón "Confirmar mantenimiento" (verde) en modo completar.
+- [x] Botón "Eliminar registro" (rojo) en modo deshacer.
+- [x] Cancelar cierra el diálogo sin acción.
 
 ## Resumen de archivos a modificar
 
 | Archivo | Cambio | Estado |
 |---------|--------|--------|
-| `services/api.ts` | Agregar `apiEquipos.completarMantenimiento()` | ⏳ |
-| `hooks/useGestionRecursos.ts` | Agregar `completarMantenimientoEquipo()` | ⏳ |
-| `components/GestionRecursos/EquiposTabla.tsx` | Botón "Realizar mantenimiento" en filas con estado mantenimiento | ⏳ |
-| `pages/GestionRecursos.tsx` | Wire del nuevo método al componente | ⏳ |
+| `services/api.ts` | Agregar `apiEquipos.completarMantenimiento(id, pedidoId?)` | ✅ |
+| `hooks/usePostClase.ts` | Separar en 2 Maps + `completarMantenimientoEquipo()` + `handleEliminarCompletado()` | ✅ |
+| `components/PostClase/EquiposEstadoTable.tsx` | Usar ambos Maps, 2 botones siempre visibles, chip con estado real | ✅ |
+| `components/PostClase/ConfirmarMantenimientoDialog.tsx` | Nuevo — modal de confirmación para completar/deshacer mantenimiento | ✅ |
+| `components/PostClase/EstadoEquipoDialog.tsx` | Corregido key para precargar comentario al editar reporte | ✅ |
+| `pages/PostClase.tsx` | Wire de Maps, diálogos y modo dinámico | ✅ |

@@ -16,14 +16,34 @@ export class HistorialEquipoService {
 
   async create(dto: CreateEquipoHistorialDto): Promise<EquipoHistorial> {
     if (dto.pedidoId != null) {
-      const existing = await this.historialRepository.findOneBy({
-        equipoId: dto.equipoId,
-        pedidoId: dto.pedidoId,
-      });
-      if (existing) {
-        throw new ConflictException(
-          `Ya existe un registro de historial para el equipo ${dto.equipoId} en el pedido ${dto.pedidoId}`,
-        );
+      const esReporte = dto.estadoNuevo === EstadoEquipo.MANTENIMIENTO || dto.estadoNuevo === EstadoEquipo.FUERA_SERVICIO;
+      const esCompletado = dto.estadoNuevo === EstadoEquipo.DISPONIBLE;
+
+      if (esReporte) {
+        const existing = await this.historialRepository.findOne({
+          where: [
+            { equipoId: dto.equipoId, pedidoId: dto.pedidoId, estadoNuevo: EstadoEquipo.MANTENIMIENTO },
+            { equipoId: dto.equipoId, pedidoId: dto.pedidoId, estadoNuevo: EstadoEquipo.FUERA_SERVICIO },
+          ],
+        });
+        if (existing) {
+          throw new ConflictException(
+            `Ya existe un reporte para el equipo ${dto.equipoId} en el pedido ${dto.pedidoId}`,
+          );
+        }
+      }
+
+      if (esCompletado) {
+        const existing = await this.historialRepository.findOneBy({
+          equipoId: dto.equipoId,
+          pedidoId: dto.pedidoId,
+          estadoNuevo: EstadoEquipo.DISPONIBLE,
+        });
+        if (existing) {
+          throw new ConflictException(
+            `Ya se completó el mantenimiento del equipo ${dto.equipoId} en el pedido ${dto.pedidoId}`,
+          );
+        }
       }
     }
 
@@ -87,6 +107,7 @@ export class HistorialEquipoService {
     return this.historialRepository.find({
       where: { pedidoId },
       relations: ['equipo', 'equipo.recurso'],
+      order: { createdAt: 'DESC' },
     });
   }
 
@@ -105,8 +126,24 @@ export class HistorialEquipoService {
 
     const equipo = await this.equipoRepository.findOneBy({ id: record.equipoId });
     if (equipo) {
-      equipo.estado = EstadoEquipo.DISPONIBLE;
-      equipo.usosRestantes = record.usosRestantes ?? equipo.cantidadUsos;
+      if (record.estadoNuevo === EstadoEquipo.DISPONIBLE && record.pedidoId != null) {
+        const report = await this.historialRepository.findOne({
+          where: [
+            { equipoId: record.equipoId, pedidoId: record.pedidoId, estadoNuevo: EstadoEquipo.MANTENIMIENTO },
+            { equipoId: record.equipoId, pedidoId: record.pedidoId, estadoNuevo: EstadoEquipo.FUERA_SERVICIO },
+          ],
+        });
+        if (report) {
+          equipo.estado = report.estadoNuevo as EstadoEquipo;
+          equipo.usosRestantes = report.usosRestantes ?? equipo.cantidadUsos;
+        } else {
+          equipo.estado = EstadoEquipo.DISPONIBLE;
+          equipo.usosRestantes = record.usosRestantes ?? equipo.cantidadUsos;
+        }
+      } else {
+        equipo.estado = EstadoEquipo.DISPONIBLE;
+        equipo.usosRestantes = record.usosRestantes ?? equipo.cantidadUsos;
+      }
       await this.equipoRepository.save(equipo);
     }
 

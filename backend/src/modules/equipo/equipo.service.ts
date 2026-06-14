@@ -106,7 +106,7 @@ export class EquipoService {
     await this.equipoRepository.save(equipo);
   }
 
-  async completarMantenimiento(equipoId: number): Promise<Equipo> {
+  async completarMantenimiento(equipoId: number, pedidoId?: number): Promise<Equipo> {
     const equipo = await this.equipoRepository.findOne({
       where: { id: equipoId },
       relations: ['recurso', 'laboratorio'],
@@ -124,6 +124,7 @@ export class EquipoService {
 
     await this.historialEquipoService.create({
       equipoId,
+      pedidoId,
       estadoNuevo: EstadoEquipo.DISPONIBLE,
       comentario: 'Mantenimiento completado',
     });

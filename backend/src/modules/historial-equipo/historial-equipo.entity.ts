@@ -1,10 +1,9 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, CreateDateColumn, UpdateDateColumn, Unique } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, CreateDateColumn, UpdateDateColumn } from 'typeorm';
 import { ApiProperty } from '@nestjs/swagger';
 import { Equipo, EstadoEquipo } from '../equipo/equipo.entity';
 import { Pedido } from '../pedido/pedido.entity';
 
 @Entity('historial_equipos')
-@Unique(['equipoId', 'pedidoId'])
 export class EquipoHistorial {
   @ApiProperty({ description: 'ID del registro de historial' })
   @PrimaryGeneratedColumn()

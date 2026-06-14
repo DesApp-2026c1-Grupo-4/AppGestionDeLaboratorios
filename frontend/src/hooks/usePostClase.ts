@@ -51,13 +51,15 @@ export function usePostClase(id: string | undefined) {
   const [recursos,   setRecursos]   = useState<Recurso[]>([]);
   const [error,      setError]      = useState<string | null>(null);
 
-  const [descartes, setDescartes]      = useState<Map<number, DescartesMaterial>>(new Map());
-  const [enUsoMovs, setEnUsoMovs]      = useState<MovimientoStock[]>([]);
-  const [historialEquiposMap, setHistorialEquiposMap] = useState<Map<number, EquipoHistorial>>(new Map());
-  const [historialEditando, setHistorialEditando] = useState<EquipoHistorial | null>(null);
-  const [descarteTarget,  setDescarteTarget]  = useState<DescarteTarget | null>(null);
-  const [equipoTarget,    setEquipoTarget]    = useState<EquipoInstancia | null>(null);
-  const [mensajeOk,       setMensajeOk]       = useState("");
+  const [descartes, setDescartes]           = useState<Map<number, DescartesMaterial>>(new Map());
+  const [enUsoMovs, setEnUsoMovs]           = useState<MovimientoStock[]>([]);
+  const [reportesEquiposMap, setReportesEquiposMap]   = useState<Map<number, EquipoHistorial>>(new Map());
+  const [completadosEquiposMap, setCompletadosEquiposMap] = useState<Map<number, EquipoHistorial>>(new Map());
+  const [historialEquipos, setHistorialEquipos]           = useState<EquipoHistorial[]>([]);
+  const [historialEditando, setHistorialEditando]     = useState<EquipoHistorial | null>(null);
+  const [descarteTarget,  setDescarteTarget]          = useState<DescarteTarget | null>(null);
+  const [equipoTarget,    setEquipoTarget]            = useState<EquipoInstancia | null>(null);
+  const [mensajeOk,       setMensajeOk]               = useState("");
 
   useEffect(() => {
     const fetchData = async () => {
@@ -109,11 +111,18 @@ export function usePostClase(id: string | undefined) {
 
         try {
           const historialEquipos = await apiEquipos.getHistorialByPedido(pedidoData.id);
-          const histMap = new Map<number, EquipoHistorial>();
+          setHistorialEquipos(historialEquipos);
+          const reportes   = new Map<number, EquipoHistorial>();
+          const completados = new Map<number, EquipoHistorial>();
           for (const h of historialEquipos) {
-            histMap.set(h.equipoId, h);
+            if (h.estadoNuevo === "disponible") {
+              completados.set(h.equipoId, h);
+            } else {
+              reportes.set(h.equipoId, h);
+            }
           }
-          setHistorialEquiposMap(histMap);
+          setReportesEquiposMap(reportes);
+          setCompletadosEquiposMap(completados);
         } catch (e) {
           console.error("Error al cargar historial de equipos", e);
         }
@@ -203,11 +212,23 @@ export function usePostClase(id: string | undefined) {
           comentario,
         });
       }
-      setHistorialEquiposMap((prev) => {
+      setReportesEquiposMap((prev) => {
         const next = new Map(prev);
         next.set(nuevo.equipoId, nuevo);
         return next;
       });
+      setHistorialEquipos((prev) => {
+        const idx = prev.findIndex((h) => h.id === nuevo.id);
+        if (idx >= 0) {
+          const next = [...prev];
+          next[idx] = nuevo;
+          return next;
+        }
+        return [...prev, nuevo];
+      });
+      setInstancias((prev) => prev.map((inst) =>
+        inst.id === equipoTarget.id ? { ...inst, estado } : inst
+      ));
       setMensajeOk(`Equipo #${equipoTarget.id} actualizado a "${estado === "mantenimiento" ? "Mantenimiento" : "Fuera de servicio"}"`);
     } catch (err) {
       console.error("Error al cambiar estado del equipo", err);
@@ -221,12 +242,16 @@ export function usePostClase(id: string | undefined) {
     if (!equipoTarget) return;
     try {
       await apiEquipos.deleteHistorial(historialId);
-      setHistorialEquiposMap((prev) => {
+      setReportesEquiposMap((prev) => {
         const next = new Map(prev);
         next.delete(equipoTarget.id);
         return next;
       });
-      setMensajeOk(`Reporte del equipo #${equipoTarget.id} eliminado`);
+      setHistorialEquipos((prev) => prev.filter((h) => h.id !== historialId));
+      setInstancias((prev) => prev.map((inst) =>
+        inst.id === equipoTarget.id ? { ...inst, estado: "disponible" as EstadoEquipo } : inst
+      ));
+      setMensajeOk(`Reporte del equipo #${equipoTarget.id} eliminado, vuelve a disponible`);
     } catch (err) {
       console.error("Error al eliminar historial del equipo", err);
     } finally {
@@ -234,6 +259,61 @@ export function usePostClase(id: string | undefined) {
       setHistorialEditando(null);
     }
   }, [equipoTarget]);
+
+  const completarMantenimientoEquipo = useCallback(async (equipoId: number) => {
+    if (!pedido) return;
+    try {
+      const equipoActualizado = await apiEquipos.completarMantenimiento(equipoId, pedido.id);
+      setInstancias((prev) => prev.map((inst) =>
+        inst.id === equipoId ? { ...inst, estado: equipoActualizado.estado as EstadoEquipo } : inst
+      ));
+
+      const historialActualizado = await apiEquipos.getHistorialByPedido(pedido.id);
+      setHistorialEquipos(historialActualizado);
+      const nuevosReportes   = new Map<number, EquipoHistorial>();
+      const nuevosCompletados = new Map<number, EquipoHistorial>();
+      for (const h of historialActualizado) {
+        if (h.estadoNuevo === "disponible") {
+          nuevosCompletados.set(h.equipoId, h);
+        } else {
+          nuevosReportes.set(h.equipoId, h);
+        }
+      }
+      setReportesEquiposMap(nuevosReportes);
+      setCompletadosEquiposMap(nuevosCompletados);
+      setMensajeOk(`Mantenimiento completado para el equipo #${equipoId}`);
+    } catch (err) {
+      console.error("Error al completar mantenimiento", err);
+    }
+  }, [pedido]);
+
+  const handleEliminarCompletado = useCallback(async (historialId: number, equipoId: number) => {
+    if (!pedido) return;
+    try {
+      await apiEquipos.deleteHistorial(historialId);
+
+      const historialActualizado = await apiEquipos.getHistorialByPedido(pedido.id);
+      setHistorialEquipos(historialActualizado);
+      const nuevosReportes   = new Map<number, EquipoHistorial>();
+      const nuevosCompletados = new Map<number, EquipoHistorial>();
+      for (const h of historialActualizado) {
+        if (h.estadoNuevo === "disponible") {
+          nuevosCompletados.set(h.equipoId, h);
+        } else {
+          nuevosReportes.set(h.equipoId, h);
+        }
+      }
+      setReportesEquiposMap(nuevosReportes);
+      setCompletadosEquiposMap(nuevosCompletados);
+      const report = nuevosReportes.get(equipoId);
+      setInstancias((prev) => prev.map((inst) =>
+        inst.id === equipoId ? { ...inst, estado: (report?.estadoNuevo ?? "disponible") as EstadoEquipo } : inst
+      ));
+      setMensajeOk(`Mantenimiento deshecho para el equipo #${equipoId}`);
+    } catch (err) {
+      console.error("Error al eliminar completado", err);
+    }
+  }, [pedido]);
 
   const handleEliminarDescarte = useCallback(async (movimientoId: number) => {
     try {
@@ -323,7 +403,9 @@ export function usePostClase(id: string | undefined) {
     instancias,
     recursos,
     descartes,
-    historialEquiposMap,
+    historialEquipos,
+    reportesEquiposMap,
+    completadosEquiposMap,
     historialEditando,
     descarteTarget,
     equipoTarget,
@@ -338,6 +420,8 @@ export function usePostClase(id: string | undefined) {
     handleConfirmarCambioEstado,
     handleEliminarHistorial,
     handleEliminarDescarte,
+    completarMantenimientoEquipo,
+    handleEliminarCompletado,
     handleVolver,
     getExistente,
     getExistentesParaTipo,

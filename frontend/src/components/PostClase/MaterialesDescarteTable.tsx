@@ -67,7 +67,7 @@ export function MaterialesDescarteTable({
         <Table size="small">
           <TableHead>
             <TableRow sx={{ bgcolor: "grey.50" }}>
-              <TableCell sx={{ fontWeight: 600 }}>Material</TableCell>
+              <TableCell sx={{ fontWeight: 600 }} align="center">Material</TableCell>
               <TableCell sx={{ fontWeight: 600 }} align="center">Cant. usada</TableCell>
               <TableCell sx={{ fontWeight: 600 }} align="center">Expirado</TableCell>
               <TableCell sx={{ fontWeight: 600 }} align="center">Rotura</TableCell>
@@ -121,8 +121,8 @@ export function MaterialesDescarteTable({
 
                 return (
                   <TableRow key={recurso.id} hover>
-                    <TableCell>
-                      <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                    <TableCell align="center">
+                      <Box sx={{ display: "flex", alignItems: "center", gap: 1, justifyContent: "center" }}>
                         <Inventory2Outlined fontSize="small" sx={{ color: "success.main" }} />
                         <Typography variant="body2" sx={{ fontWeight: 500 }}>{recurso.nombre}</Typography>
                       </Box>
@@ -144,7 +144,7 @@ export function MaterialesDescarteTable({
                             ) : (
                               <Chip label="Sin registro" size="small" variant="outlined" />
                             )}
-                            <Box sx={{ flex: 1, display: "flex", justifyContent: "flex-end" }}>
+                            <Box sx={{ flex: 1, display: "flex" }}>
                               <IconButton size="small" color={entExpirado.length > 0 ? "inherit" : "default"}
                                 onClick={() => onRegistrar({...makeTarget("expirado", undefined, true), existingEntries: entExpirado})}
                               ><Edit fontSize="small" /></IconButton>
@@ -166,7 +166,7 @@ export function MaterialesDescarteTable({
                             ) : (
                               <Chip label="Sin registro" size="small" variant="outlined" />
                             )}
-                            <Box sx={{ flex: 1, display: "flex", justifyContent: "flex-end" }}>
+                            <Box sx={{ flex: 1, display: "flex" }}>
                               <IconButton size="small" color={entRotura.length > 0 ? "error" : "default"}
                                 onClick={() => onRegistrar({...makeTarget("rotura", undefined, true), existingEntries: entRotura})}
                               ><Edit fontSize="small" /></IconButton>
