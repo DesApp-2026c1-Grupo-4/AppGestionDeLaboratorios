@@ -113,7 +113,7 @@ describe("usePostClase", () => {
       tipo: "desperfecto",
       comentario: "Revisar",
     });
-    expect(result.current.historialEquiposMap.get(99)?.estadoNuevo).toBe("mantenimiento");
+    expect(result.current.reportesEquiposMap.get(99)?.estadoNuevo).toBe("mantenimiento");
     expect(result.current.reportesEquiposMap.get(99)?.estadoNuevo).toBe("mantenimiento");
     expect(result.current.mensajeOk).toContain("Equipo #99");
   });

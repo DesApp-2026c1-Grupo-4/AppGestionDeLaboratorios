@@ -53,21 +53,15 @@ export function usePostClase(id: string | undefined) {
   const [recursos,   setRecursos]   = useState<Recurso[]>([]);
   const [error,      setError]      = useState<string | null>(null);
 
-  const [descartes, setDescartes]      = useState<Map<number, DescartesMaterial>>(new Map());
-  const [enUsoMovs, setEnUsoMovs]      = useState<MovimientoStock[]>([]);
-  const [historialEquiposMap, setHistorialEquiposMap] = useState<Map<number, EquipoHistorial>>(new Map());
+  const [descartes, setDescartes]            = useState<Map<number, DescartesMaterial>>(new Map());
+  const [enUsoMovs, setEnUsoMovs]            = useState<MovimientoStock[]>([]);
+  const [reportesEquiposMap, setReportesEquiposMap] = useState<Map<number, EquipoHistorial>>(new Map());
+  const [completadosEquiposMap, setCompletadosEquiposMap] = useState<Map<number, EquipoHistorial>>(new Map());
+  const [historialEquipos, setHistorialEquipos] = useState<EquipoHistorial[]>([]);
   const [historialEditando, setHistorialEditando] = useState<EquipoHistorial | null>(null);
   const [descarteTarget,  setDescarteTarget]  = useState<DescarteTarget | null>(null);
   const [equipoTarget,    setEquipoTarget]    = useState<EquipoInstancia | null>(null);
-  const [descartes, setDescartes]           = useState<Map<number, DescartesMaterial>>(new Map());
-  const [enUsoMovs, setEnUsoMovs]           = useState<MovimientoStock[]>([]);
-  const [reportesEquiposMap, setReportesEquiposMap]   = useState<Map<number, EquipoHistorial>>(new Map());
-  const [completadosEquiposMap, setCompletadosEquiposMap] = useState<Map<number, EquipoHistorial>>(new Map());
-  const [historialEquipos, setHistorialEquipos]           = useState<EquipoHistorial[]>([]);
-  const [historialEditando, setHistorialEditando]     = useState<EquipoHistorial | null>(null);
-  const [descarteTarget,  setDescarteTarget]          = useState<DescarteTarget | null>(null);
-  const [equipoTarget,    setEquipoTarget]            = useState<EquipoInstancia | null>(null);
-  const [mensajeOk,       setMensajeOk]               = useState("");
+  const [mensajeOk,       setMensajeOk]       = useState("");
 
   useEffect(() => {
     const fetchData = async () => {
@@ -260,8 +254,7 @@ export function usePostClase(id: string | undefined) {
       setEquipoTarget(null);
       setHistorialEditando(null);
     }
-  }, [equipoTarget, pedido, historialEditando, mostrarSnackbar]);
-  }, [equipoTarget, pedido, historialEditando, refreshInstancias]);
+  }, [equipoTarget, pedido, historialEditando, mostrarSnackbar, refreshInstancias]);
 
   const handleEliminarHistorial = useCallback(async (historialId: number) => {
     if (!equipoTarget) return;
@@ -282,8 +275,7 @@ export function usePostClase(id: string | undefined) {
       setEquipoTarget(null);
       setHistorialEditando(null);
     }
-  }, [equipoTarget, mostrarSnackbar]);
-  }, [equipoTarget, refreshInstancias]);
+  }, [equipoTarget, mostrarSnackbar, refreshInstancias]);
 
   const completarMantenimientoEquipo = useCallback(async (equipoId: number) => {
     if (!pedido) return;
@@ -426,6 +418,7 @@ export function usePostClase(id: string | undefined) {
     historialEquipos,
     reportesEquiposMap,
     completadosEquiposMap,
+    mensajeOk,
     historialEditando,
     descarteTarget,
     equipoTarget,
