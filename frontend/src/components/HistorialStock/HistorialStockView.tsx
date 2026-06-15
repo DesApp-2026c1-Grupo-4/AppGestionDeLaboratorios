@@ -3,6 +3,7 @@ import { ArrowBack, DownloadOutlined, Inventory2Outlined, ScienceOutlined } from
 import type { Edificio, MovimientoStock, Recurso } from "../../types";
 import type { PerEdificioStats } from "../../utils/historialStock";
 import { TIPO_CONFIG, TIPOS_ORDEN, formatFecha } from "../../utils/historialStock";
+import { ResumenTipos } from "../ResumenTipos";
 
 export function HistorialStockLoading() {
   return (
@@ -139,25 +140,13 @@ export function HistorialStockResumen({
 
 export function HistorialStockResumenTipos({ resumenPorTipo, unidad, label }: { resumenPorTipo: Record<string, number>; unidad: string; label?: string }) {
   return (
-    <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, mb: 3 }}>
-      <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1 }}>
-        {label ?? "Resumen por tipo de movimiento"}
-      </Typography>
-      <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap" }} useFlexGap>
-        {TIPOS_ORDEN.map((tipo) => {
-          const cfg = TIPO_CONFIG[tipo];
-          return (
-            <Chip
-              key={tipo}
-              label={`${cfg.label}: ${resumenPorTipo[tipo]} ${unidad}`}
-              color={cfg.color}
-              variant="outlined"
-              sx={{ fontWeight: 700 }}
-            />
-          );
-        })}
-      </Stack>
-    </Paper>
+    <ResumenTipos
+      title={label ?? "Resumen por tipo de movimiento"}
+      data={resumenPorTipo}
+      config={TIPO_CONFIG}
+      order={TIPOS_ORDEN}
+      unidad={unidad}
+    />
   );
 }
 

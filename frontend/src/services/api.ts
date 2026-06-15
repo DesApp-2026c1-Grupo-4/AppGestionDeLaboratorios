@@ -146,6 +146,9 @@ export const apiEquipos = {
   getHistorialByEquipo: (equipoId: number) =>
     fetchJson<EquipoHistorial[]>(`/equipos/${equipoId}/historial`),
 
+  getHistorialEstadisticasPorTipo: (equipoId: number) =>
+    fetchJson<Record<string, number>>(`/equipos/historial/estadisticas/tipos?equipoId=${equipoId}`),
+
   completarMantenimiento: (id: number, pedidoId?: number) =>
     fetchJson<Equipo>(`/equipos/${id}/completar-mantenimiento${pedidoId ? `?pedidoId=${pedidoId}` : ''}`, {
       method: 'PATCH',

@@ -459,6 +459,7 @@ export interface Equipo {
   recurso: Recurso;
   laboratorio: Laboratorio;
   esMovible?: boolean;
+  usosRestantes?: number;
 }
 
 export interface EquipoDetallado {

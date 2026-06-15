@@ -20,7 +20,7 @@ import {
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { getRoleHome } from "../utils/auth";
-import { RecursosTabla as RecursosTablaComp, EquiposTabla as EquiposTablaComp, LaboratoriosTabla as LaboratoriosTablaComp, EdificiosTabla as EdificiosTablaComp, HistorialEquipoDialog } from "../components/GestionRecursos";
+import { RecursosTabla as RecursosTablaComp, EquiposTabla as EquiposTablaComp, LaboratoriosTabla as LaboratoriosTablaComp, EdificiosTabla as EdificiosTablaComp } from "../components/GestionRecursos";
 import { useGestionRecursos } from "../hooks/useGestionRecursos";
 
 const TABS = [
@@ -40,8 +40,7 @@ export function GestionRecursos() {
     const saved = localStorage.getItem(STORAGE_KEY);
     return saved ? Math.min(Number(saved), TABS.length - 1) : 0;
   });
-  const [historialEquipoId, setHistorialEquipoId] = useState<number | null>(null);
-  const [historialEquipoNombre, setHistorialEquipoNombre] = useState("");
+
 
   const handleTabChange = (_: unknown, v: number) => {
     setTab(v);
@@ -185,7 +184,6 @@ export function GestionRecursos() {
               onEditar={editarEquipo}
               onEliminar={eliminarEquipo}
               onCrearConNuevoRecurso={crearEquipoConNuevoRecurso}
-              onHistorial={(id, nombre) => { setHistorialEquipoId(id); setHistorialEquipoNombre(nombre); }}
             />
           )}
           {tab === 4 && (
@@ -207,13 +205,6 @@ export function GestionRecursos() {
           )}
         </Box>
       </Paper>
-
-      <HistorialEquipoDialog
-        open={historialEquipoId !== null}
-        equipoId={historialEquipoId ?? 0}
-        equipoNombre={historialEquipoNombre}
-        onClose={() => setHistorialEquipoId(null)}
-      />
     </Box>
   );
 }

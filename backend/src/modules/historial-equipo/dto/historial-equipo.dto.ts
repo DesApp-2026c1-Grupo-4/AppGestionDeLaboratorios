@@ -36,6 +36,23 @@ export class CreateEquipoHistorialDto {
   usosRestantes?: number;
 }
 
+export class EstadisticasEquipoHistorialPorTipoDto {
+  @ApiProperty({ description: 'Total de registros de tipo uso', example: 15 })
+  uso!: number;
+
+  @ApiProperty({ description: 'Total de registros de tipo desperfecto', example: 3 })
+  desperfecto!: number;
+
+  @ApiProperty({ description: 'Total de registros de tipo mantenimiento', example: 5 })
+  mantenimiento!: number;
+
+  @ApiProperty({ description: 'Total de registros de tipo arreglo', example: 2 })
+  arreglo!: number;
+
+  @ApiProperty({ description: 'Total de registros de tipo ingreso', example: 1 })
+  ingreso!: number;
+}
+
 export class UpdateEquipoHistorialDto {
   @ApiPropertyOptional({ description: 'Nuevo estado del equipo', example: 'disponible' })
   @IsOptional()

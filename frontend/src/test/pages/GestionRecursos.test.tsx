@@ -8,6 +8,7 @@ const mockNavigate = vi.fn();
 
 vi.mock("@mui/icons-material", () => ({
   ApartmentOutlined: () => null,
+  ArrowBack: () => null,
   BiotechOutlined: () => null,
   Inventory2Outlined: () => null,
   MeetingRoomOutlined: () => null,
@@ -85,7 +86,6 @@ vi.mock("../../components/GestionRecursos", () => ({
       <button type="button" onClick={() => props.onEliminar(5)}>eliminar-edificio</button>
     </div>
   ),
-  HistorialEquipoDialog: () => <div data-testid="historial-equipo-dialog" />,
 }));
 
 function crearHookBase() {
@@ -156,11 +156,11 @@ describe("GestionRecursos page", () => {
     expect(screen.getByRole("tab", { name: /Edificios/i })).toHaveTextContent("1");
   });
 
-  it("navega al presionar breadcrumb de inicio", async () => {
+  it("navega al presionar volver al inicio", async () => {
     const user = userEvent.setup();
     render(<GestionRecursos />);
 
-    await user.click(screen.getByText("Inicio"));
+    await user.click(screen.getByText("Volver al inicio"));
 
     expect(mockNavigate).toHaveBeenCalledWith("/");
   });

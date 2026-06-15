@@ -170,6 +170,52 @@ export class HistorialEquipoService {
     return { success: true };
   }
 
+  async getEstadisticasPorTipo(equipoId: number): Promise<Record<string, number>> {
+    const query = this.historialRepository
+      .createQueryBuilder('eh')
+      .select('eh.tipo', 'tipo')
+      .addSelect('COUNT(eh.id)', 'total')
+      .where('eh.equipoId = :equipoId', { equipoId })
+      .groupBy('eh.tipo');
+
+    const rows = await query.getRawMany();
+
+    const result: Record<string, number> = {
+      uso: 0,
+      desperfecto: 0,
+      mantenimiento: 0,
+      arreglo: 0,
+      ingreso: 0,
+    };
+    for (const row of rows) {
+      result[row.tipo] = Number(row.total) || 0;
+    }
+    return result;
+  }
+
+  async getEstadisticasPorEquipo(tipo?: string): Promise<any[]> {
+    const query = this.historialRepository
+      .createQueryBuilder('eh')
+      .innerJoin(Equipo, 'eq', 'eq.id = eh.equipoId')
+      .innerJoin('eq.recurso', 'r')
+      .select('eh.equipoId', 'equipoId')
+      .addSelect('r.nombre', 'recurso')
+      .addSelect('eq.estado', 'estadoActual')
+      .addSelect('COUNT(eh.id)', 'total');
+
+    if (tipo) {
+      query.where('eh.tipo = :tipo', { tipo });
+    }
+
+    query
+      .groupBy('eh.equipoId')
+      .addGroupBy('r.nombre')
+      .addGroupBy('eq.estado')
+      .orderBy('r.nombre');
+
+    return query.getRawMany();
+  }
+
   private async actualizarEstadoEquipo(equipoId: number, estadoNuevo: string): Promise<void> {
     const equipo = await this.equipoRepository.findOneBy({ id: equipoId });
     if (equipo) {

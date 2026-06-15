@@ -160,7 +160,7 @@ describe("DetallePedido page", () => {
     renderDetalle();
 
     await screen.findByText("Pedido #12");
-    await user.click(screen.getAllByText("Volver")[0]);
+    await user.click(screen.getByTestId("volver-button"));
 
     expect(mockNavigate).toHaveBeenCalledWith("/pedidos");
   });
@@ -257,7 +257,7 @@ describe("DetallePedido page", () => {
     renderDetalle();
 
     await screen.findByText("Pedido #12");
-    await user.click(screen.getAllByText("Volver")[0]);
+    await user.click(screen.getByTestId("volver-button"));
 
     expect(mockNavigate).toHaveBeenCalledWith("/docente/mis-pedidos");
   });

@@ -117,7 +117,7 @@ describe("ListaPedidos page", () => {
     await user.click(pendingButtons[1]);
 
     const acceptedButtons = within(acceptedRow as HTMLElement).getAllByRole("button");
-    await user.click(acceptedButtons[2]);
+    await user.click(acceptedButtons[1]);
 
     expect(mockNavigate).toHaveBeenCalledWith("/pedidos/1");
     expect(mockNavigate).toHaveBeenCalledWith("/pedidos/1/editar");
