@@ -108,9 +108,11 @@ describe('Stock Middlewares', () => {
     beforeEach(() => {
       mockRecursoRepository = {
         findOneBy: jest.fn(),
+        findOne: jest.fn(),
       };
       mockStockRepository = {
         findOneBy: jest.fn(),
+        findBy: jest.fn(),
       };
 
       middleware = new ValidateStockRecursoMiddleware(
@@ -130,7 +132,7 @@ describe('Stock Middlewares', () => {
     });
 
     it('should throw NotFoundException when recurso does not exist', async () => {
-      mockRecursoRepository.findOneBy.mockResolvedValue(null);
+      mockRecursoRepository.findOne.mockResolvedValue(null);
 
       const req = { body: { recursoId: 999 }, params: {} } as any;
       const res = {} as any;
@@ -140,7 +142,7 @@ describe('Stock Middlewares', () => {
     });
 
     it('should throw BadRequestException when stock is not configured for en_uso', async () => {
-      mockRecursoRepository.findOneBy.mockResolvedValue({ id: 1, nombre: 'Test' });
+      mockRecursoRepository.findOne.mockResolvedValue({ id: 1, nombre: 'Test', tipo: { nombre: 'reactivo' } });
       mockStockRepository.findOneBy.mockResolvedValue(null);
 
       const req = { body: { recursoId: 1, tipo: 'en_uso' }, params: {} } as any;
@@ -151,7 +153,7 @@ describe('Stock Middlewares', () => {
     });
 
     it('should call next() for ingreso when stock does not exist (creates new stock)', async () => {
-      mockRecursoRepository.findOneBy.mockResolvedValue({ id: 1, nombre: 'Test' });
+      mockRecursoRepository.findOne.mockResolvedValue({ id: 1, nombre: 'Test', tipo: { nombre: 'reactivo' } });
       mockStockRepository.findOneBy.mockResolvedValue(null);
 
       const req = { body: { recursoId: 1, tipo: 'ingreso' }, params: {} } as any;
@@ -164,7 +166,7 @@ describe('Stock Middlewares', () => {
     });
 
     it('should call next() when recurso exists and has stock', async () => {
-      mockRecursoRepository.findOneBy.mockResolvedValue({ id: 1, nombre: 'Test' });
+      mockRecursoRepository.findOne.mockResolvedValue({ id: 1, nombre: 'Test', tipo: { nombre: 'material' } });
       mockStockRepository.findOneBy.mockResolvedValue({ id: 1, recursoId: 1, cantidadActual: 50 });
 
       const req = { body: { recursoId: 1 }, params: {} } as any;
@@ -268,13 +270,17 @@ describe('Stock Middlewares', () => {
   describe('ValidateStockExistsMiddleware', () => {
     let middleware: ValidateStockExistsMiddleware;
     let mockStockRepository: any;
+    let mockRecursoRepository: any;
 
     beforeEach(() => {
       mockStockRepository = {
-        findOneBy: jest.fn(),
+        findBy: jest.fn(),
+      };
+      mockRecursoRepository = {
+        findOne: jest.fn(),
       };
 
-      middleware = new ValidateStockExistsMiddleware(mockStockRepository);
+      middleware = new ValidateStockExistsMiddleware(mockStockRepository, mockRecursoRepository);
     });
 
     it('should call next() when recursoId is not present in params', async () => {
@@ -288,7 +294,8 @@ describe('Stock Middlewares', () => {
     });
 
     it('should throw NotFoundException when stock does not exist', async () => {
-      mockStockRepository.findOneBy.mockResolvedValue(null);
+      mockStockRepository.findBy.mockResolvedValue([]);
+      mockRecursoRepository.findOne.mockResolvedValue({ id: 999, nombre: 'Test', tipo: { nombre: 'reactivo' } });
 
       const req = { params: { recursoId: '999' } } as any;
       const res = {} as any;
@@ -298,7 +305,7 @@ describe('Stock Middlewares', () => {
     });
 
     it('should call next() when stock exists', async () => {
-      mockStockRepository.findOneBy.mockResolvedValue({ id: 1, recursoId: 1, cantidadActual: 50 });
+      mockStockRepository.findBy.mockResolvedValue([{ id: 1, recursoId: 1, cantidadActual: 50 }]);
 
       const req = { params: { recursoId: '1' } } as any;
       const res = {} as any;

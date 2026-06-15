@@ -10,6 +10,7 @@ import {
   Typography,
 } from "@mui/material";
 import type { RecursoItem } from "../types";
+import { formatearCantidad } from "../utils/formatearCantidad";
 
 // ──────────────────────────────────────────────
 // Props
@@ -103,7 +104,7 @@ export function SeccionRecursos({
                 {/* Cantidad */}
                 <TableCell align="right" sx={{ width: 80 }}>
                   <Chip
-                    label={recurso.cantidad}
+                    label={formatearCantidad(recurso.cantidad)}
                     size="small"
                     color={chipColor}
                     variant="outlined"

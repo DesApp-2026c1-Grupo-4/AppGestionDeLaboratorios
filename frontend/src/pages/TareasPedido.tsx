@@ -1,6 +1,5 @@
 import {
   Box,
-  Breadcrumbs,
   Button,
   Chip,
   Divider,
@@ -20,9 +19,7 @@ import {
   Tabs,
   Tab,
   Fade,
-  alpha,
-  Snackbar,
-  Alert
+  alpha
 } from "@mui/material";
 import {
   ArrowBack,
@@ -38,6 +35,7 @@ import { useState, useMemo, useEffect, useRef } from "react";
 import { useNavigate, useParams } from "react-router";
 import { CircularProgress } from "@mui/material";
 import { getCurrentUser, getRoleHome } from "../utils/auth";
+import { useSnackbar } from "../hooks/useSnackbar";
 import { DetallesGenerales } from "../components/DetallesGenerales";
 import { TareaItem } from "../components/TareaItem";
 import { apiPedidos, apiTareas, apiReactivosSustancias, type PedidoResponse } from "../services/api";
@@ -58,12 +56,10 @@ export function TareasPedido() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const currentUser = getCurrentUser();
-  const tareasVolverUrl = id
-    ? `/pedidos/${id}`
-    : currentUser?.role === "Docente"
+  const tareasVolverUrl = currentUser?.role === "Docente"
     ? "/docente/mis-pedidos"
     : currentUser?.role === "Mantenimiento"
-    ? "/mantenimiento"
+    ? "/mantenimiento/pedidos"
     : "/pedidos";
 
   const [loading, setLoading] = useState(true);
@@ -76,21 +72,13 @@ export function TareasPedido() {
   const [busqueda, setBusqueda] = useState("");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [nuevaDesc, setNuevaDesc] = useState("");
-  const [snackbar, setSnackbar] = useState<{ open: boolean; message: string; severity: "success" | "error" }>({
-    open: false,
-    message: "",
-    severity: "success",
-  });
+  const { mostrarSnackbar } = useSnackbar();
 
   const lastActiveRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (dialogOpen) lastActiveRef.current = document.activeElement as HTMLElement | null;
   }, [dialogOpen]);
-
-  const mostrarSnackbar = (message: string, severity: "success" | "error") => {
-    setSnackbar({ open: true, message, severity });
-  };
 
   // ── Lista filtrada (useMemo siempre llamado) ──────────────────────────────
   const tareasFiltradas = useMemo(() => {
@@ -113,11 +101,11 @@ export function TareasPedido() {
         const vinculos: ReactivoSustancia[] = await apiReactivosSustancias.getByReactivo(t.recursoId);
         if (!vinculos || vinculos.length === 0) continue;
         const pr = pedidoData.pedidoRecursos?.find(r => r.recurso.id === t.recursoId);
-        const cantidadPedido = pr?.cantidad ?? 1;
+        const cantidadPedido = Number(pr?.cantidad ?? 1);
         map[t.id] = vinculos.map(v => ({
           nombre: v.sustancia?.nombre || `Sustancia #${v.sustanciaId}`,
           cantidad: Number((cantidadPedido * v.cantidad).toFixed(3)),
-          unidad: "",
+          unidad: v.sustancia?.unidad || "",
         }));
       } catch {
         // ignore errors fetching sustancias
@@ -147,7 +135,7 @@ export function TareasPedido() {
 
         if (tareasData.length === 0 && recursosReactivos.length > 0) {
           const tareasAuto = recursosReactivos.map((item) => ({
-            descripcion: `Preparar ${item.cantidad} ${item.recurso.unidad ?? "unidades"} de ${item.recurso.nombre}`,
+            descripcion: `Preparar ${Number(item.cantidad)} ${item.recurso.unidad ?? "unidades"} de ${item.recurso.nombre}`,
             recursoId: item.recurso.id,
           }));
           const createdTasks = await apiTareas.createBatch({
@@ -294,41 +282,9 @@ export function TareasPedido() {
   return (
     <Box sx={{ maxWidth: 900, mx: "auto", px: { xs: 2, sm: 3 }, py: 4 }}>
 
-      {/* ── Breadcrumbs ──────────────────────────────────────────────────── */}
-      <Breadcrumbs sx={{ mb: 2 }}>
-        <Link
-          underline="hover"
-          color="inherit"
-          component="button"
-          sx={{ cursor: "pointer" }}
-          onClick={() => navigate(getRoleHome())}
-        >
-          Inicio
-        </Link>
-        <Link
-          underline="hover"
-          color="inherit"
-          component="button"
-          sx={{ cursor: "pointer" }}
-          onClick={() => navigate(tareasVolverUrl)}
-        >
-          Pedidos
-        </Link>
-        <Link
-          underline="hover"
-          color="inherit"
-          component="button"
-          sx={{ cursor: "pointer" }}
-          onClick={() => navigate(`/pedidos/${pedido.id}`)}
-        >
-          Pedido #{pedido.id}
-        </Link>
-        <Typography color="text.primary">Tareas</Typography>
-      </Breadcrumbs>
-
       {/* ── Encabezado ───────────────────────────────────────────────────── */}
       <Box sx={{ display: "flex", alignItems: "flex-start", gap: 1.5, mb: 3 }}>
-        <Tooltip title="Volver al pedido">
+        <Tooltip title="Volver al listado">
           <IconButton size="small" sx={{ mt: 0.5 }} onClick={() => navigate(tareasVolverUrl)}>
             <ArrowBack fontSize="small" />
           </IconButton>
@@ -571,19 +527,7 @@ export function TareasPedido() {
         </DialogActions>
       </Dialog>
 
-      <Snackbar
-        open={snackbar.open}
-        autoHideDuration={3000}
-        onClose={() => setSnackbar({ ...snackbar, open: false })}
-      >
-        <Alert
-          severity={snackbar.severity}
-          onClose={() => setSnackbar({ ...snackbar, open: false })}
-          sx={{ width: "100%" }}
-        >
-          {snackbar.message}
-        </Alert>
-      </Snackbar>
+
     </Box>
   );
 }

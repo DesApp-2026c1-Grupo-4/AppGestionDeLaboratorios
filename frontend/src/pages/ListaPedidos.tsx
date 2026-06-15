@@ -29,9 +29,10 @@ import EditIcon from "@mui/icons-material/Edit";
 import AssignmentIcon from "@mui/icons-material/Assignment";
 import RateReviewIcon from "@mui/icons-material/RateReview";
 import AssignmentReturnedIcon from "@mui/icons-material/AssignmentReturned";
+import ArrowBack from "@mui/icons-material/ArrowBack";
 import { mapEstadoToBackend } from "../types";
 import { apiPedidos, type PedidoResponse } from "../services/api";
-import { getCurrentUser } from "../utils/auth";
+import { getCurrentUser, getRoleHome } from "../utils/auth";
 
 interface ListaPedidosProps {
   docenteId?: number;
@@ -210,6 +211,9 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
     <LocalizationProvider dateAdapter={AdapterDateFns}>
       <Box sx={{ minHeight: "100vh", backgroundColor: "background.default", py: 5 }}>
         <Container maxWidth="lg">
+          <Button startIcon={<ArrowBack />} onClick={() => navigate(getRoleHome())} sx={{ mb: 2 }}>
+            Volver al inicio
+          </Button>
           <Box sx={{ mb: 4, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
             <Typography variant="h4" component="h1">
               {title ?? "Listado de pedidos"}
@@ -349,7 +353,7 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
                                   </IconButton>
                                 </Tooltip>
                               )}
-                              {!docenteId && !isMantenimiento && (
+                              {!docenteId && !isMantenimiento && (pedido.estado === "Pendiente" || pedido.estado === "En Curso") && (
                                 <Tooltip title="Evaluar pedido">
                                   <IconButton
                                     size="small"
@@ -438,7 +442,7 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
                                   </IconButton>
                                 </Tooltip>
                               )}
-                              {!docenteId && !isMantenimiento && (
+                              {!docenteId && !isMantenimiento && (pedido.estado === "Pendiente" || pedido.estado === "En Curso") && (
                                 <Tooltip title="Evaluar pedido">
                                   <IconButton
                                     size="small"

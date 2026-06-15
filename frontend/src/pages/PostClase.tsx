@@ -1,4 +1,4 @@
-import { Alert, Box, Chip, CircularProgress, Container, IconButton, Snackbar, Tooltip, Typography, Button } from "@mui/material";
+import { Box, Chip, CircularProgress, Container, IconButton, Tooltip, Typography, Button } from "@mui/material";
 import { ArrowBack } from "@mui/icons-material";
 import { useState } from "react";
 import { useParams, useNavigate } from "react-router";
@@ -27,11 +27,9 @@ export function PostClase() {
     equiposPedido,
     descarteTarget,
     equipoTarget,
-    mensajeOk,
     setDescarteTarget,
     setEquipoTarget,
     setHistorialEditando,
-    setMensajeOk,
     handleConfirmarDescarte,
     handleConfirmarCambioEstado,
     handleEliminarHistorial,
@@ -106,17 +104,6 @@ export function PostClase() {
         <DetallesGenerales pedido={pedido} />
       </Box>
 
-      <Snackbar
-        open={!!mensajeOk}
-        autoHideDuration={3000}
-        onClose={() => setMensajeOk("")}
-        anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
-      >
-        <Alert severity="success" onClose={() => setMensajeOk("")}>
-          {mensajeOk}
-        </Alert>
-      </Snackbar>
-
       <MaterialesDescarteTable
         materiales={materialesPedido}
         getExistentesParaTipo={getExistentesParaTipo}
@@ -159,6 +146,7 @@ export function PostClase() {
         recursoNombre={descarteTarget?.recurso.nombre ?? ""}
         recursoUnidad={getUnidad(descarteTarget?.recurso.id ?? 0)}
         tipo={descarteTarget?.tipo ?? "expirado"}
+        esReactivo={descarteTarget?.recurso.tipo_nombre === 'reactivo'}
         existente={descarteTarget ? getExistente(descarteTarget.recurso.id, descarteTarget.tipo, descarteTarget.edificioId) : null}
         existingEntries={descarteTarget?.existingEntries}
         edificioId={descarteTarget?.edificioId}

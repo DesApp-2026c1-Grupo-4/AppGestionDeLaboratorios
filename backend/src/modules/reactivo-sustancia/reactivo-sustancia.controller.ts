@@ -1,7 +1,7 @@
-import { Controller, Get, Post, Delete, Body, Param, HttpCode, HttpStatus } from '@nestjs/common';
+import { Controller, Get, Post, Put, Delete, Body, Param, HttpCode, HttpStatus } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBody } from '@nestjs/swagger';
 import { ReactivoSustanciaService } from './reactivo-sustancia.service';
-import { CreateReactivoSustanciaDto } from './dto/reactivo-sustancia.dto';
+import { CreateReactivoSustanciaDto, UpdateReactivoSustanciaDto } from './dto/reactivo-sustancia.dto';
 import { ReactivoSustancia } from './reactivo-sustancia.entity';
 
 @ApiTags('Reactivos-Sustancias')
@@ -45,6 +45,14 @@ export class ReactivoSustanciaController {
   })
   create(@Body() createDto: CreateReactivoSustanciaDto) {
     return this.reactivoSustanciaService.create(createDto);
+  }
+
+  @Put(':id')
+  @ApiOperation({ summary: 'Actualizar cantidad de un vínculo' })
+  @ApiResponse({ status: 200, description: 'Cantidad actualizada' })
+  @ApiResponse({ status: 404, description: 'Vínculo no encontrado' })
+  update(@Param('id') id: string, @Body() updateDto: UpdateReactivoSustanciaDto) {
+    return this.reactivoSustanciaService.update(+id, updateDto);
   }
 
   @Delete(':id')

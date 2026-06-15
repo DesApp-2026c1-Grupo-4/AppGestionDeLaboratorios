@@ -343,6 +343,21 @@ export const apiStock = {
 export const apiReactivosSustancias = {
   getByReactivo: (reactivoId: number) =>
     fetchJson<ReactivoSustancia[]>(`/reactivos-sustancias/reactivo/${reactivoId}`),
+
+  create: (data: { reactivoId: number; sustanciaId: number; cantidad: number }) =>
+    fetchJson<ReactivoSustancia>('/reactivos-sustancias', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  update: (id: number, data: { cantidad: number }) =>
+    fetchJson<ReactivoSustancia>(`/reactivos-sustancias/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }),
+
+  delete: (id: number) =>
+    fetchJson<void>(`/reactivos-sustancias/${id}`, { method: 'DELETE' }),
 };
 
 // --- Historial ---

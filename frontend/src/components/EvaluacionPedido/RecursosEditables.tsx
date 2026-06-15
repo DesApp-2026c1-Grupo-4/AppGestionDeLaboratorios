@@ -13,6 +13,7 @@ import {
 import { Delete as DeleteIcon, Save } from "@mui/icons-material";
 import { PrecisionManufacturingOutlined, Inventory2Outlined, ScienceOutlined } from "@mui/icons-material";
 import type { RecursoItem, VerificacionEquipo, VerificacionMaterial, VerificacionReactivo } from "../../types";
+import { formatearCantidad, sugerirRedondeoMultiplos } from "../../utils/formatearCantidad";
 
 interface RecursosEditablesProps {
   equiposIniciales: RecursoItem[];
@@ -53,11 +54,13 @@ export function RecursosEditables({
   const [guardandoId, setGuardandoId] = useState<string | null>(null);
   const [sinGuardar, setSinGuardar] = useState<Set<string>>(new Set());
   const [mensajePorItem, setMensajePorItem] = useState<Record<string, { tipo: "success" | "error"; mensaje: string }>>({});
+  const [draftValues, setDraftValues] = useState<Record<string, string>>({});
 
   useEffect(() => {
     setEquipos(equiposIniciales);
     setMateriales(materialesIniciales);
     setReactivos(reactivosIniciales);
+    setDraftValues({});
   }, [equiposIniciales, materialesIniciales, reactivosIniciales]);
 
   const notifyChange = (newEquipos: RecursoItem[], newMateriales: RecursoItem[], newReactivos: RecursoItem[], itemId?: string, esCambio?: boolean) => {
@@ -177,8 +180,28 @@ export function RecursosEditables({
                       ? (verifItem as VerificacionEquipo).disponible
                       : (verifItem as VerificacionMaterial | VerificacionReactivo).stockActual)
                   : undefined;
-                const cantidadInvalida =
-                  stockDisponible !== undefined && (item.cantidad <= 0 || item.cantidad > stockDisponible);
+                const section = recurso.label.toLowerCase() as "equipos" | "materiales" | "reactivos";
+                const esReactivo = section === "reactivos";
+                const tieneDraft = draftValues[item.id] !== undefined;
+                const valorDraft = tieneDraft ? draftValues[item.id] : null;
+                const esMultiploValido = !esReactivo || !tieneDraft || valorDraft === "" || Number(valorDraft) % 0.25 === 0;
+                const cantidadInvalida = stockDisponible !== undefined && (
+                  (tieneDraft && valorDraft !== "" && (Number(valorDraft) <= 0 || Number(valorDraft) > stockDisponible || (esReactivo && Number(valorDraft) % 0.25 !== 0))) ||
+                  (!tieneDraft && (item.cantidad <= 0 || item.cantidad > stockDisponible))
+                );
+                const textoMultiplo = esReactivo && tieneDraft && valorDraft !== "" && Number(valorDraft) >= 0.25 && !esMultiploValido
+                  ? `La cantidad debe ser múltiplo de 0.25. ${sugerirRedondeoMultiplos(Number(valorDraft))}`
+                  : null;
+                const syncDraft = (id: string) => {
+                  const draft = draftValues[id];
+                  if (draft === undefined) return;
+                  setDraftValues(prev => { const { [id]: _unused, ...rest } = prev; void _unused; return rest; });
+                  if (draft === "") return;
+                  const num = esReactivo ? parseFloat(draft) : parseInt(draft, 10);
+                  if (esReactivo ? num >= 0.25 : num >= 1) {
+                    handleCantidadChange(section, id, num);
+                  }
+                };
 
                 return (
                   <Box
@@ -209,31 +232,20 @@ export function RecursosEditables({
                         </Typography>
                         <TextField
                           type="text"
-                          inputMode="numeric"
+                          inputMode={esReactivo ? "decimal" : "numeric"}
                           size="small"
-                          value={item.cantidad}
+                          value={draftValues[item.id] ?? formatearCantidad(item.cantidad)}
                           disabled={!editable}
                           error={cantidadInvalida}
                           onChange={(event) => {
                             if (!editable) return;
-                            const value = event.target.value;
-                            if (value === "") {
-                              handleCantidadChange(
-                                recurso.label.toLowerCase() as "equipos" | "materiales" | "reactivos",
-                                item.id,
-                                0
-                              );
-                            } else {
-                              const numValue = Number(value);
-                              if (!isNaN(numValue) && numValue >= 0) {
-                                handleCantidadChange(
-                                  recurso.label.toLowerCase() as "equipos" | "materiales" | "reactivos",
-                                  item.id,
-                                  numValue
-                                );
-                              }
+                            const val = event.target.value;
+                            const regex = esReactivo ? /^\d*\.?\d{0,2}$/ : /^\d+$/;
+                            if (val === "" || regex.test(val)) {
+                              setDraftValues(prev => ({ ...prev, [item.id]: val }));
                             }
                           }}
+                          onBlur={() => syncDraft(item.id)}
                           sx={{ width: 80 }}
                         />
                       </Box>
@@ -243,8 +255,8 @@ export function RecursosEditables({
                           Stock: {" "}
                           <strong style={{ color: suficiente ? theme.palette.success.main : theme.palette.error.main }}>
                             {"disponible" in verifItem
-                              ? (verifItem as VerificacionEquipo).disponible
-                              : (verifItem as VerificacionMaterial | VerificacionReactivo).stockActual}
+                              ? formatearCantidad((verifItem as VerificacionEquipo).disponible)
+                              : formatearCantidad((verifItem as VerificacionMaterial | VerificacionReactivo).stockActual)}
                           </strong>
                         </Typography>
                       )}
@@ -258,12 +270,13 @@ export function RecursosEditables({
                         disabled={!editable || guardandoId === item.id || item.cantidad === item.cantidadOriginal}
                         onClick={async () => {
                           if (!editable) return;
+                          syncDraft(item.id);
                           if (stockDisponible !== undefined && item.cantidad > stockDisponible) {
                             setMensajePorItem(prev => ({
                               ...prev,
                               [item.id]: {
                                 tipo: "error",
-                                mensaje: `Cantidad solicitada (${item.cantidad}) excede el stock disponible (${stockDisponible})`,
+                                mensaje: `Cantidad solicitada (${formatearCantidad(item.cantidad)}) excede el stock disponible (${stockDisponible})`,
                               }
                             }));
                             return;
@@ -386,6 +399,11 @@ export function RecursosEditables({
                           );
                         })()}
                     </Box>
+                    {textoMultiplo && (
+                      <Alert severity="error" sx={{ mt: 1 }}>
+                        <Typography variant="body2">{textoMultiplo}</Typography>
+                      </Alert>
+                    )}
                     {mensajePorItem[item.id] && (
                       <Alert severity={mensajePorItem[item.id].tipo} sx={{ mt: 1 }}>
                         <Typography variant="body2">{mensajePorItem[item.id].mensaje}</Typography>

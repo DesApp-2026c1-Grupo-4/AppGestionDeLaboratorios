@@ -1,5 +1,6 @@
 import {
   ApartmentRounded,
+  ArrowBack,
   ChevronLeft,
   ChevronRight,
 } from "@mui/icons-material";
@@ -12,6 +13,7 @@ interface CalendarioHeaderProps {
   onNextWeek: () => void;
   selectedDate: Date | null;
   onSelectDate: (date: Date | null) => void;
+  onBack?: () => void;
 }
 
 export function CalendarioHeader({
@@ -20,11 +22,17 @@ export function CalendarioHeader({
   onNextWeek,
   selectedDate,
   onSelectDate,
+  onBack,
 }: CalendarioHeaderProps) {
   return (
     <Paper elevation={0} sx={{ borderBottom: (theme) => `1px solid ${theme.palette.divider}`, p: 2 }}>
       <Stack direction={{ xs: "column", lg: "row" }} spacing={2} sx={{ justifyContent: "space-between", alignItems: { xs: "stretch", lg: "center" } }}>
         <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
+          {onBack && (
+            <IconButton size="small" onClick={onBack} sx={{ mr: 0.5 }}>
+              <ArrowBack />
+            </IconButton>
+          )}
           <Box sx={{ bgcolor: "primary.main", p: 1, borderRadius: 1, color: "white" }}>
             <ApartmentRounded />
           </Box>

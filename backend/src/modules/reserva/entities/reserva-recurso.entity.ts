@@ -18,7 +18,7 @@ export class ReservaRecurso {
   recursoId!: number;
 
   @ApiProperty({ description: 'Cantidad reservada' })
-  @Column()
+  @Column({ type: 'decimal', precision: 10, scale: 3 })
   cantidad!: number;
 
   @ApiProperty({ description: 'Fecha de la reserva' })

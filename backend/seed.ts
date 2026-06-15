@@ -421,8 +421,8 @@ const pedidos = await pedidoRepo.save([
     { recursoId: recursos[10].id, edificioId: edificios[0].id, cantidadActual: 10 },
     { recursoId: recursos[13].id, edificioId: edificios[0].id, cantidadActual: 12 },
     // Stock para sustancias básicas (con decimales)
-    { recursoId: sustanciasBasicas[0].id, edificioId: edificios[0].id, cantidadActual: 10 },
-    { recursoId: sustanciasBasicas[1].id, edificioId: edificios[0].id, cantidadActual: 5 },
+    { recursoId: sustanciasBasicas[0].id, edificioId: edificios[0].id, cantidadActual: 5.5 },
+    { recursoId: sustanciasBasicas[1].id, edificioId: edificios[0].id, cantidadActual: 0.75 },
     { recursoId: sustanciasBasicas[2].id, edificioId: edificios[0].id, cantidadActual: 8 },
     { recursoId: sustanciasBasicas[3].id, edificioId: edificios[0].id, cantidadActual: 3 },
   ]);
@@ -442,9 +442,9 @@ const pedidos = await pedidoRepo.save([
     { recursoId: recursos[9].id, edificioId: edificios[0].id, cantidad: 60, tipo: TipoMovimiento.INGRESO },
     { recursoId: recursos[10].id, edificioId: edificios[0].id, cantidad: 10, tipo: TipoMovimiento.INGRESO },
     { recursoId: recursos[13].id, edificioId: edificios[0].id, cantidad: 12, tipo: TipoMovimiento.INGRESO },
-    // Movimientos para sustancias básicas
-    { recursoId: sustanciasBasicas[0].id, edificioId: edificios[0].id, cantidad: 10, tipo: TipoMovimiento.INGRESO },
-    { recursoId: sustanciasBasicas[1].id, edificioId: edificios[0].id, cantidad: 5, tipo: TipoMovimiento.INGRESO },
+    // Movimientos para sustancias básicas (con decimales)
+    { recursoId: sustanciasBasicas[0].id, edificioId: edificios[0].id, cantidad: 5.5, tipo: TipoMovimiento.INGRESO },
+    { recursoId: sustanciasBasicas[1].id, edificioId: edificios[0].id, cantidad: 0.75, tipo: TipoMovimiento.INGRESO },
     { recursoId: sustanciasBasicas[2].id, edificioId: edificios[0].id, cantidad: 8, tipo: TipoMovimiento.INGRESO },
     { recursoId: sustanciasBasicas[3].id, edificioId: edificios[0].id, cantidad: 3, tipo: TipoMovimiento.INGRESO },
   ]);

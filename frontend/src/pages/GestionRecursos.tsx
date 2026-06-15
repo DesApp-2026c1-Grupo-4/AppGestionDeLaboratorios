@@ -1,5 +1,7 @@
 import {
   ApartmentOutlined,
+  ArrowBack,
+  BiotechOutlined,
   Inventory2Outlined,
   MeetingRoomOutlined,
   PrecisionManufacturingOutlined,
@@ -7,7 +9,7 @@ import {
 } from "@mui/icons-material";
 import {
   Box,
-  Breadcrumbs,
+  Button,
   Chip,
   CircularProgress,
   Paper,
@@ -17,15 +19,17 @@ import {
 } from "@mui/material";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { getRoleHome } from "../utils/auth";
 import { RecursosTabla as RecursosTablaComp, EquiposTabla as EquiposTablaComp, LaboratoriosTabla as LaboratoriosTablaComp, EdificiosTabla as EdificiosTablaComp, HistorialEquipoDialog } from "../components/GestionRecursos";
 import { useGestionRecursos } from "../hooks/useGestionRecursos";
 
 const TABS = [
-  { label: "Materiales",   icon: <Inventory2Outlined fontSize="small" />            },
-  { label: "Reactivos",    icon: <ScienceOutlined fontSize="small" />               },
-  { label: "Equipos",      icon: <PrecisionManufacturingOutlined fontSize="small" />},
-  { label: "Laboratorios", icon: <MeetingRoomOutlined fontSize="small" />           },
-  { label: "Edificios",    icon: <ApartmentOutlined fontSize="small" />             },
+  { label: "Materiales",        icon: <Inventory2Outlined fontSize="small" />            },
+  { label: "Reactivos",         icon: <ScienceOutlined fontSize="small" />               },
+  { label: "Sust. básicas",     icon: <BiotechOutlined fontSize="small" />               },
+  { label: "Equipos",           icon: <PrecisionManufacturingOutlined fontSize="small" />},
+  { label: "Laboratorios",      icon: <MeetingRoomOutlined fontSize="small" />           },
+  { label: "Edificios",         icon: <ApartmentOutlined fontSize="small" />             },
 ] as const;
 
 const STORAGE_KEY = "gestionRecursos_tab";
@@ -75,6 +79,7 @@ export function GestionRecursos() {
   const counts = [
     recursos.filter(r => r.tipo_nombre === "material").length,
     recursos.filter(r => r.tipo_nombre === "reactivo").length,
+    recursos.filter(r => r.tipo_nombre === "sustancia_basica").length,
     equiposDetallados.length,
     laboratorios.length,
     edificios.length,
@@ -90,23 +95,16 @@ export function GestionRecursos() {
 
   return (
     <Box sx={{ maxWidth: 1100, mx: "auto", px: { xs: 2, sm: 3 }, py: 4 }}>
-      <Breadcrumbs sx={{ mb: 2 }}>
-        <Typography
-          color="inherit"
-          sx={{ cursor: "pointer", "&:hover": { textDecoration: "underline" } }}
-          onClick={() => navigate("/")}
-        >
-          Inicio
-        </Typography>
-        <Typography color="text.primary">Gestión de recursos</Typography>
-      </Breadcrumbs>
+      <Button startIcon={<ArrowBack />} onClick={() => navigate(getRoleHome())} sx={{ mb: 2 }}>
+        Volver al inicio
+      </Button>
 
       <Box sx={{ mb: 3 }}>
         <Typography variant="h5" sx={{ fontWeight: 700 }}>
           Gestión de recursos
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-          Administrá materiales, reactivos, equipos y laboratorios del sistema.
+          Administrá materiales, reactivos, sustancias básicas, equipos y laboratorios del sistema.
         </Typography>
       </Box>
 
@@ -165,6 +163,19 @@ export function GestionRecursos() {
             />
           )}
           {tab === 2 && (
+            <RecursosTablaComp
+              tipoId="sustancia_basica"
+              recursos={recursos}
+              stock={stock}
+              edificios={edificios}
+              onCrear={crearRecurso}
+              onEditar={editarRecurso}
+              onEliminar={eliminarRecurso}
+              onStock={actualizarStock}
+              onHistorial={(recursoId) => navigate(`/historial/${recursoId}`)}
+            />
+          )}
+          {tab === 3 && (
             <EquiposTablaComp
               equiposDetallados={equiposDetallados}
               recursos={recursos}
@@ -177,7 +188,7 @@ export function GestionRecursos() {
               onHistorial={(id, nombre) => { setHistorialEquipoId(id); setHistorialEquipoNombre(nombre); }}
             />
           )}
-          {tab === 3 && (
+          {tab === 4 && (
             <LaboratoriosTablaComp
               laboratorios={laboratorios}
               edificios={edificios}
@@ -186,7 +197,7 @@ export function GestionRecursos() {
               onEliminar={eliminarLaboratorio}
             />
           )}
-          {tab === 4 && (
+          {tab === 5 && (
             <EdificiosTablaComp
               edificios={edificios}
               onCrear={crearEdificio}

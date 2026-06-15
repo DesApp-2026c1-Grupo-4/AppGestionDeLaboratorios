@@ -188,6 +188,13 @@ export interface StockRecurso {
     tipo?: { id: number; nombre: string };
   };
   edificio?: { id: number; nombre: string };
+  esDerivado?: boolean;
+  sustancias?: {
+    sustanciaId: number;
+    nombre: string;
+    cantidadPorUnidad: number;
+    stockActual: number;
+  }[];
 }
 
 export interface EstadisticasStockPorEdificio {
@@ -265,6 +272,7 @@ export interface ReactivoSustancia {
   sustancia?: {
     id: number;
     nombre: string;
+    unidad?: string;
     tipo?: { id: number; nombre: string };
   };
 }
@@ -497,6 +505,7 @@ export interface Stock {
 export interface StockAgrupadoResponse {
   materiales: StockRecurso[];
   reactivos: StockRecurso[];
+  sustanciasBasicas: StockRecurso[];
 }
 
 export interface DisponibilidadLaboratorio {
@@ -566,6 +575,7 @@ export interface RecursosAgrupados {
   equipos: Recurso[];
   materiales: Recurso[];
   reactivos: Recurso[];
+  sustanciasBasicas: Recurso[];
 }
 
 // --- Tipos para respuestas de pedidos agrupados ---

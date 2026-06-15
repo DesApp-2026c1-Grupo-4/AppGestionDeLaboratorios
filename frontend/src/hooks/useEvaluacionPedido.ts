@@ -100,8 +100,8 @@ export function useEvaluacionPedido({ pedidoId }: UseEvaluacionPedidoParams) {
         const mapRecurso = (r: { recursoId: number; nombre: string; cantidad: number }): RecursoItem => ({
           id: String(r.recursoId),
           nombre: r.nombre,
-          cantidad: r.cantidad,
-          cantidadOriginal: r.cantidad,
+          cantidad: Number(r.cantidad),
+          cantidadOriginal: Number(r.cantidad),
         });
 
         const equipos = recursosAgrup.equipos.map(mapRecurso);
@@ -112,7 +112,7 @@ export function useEvaluacionPedido({ pedidoId }: UseEvaluacionPedidoParams) {
         try {
           const stockData = await apiPedidos.getStockRecursosPedido(pedidoId);
           for (const item of stockData.stockPorRecurso) {
-            stockMap[String(item.recursoId)] = item.cantidadActual;
+            stockMap[String(item.recursoId)] = Number(item.cantidadActual);
           }
         } catch (err) {
           console.error('Error cargando stock para los recursos del pedido:', err);

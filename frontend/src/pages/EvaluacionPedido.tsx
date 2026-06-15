@@ -1,4 +1,5 @@
 import { useMemo, useState, useRef, useEffect } from "react";
+import { useSnackbar } from "../hooks/useSnackbar";
 import { useNavigate, useParams } from "react-router-dom";
 import {
   Button,
@@ -30,11 +31,7 @@ export function EvaluacionPedido() {
   const [personalMantenimientoList, setPersonalMantenimientoList] = useState<PersonalMantenimiento[]>([]);
   const [selectedPersonalMantenimientoId, setSelectedPersonalMantenimientoId] = useState<number | "">("");
   const [errorPersonalMantenimiento, setErrorPersonalMantenimiento] = useState<string | null>(null);
-  const [snackbarEvaluacion, setSnackbarEvaluacion] = useState<{ open: boolean; message: string; severity: "success" | "error" }>({
-    open: false,
-    message: "",
-    severity: "success",
-  });
+  const { mostrarSnackbar } = useSnackbar();
   const lastActiveRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -140,7 +137,7 @@ export function EvaluacionPedido() {
               solicitado: number;
               disponible: number;
             }) =>
-              `${recurso.tipo === "equipo" ? "Equipo" : recurso.tipo === "material" ? "Material" : "Reactivo"} "${recurso.nombre}": se solicitan ${recurso.solicitado}, pero solo hay ${recurso.disponible} disponibles.`
+              `${recurso.tipo === "equipo" ? "Equipo" : recurso.tipo === "material" ? "Material" : "Reactivo"} "${recurso.nombre}": se solicitan ${Number(recurso.solicitado)}, pero solo hay ${Number(recurso.disponible)} disponibles.`
             ) ?? []),
           ];
           setDialogAbierto(false);
@@ -149,35 +146,23 @@ export function EvaluacionPedido() {
             setErroresValidacion(errores);
             setModalValidacionAbierto(true);
           } else {
-            setSnackbarEvaluacion({
-              open: true,
-              message: resultadoAprobacion.mensaje || "Error al aprobar el pedido.",
-              severity: "error",
-            });
+            mostrarSnackbar(resultadoAprobacion.mensaje || "Error al aprobar el pedido.", "error");
           }
           return;
         }
 
         setDialogAbierto(false);
-        setSnackbarEvaluacion({
-          open: true,
-          message: resultadoAprobacion.mensaje,
-          severity: "success",
-        });
+        mostrarSnackbar(resultadoAprobacion.mensaje, "success");
       } else {
         const resultadoRechazo = await actions.rechazarPedido();
         if (!resultadoRechazo.éxito) {
           setDialogAbierto(false);
-          setSnackbarEvaluacion({ open: true, message: resultadoRechazo.mensaje, severity: "error" });
+          mostrarSnackbar(resultadoRechazo.mensaje, "error");
           return;
         }
 
         setDialogAbierto(false);
-        setSnackbarEvaluacion({
-          open: true,
-          message: resultadoRechazo.mensaje,
-          severity: "success",
-        });
+        mostrarSnackbar(resultadoRechazo.mensaje, "success");
       }
 
       setTimeout(() => {
@@ -186,7 +171,7 @@ export function EvaluacionPedido() {
     } catch (err) {
       console.error("Error al actualizar estado:", err);
       const mensajeError = err instanceof Error ? err.message : "Error al guardar los cambios.";
-      setSnackbarEvaluacion({ open: true, message: mensajeError, severity: "error" });
+      mostrarSnackbar(mensajeError, "error");
     }
   };
 
@@ -253,7 +238,6 @@ export function EvaluacionPedido() {
       modalValidacionAbierto={modalValidacionAbierto}
       mensajeRestriccion={mensajeRestriccion}
       erroresValidacion={erroresValidacion}
-      snackbarEvaluacion={snackbarEvaluacion}
       lastActiveRef={lastActiveRef}
       editable={(state.pedido?.estado ?? "") === "En Curso"}
       onVolver={handleVolver}
@@ -278,7 +262,6 @@ export function EvaluacionPedido() {
       personalMantenimientoSeleccionadoId={selectedPersonalMantenimientoId}
       onPersonalMantenimientoChange={handlePersonalMantenimientoChange}
       errorPersonalMantenimiento={errorPersonalMantenimiento}
-      onCerrarSnackbar={() => setSnackbarEvaluacion({ ...snackbarEvaluacion, open: false })}
     />
   );
 }

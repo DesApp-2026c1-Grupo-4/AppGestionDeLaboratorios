@@ -52,6 +52,7 @@ export class ReactivoSustanciaModule implements NestModule {
       .apply(ReactivoSustanciaExistsMiddleware)
       .forRoutes(
         { path: 'reactivos-sustancias/:id', method: RequestMethod.GET },
+        { path: 'reactivos-sustancias/:id', method: RequestMethod.PUT },
         { path: 'reactivos-sustancias/:id', method: RequestMethod.DELETE },
       )
       .apply(ReactivoSustanciaReactivoFKMiddleware)

@@ -143,7 +143,7 @@ backend/src/
 ### Botones en ListaPedidos
 - **Ver detalle**: Disponible para todos los pedidos
 - **Editar**: Solo disponible para pedidos en estado "Pendiente"
-- **Evaluar**: Disponible para todos los pedidos (independientemente del estado)
+- **Evaluar**: Solo disponible para pedidos en estado "Pendiente" o "En Curso"
 - **Ver tareas**: Solo disponible para pedidos en estado "Aceptado"
 
 ### Validación de Formularios (useRecursosForm)
@@ -294,4 +294,11 @@ npm run test:e2e      # tests end-to-end
 
 ## Pendientes
 
-No hay tareas pendientes.
+### Frontend
+- [x] Agregar flecha "Volver al inicio" en `ListaPedidos.tsx` para docente, mantenimiento y gestión
+- [x] Navegación del `ArrowBack` en `EdicionPedido.tsx` según rol (docente → `/docente/mis-pedidos`, gestor → `/pedidos`)
+- [x] Agregar flecha "Volver al inicio" en `CalendarioReservas.tsx` para gestor
+- [x] Reemplazar Breadcrumbs por flecha "Volver al inicio" en `GestionRecursos.tsx` para gestor
+- [x] Eliminar Breadcrumbs redundantes en `DetallePedido.tsx
+- [x] Corregir `tareasVolverUrl` y eliminar Breadcrumbs en `TareasPedido.tsx`
+- [x] Ocultar botón "Evaluar" en `ListaPedidos.tsx` para pedidos Aceptado/Rechazado

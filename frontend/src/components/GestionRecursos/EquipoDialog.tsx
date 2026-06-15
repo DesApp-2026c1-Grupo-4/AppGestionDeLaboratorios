@@ -235,7 +235,12 @@ export function EquipoDialog({ open, equipo, recursos, laboratorios, onClose, on
               type="number"
               fullWidth
               value={inst.cantidad_usos}
-              onChange={e => setInst(f => ({ ...f, cantidad_usos: Number(e.target.value) }))}
+              onChange={e => {
+                const val = e.target.value;
+                if (val === "") return;
+                const num = Number(val);
+                if (!isNaN(num)) setInst(f => ({ ...f, cantidad_usos: num }));
+              }}
               error={errorsCantidadUsos}
               helperText={errorsCantidadUsos ? "Debe ser mayor a 0" : ""}
               slotProps={{ htmlInput: { min: 1 } }}

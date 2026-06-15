@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import { useNavigate } from "react-router";
+import { useSnackbar } from "./useSnackbar";
 import {
   apiPedidos,
   apiEquipos,
@@ -34,7 +35,7 @@ interface EdificioOption {
 }
 
 export interface DescarteTarget {
-  recurso:        { id: number; nombre: string; unidad?: string };
+  recurso:        { id: number; nombre: string; unidad?: string; tipo_nombre?: string };
   cantidadMaxima: number;
   tipo:           "expirado" | "rotura";
   edificiosDisponibles: EdificioOption[];
@@ -44,6 +45,7 @@ export interface DescarteTarget {
 
 export function usePostClase(id: string | undefined) {
   const navigate = useNavigate();
+  const { mostrarSnackbar } = useSnackbar();
 
   const [loading,    setLoading]    = useState(true);
   const [pedido,     setPedido]     = useState<PedidoResponse | null>(null);
@@ -51,6 +53,12 @@ export function usePostClase(id: string | undefined) {
   const [recursos,   setRecursos]   = useState<Recurso[]>([]);
   const [error,      setError]      = useState<string | null>(null);
 
+  const [descartes, setDescartes]      = useState<Map<number, DescartesMaterial>>(new Map());
+  const [enUsoMovs, setEnUsoMovs]      = useState<MovimientoStock[]>([]);
+  const [historialEquiposMap, setHistorialEquiposMap] = useState<Map<number, EquipoHistorial>>(new Map());
+  const [historialEditando, setHistorialEditando] = useState<EquipoHistorial | null>(null);
+  const [descarteTarget,  setDescarteTarget]  = useState<DescarteTarget | null>(null);
+  const [equipoTarget,    setEquipoTarget]    = useState<EquipoInstancia | null>(null);
   const [descartes, setDescartes]           = useState<Map<number, DescartesMaterial>>(new Map());
   const [enUsoMovs, setEnUsoMovs]           = useState<MovimientoStock[]>([]);
   const [reportesEquiposMap, setReportesEquiposMap]   = useState<Map<number, EquipoHistorial>>(new Map());
@@ -208,8 +216,8 @@ export function usePostClase(id: string | undefined) {
     const accion = existente ? "actualizado" : "registrado";
     const label  = tipo === "expirado" ? "Expirado" : "Rotura";
     const unidad = recursos.find((r) => r.id === recursoId)?.unidad ?? "uds.";
-    setMensajeOk(`Descarte ${accion}: ${label} — ${cantidad} ${unidad} de ${recurso.nombre}`);
-  }, [descarteTarget, recursos, getExistente, pedido]);
+    mostrarSnackbar(`Descarte ${accion}: ${label} — ${cantidad} ${unidad} de ${recurso.nombre}`, "success");
+  }, [descarteTarget, recursos, getExistente, pedido, mostrarSnackbar]);
 
   const handleConfirmarCambioEstado = useCallback(async (estado: EstadoEquipo, comentario?: string | null) => {
     if (!equipoTarget || !pedido) return;
@@ -234,6 +242,7 @@ export function usePostClase(id: string | undefined) {
         next.set(nuevo.equipoId, nuevo);
         return next;
       });
+      mostrarSnackbar(`Equipo #${equipoTarget.id} actualizado a "${estado === "mantenimiento" ? "Mantenimiento" : "Fuera de servicio"}"`, "success");
       setHistorialEquipos((prev) => {
         const idx = prev.findIndex((h) => h.id === nuevo.id);
         if (idx >= 0) {
@@ -251,6 +260,7 @@ export function usePostClase(id: string | undefined) {
       setEquipoTarget(null);
       setHistorialEditando(null);
     }
+  }, [equipoTarget, pedido, historialEditando, mostrarSnackbar]);
   }, [equipoTarget, pedido, historialEditando, refreshInstancias]);
 
   const handleEliminarHistorial = useCallback(async (historialId: number) => {
@@ -262,6 +272,7 @@ export function usePostClase(id: string | undefined) {
         next.delete(equipoTarget.id);
         return next;
       });
+      mostrarSnackbar(`Reporte del equipo #${equipoTarget.id} eliminado`, "success");
       setHistorialEquipos((prev) => prev.filter((h) => h.id !== historialId));
       await refreshInstancias();
       setMensajeOk(`Reporte del equipo #${equipoTarget.id} eliminado, vuelve a disponible`);
@@ -271,6 +282,7 @@ export function usePostClase(id: string | undefined) {
       setEquipoTarget(null);
       setHistorialEditando(null);
     }
+  }, [equipoTarget, mostrarSnackbar]);
   }, [equipoTarget, refreshInstancias]);
 
   const completarMantenimientoEquipo = useCallback(async (equipoId: number) => {
@@ -351,23 +363,23 @@ export function usePostClase(id: string | undefined) {
         }
         return next;
       });
-      setMensajeOk("Descarte eliminado");
+      mostrarSnackbar("Descarte eliminado", "success");
     } catch (err) {
       console.error("Error al eliminar descarte", err);
     }
-  }, []);
+  }, [mostrarSnackbar]);
 
   const handleVolver = () => navigate(`/pedidos/${pedido?.id}`);
 
   const getCantidadMaximaEnUso = useCallback((recursoId: number): number => {
     return enUsoMovs
       .filter((m) => m.recursoId === recursoId)
-      .reduce((sum, m) => sum + m.cantidad, 0);
+      .reduce((sum, m) => sum + Number(m.cantidad), 0);
   }, [enUsoMovs]);
 
   const sumaMap = (m?: EdificioEntries) => {
     let s = 0;
-    if (m) for (const e of m.values()) s += e.cantidad;
+    if (m) for (const e of m.values()) s += Number(e.cantidad);
     return s;
   };
   const getCantidadMaximaDescarte = useCallback((recursoId: number, tipo: "expirado" | "rotura"): number => {
@@ -385,7 +397,7 @@ export function usePostClase(id: string | undefined) {
       if (m.recursoId === recursoId && m.edificio) {
         const existing = agg.get(m.edificio.id);
         if (existing) {
-          existing.cantidad += m.cantidad;
+          existing.cantidad += Number(m.cantidad);
         } else {
           agg.set(m.edificio.id, { id: m.edificio.id, nombre: m.edificio.nombre, cantidad: m.cantidad });
         }
@@ -417,13 +429,11 @@ export function usePostClase(id: string | undefined) {
     historialEditando,
     descarteTarget,
     equipoTarget,
-    mensajeOk,
     materialesPedido,
     equiposPedido,
     setDescarteTarget,
     setEquipoTarget,
     setHistorialEditando,
-    setMensajeOk,
     handleConfirmarDescarte,
     handleConfirmarCambioEstado,
     handleEliminarHistorial,

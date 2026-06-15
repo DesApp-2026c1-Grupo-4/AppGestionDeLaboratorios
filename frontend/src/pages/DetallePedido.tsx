@@ -1,6 +1,5 @@
 import {
   Box,
-  Breadcrumbs,
   Chip,
   CircularProgress,
   Divider,
@@ -47,7 +46,7 @@ export function DetallePedido() {
   const navigate = useNavigate();
   const theme = useTheme();
   const currentUser = getCurrentUser();
-  const detalleVolverUrl = currentUser?.role === "Docente" ? "/docente/mis-pedidos" : currentUser?.role === "Mantenimiento" ? "/mantenimiento" : "/pedidos";
+  const detalleVolverUrl = currentUser?.role === "Docente" ? "/docente/mis-pedidos" : currentUser?.role === "Mantenimiento" ? "/mantenimiento/pedidos" : "/pedidos";
   
   const [loading, setLoading] = useState(true);
   const [pedido, setPedido] = useState<PedidoResponse | null>(null);
@@ -119,17 +118,17 @@ export function DetallePedido() {
   const equipos = (recursosAgrupados?.equipos ?? []).map(r => ({
     id: String(r.recursoId),
     nombre: r.nombre,
-    cantidad: r.cantidad,
+    cantidad: Number(r.cantidad),
   }));
   const materiales = (recursosAgrupados?.materiales ?? []).map(r => ({
     id: String(r.recursoId),
     nombre: r.nombre,
-    cantidad: r.cantidad,
+    cantidad: Number(r.cantidad),
   }));
   const reactivos = (recursosAgrupados?.reactivos ?? []).map(r => ({
     id: String(r.recursoId),
     nombre: r.nombre,
-    cantidad: r.cantidad,
+    cantidad: Number(r.cantidad),
   }));
 
   const secciones: SeccionRecursosProps[] = [
@@ -167,18 +166,6 @@ export function DetallePedido() {
 
   return (
     <Box sx={{ maxWidth: 900, mx: "auto", px: { xs: 2, sm: 3 }, py: 4 }}>
-      <Breadcrumbs sx={{ mb: 2 }}>
-        <Link
-          underline="hover"
-          color="inherit"
-          component="button"
-          onClick={handleVolver}
-        >
-          Volver
-        </Link>
-        <Typography color="text.primary">Detalle</Typography>
-      </Breadcrumbs>
-
       <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mb: 3 }}>
         <Tooltip title="Volver">
           <IconButton onClick={handleVolver} size="small">

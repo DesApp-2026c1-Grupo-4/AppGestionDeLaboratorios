@@ -113,6 +113,7 @@ describe("usePostClase", () => {
       tipo: "desperfecto",
       comentario: "Revisar",
     });
+    expect(result.current.historialEquiposMap.get(99)?.estadoNuevo).toBe("mantenimiento");
     expect(result.current.reportesEquiposMap.get(99)?.estadoNuevo).toBe("mantenimiento");
     expect(result.current.mensajeOk).toContain("Equipo #99");
   });
@@ -183,7 +184,6 @@ describe("usePostClase", () => {
       pedidoId: 12,
       edificioId: 1,
     });
-    expect(result.current.mensajeOk).toContain("registrado");
   });
 
   it("actualiza movimiento de descarte existente con handleConfirmarDescarte", async () => {

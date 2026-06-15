@@ -19,6 +19,7 @@ import {
   MenuItem,
 } from "@mui/material";
 import { Add, Edit, Business, DeleteSweep, WarningAmber, Close, Delete } from "@mui/icons-material";
+import { formatearCantidad, sugerirRedondeoMultiplos } from "../../utils/formatearCantidad";
 
 interface EntradaDescarte {
   movimientoId: number;
@@ -38,6 +39,7 @@ interface DescarteDialogProps {
   recursoNombre:  string;
   recursoUnidad:  string;
   tipo:           "expirado" | "rotura";
+  esReactivo?:    boolean;
   existente:      EntradaDescarte | null;
   existingEntries?: EntradaDescarte[];
   edificioId?:    number;
@@ -47,13 +49,12 @@ interface DescarteDialogProps {
   onEliminar:     (movimientoId: number) => void;
 }
 
-const int = (n: number) => Math.trunc(n);
-
 export function DescarteDialog({
   open,
   recursoNombre,
   recursoUnidad,
   tipo,
+  esReactivo = false,
   existente,
   existingEntries,
   edificioId: initialEdificioId,
@@ -75,7 +76,7 @@ export function DescarteDialog({
     puedeEditar ? "editar" : "crear"
   );
   const [edificioId, setEdificioId] = useState<number | "">(initialEdificioId ?? "");
-  const [cantidad, setCantidad] = useState(existente ? String(existente.cantidad) : "");
+  const [cantidad, setCantidad] = useState(existente ? String(Number(existente.cantidad)) : "");
 
   useEffect(() => {
     if (!open) return;
@@ -84,7 +85,7 @@ export function DescarteDialog({
     setStep("elegir");
     setModo(puedeEditar ? "editar" : "crear");
     setEdificioId(initialEdificioId ?? "");
-    setCantidad(existente ? String(existente.cantidad) : "");
+    setCantidad(existente ? String(Number(existente.cantidad)) : "");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
@@ -107,17 +108,21 @@ export function DescarteDialog({
   }, [step, modo, edificiosFiltrados.length, puedeCrear, puedeEditar]);
 
   const edificioSeleccionado = edificiosFiltrados.find((e) => e.id === edificioId);
-  const cantEdificio = edificioSeleccionado?.cantidad ?? 0;
+  const cantEdificio = Number(edificioSeleccionado?.cantidad ?? 0);
   const maxDelEdificio = edificioId !== "" ? cantEdificio : 0;
-  const cantNum = parseInt(cantidad) || 0;
-  const isValid = edificioId !== "" && cantNum >= 1 && cantNum <= maxDelEdificio;
+  const cantNum = Number(cantidad) || 0;
+  const minCant = esReactivo ? 0.25 : 1;
+  const esMultiploValido = !esReactivo || cantNum === 0 || cantNum % 0.25 === 0;
+  const isValid = edificioId !== "" && cantNum >= minCant && cantNum <= maxDelEdificio && esMultiploValido;
   const errorMsg = edificioId === ""
     ? ""
     : cantNum > maxDelEdificio
-      ? `Stock insuficiente: el edificio "${edificioSeleccionado?.nombre}" dispone de ${int(cantEdificio)} ${recursoUnidad}`
-      : cantNum < 1 && cantidad !== ""
-        ? "Debe ser al menos 1"
-        : "";
+      ? `Stock insuficiente: el edificio "${edificioSeleccionado?.nombre}" dispone de ${formatearCantidad(cantEdificio)} ${recursoUnidad}`
+      : cantNum < minCant
+        ? `Debe ser al menos ${minCant}`
+        : !esMultiploValido
+          ? `La cantidad debe ser múltiplo de 0.25. ${sugerirRedondeoMultiplos(cantNum)}`
+          : "";
 
   const handleClose = () => { setClosing(true); onClose(); };
 
@@ -136,10 +141,10 @@ export function DescarteDialog({
         <DialogContent>
           <Box sx={{ p: 1.5, bgcolor: "grey.50", borderRadius: 1, mb: 2 }}>
             <Typography variant="caption" color="text.secondary">
-              Total consumido: {int(edificiosDisponibles.reduce((s, e) => s + (e.total ?? e.cantidad), 0))} {recursoUnidad}
+              Total consumido: {formatearCantidad(edificiosDisponibles.reduce((s, e) => s + Number(e.total ?? e.cantidad), 0))} {recursoUnidad}
             </Typography>
             <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
-              Registrado: {int((existingEntries ?? []).reduce((s, e) => s + e.cantidad, 0))} {recursoUnidad}
+              Registrado: {formatearCantidad((existingEntries ?? []).reduce((s, e) => s + Number(e.cantidad), 0))} {recursoUnidad}
             </Typography>
           </Box>
 
@@ -183,7 +188,7 @@ export function DescarteDialog({
                         handleClose();
                       } else {
                         setEdificioId(ed.id);
-                        if (entry) setCantidad(String(entry.cantidad));
+                        if (entry) setCantidad(String(Number(entry.cantidad)));
                         setStep("form");
                       }
                     }}
@@ -198,8 +203,8 @@ export function DescarteDialog({
                       <Typography variant="body2" sx={{ fontWeight: 500 }}>{ed.nombre}</Typography>
                       <Typography variant="caption" color="text.secondary">
                         {modo === "crear"
-                          ? `${int(ed.total ?? ed.cantidad)} ${recursoUnidad} usados`
-                          : `${int(entry?.cantidad ?? 0)} ${recursoUnidad} registrados`
+                          ? `${formatearCantidad(ed.total ?? ed.cantidad)} ${recursoUnidad} usados`
+                          : `${formatearCantidad(entry?.cantidad ?? 0)} ${recursoUnidad} registrados`
                         }
                       </Typography>
                     </Box>
@@ -244,12 +249,12 @@ export function DescarteDialog({
               </Typography>
             )}
             <Typography variant="caption" color="text.secondary">
-              Máximo disponible: {int(maxDelEdificio)} {recursoUnidad}
+              Máximo disponible: {formatearCantidad(maxDelEdificio)} {recursoUnidad}
             </Typography>
             {modo === "crear" && (
               <Box sx={{ mt: 0.5, display: "flex", flexWrap: "wrap", gap: 0.5 }}>
                 {edificiosFiltrados.map((ed) => (
-                  <Chip key={ed.id} label={`${ed.nombre}: ${int(ed.total ?? ed.cantidad)} ${recursoUnidad}`} size="small" variant="outlined" />
+                  <Chip key={ed.id} label={`${ed.nombre}: ${formatearCantidad(ed.total ?? ed.cantidad)} ${recursoUnidad}`} size="small" variant="outlined" />
                 ))}
               </Box>
             )}
@@ -275,7 +280,7 @@ export function DescarteDialog({
                       <Business fontSize="small" sx={{ color: "text.secondary" }} />
                       <Box>
                         <Typography variant="body2">{ed.nombre}</Typography>
-                        <Typography variant="caption" color="text.secondary">{int(ed.total ?? ed.cantidad)} {recursoUnidad}</Typography>
+                        <Typography variant="caption" color="text.secondary">{formatearCantidad(ed.total ?? ed.cantidad)} {recursoUnidad}</Typography>
                       </Box>
                     </Box>
                   </MenuItem>
@@ -289,7 +294,7 @@ export function DescarteDialog({
             type="number" fullWidth size="small"
             value={cantidad}
             onChange={(e) => setCantidad(e.target.value)}
-            slotProps={{ htmlInput: { min: 1, max: maxDelEdificio || 999999 } }}
+            slotProps={{ htmlInput: { min: minCant, max: maxDelEdificio || 999999, step: esReactivo ? 0.25 : 1 } }}
             autoFocus
             disabled={edificioId === "" && edificiosFiltrados.length > 1}
           />
@@ -307,7 +312,7 @@ export function DescarteDialog({
 
           {!closing && !errorMsg && edificioId !== "" && (
             <Chip
-              label={`Máx. ${int(maxDelEdificio)} ${recursoUnidad}`}
+              label={`Máx. ${formatearCantidad(maxDelEdificio)} ${recursoUnidad}`}
               size="small"
               variant="outlined"
               sx={{ alignSelf: "flex-start" }}

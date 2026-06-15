@@ -653,7 +653,7 @@ export class ReservaService {
     }[] = [];
 
     for (const recurso of recursosMateriales) {
-      const stockActual = Math.floor(stockPorRecurso.get(recurso.id) || 0);
+      const stockActual = stockPorRecurso.get(recurso.id) || 0;
       const comprometido = comprometidosPorRecurso.get(recurso.id) || 0;
       const disponible = this.calcularDisponibilidadStock(
         stockActual,
@@ -727,11 +727,9 @@ export class ReservaService {
     }[] = [];
 
     for (const recurso of recursosReactivos) {
-      const stockActual = Math.floor(
-        (recurso as any).requierePreparacion
-          ? await this.stockService.getCantidadDisponible(recurso.id)
-          : stockPorRecurso.get(recurso.id) || 0
-      );
+      const stockActual = (recurso as any).requierePreparacion
+        ? await this.stockService.getCantidadDisponible(recurso.id)
+        : stockPorRecurso.get(recurso.id) || 0;
       const comprometido = comprometidosPorRecurso.get(recurso.id) || 0;
       const disponible = this.calcularDisponibilidadStock(
         stockActual,

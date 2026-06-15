@@ -17,6 +17,7 @@ import {
   Apartment,
 } from "@mui/icons-material";
 import type { VerificacionDisponibilidad } from "../../types";
+import { formatearCantidad } from "../../utils/formatearCantidad";
 
 interface PanelDisponibilidadProps {
   verificacion: VerificacionDisponibilidad;
@@ -128,10 +129,10 @@ export function PanelDisponibilidad({ verificacion }: PanelDisponibilidadProps) 
                 </Typography>
                 <Box sx={{ display: "flex", justifyContent: "space-between", mt: 1, alignItems: "center" }}>
                   <Typography variant="caption">
-                    Solicitado: <strong>{eq.solicitado}</strong>
+                    Solicitado: <strong>{formatearCantidad(eq.solicitado)}</strong>
                   </Typography>
                   <Typography variant="caption" sx={{ color: eq.suficiente ? theme.palette.success.main : theme.palette.error.main }}>
-                    Disponible sin reserva: <strong>{eq.disponible}</strong>
+                    Disponible sin reserva: <strong>{formatearCantidad(eq.disponible)}</strong>
                   </Typography>
                 </Box>
               </Box>
@@ -162,10 +163,10 @@ export function PanelDisponibilidad({ verificacion }: PanelDisponibilidadProps) 
                 </Box>
                 <Box sx={{ display: "flex", justifyContent: "space-between", mt: 1, alignItems: "center" }}>
                   <Typography variant="caption">
-                    Solicitado: <strong>{mat.solicitado}</strong>
+                    Solicitado: <strong>{formatearCantidad(mat.solicitado)}</strong>
                   </Typography>
                   <Typography variant="caption" sx={{ color: mat.suficiente ? theme.palette.success.main : theme.palette.error.main }}>
-                    Disponible sin reserva: <strong>{mat.stockActual}</strong>
+                    Disponible sin reserva: <strong>{formatearCantidad(mat.stockActual)}</strong>
                   </Typography>
                 </Box>
               </Box>
@@ -201,10 +202,10 @@ export function PanelDisponibilidad({ verificacion }: PanelDisponibilidadProps) 
                 )}
                 <Box sx={{ display: "flex", justifyContent: "space-between", mt: 1, alignItems: "center" }}>
                   <Typography variant="caption">
-                    Solicitado: <strong>{rea.solicitado}</strong>
+                    Solicitado: <strong>{formatearCantidad(rea.solicitado)}</strong>
                   </Typography>
                   <Typography variant="caption" sx={{ color: rea.suficiente ? theme.palette.success.main : theme.palette.error.main }}>
-                    Disponible sin reserva: <strong>{rea.stockActual}</strong>
+                    Disponible sin reserva: <strong>{formatearCantidad(rea.stockActual)}</strong>
                   </Typography>
                 </Box>
               </Box>

@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Container, Snackbar, Alert, type SelectChangeEvent } from "@mui/material";
+import { Container, type SelectChangeEvent } from "@mui/material";
 import type { RefObject } from "react";
 import type { RecursoItem, VerificacionDisponibilidad, PersonalMantenimiento } from "../../types";
 import type { PedidoResponse } from "../../services/api";
@@ -18,12 +18,6 @@ interface Laboratorio {
   id: number;
   nombre: string;
   capacidad: number;
-}
-
-interface ResultadoGuardado {
-  open: boolean;
-  message: string;
-  severity: "success" | "error";
 }
 
 interface EvaluacionPedidoContenidoProps {
@@ -49,7 +43,6 @@ interface EvaluacionPedidoContenidoProps {
   modalValidacionAbierto: boolean;
   mensajeRestriccion: string;
   erroresValidacion: string[];
-  snackbarEvaluacion: ResultadoGuardado;
   lastActiveRef: RefObject<HTMLElement | null>;
   editable: boolean;
   onVolver: () => void;
@@ -71,7 +64,6 @@ interface EvaluacionPedidoContenidoProps {
   personalMantenimientoList: PersonalMantenimiento[];
   personalMantenimientoSeleccionadoId: number | "";
   errorPersonalMantenimiento: string | null;
-  onCerrarSnackbar: () => void;
 }
 
 export function EvaluacionPedidoContenido({
@@ -97,7 +89,6 @@ export function EvaluacionPedidoContenido({
   modalValidacionAbierto,
   mensajeRestriccion,
   erroresValidacion,
-  snackbarEvaluacion,
   lastActiveRef,
   editable,
   onVolver,
@@ -119,7 +110,6 @@ export function EvaluacionPedidoContenido({
   personalMantenimientoList,
   personalMantenimientoSeleccionadoId,
   errorPersonalMantenimiento,
-  onCerrarSnackbar,
 }: EvaluacionPedidoContenidoProps) {
   const recursosEditables = useMemo(
     () => ({ equiposEditados, materialesEditados, reactivosEditados, stockPorRecurso }),
@@ -206,19 +196,6 @@ export function EvaluacionPedidoContenido({
         onConfirmar={onConfirmarAccion}
       />
 
-      <Snackbar
-        open={snackbarEvaluacion.open}
-        autoHideDuration={3000}
-        onClose={onCerrarSnackbar}
-      >
-        <Alert
-          severity={snackbarEvaluacion.severity}
-          onClose={onCerrarSnackbar}
-          sx={{ width: "100%" }}
-        >
-          {snackbarEvaluacion.message}
-        </Alert>
-      </Snackbar>
     </Container>
   );
 }

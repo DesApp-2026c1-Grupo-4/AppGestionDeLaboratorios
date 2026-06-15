@@ -7,8 +7,6 @@ import {
   Container,
   Paper,
   Typography,
-  Alert,
-  Snackbar,
   useTheme,
 } from "@mui/material";
 import { ArrowBack, Save } from "@mui/icons-material";
@@ -21,6 +19,7 @@ import { useInformacionPedido } from "../../hooks/useInformacionPedido";
 import { SECCIONES_RECURSOS, type FormPedidoFormValues } from "./formPedidoConfig";
 import { InformacionPedido } from "../../components/FormPedidoYEditarPedido/InformacionPedido";
 import { SeccionRecursosForm } from "../../components/FormPedidoYEditarPedido/SeccionRecursosForm";
+import { useSnackbar } from "../../hooks/useSnackbar";
 
 const DEFAULT_VALUES: FormPedidoFormValues = {
   fecha: "",
@@ -50,11 +49,7 @@ export function FormPedido() {
   const [recursosAgrupados, setRecursosAgrupados] = useState<RecursosAgrupados | null>(null);
   const [stockPorRecurso, setStockPorRecurso] = useState<Record<number, number>>({});
   const [error, setError] = useState<string | null>(null);
-  const [snackbar, setSnackbar] = useState<{ open: boolean; message: string; severity: "success" | "error" }>({
-    open: false,
-    message: "",
-    severity: "success",
-  });
+  const { mostrarSnackbar } = useSnackbar();
 
   const [modalAbierto, setModalAbierto] = useState<{ equipos: boolean; materiales: boolean; reactivos: boolean }>({
     equipos: false,
@@ -77,12 +72,8 @@ export function FormPedido() {
   });
 
   const mostrarSnackbarErrorGeneral = useCallback(() => {
-    setSnackbar({
-      open: true,
-      message: "Error al crear pedido, complete correctamente los campos",
-      severity: "error",
-    });
-  }, []);
+    mostrarSnackbar("Error al crear pedido, complete correctamente los campos", "error");
+  }, [mostrarSnackbar]);
 
   const {
     recursosPorSeccion,
@@ -103,20 +94,12 @@ export function FormPedido() {
   });
 
   const handleEquiposNoDisponiblesRemovidos = useCallback(() => {
-    setSnackbar({
-      open: true,
-      message: "Se eliminaron equipos no disponibles para ese edificio.",
-      severity: "error",
-    });
-  }, []);
+    mostrarSnackbar("Se eliminaron equipos no disponibles para ese edificio.", "error");
+  }, [mostrarSnackbar]);
 
   const handleLaboratorioNoDisponibleRemovido = useCallback(() => {
-    setSnackbar({
-      open: true,
-      message: "Se eliminó el laboratorio seleccionado porque no está disponible para la nueva fecha o jornada.",
-      severity: "error",
-    });
-  }, []);
+    mostrarSnackbar("Se eliminó el laboratorio seleccionado porque no está disponible para la nueva fecha o jornada.", "error");
+  }, [mostrarSnackbar]);
 
   const watchedFecha = useWatch({ control, name: "fecha" }) as string;
   const watchedJornada = useWatch({ control, name: "jornada" }) as string;
@@ -206,7 +189,7 @@ export function FormPedido() {
     const appendFn = tipo === "equipos" ? recursosPorSeccion.equipo.append : tipo === "materiales" ? recursosPorSeccion.material.append : recursosPorSeccion.reactivo.append;
     const result = await appendFn({ recursoId: recurso.id, nombre: recurso.nombre, cantidad });
     if (!result) {
-      setSnackbar({ open: true, message: "No se pudo agregar el recurso. Verifique que no esté duplicado y tenga stock disponible.", severity: "error" });
+      mostrarSnackbar("No se pudo agregar el recurso. Verifique que no esté duplicado y tenga stock disponible.", "error");
     }
     handleCloseModal(tipo);
   };
@@ -221,12 +204,12 @@ export function FormPedido() {
     }
 
     if (!data.docenteId || data.docenteId === 0) {
-      setSnackbar({ open: true, message: "Debe seleccionar un docente", severity: "error" });
+      mostrarSnackbar("Debe seleccionar un docente", "error");
       return;
     }
 
     if (!data.jornada || !data.cantidadAlumnos || !data.laboratorioId || data.laboratorioId === 0) {
-      setSnackbar({ open: true, message: "Por favor complete todos los campos obligatorios", severity: "error" });
+      mostrarSnackbar("Por favor complete todos los campos obligatorios", "error");
       return;
     }
 
@@ -248,12 +231,12 @@ export function FormPedido() {
         reactivos: data.reactivos.map((r) => ({ recursoId: r.recursoId, cantidad: r.cantidad })),
       });
 
-      setSnackbar({ open: true, message: "Pedido creado exitosamente", severity: "success" });
+      mostrarSnackbar("Pedido creado exitosamente", "success");
       setTimeout(() => {
         navigate(`/pedidos/${created.id}`);
       }, 3000);
     } catch (err) {
-      setSnackbar({ open: true, message: "Error al crear el pedido. Por favor intente de nuevo.", severity: "error" });
+      mostrarSnackbar("Error al crear el pedido. Por favor intente de nuevo.", "error");
       console.error(err);
       setGuardando(false);
       submitRef.current = false;
@@ -364,14 +347,6 @@ export function FormPedido() {
         </form>
       </Paper>
 
-      <Snackbar
-        open={snackbar.open}
-        onClose={() => setSnackbar({ ...snackbar, open: false })}
-      >
-        <Alert severity={snackbar.severity} onClose={() => setSnackbar({ ...snackbar, open: false })}>
-          {snackbar.message}
-        </Alert>
-      </Snackbar>
     </Container>
   );
 }

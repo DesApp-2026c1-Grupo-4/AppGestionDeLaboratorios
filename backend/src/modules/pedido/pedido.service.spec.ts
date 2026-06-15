@@ -4,7 +4,9 @@ import { PedidoService } from './pedido.service';
 import { Pedido } from './pedido.entity';
 import { PedidoRecurso } from '../pedido-recurso/pedido-recurso.entity';
 import { Recurso } from '../recurso/recurso.entity';
+import { ReactivoSustancia } from '../reactivo-sustancia/reactivo-sustancia.entity';
 import { Laboratorio } from '../laboratorio/laboratorio.entity';
+import { Stock } from '../stock/stock.entity';
 import { StockService } from '../stock/stock.service';
 import { HistorialService } from '../historial/historial.service';
 import { ReservaService } from '../reserva/reserva.service';
@@ -66,6 +68,16 @@ describe('PedidoService - Evaluación', () => {
     createFromPedido: jest.fn().mockResolvedValue([]),
   };
 
+  const mockStockRepository = {
+    find: jest.fn(),
+    findOne: jest.fn(),
+    findOneBy: jest.fn(),
+  };
+
+  const mockReactivoSustanciaRepository = {
+    find: jest.fn(),
+  };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -73,7 +85,9 @@ describe('PedidoService - Evaluación', () => {
         { provide: getRepositoryToken(Pedido), useValue: mockPedidoRepository },
         { provide: getRepositoryToken(PedidoRecurso), useValue: mockPedidoRecursoRepository },
         { provide: getRepositoryToken(Recurso), useValue: mockRecursoRepository },
+        { provide: getRepositoryToken(ReactivoSustancia), useValue: mockReactivoSustanciaRepository },
         { provide: getRepositoryToken(Laboratorio), useValue: mockLaboratorioRepository },
+        { provide: getRepositoryToken(Stock), useValue: mockStockRepository },
         { provide: StockService, useValue: mockStockService },
         { provide: HistorialService, useValue: mockHistorialService },
         { provide: ReservaService, useValue: mockReservaService },

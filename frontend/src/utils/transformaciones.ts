@@ -72,6 +72,13 @@ export interface Stock {
   recurso_id: number;
   cantidad_actual: number;
   edificio?: { id: number; nombre: string } | null;
+  esDerivado?: boolean;
+  sustancias?: {
+    sustanciaId: number;
+    nombre: string;
+    cantidadPorUnidad: number;
+    stockActual: number;
+  }[];
 }
 
 export function toLocalStock(s: StockRecurso): Stock {
@@ -79,6 +86,8 @@ export function toLocalStock(s: StockRecurso): Stock {
     recurso_id: s.recursoId,
     cantidad_actual: s.cantidadActual,
     edificio: s.edificio ? { id: s.edificio.id, nombre: s.edificio.nombre } : null,
+    esDerivado: s.esDerivado ?? false,
+    sustancias: s.sustancias ?? undefined,
   };
 }
 
