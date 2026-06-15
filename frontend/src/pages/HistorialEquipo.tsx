@@ -273,7 +273,7 @@ export function HistorialEquipo() {
           <Table size="small">
             <TableHead>
               <TableRow sx={{ bgcolor: "grey.50" }}>
-                <TableCell sx={{ fontWeight: 600 }}>Fecha</TableCell>
+                  <TableCell sx={{ fontWeight: 600, whiteSpace: "nowrap" }}>Fecha</TableCell>
                 <TableCell sx={{ fontWeight: 600 }}>Estado nuevo</TableCell>
                 <TableCell sx={{ fontWeight: 600 }}>Tipo</TableCell>
                 <TableCell sx={{ fontWeight: 600 }}>Usos restantes</TableCell>
@@ -284,10 +284,16 @@ export function HistorialEquipo() {
             <TableBody>
               {historialFiltrado.map((h) => (
                 <TableRow key={h.id} hover>
-                  <TableCell>
+                  <TableCell sx={{ whiteSpace: "nowrap" }}>
                     <Typography variant="body2">
-                      {new Date(h.createdAt).toLocaleDateString("es-AR")}{" "}
-                      {new Date(h.createdAt).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: true })}
+                      {new Date(h.createdAt).toLocaleString("es-AR", {
+                        day: "2-digit",
+                        month: "2-digit",
+                        year: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                        hour12: false,
+                      })}
                     </Typography>
                   </TableCell>
                   <TableCell>
@@ -319,11 +325,11 @@ export function HistorialEquipo() {
                     {h.pedidoId != null ? (
                       <Chip label={`#${h.pedidoId}`} size="small" variant="outlined" />
                     ) : (
-                      <Typography variant="body2" color="text.disabled">Automático</Typography>
+                      <Typography variant="body2" color="text.disabled">—</Typography>
                     )}
                   </TableCell>
                   <TableCell>
-                    <Typography variant="body2" color="text.secondary">
+                    <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: "normal", wordBreak: "break-word" }}>
                       {h.comentario || "—"}
                     </Typography>
                   </TableCell>

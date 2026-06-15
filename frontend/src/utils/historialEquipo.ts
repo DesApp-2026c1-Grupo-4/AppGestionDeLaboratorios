@@ -193,15 +193,17 @@ export function buildHistorialEquipoPdf(params: {
 
   drawSectionTitle("Movimientos", "Detalle cronológico de los cambios de estado");
   const tableHeaderHeight = 24;
-  const tableRowHeight = 32;
-  const fechaW = 130;
-  const tipoW = 80;
-  const estadoW = 80;
+  const tableRowHeight = 38;
+  const fechaW = 80;
+  const tipoW = 85;
+  const estadoW = 75;
   const pedidoW = 60;
+  const usosW = 50;
   const tableGroupPadding = 10;
   const rowGap = 6;
   const tableContentX = marginX + tableGroupPadding;
   const tableContentWidth = usableWidth - tableGroupPadding * 2;
+  const comentarioW = tableContentWidth - fechaW - tipoW - estadoW - pedidoW - usosW - 24;
   const rowBlockHeight = tableRowHeight + rowGap;
   const pageBottomY = pageHeight - marginY;
   const titleSpace = 24;
@@ -218,6 +220,7 @@ export function buildHistorialEquipoPdf(params: {
     doc.text("Estado", tableContentX + fechaW + tipoW + 12, headerY + 16);
     doc.text("Pedido", tableContentX + fechaW + tipoW + estadoW + 12, headerY + 16);
     doc.text("Usos", tableContentX + fechaW + tipoW + estadoW + pedidoW + 12, headerY + 16);
+    doc.text("Comentario", tableContentX + fechaW + tipoW + estadoW + pedidoW + usosW + 12, headerY + 16);
   };
 
   const drawMovementsRow = (h: EquipoHistorial, rowY: number, index: number) => {
@@ -229,16 +232,25 @@ export function buildHistorialEquipoPdf(params: {
     doc.setTextColor(15, 23, 42);
     doc.setFont("helvetica", "normal");
     doc.setFontSize(9);
-    const fecha = new Date(h.createdAt).toLocaleDateString("es-AR");
+    const fecha = new Date(h.createdAt).toLocaleString("es-AR", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    });
     doc.text(fecha, tableContentX + 12, rowY + 20);
 
     doc.setDrawColor(accent[0], accent[1], accent[2]);
     doc.setTextColor(accent[0], accent[1], accent[2]);
     doc.setFont("helvetica", "bold");
+    doc.setFontSize(8);
     doc.setFillColor(255, 255, 255);
-    const tipoW2 = Math.min(70, tipoW - 4);
+    const tipoW2 = tipoW - 12;
     doc.roundedRect(tableContentX + fechaW + 12, rowY + 7, tipoW2, 18, 4, 4, "FD");
     doc.text(tipoLabelMap[h.tipo ?? ""] ?? h.tipo ?? "—", tableContentX + fechaW + 16, rowY + 19);
+    doc.setFontSize(9);
 
     doc.setTextColor(55, 65, 81);
     doc.setFont("helvetica", "normal");
@@ -250,6 +262,14 @@ export function buildHistorialEquipoPdf(params: {
 
     const usos = h.usosRestantes != null ? String(h.usosRestantes) : "—";
     doc.text(usos, tableContentX + fechaW + tipoW + estadoW + pedidoW + 12, rowY + 20);
+
+    const comentario = h.comentario || "—";
+    const maxComentarioW = comentarioW - 8;
+    const comentarioX = tableContentX + fechaW + tipoW + estadoW + pedidoW + usosW + 12;
+    const comentarioLines = doc.splitTextToSize(comentario, Math.max(maxComentarioW, 20));
+    comentarioLines.slice(0, 2).forEach((line: string, i: number) => {
+      doc.text(line, comentarioX, rowY + 20 + i * 12);
+    });
   };
 
   if (historial.length === 0) {
