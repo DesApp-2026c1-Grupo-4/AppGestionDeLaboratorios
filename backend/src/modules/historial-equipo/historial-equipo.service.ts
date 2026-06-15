@@ -97,9 +97,10 @@ export class HistorialEquipoService {
     return saved;
   }
 
-  async createUso(equipoId: number, usosRestantes: number): Promise<EquipoHistorial> {
+  async createUso(equipoId: number, usosRestantes: number, pedidoId?: number): Promise<EquipoHistorial> {
     const record = this.historialRepository.create({
       equipoId,
+      pedidoId,
       estadoNuevo: EstadoEquipo.DISPONIBLE,
       tipo: 'uso',
       usosRestantes,
