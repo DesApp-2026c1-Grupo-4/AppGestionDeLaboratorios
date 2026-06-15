@@ -15,6 +15,16 @@ export class HistorialEquipoService {
   ) {}
 
   async create(dto: CreateEquipoHistorialDto): Promise<EquipoHistorial> {
+    if (!dto.tipo) {
+      if (dto.pedidoId != null) {
+        if (dto.estadoNuevo === EstadoEquipo.MANTENIMIENTO || dto.estadoNuevo === EstadoEquipo.FUERA_SERVICIO) {
+          dto.tipo = 'desperfecto';
+        } else if (dto.estadoNuevo === EstadoEquipo.DISPONIBLE) {
+          dto.tipo = 'mantenimiento';
+        }
+      }
+    }
+
     if (dto.pedidoId != null) {
       const esReporte = dto.estadoNuevo === EstadoEquipo.MANTENIMIENTO || dto.estadoNuevo === EstadoEquipo.FUERA_SERVICIO;
       const esCompletado = dto.estadoNuevo === EstadoEquipo.DISPONIBLE;
@@ -73,6 +83,7 @@ export class HistorialEquipoService {
       equipoId,
       pedidoId: undefined,
       estadoNuevo: EstadoEquipo.MANTENIMIENTO,
+      tipo: 'mantenimiento',
       usosRestantes: 0,
     });
     const saved = await this.historialRepository.save(record);
@@ -82,6 +93,16 @@ export class HistorialEquipoService {
     await this.equipoRepository.save(equipo);
 
     return saved;
+  }
+
+  async createUso(equipoId: number, usosRestantes: number): Promise<EquipoHistorial> {
+    const record = this.historialRepository.create({
+      equipoId,
+      estadoNuevo: EstadoEquipo.DISPONIBLE,
+      tipo: 'uso',
+      usosRestantes,
+    });
+    return this.historialRepository.save(record);
   }
 
   async update(id: number, dto: UpdateEquipoHistorialDto): Promise<EquipoHistorial> {
@@ -124,30 +145,26 @@ export class HistorialEquipoService {
       throw new NotFoundException(`Historial de equipo con ID ${id} no encontrado`);
     }
 
-    const equipo = await this.equipoRepository.findOneBy({ id: record.equipoId });
+    const equipoId = record.equipoId;
+    await this.historialRepository.remove(record);
+
+    const equipo = await this.equipoRepository.findOneBy({ id: equipoId });
     if (equipo) {
-      if (record.estadoNuevo === EstadoEquipo.DISPONIBLE && record.pedidoId != null) {
-        const report = await this.historialRepository.findOne({
-          where: [
-            { equipoId: record.equipoId, pedidoId: record.pedidoId, estadoNuevo: EstadoEquipo.MANTENIMIENTO },
-            { equipoId: record.equipoId, pedidoId: record.pedidoId, estadoNuevo: EstadoEquipo.FUERA_SERVICIO },
-          ],
-        });
-        if (report) {
-          equipo.estado = report.estadoNuevo as EstadoEquipo;
-          equipo.usosRestantes = report.usosRestantes ?? equipo.cantidadUsos;
-        } else {
-          equipo.estado = EstadoEquipo.DISPONIBLE;
-          equipo.usosRestantes = record.usosRestantes ?? equipo.cantidadUsos;
-        }
+      const last = await this.historialRepository.findOne({
+        where: { equipoId },
+        order: { createdAt: 'DESC' },
+      });
+
+      if (last) {
+        equipo.estado = last.estadoNuevo as EstadoEquipo;
+        equipo.usosRestantes = last.usosRestantes ?? equipo.cantidadUsos;
       } else {
         equipo.estado = EstadoEquipo.DISPONIBLE;
-        equipo.usosRestantes = record.usosRestantes ?? equipo.cantidadUsos;
+        equipo.usosRestantes = equipo.cantidadUsos;
       }
       await this.equipoRepository.save(equipo);
     }
 
-    await this.historialRepository.remove(record);
     return { success: true };
   }
 

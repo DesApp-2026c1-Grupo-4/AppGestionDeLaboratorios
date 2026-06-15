@@ -1,9 +1,10 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, CreateDateColumn, UpdateDateColumn } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, CreateDateColumn, UpdateDateColumn, Unique } from 'typeorm';
 import { ApiProperty } from '@nestjs/swagger';
 import { Equipo, EstadoEquipo } from '../equipo/equipo.entity';
 import { Pedido } from '../pedido/pedido.entity';
 
 @Entity('historial_equipos')
+@Unique(['tipo', 'pedidoId', 'equipoId'])
 export class EquipoHistorial {
   @ApiProperty({ description: 'ID del registro de historial' })
   @PrimaryGeneratedColumn()
@@ -20,6 +21,10 @@ export class EquipoHistorial {
   @ApiProperty({ description: 'Nuevo estado del equipo', enum: EstadoEquipo })
   @Column({ length: 20 })
   estadoNuevo!: string;
+
+  @ApiProperty({ description: 'Tipo de cambio', enum: ['uso', 'desperfecto', 'mantenimiento'] })
+  @Column({ length: 20 })
+  tipo!: 'uso' | 'desperfecto' | 'mantenimiento';
 
   @ApiProperty({ description: 'Comentario opcional sobre el cambio de estado', required: false })
   @Column({ type: 'text', nullable: true })

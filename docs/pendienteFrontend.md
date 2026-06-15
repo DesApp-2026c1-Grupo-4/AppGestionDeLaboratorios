@@ -219,6 +219,91 @@ Sin cambios. La documentación Swagger es responsabilidad del backend.
 ### 6.2 Tests del hook usePostClase ✅
 
 - [x] `usePostClase.test.ts` — Mockear llamadas API y verificar que `handleConfirmarCambioEstado` crea/edita historial correctamente, `handleConfirmarDescarte` crea/edita/elimina movimientos, y `handleEliminarHistorial` elimina historial y revierte estado del equipo.
+---
+
+## 6. Columna `tipo` en historial_equipos — visualización en frontend
+
+### Resumen
+Agregar la columna `tipo` (`"uso"`, `"desperfecto"`, `"mantenimiento"`) en todos los componentes que muestran el historial de equipos. Además, enviar `tipo` al crear registros de historial desde PostClase.
+
+### 6.1 types.ts — Interfaces
+
+- [ ] `EquipoHistorial`: Agregar `tipo: 'uso' | 'desperfecto' | 'mantenimiento'`
+- [ ] `CreateEquipoHistorialPayload`: Agregar `tipo?: 'uso' | 'desperfecto' | 'mantenimiento'`
+- [ ] `UpdateEquipoHistorialPayload`: Agregar `tipo?: 'uso' | 'desperfecto' | 'mantenimiento'`
+
+### 6.2 services/api.ts
+
+- [ ] Sin cambios. El `tipo` viaja dentro del body de `createHistorial` / `updateHistorial`. Ya está tipado por `CreateEquipoHistorialPayload`.
+
+### 6.3 hooks/usePostClase.ts
+
+#### `handleConfirmarCambioEstado(estado, comentario)`:
+- [ ] Al **crear** historial (`apiEquipos.createHistorial`), pasar `tipo: "desperfecto"`:
+  ```typescript
+  nuevo = await apiEquipos.createHistorial({
+    equipoId: equipoTarget.id,
+    pedidoId: pedido.id,
+    estadoNuevo: estado,
+    comentario,
+    tipo: "desperfecto",   // ← nuevo
+  });
+  ```
+- [ ] Al **editar** historial (`apiEquipos.updateHistorial`), no es necesario pasar `tipo` (el backend lo mantiene del registro original).
+
+#### `completarMantenimientoEquipo(equipoId)`:
+- [ ] Sin cambios. La creación del historial con `tipo: "mantenimiento"` la maneja el backend en `completarMantenimiento`.
+
+### 6.4 Components — Visualización de `tipo`
+
+#### 6.4.1 HistorialEquipoDialog.tsx (Gestión de Recursos)
+
+- [ ] Agregar columna "Tipo" entre "Estado nuevo" y "Usos restantes".
+- [ ] Mapear valor a etiqueta human-readable + Chip coloreado:
+  - `"uso"` → `Chip "Uso"` color `info`
+  - `"desperfecto"` → `Chip "Desperfecto"` color `error`
+  - `"mantenimiento"` → `Chip "Mantenimiento"` color `warning`
+- [ ] Si `tipo` no está presente (registros legacy), mostrar `"—"`.
+
+#### 6.4.2 EquiposEstadoTable.tsx (PostClase) — Eliminar verificación de último registro
+
+Con la nueva lógica del backend (`remove()` revierte al registro más reciente), ya no es necesario validar que el registro sea el último para habilitar/deshabilitar botones.
+
+- [ ] Eliminar `ultimoIdPorEquipo` (useMemo) y las variables derivadas `esUltimoReporte` y `esUltimoCompletado`.
+- [ ] Simplificar `disabled` en botón "Reportar"/"Reportado":
+  ```typescript
+  // Antes:
+  disabled={!!completado || (reportado && !esUltimoReporte)}
+  // Después:
+  disabled={!!completado}
+  ```
+- [ ] Simplificar `disabled` en botón "Mantenimiento"/"Completado":
+  ```typescript
+  // Antes:
+  disabled={!reportado || reporte?.estadoNuevo === "fuera_servicio" || (completado ? !esUltimoCompletado : !esUltimoReporte) || (!completado && inst.estado !== "mantenimiento")}
+  // Después:
+  disabled={!reportado || reporte?.estadoNuevo === "fuera_servicio" || (!completado && inst.estado !== "mantenimiento")}
+  ```
+- [ ] Simplificar `Tooltip` de "Mantenimiento" eliminando referencias a "último registro".
+
+#### 6.4.3 EstadoEquipoDialog.tsx (PostClase)
+
+- [ ] Sin cambios UI. El `tipo: "desperfecto"` se envía al crear/editar el reporte en el hook.
+
+### 6.5 Páginas adicionales que usen `HistorialEquipoDialog`
+
+- [ ] Verificar que todas las páginas que importan y usan `HistorialEquipoDialog` muestren correctamente la nueva columna "Tipo" (sin cambios adicionales, el diálogo se actualiza internamente).
+
+### Resumen de cambios — Item 6
+
+| Archivo | Cambio | Estado |
+|---------|--------|--------|
+| `src/types.ts` | Agregar `tipo` en `EquipoHistorial`, `CreateEquipoHistorialPayload`, `UpdateEquipoHistorialPayload` | ⏳ |
+| `src/hooks/usePostClase.ts` | `handleConfirmarCambioEstado` — pasar `tipo: "desperfecto"` al crear historial | ⏳ |
+| `src/components/GestionRecursos/HistorialEquipoDialog.tsx` | Agregar columna "Tipo" con Chip coloreado | ⏳ |
+
+---
+
 # Frontend - Reactivos preparados a partir de Sustancias Básicas
 
 ## Resumen
