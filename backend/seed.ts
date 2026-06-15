@@ -232,7 +232,7 @@ async function seed() {
   const historialEquipoData = equiposCreados.map((eq) => ({
     equipoId: eq.id,
     estadoNuevo: eq.estado,
-    tipo: 'mantenimiento' as const,
+    tipo: 'ingreso' as const,
     comentario: 'Ingreso del equipo',
     usosRestantes: eq.cantidadUsos,
   }));
