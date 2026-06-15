@@ -1,4 +1,3 @@
-import { useMemo } from "react";
 import {
   Box,
   Button,
@@ -26,7 +25,7 @@ import {
   type EquipoInstancia,
   type RecursoResponse,
   type EquipoHistorial,
-} from "../../services/api";
+} from "../../types";
 
 const chipConfig: Record<string, { label: string; color: "success" | "warning" | "error" }> = {
   disponible:     { label: "Disponible",        color: "success" },
@@ -42,7 +41,6 @@ const iconoReporte: Record<string, React.ReactNode> = {
 interface EquiposEstadoTableProps {
   equiposPedido: RecursoResponse[];
   instancias: EquipoInstancia[];
-  historialEquipos: EquipoHistorial[];
   reportesEquiposMap: Map<number, EquipoHistorial>;
   completadosEquiposMap: Map<number, EquipoHistorial>;
   getNombreTipo: (recursoId: number) => string;
@@ -53,7 +51,6 @@ interface EquiposEstadoTableProps {
 export function EquiposEstadoTable({
   equiposPedido,
   instancias,
-  historialEquipos,
   reportesEquiposMap,
   completadosEquiposMap,
   getNombreTipo,
@@ -63,17 +60,6 @@ export function EquiposEstadoTable({
   const theme = useTheme();
 
   const headerSx = { fontWeight: 600 };
-
-  const ultimoIdPorEquipo = useMemo(() => {
-    const map = new Map<number, number>();
-    for (const h of historialEquipos) {
-      const prev = map.get(h.equipoId);
-      if (!prev || h.id > prev) {
-        map.set(h.equipoId, h.id);
-      }
-    }
-    return map;
-  }, [historialEquipos]);
 
   return (
     <Paper variant="outlined" sx={{ borderRadius: 2, overflow: "hidden" }}>
@@ -118,10 +104,6 @@ export function EquiposEstadoTable({
                 const completado = completadosEquiposMap.get(inst.id);
                 const reportado  = !!reporte;
 
-                const ultimoId = ultimoIdPorEquipo.get(inst.id);
-                const esUltimoReporte    = reportado    && reporte.id    === ultimoId;
-                const esUltimoCompletado = !!completado && completado.id === ultimoId;
-
                 const chipLabel = base.label;
                 const chipColor = base.color;
 
@@ -163,14 +145,14 @@ export function EquiposEstadoTable({
                               color={colorBotonReporte}
                               startIcon={iconoBotonReporte}
                               onClick={() => onReportar(inst)}
-                              disabled={!!completado || (reportado && !esUltimoReporte)}
+                              disabled={!!completado}
                               sx={{ textTransform: "none", width: 130 }}
                             >
                               {reportado ? "Reportado" : "Reportar"}
                             </Button>
                           </span>
                         </Tooltip>
-                        <Tooltip title={!reportado ? "No hay reporte para completar mantenimiento" : reporte?.estadoNuevo === "fuera_servicio" ? "No se puede completar mantenimiento de un equipo fuera de servicio" : completado ? (esUltimoCompletado ? "Eliminar mantenimiento" : "No es el último registro") : inst.estado !== "mantenimiento" ? "El equipo no está en mantenimiento" : !esUltimoReporte ? "No es el último registro" : "Confirmar mantenimiento realizado"}>
+                        <Tooltip title={!reportado && inst.estado !== "mantenimiento" ? "No hay reporte para completar mantenimiento" : reporte?.estadoNuevo === "fuera_servicio" ? "No se puede completar mantenimiento de un equipo fuera de servicio" : completado ? "Eliminar mantenimiento" : inst.estado !== "mantenimiento" ? "El equipo no está en mantenimiento" : "Confirmar mantenimiento realizado"}>
                           <span>
                             <Button
                               size="small"
@@ -178,7 +160,7 @@ export function EquiposEstadoTable({
                               color="success"
                               startIcon={<CheckCircle fontSize="small" />}
                               onClick={() => onCompletarMantenimiento?.(inst)}
-                              disabled={!reportado || reporte?.estadoNuevo === "fuera_servicio" || (completado ? !esUltimoCompletado : !esUltimoReporte) || (!completado && inst.estado !== "mantenimiento")}
+                              disabled={reporte?.estadoNuevo === "fuera_servicio" || (!completado && inst.estado !== "mantenimiento")}
                               sx={{ textTransform: "none", width: 130 }}
                             >
                               {completado ? "Completado" : "Mantenimiento"}

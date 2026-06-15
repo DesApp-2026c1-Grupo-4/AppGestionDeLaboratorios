@@ -47,7 +47,6 @@ describe("EquiposEstadoTable", () => {
       <EquiposEstadoTable
         equiposPedido={[]}
         instancias={[instanciaDisponible]}
-        historialEquipos={[]}
         reportesEquiposMap={new Map()}
         completadosEquiposMap={new Map()}
         getNombreTipo={getNombreTipo}
@@ -62,7 +61,6 @@ describe("EquiposEstadoTable", () => {
       <EquiposEstadoTable
         equiposPedido={[{ recurso: { id: 10, nombre: "Microscopio" } }] as any[]}
         instancias={[]}
-        historialEquipos={[]}
         reportesEquiposMap={new Map()}
         completadosEquiposMap={new Map()}
         getNombreTipo={getNombreTipo}
@@ -77,7 +75,6 @@ describe("EquiposEstadoTable", () => {
       <EquiposEstadoTable
         equiposPedido={[{ recurso: { id: 10, nombre: "Microscopio" } }] as any[]}
         instancias={[instanciaDisponible]}
-        historialEquipos={[]}
         reportesEquiposMap={new Map()}
         completadosEquiposMap={new Map()}
         getNombreTipo={getNombreTipo}
@@ -93,7 +90,6 @@ describe("EquiposEstadoTable", () => {
       <EquiposEstadoTable
         equiposPedido={[{ recurso: { id: 10, nombre: "Microscopio" } }] as any[]}
         instancias={[instanciaMantenimiento]}
-        historialEquipos={[historialMock]}
         reportesEquiposMap={reportesMap}
         completadosEquiposMap={new Map()}
         getNombreTipo={getNombreTipo}
@@ -112,7 +108,6 @@ describe("EquiposEstadoTable", () => {
       <EquiposEstadoTable
         equiposPedido={[{ recurso: { id: 10, nombre: "Microscopio" } }] as any[]}
         instancias={[instanciaDisponible]}
-        historialEquipos={[]}
         reportesEquiposMap={new Map()}
         completadosEquiposMap={new Map()}
         getNombreTipo={getNombreTipo}
@@ -129,7 +124,6 @@ describe("EquiposEstadoTable", () => {
       <EquiposEstadoTable
         equiposPedido={[{ recurso: { id: 10, nombre: "Microscopio" } }] as any[]}
         instancias={[instanciaDisponible]}
-        historialEquipos={[{ ...historialMock, id: 99, estadoNuevo: "disponible", equipoId: 1 }]}
         reportesEquiposMap={new Map()}
         completadosEquiposMap={completadosMap}
         getNombreTipo={getNombreTipo}
@@ -147,7 +141,6 @@ describe("EquiposEstadoTable", () => {
       <EquiposEstadoTable
         equiposPedido={[{ recurso: { id: 10, nombre: "Microscopio" } }] as any[]}
         instancias={[instanciaMantenimiento]}
-        historialEquipos={[historialMock]}
         reportesEquiposMap={reportesMap}
         completadosEquiposMap={new Map()}
         getNombreTipo={getNombreTipo}

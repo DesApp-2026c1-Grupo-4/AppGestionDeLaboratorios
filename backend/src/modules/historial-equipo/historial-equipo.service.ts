@@ -22,6 +22,8 @@ export class HistorialEquipoService {
         } else if (dto.estadoNuevo === EstadoEquipo.DISPONIBLE) {
           dto.tipo = 'mantenimiento';
         }
+      } else {
+        dto.tipo = 'ingreso';
       }
     }
 

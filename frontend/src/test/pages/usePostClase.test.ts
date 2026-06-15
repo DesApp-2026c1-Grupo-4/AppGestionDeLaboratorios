@@ -110,6 +110,7 @@ describe("usePostClase", () => {
       equipoId: 99,
       pedidoId: 12,
       estadoNuevo: "mantenimiento",
+      tipo: "desperfecto",
       comentario: "Revisar",
     });
     expect(result.current.reportesEquiposMap.get(99)?.estadoNuevo).toBe("mantenimiento");

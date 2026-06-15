@@ -32,6 +32,22 @@ const estadoColorMap: Record<string, "success" | "warning" | "error"> = {
   fuera_servicio: "error",
 };
 
+const tipoLabelMap: Record<string, string> = {
+  uso: "Uso",
+  desperfecto: "Desperfecto",
+  mantenimiento: "Mantenimiento",
+  arreglo: "Arreglo",
+  ingreso: "Ingreso",
+};
+
+const tipoColorMap: Record<string, "info" | "error" | "warning" | "success" | "primary"> = {
+  uso: "info",
+  desperfecto: "error",
+  mantenimiento: "warning",
+  arreglo: "success",
+  ingreso: "primary",
+};
+
 interface HistorialEquipoDialogProps {
   open: boolean;
   equipoId: number;
@@ -83,13 +99,14 @@ export function HistorialEquipoDialog({ open, equipoId, equipoNombre, onClose }:
           <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2, mt: 1 }}>
             <Table size="small">
               <TableHead>
-                <TableRow sx={{ bgcolor: "grey.50" }}>
-                  <TableCell sx={{ fontWeight: 600 }}>Fecha</TableCell>
-                  <TableCell sx={{ fontWeight: 600 }}>Estado nuevo</TableCell>
-                  <TableCell sx={{ fontWeight: 600 }}>Usos restantes</TableCell>
-                  <TableCell sx={{ fontWeight: 600 }}>Pedido</TableCell>
-                  <TableCell sx={{ fontWeight: 600 }}>Comentario</TableCell>
-                </TableRow>
+                  <TableRow sx={{ bgcolor: "grey.50" }}>
+                      <TableCell sx={{ fontWeight: 600 }}>Fecha</TableCell>
+                      <TableCell sx={{ fontWeight: 600 }}>Estado nuevo</TableCell>
+                      <TableCell sx={{ fontWeight: 600 }}>Tipo</TableCell>
+                      <TableCell sx={{ fontWeight: 600 }}>Usos restantes</TableCell>
+                      <TableCell sx={{ fontWeight: 600 }}>Pedido</TableCell>
+                      <TableCell sx={{ fontWeight: 600 }}>Comentario</TableCell>
+                    </TableRow>
               </TableHead>
               <TableBody>
                 {historial.map((h) => (
@@ -101,17 +118,30 @@ export function HistorialEquipoDialog({ open, equipoId, equipoNombre, onClose }:
                       </Typography>
                     </TableCell>
                     <TableCell>
-                      <Chip
-                        label={estadoLabelMap[h.estadoNuevo] ?? h.estadoNuevo}
-                        size="small"
-                        color={estadoColorMap[h.estadoNuevo] ?? "default"}
-                      />
-                    </TableCell>
-                    <TableCell>
-                      <Typography variant="body2">
-                        {h.usosRestantes != null ? h.usosRestantes : "—"}
-                      </Typography>
-                    </TableCell>
+                        <Chip
+                          label={estadoLabelMap[h.estadoNuevo] ?? h.estadoNuevo}
+                          size="small"
+                          color={estadoColorMap[h.estadoNuevo] ?? "default"}
+                        />
+                      </TableCell>
+                      <TableCell>
+                        {h.tipo ? (
+                          <Chip
+                            label={tipoLabelMap[h.tipo] ?? h.tipo}
+                            size="small"
+                            color={tipoColorMap[h.tipo] ?? "default"}
+                            variant="outlined"
+                            sx={{ fontWeight: 500 }}
+                          />
+                        ) : (
+                          <Typography variant="body2" color="text.disabled">—</Typography>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <Typography variant="body2">
+                          {h.usosRestantes != null ? h.usosRestantes : "—"}
+                        </Typography>
+                      </TableCell>
                     <TableCell>
                       {h.pedidoId != null ? (
                         <Chip label={`#${h.pedidoId}`} size="small" variant="outlined" />

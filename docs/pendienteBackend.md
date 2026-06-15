@@ -274,3 +274,33 @@ Agregar una columna `tipo` a la tabla `historial_equipos` con 3 valores posibles
 | `historial-equipo.service.ts` | Auto-detect `tipo`, nuevo `createUso()`, `tipo` en `createAutomatico()`, rewrite `remove()` | ✅ |
 | `equipo.service.ts` | `decrementarUsos()` → crear `uso`, `completarMantenimiento()` → pasar `tipo` | ✅ |
 | `seed.ts` | Agregar `tipo` en registros de historial seedeados | ✅ |
+
+---
+
+## 7. Columna `tipo` — nuevos valores `arreglo` e `ingreso`
+
+### Objetivo
+Agregar dos nuevos valores al enum `tipo` de `historial_equipos`:
+- **`arreglo`** — Cambio manual de estado a "disponible" desde Gestión de Recursos (cuando se repara un equipo en "fuera_servicio").
+- **`ingreso`** — Registro de ingreso de un nuevo equipo al sistema.
+
+### 7.1 Entity (`historial-equipo.entity.ts`)
+- [x] Actualizar tipo union a `'uso' | 'desperfecto' | 'mantenimiento' | 'arreglo' | 'ingreso'`
+- [x] Actualizar `@ApiProperty` enum
+
+### 7.2 DTO (`historial-equipo.dto.ts`)
+- [x] Agregar `'arreglo'` e `'ingreso'` al array `TIPOS_HISTORIAL`
+- [x] Actualizar `@ApiProperty` enum en Create y Update DTOs
+- [x] Actualizar tipo union en `@IsIn()`
+
+### 7.3 Service (`historial-equipo.service.ts`)
+- [x] Auto-detect: cuando `pedidoId` es `null` y no se envía `tipo`, default a `'ingreso'`
+- [x] El resto de los tipos (`arreglo`) se envían explícitamente desde el frontend
+
+### 7.4 Resumen de cambios — Item 7
+
+| Archivo | Cambio | Estado |
+|---------|--------|--------|
+| `historial-equipo.entity.ts` | Agregar `'arreglo'` e `'ingreso'` al tipo union + enum Swagger | ✅ |
+| `historial-equipo.dto.ts` | Agregar nuevos valores a `TIPOS_HISTORIAL`, `@IsIn()` y `@ApiProperty` | ✅ |
+| `historial-equipo.service.ts` | Auto-detect: fallback a `'ingreso'` cuando no hay `pedidoId` | ✅ |

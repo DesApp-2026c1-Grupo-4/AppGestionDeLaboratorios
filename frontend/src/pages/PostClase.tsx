@@ -20,7 +20,6 @@ export function PostClase() {
     error,
     pedido,
     instancias,
-    historialEquipos,
     reportesEquiposMap,
     completadosEquiposMap,
     historialEditando,
@@ -130,7 +129,6 @@ export function PostClase() {
       <EquiposEstadoTable
         equiposPedido={equiposPedido}
         instancias={instancias}
-        historialEquipos={historialEquipos}
         reportesEquiposMap={reportesEquiposMap}
         completadosEquiposMap={completadosEquiposMap}
         getNombreTipo={getNombreTipo}

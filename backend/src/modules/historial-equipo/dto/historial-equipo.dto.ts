@@ -1,7 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsNumber, IsOptional, IsString, IsNotEmpty, IsIn } from 'class-validator';
 
-const TIPOS_HISTORIAL = ['uso', 'desperfecto', 'mantenimiento'] as const;
+const TIPOS_HISTORIAL = ['uso', 'desperfecto', 'mantenimiento', 'arreglo', 'ingreso'] as const;
 
 export class CreateEquipoHistorialDto {
   @ApiProperty({ description: 'ID del equipo', example: 1 })
@@ -19,11 +19,11 @@ export class CreateEquipoHistorialDto {
   @IsNotEmpty()
   estadoNuevo!: string;
 
-  @ApiPropertyOptional({ description: 'Tipo de cambio', enum: ['uso', 'desperfecto', 'mantenimiento'], example: 'desperfecto' })
+  @ApiPropertyOptional({ description: 'Tipo de cambio', enum: ['uso', 'desperfecto', 'mantenimiento', 'arreglo', 'ingreso'], example: 'desperfecto' })
   @IsOptional()
   @IsString()
   @IsIn(TIPOS_HISTORIAL)
-  tipo?: 'uso' | 'desperfecto' | 'mantenimiento';
+  tipo?: 'uso' | 'desperfecto' | 'mantenimiento' | 'arreglo' | 'ingreso';
 
   @ApiPropertyOptional({ description: 'Comentario opcional sobre el cambio de estado', example: 'Equipo enviado a mantenimiento preventivo' })
   @IsOptional()
@@ -43,11 +43,11 @@ export class UpdateEquipoHistorialDto {
   @IsNotEmpty()
   estadoNuevo?: string;
 
-  @ApiPropertyOptional({ description: 'Tipo de cambio', enum: ['uso', 'desperfecto', 'mantenimiento'], example: 'mantenimiento' })
+  @ApiPropertyOptional({ description: 'Tipo de cambio', enum: ['uso', 'desperfecto', 'mantenimiento', 'arreglo', 'ingreso'], example: 'mantenimiento' })
   @IsOptional()
   @IsString()
   @IsIn(TIPOS_HISTORIAL)
-  tipo?: 'uso' | 'desperfecto' | 'mantenimiento';
+  tipo?: 'uso' | 'desperfecto' | 'mantenimiento' | 'arreglo' | 'ingreso';
 
   @ApiPropertyOptional({ description: 'Comentario opcional sobre el cambio de estado', example: 'Equipo reparado y disponible' })
   @IsOptional()

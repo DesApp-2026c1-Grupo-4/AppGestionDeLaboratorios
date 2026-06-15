@@ -136,6 +136,22 @@ export function usePostClase(id: string | undefined) {
     if (id) fetchData();
   }, [id]);
 
+  const refreshInstancias = useCallback(async () => {
+    if (!pedido) return;
+    try {
+      const reservaData = await apiReservas.getByPedido(pedido.id);
+      if (reservaData?.equipos) {
+        setInstancias(reservaData.equipos.map((re) => ({
+          id: re.equipo.id,
+          recurso_id: re.equipo.recurso.id,
+          estado: re.equipo.estado as EstadoEquipo,
+        })));
+      }
+    } catch (e) {
+      console.error("Error al refrescar instancias", e);
+    }
+  }, [pedido]);
+
   const getRecursoFull = (recursoId: number) => recursos.find((r) => r.id === recursoId);
   const getUnidad      = (recursoId: number) => getRecursoFull(recursoId)?.unidad ?? "uds.";
   const getNombreTipo  = (recursoId: number) => getRecursoFull(recursoId)?.nombre ?? `Recurso #${recursoId}`;
@@ -210,6 +226,7 @@ export function usePostClase(id: string | undefined) {
           pedidoId: pedido.id,
           estadoNuevo: estado,
           comentario,
+          tipo: "desperfecto",
         });
       }
       setReportesEquiposMap((prev) => {
@@ -226,9 +243,7 @@ export function usePostClase(id: string | undefined) {
         }
         return [...prev, nuevo];
       });
-      setInstancias((prev) => prev.map((inst) =>
-        inst.id === equipoTarget.id ? { ...inst, estado } : inst
-      ));
+      await refreshInstancias();
       setMensajeOk(`Equipo #${equipoTarget.id} actualizado a "${estado === "mantenimiento" ? "Mantenimiento" : "Fuera de servicio"}"`);
     } catch (err) {
       console.error("Error al cambiar estado del equipo", err);
@@ -236,7 +251,7 @@ export function usePostClase(id: string | undefined) {
       setEquipoTarget(null);
       setHistorialEditando(null);
     }
-  }, [equipoTarget, pedido, historialEditando]);
+  }, [equipoTarget, pedido, historialEditando, refreshInstancias]);
 
   const handleEliminarHistorial = useCallback(async (historialId: number) => {
     if (!equipoTarget) return;
@@ -248,9 +263,7 @@ export function usePostClase(id: string | undefined) {
         return next;
       });
       setHistorialEquipos((prev) => prev.filter((h) => h.id !== historialId));
-      setInstancias((prev) => prev.map((inst) =>
-        inst.id === equipoTarget.id ? { ...inst, estado: "disponible" as EstadoEquipo } : inst
-      ));
+      await refreshInstancias();
       setMensajeOk(`Reporte del equipo #${equipoTarget.id} eliminado, vuelve a disponible`);
     } catch (err) {
       console.error("Error al eliminar historial del equipo", err);
@@ -258,15 +271,13 @@ export function usePostClase(id: string | undefined) {
       setEquipoTarget(null);
       setHistorialEditando(null);
     }
-  }, [equipoTarget]);
+  }, [equipoTarget, refreshInstancias]);
 
   const completarMantenimientoEquipo = useCallback(async (equipoId: number) => {
     if (!pedido) return;
     try {
-      const equipoActualizado = await apiEquipos.completarMantenimiento(equipoId, pedido.id);
-      setInstancias((prev) => prev.map((inst) =>
-        inst.id === equipoId ? { ...inst, estado: equipoActualizado.estado as EstadoEquipo } : inst
-      ));
+      await apiEquipos.completarMantenimiento(equipoId, pedido.id);
+      await refreshInstancias();
 
       const historialActualizado = await apiEquipos.getHistorialByPedido(pedido.id);
       setHistorialEquipos(historialActualizado);
@@ -285,7 +296,7 @@ export function usePostClase(id: string | undefined) {
     } catch (err) {
       console.error("Error al completar mantenimiento", err);
     }
-  }, [pedido]);
+  }, [pedido, refreshInstancias]);
 
   const handleEliminarCompletado = useCallback(async (historialId: number, equipoId: number) => {
     if (!pedido) return;
@@ -305,15 +316,12 @@ export function usePostClase(id: string | undefined) {
       }
       setReportesEquiposMap(nuevosReportes);
       setCompletadosEquiposMap(nuevosCompletados);
-      const report = nuevosReportes.get(equipoId);
-      setInstancias((prev) => prev.map((inst) =>
-        inst.id === equipoId ? { ...inst, estado: (report?.estadoNuevo ?? "disponible") as EstadoEquipo } : inst
-      ));
+      await refreshInstancias();
       setMensajeOk(`Mantenimiento deshecho para el equipo #${equipoId}`);
     } catch (err) {
       console.error("Error al eliminar completado", err);
     }
-  }, [pedido]);
+  }, [pedido, refreshInstancias]);
 
   const handleEliminarDescarte = useCallback(async (movimientoId: number) => {
     try {
