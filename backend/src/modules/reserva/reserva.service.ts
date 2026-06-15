@@ -754,43 +754,44 @@ export class ReservaService {
   }
 
   async getOcupacion(fecha: string): Promise<OcupacionFechaDto> {
-    const totalLaboratorios = await this.laboratorioRepository.count();
+    const totalLabs = await this.laboratorioRepository.count();
+    const jornadas = ['Mañana', 'Tarde', 'Noche'];
+    const numJornadas = jornadas.length;
+    const totalCapacidad = totalLabs * numJornadas;
 
     const reservas = await this.reservaLaboratorioRepo.find({
       where: { fecha },
       relations: ['pedido'],
     });
 
-    const jornadas = ['Mañana', 'Tarde', 'Noche'];
     const detallePorJornada: OcupacionJornadaDto[] = [];
-    const laboratoriosOcupadosEnDia = new Set<number>();
+    let totalOcupados = 0;
 
     for (const jornada of jornadas) {
       const reservasJornada = reservas.filter(
         (r) => r.jornada === jornada && r.pedido?.estado === 'Aceptado'
       );
       const ocupadosJornada = new Set(reservasJornada.map((r) => r.laboratorioId));
-      ocupadosJornada.forEach((id) => laboratoriosOcupadosEnDia.add(id));
+      totalOcupados += ocupadosJornada.size;
 
       detallePorJornada.push({
         jornada,
         laboratoriosOcupados: ocupadosJornada.size,
-        ocupacion: totalLaboratorios > 0
-          ? Math.round((ocupadosJornada.size / totalLaboratorios) * 100 * 100) / 100
+        ocupacion: totalLabs > 0
+          ? Math.round((ocupadosJornada.size / totalLabs) * 100 * 100) / 100
           : 0,
       });
     }
 
-    const laboratoriosOcupados = laboratoriosOcupadosEnDia.size;
-    const laboratoriosLibres = totalLaboratorios - laboratoriosOcupados;
+    const laboratoriosLibres = totalCapacidad - totalOcupados;
 
     return {
       fecha,
-      totalLaboratorios,
-      laboratoriosOcupados,
+      totalLaboratorios: totalCapacidad,
+      laboratoriosOcupados: totalOcupados,
       laboratoriosLibres,
-      ocupacion: totalLaboratorios > 0
-        ? Math.round((laboratoriosOcupados / totalLaboratorios) * 100 * 100) / 100
+      ocupacion: totalCapacidad > 0
+        ? Math.round((totalOcupados / totalCapacidad) * 100 * 100) / 100
         : 0,
       detallePorJornada,
     };

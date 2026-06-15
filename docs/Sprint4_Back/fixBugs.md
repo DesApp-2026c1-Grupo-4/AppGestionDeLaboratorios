@@ -1,4 +1,43 @@
-﻿# Fix: usosRestantes se reduce al togglear checkbox de tarea
+﻿# Fix: estadística del calendario no considera turnos
+
+## Bug
+En el panel de métricas del calendario, `totalLaboratorios` era simplemente la cantidad de laboratorios registrados (ej: 10). No consideraba que cada laboratorio puede usarse en múltiples turnos (Mañana, Tarde, Noche). La ocupación real debería calcularse sobre la **capacidad total del día** = laboratorios × turnos.
+
+## Causa raíz
+En `backend/src/modules/reserva/reserva.service.ts:756`:
+- `totalLaboratorios = laboratorioRepository.count()` — solo cuenta labs
+- `laboratoriosOcupados` cuenta labs únicos con al menos una reserva en el día
+- No se multiplica por la cantidad de turnos para obtener la capacidad real
+
+## Cambios
+
+### 1. Backend — getOcupacion() ahora calcula capacidad total
+**Archivo:** `backend/src/modules/reserva/reserva.service.ts`
+
+- `totalCapacidad = totalLabs * 3` (Mañana, Tarde, Noche)
+- `laboratoriosOcupados` suma los ocupados de cada jornada (no únicos del día)
+- `laboratoriosLibres = totalCapacidad - laboratoriosOcupados`
+- Ocupación por jornada sigue usando `totalLabs` como base
+
+### 2. Frontend — etiqueta actualizada
+**Archivo:** `frontend/src/components/CalendarioReservas/PanelMetricasDia.tsx`
+
+- `"TOTAL LABORATORIOS"` → `"CAPACIDAD TOTAL"`
+
+## Escenarios cubiertos
+
+| Escenario | Antes (bug) | Después (fix) |
+|-----------|-------------|---------------|
+| 10 labs, 0 reservas | 0/10 = 0% | 0/30 = 0% |
+| 10 labs, 5 labs ocupados en 1 turno | 5/10 = 50% | 5/30 = 16.67% |
+| 10 labs, 5 en Mañana + 3 en Tarde + 2 en Noche | 5/10 = 50% (solo únicos) | 10/30 = 33.33% |
+| 10 labs, 10 labs ocupados en los 3 turnos | 10/10 = 100% | 30/30 = 100% |
+
+✅ Implementado.
+
+---
+
+# Fix: usosRestantes se reduce al togglear checkbox de tarea
 
 ## Bug
 Al marcar/desmarcar el checkbox de una tarea, usosRestantes del equipo se decrementa cada vez que se marca pero **nunca se restaura** al desmarcar. Tras N toggles, el equipo pierde ~N/2 usos de más.
@@ -41,3 +80,5 @@ Similar a decrementarEquiposPorTarea() pero llama a equipoService.incrementarUso
 | Marcar/desmarcar repetidamente | Pierde usos ✗ | Mantiene cuenta correcta ✓ |
 | Equipo llega a 0 usos por última tarea | Se pone MANTENIMIENTO ✓ | Se pone MANTENIMIENTO ✓ |
 | Desmarcar esa última tarea | Sigue en MANTENIMIENTO ✗ | Vuelve a DISPONIBLE ✓ |
+
+✅ Implementado.
