@@ -51,6 +51,15 @@ export function useGestionRecursos() {
   const [stock, setStock] = useState<Stock[]>([]);
   const [equipos, setEquipos] = useState<Equipo[]>([]);
   const [equiposDetallados, setEquiposDetallados] = useState<EquipoDetallado[]>([]);
+
+  const refreshEquiposDetallados = useCallback(async () => {
+    try {
+      const data = await apiEquipos.getDetallados();
+      setEquiposDetallados(data);
+    } catch (error) {
+      console.error("Error al refrescar equipos detallados:", error);
+    }
+  }, []);
   const [laboratorios, setLaboratorios] = useState<Laboratorio[]>([]);
   const [edificios, setEdificios] = useState<Edificio[]>([]);
   const [tiposRecurso, setTiposRecurso] = useState<TipoRecurso[]>([]);
@@ -238,6 +247,7 @@ export function useGestionRecursos() {
         equipoId: res.id,
         estadoNuevo: data.estado,
         comentario: "Ingreso del equipo",
+        tipo: "ingreso",
       });
 
       setEquipos(prev => [...prev, {
@@ -250,6 +260,7 @@ export function useGestionRecursos() {
       }]);
       await inicializar();
       mostrarSnackbar("Equipo creado correctamente", "success");
+      await refreshEquiposDetallados();
     } catch (error) {
       console.error("Error al crear equipo:", error);
       mostrarSnackbar("Error al crear el equipo", "error");
@@ -273,6 +284,7 @@ export function useGestionRecursos() {
           equipoId: id,
           estadoNuevo: data.estado,
           comentario,
+          tipo: "arreglo",
         });
       }
 
@@ -286,6 +298,7 @@ export function useGestionRecursos() {
       } : e));
       await inicializar();
       mostrarSnackbar("Equipo actualizado correctamente", "success");
+      await refreshEquiposDetallados();
     } catch (error) {
       console.error("Error al editar equipo:", error);
       mostrarSnackbar("Error al editar el equipo", "error");
@@ -298,6 +311,7 @@ export function useGestionRecursos() {
       setEquipos(prev => prev.filter(e => e.id !== id));
       await inicializar();
       mostrarSnackbar("Equipo eliminado correctamente", "success");
+      await refreshEquiposDetallados();
     } catch (error) {
       console.error("Error al eliminar equipo:", error);
       mostrarSnackbar("Error al eliminar el equipo", "error");
@@ -334,6 +348,14 @@ export function useGestionRecursos() {
         esMovible: equipoData.es_movible,
         cantidadUsos: equipoData.cantidad_usos ?? 10,
       });
+
+      await apiEquipos.createHistorial({
+        equipoId: resEquipo.id,
+        estadoNuevo: equipoData.estado,
+        comentario: "Ingreso del equipo",
+        tipo: "ingreso",
+      });
+
       setEquipos(prev => [...prev, {
         id: resEquipo.id,
         recurso_id: resRecurso.id,
@@ -344,6 +366,7 @@ export function useGestionRecursos() {
       }]);
       await inicializar();
       mostrarSnackbar("Equipo creado correctamente", "success");
+      await refreshEquiposDetallados();
     } catch (error) {
       console.error("Error al crear equipo con nuevo recurso:", error);
       mostrarSnackbar("Error al crear el equipo", "error");

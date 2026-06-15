@@ -4,7 +4,7 @@ import { Equipo, EstadoEquipo } from '../equipo/equipo.entity';
 import { Pedido } from '../pedido/pedido.entity';
 
 @Entity('historial_equipos')
-@Unique(['equipoId', 'pedidoId'])
+@Unique(['tipo', 'pedidoId', 'equipoId'])
 export class EquipoHistorial {
   @ApiProperty({ description: 'ID del registro de historial' })
   @PrimaryGeneratedColumn()
@@ -21,6 +21,10 @@ export class EquipoHistorial {
   @ApiProperty({ description: 'Nuevo estado del equipo', enum: EstadoEquipo })
   @Column({ length: 20 })
   estadoNuevo!: string;
+
+  @ApiProperty({ description: 'Tipo de cambio', enum: ['uso', 'desperfecto', 'mantenimiento', 'arreglo', 'ingreso'] })
+  @Column({ length: 20 })
+  tipo!: 'uso' | 'desperfecto' | 'mantenimiento' | 'arreglo' | 'ingreso';
 
   @ApiProperty({ description: 'Comentario opcional sobre el cambio de estado', required: false })
   @Column({ type: 'text', nullable: true })

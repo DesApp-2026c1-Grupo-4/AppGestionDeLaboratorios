@@ -110,9 +110,12 @@ describe("usePostClase", () => {
       equipoId: 99,
       pedidoId: 12,
       estadoNuevo: "mantenimiento",
+      tipo: "desperfecto",
       comentario: "Revisar",
     });
     expect(result.current.historialEquiposMap.get(99)?.estadoNuevo).toBe("mantenimiento");
+    expect(result.current.reportesEquiposMap.get(99)?.estadoNuevo).toBe("mantenimiento");
+    expect(result.current.mensajeOk).toContain("Equipo #99");
   });
 
   it("actualiza historial existente con handleConfirmarCambioEstado", async () => {
@@ -152,7 +155,7 @@ describe("usePostClase", () => {
     });
 
     expect(mockDeleteHistorial).toHaveBeenCalledWith(5);
-    expect(result.current.historialEquiposMap.has(99)).toBe(false);
+    expect(result.current.reportesEquiposMap.has(99)).toBe(false);
   });
 
   it("crea movimiento de descarte con handleConfirmarDescarte", async () => {

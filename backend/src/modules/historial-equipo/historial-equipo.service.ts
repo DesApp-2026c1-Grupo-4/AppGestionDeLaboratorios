@@ -15,15 +15,47 @@ export class HistorialEquipoService {
   ) {}
 
   async create(dto: CreateEquipoHistorialDto): Promise<EquipoHistorial> {
+    if (!dto.tipo) {
+      if (dto.pedidoId != null) {
+        if (dto.estadoNuevo === EstadoEquipo.MANTENIMIENTO || dto.estadoNuevo === EstadoEquipo.FUERA_SERVICIO) {
+          dto.tipo = 'desperfecto';
+        } else if (dto.estadoNuevo === EstadoEquipo.DISPONIBLE) {
+          dto.tipo = 'mantenimiento';
+        }
+      } else {
+        dto.tipo = 'ingreso';
+      }
+    }
+
     if (dto.pedidoId != null) {
-      const existing = await this.historialRepository.findOneBy({
-        equipoId: dto.equipoId,
-        pedidoId: dto.pedidoId,
-      });
-      if (existing) {
-        throw new ConflictException(
-          `Ya existe un registro de historial para el equipo ${dto.equipoId} en el pedido ${dto.pedidoId}`,
-        );
+      const esReporte = dto.estadoNuevo === EstadoEquipo.MANTENIMIENTO || dto.estadoNuevo === EstadoEquipo.FUERA_SERVICIO;
+      const esCompletado = dto.estadoNuevo === EstadoEquipo.DISPONIBLE;
+
+      if (esReporte) {
+        const existing = await this.historialRepository.findOne({
+          where: [
+            { equipoId: dto.equipoId, pedidoId: dto.pedidoId, estadoNuevo: EstadoEquipo.MANTENIMIENTO },
+            { equipoId: dto.equipoId, pedidoId: dto.pedidoId, estadoNuevo: EstadoEquipo.FUERA_SERVICIO },
+          ],
+        });
+        if (existing) {
+          throw new ConflictException(
+            `Ya existe un reporte para el equipo ${dto.equipoId} en el pedido ${dto.pedidoId}`,
+          );
+        }
+      }
+
+      if (esCompletado) {
+        const existing = await this.historialRepository.findOneBy({
+          equipoId: dto.equipoId,
+          pedidoId: dto.pedidoId,
+          estadoNuevo: EstadoEquipo.DISPONIBLE,
+        });
+        if (existing) {
+          throw new ConflictException(
+            `Ya se completó el mantenimiento del equipo ${dto.equipoId} en el pedido ${dto.pedidoId}`,
+          );
+        }
       }
     }
 
@@ -53,6 +85,7 @@ export class HistorialEquipoService {
       equipoId,
       pedidoId: undefined,
       estadoNuevo: EstadoEquipo.MANTENIMIENTO,
+      tipo: 'mantenimiento',
       usosRestantes: 0,
     });
     const saved = await this.historialRepository.save(record);
@@ -62,6 +95,16 @@ export class HistorialEquipoService {
     await this.equipoRepository.save(equipo);
 
     return saved;
+  }
+
+  async createUso(equipoId: number, usosRestantes: number): Promise<EquipoHistorial> {
+    const record = this.historialRepository.create({
+      equipoId,
+      estadoNuevo: EstadoEquipo.DISPONIBLE,
+      tipo: 'uso',
+      usosRestantes,
+    });
+    return this.historialRepository.save(record);
   }
 
   async update(id: number, dto: UpdateEquipoHistorialDto): Promise<EquipoHistorial> {
@@ -87,6 +130,7 @@ export class HistorialEquipoService {
     return this.historialRepository.find({
       where: { pedidoId },
       relations: ['equipo', 'equipo.recurso'],
+      order: { createdAt: 'DESC' },
     });
   }
 
@@ -103,14 +147,26 @@ export class HistorialEquipoService {
       throw new NotFoundException(`Historial de equipo con ID ${id} no encontrado`);
     }
 
-    const equipo = await this.equipoRepository.findOneBy({ id: record.equipoId });
+    const equipoId = record.equipoId;
+    await this.historialRepository.remove(record);
+
+    const equipo = await this.equipoRepository.findOneBy({ id: equipoId });
     if (equipo) {
-      equipo.estado = EstadoEquipo.DISPONIBLE;
-      equipo.usosRestantes = record.usosRestantes ?? equipo.cantidadUsos;
+      const last = await this.historialRepository.findOne({
+        where: { equipoId },
+        order: { createdAt: 'DESC' },
+      });
+
+      if (last) {
+        equipo.estado = last.estadoNuevo as EstadoEquipo;
+        equipo.usosRestantes = last.usosRestantes ?? equipo.cantidadUsos;
+      } else {
+        equipo.estado = EstadoEquipo.DISPONIBLE;
+        equipo.usosRestantes = equipo.cantidadUsos;
+      }
       await this.equipoRepository.save(equipo);
     }
 
-    await this.historialRepository.remove(record);
     return { success: true };
   }
 
