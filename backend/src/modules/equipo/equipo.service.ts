@@ -107,7 +107,17 @@ export class EquipoService {
     }
   }
 
-  async completarMantenimiento(equipoId: number, pedidoId?: number): Promise<Equipo> {
+  async incrementarUsos(equipoId: number): Promise<void> {
+    const equipo = await this.equipoRepository.findOneBy({ id: equipoId });
+    if (!equipo || equipo.usosRestantes >= equipo.cantidadUsos) return;
+    equipo.usosRestantes += 1;
+    if (equipo.estado === EstadoEquipo.MANTENIMIENTO && equipo.usosRestantes > 0) {
+      equipo.estado = EstadoEquipo.DISPONIBLE;
+    }
+    await this.equipoRepository.save(equipo);
+  }
+
+  async completarMantenimiento(equipoId: number): Promise<Equipo> {
     const equipo = await this.equipoRepository.findOne({
       where: { id: equipoId },
       relations: ['recurso', 'laboratorio'],

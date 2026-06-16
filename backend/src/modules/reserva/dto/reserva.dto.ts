@@ -191,13 +191,13 @@ export class OcupacionFechaDto {
   @ApiProperty({ description: 'Fecha consultada' })
   fecha!: string;
 
-  @ApiProperty({ description: 'Total de laboratorios en el sistema' })
+  @ApiProperty({ description: 'Capacidad total del día (laboratorios × jornadas)' })
   totalLaboratorios!: number;
 
-  @ApiProperty({ description: 'Laboratorios con al menos una reserva aceptada en el día' })
+  @ApiProperty({ description: 'Total de turnos ocupados en el día (suma por jornada)' })
   laboratoriosOcupados!: number;
 
-  @ApiProperty({ description: 'Laboratorios sin reservas en el día' })
+  @ApiProperty({ description: 'Turnos libres en el día' })
   laboratoriosLibres!: number;
 
   @ApiProperty({ description: 'Porcentaje de ocupación general del día' })

@@ -172,6 +172,14 @@ export class TareaService {
         if (recurso?.tipo?.nombre?.toLowerCase() === 'equipo') {
           await this.decrementarEquiposPorTarea(tarea);
         }
+      } else if (estadoAnterior === EstadoTarea.COMPLETADA && updateDto.estado !== EstadoTarea.COMPLETADA && tarea.recursoId) {
+        const recurso = await this.recursoRepository.findOne({
+          where: { id: tarea.recursoId },
+          relations: ['tipo'],
+        });
+        if (recurso?.tipo?.nombre?.toLowerCase() === 'equipo') {
+          await this.incrementarEquiposPorTarea(tarea);
+        }
       }
     }
 
@@ -206,6 +214,14 @@ export class TareaService {
       });
       if (recurso?.tipo?.nombre?.toLowerCase() === 'equipo') {
         await this.decrementarEquiposPorTarea(tarea);
+      }
+    } else if (estadoAnterior === EstadoTarea.COMPLETADA && estado !== EstadoTarea.COMPLETADA && tarea.recursoId) {
+      const recurso = await this.recursoRepository.findOne({
+        where: { id: tarea.recursoId },
+        relations: ['tipo'],
+      });
+      if (recurso?.tipo?.nombre?.toLowerCase() === 'equipo') {
+        await this.incrementarEquiposPorTarea(tarea);
       }
     }
 
@@ -351,6 +367,21 @@ export class TareaService {
 
     for (const reserva of equiposAfectados) {
       await this.equipoService.decrementarUsos(reserva.equipoId, tarea.pedidoId);
+    }
+  }
+
+  private async incrementarEquiposPorTarea(tarea: Tarea): Promise<void> {
+    const reservas = await this.reservaEquipoRepository.find({
+      where: { pedidoId: tarea.pedidoId },
+      relations: ['equipo'],
+    });
+
+    const equiposAfectados = reservas.filter(
+      r => r.equipo?.recursoId === tarea.recursoId,
+    );
+
+    for (const reserva of equiposAfectados) {
+      await this.equipoService.incrementarUsos(reserva.equipoId);
     }
   }
 }
