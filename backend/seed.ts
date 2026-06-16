@@ -121,6 +121,10 @@ async function seed() {
     pedido7: addDays(baseFutureDate, 10),
     pedido8: addDays(baseFutureDate, 11),
     pedido9: addDays(baseFutureDate, 12),
+    pedido10: addDays(today, 1),
+    pedido11: addDays(today, 2),
+    pedido12: addDays(today, 3),
+    pedido13: addDays(today, 1),
   };
 
   const fechasPasadas = {
@@ -134,6 +138,10 @@ async function seed() {
     pedido7: addDays(basePastDate, 10),
     pedido8: addDays(basePastDate, 11),
     pedido9: addDays(basePastDate, 12),
+    pedido10: addDays(today, 0),
+    pedido11: addDays(today, 0),
+    pedido12: addDays(today, 1),
+    pedido13: addDays(today, 0),
   };
 
   const docentes = await docenteRepo.save([
@@ -216,40 +224,79 @@ async function seed() {
 
   const recursosEquipos = await recursoRepo.find({ where: { tipoId: tipos[0].id } });
   await equipoRepo.save([
+    // Microscopio × 6: 2 por laboratorio, cantidadUsos = 10
     { recursoId: recursosEquipos[0].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[0].id, esMovible: true, cantidadUsos: 10, usosRestantes: 10 },
-    { recursoId: recursosEquipos[0].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[2].id, esMovible: true, cantidadUsos: 10, usosRestantes: 10 },
-    { recursoId: recursosEquipos[1].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[0].id, esMovible: false, cantidadUsos: 10, usosRestantes: 10 },
-    { recursoId: recursosEquipos[1].id, estado: EstadoEquipo.MANTENIMIENTO, laboratorioId: laboratorios[1].id, esMovible: false, cantidadUsos: 10, usosRestantes: 10 },
-    { recursoId: recursosEquipos[2].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[2].id, esMovible: false, cantidadUsos: 10, usosRestantes: 10 },
-    { recursoId: recursosEquipos[3].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[2].id, esMovible: false, cantidadUsos: 10, usosRestantes: 10 },
-    { recursoId: recursosEquipos[4].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[0].id, esMovible: true, cantidadUsos: 10, usosRestantes: 10 },
+    { recursoId: recursosEquipos[0].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[0].id, esMovible: true, cantidadUsos: 10, usosRestantes: 7 },
+    { recursoId: recursosEquipos[0].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[1].id, esMovible: true, cantidadUsos: 10, usosRestantes: 5 },
+    { recursoId: recursosEquipos[0].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[1].id, esMovible: true, cantidadUsos: 10, usosRestantes: 2 },
+    { recursoId: recursosEquipos[0].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[2].id, esMovible: true, cantidadUsos: 10, usosRestantes: 8 },
+    { recursoId: recursosEquipos[0].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[2].id, esMovible: true, cantidadUsos: 10, usosRestantes: 4 },
+    // Balanza analítica × 4: cantidadUsos = 8
+    { recursoId: recursosEquipos[1].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[0].id, esMovible: false, cantidadUsos: 8, usosRestantes: 6 },
+    { recursoId: recursosEquipos[1].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[0].id, esMovible: false, cantidadUsos: 8, usosRestantes: 3 },
+    { recursoId: recursosEquipos[1].id, estado: EstadoEquipo.MANTENIMIENTO, laboratorioId: laboratorios[1].id, esMovible: false, cantidadUsos: 8, usosRestantes: 0 },
+    { recursoId: recursosEquipos[1].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[2].id, esMovible: false, cantidadUsos: 8, usosRestantes: 8 },
+    // Espectrofotómetro × 2: cantidadUsos = 15 (equipo de alta precisión, más usos)
+    { recursoId: recursosEquipos[2].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[1].id, esMovible: false, cantidadUsos: 15, usosRestantes: 11 },
+    { recursoId: recursosEquipos[2].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[2].id, esMovible: false, cantidadUsos: 15, usosRestantes: 4 },
+    // Centrífuga × 3: cantidadUsos = 8
+    { recursoId: recursosEquipos[3].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[0].id, esMovible: false, cantidadUsos: 8, usosRestantes: 8 },
+    { recursoId: recursosEquipos[3].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[1].id, esMovible: false, cantidadUsos: 8, usosRestantes: 3 },
+    { recursoId: recursosEquipos[3].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[2].id, esMovible: false, cantidadUsos: 8, usosRestantes: 6 },
+    // pH-metro × 4: cantidadUsos = 10
+    { recursoId: recursosEquipos[4].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[0].id, esMovible: true, cantidadUsos: 10, usosRestantes: 9 },
+    { recursoId: recursosEquipos[4].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[0].id, esMovible: true, cantidadUsos: 10, usosRestantes: 6 },
+    { recursoId: recursosEquipos[4].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[1].id, esMovible: true, cantidadUsos: 10, usosRestantes: 2 },
+    { recursoId: recursosEquipos[4].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[2].id, esMovible: true, cantidadUsos: 10, usosRestantes: 10 },
   ]);
   console.log('Equipos created');
 
   const historialEquipoRepo = dataSource.getRepository(EquipoHistorial);
 
   const equiposCreados = await equipoRepo.find();
-  const historialEquipoData = equiposCreados.map((eq) => ({
-    equipoId: eq.id,
-    estadoNuevo: eq.estado,
-    tipo: 'ingreso' as const,
-    comentario: 'Ingreso del equipo',
-    usosRestantes: eq.cantidadUsos,
-  }));
-  await historialEquipoRepo.save(historialEquipoData);
 
-  // Si algún equipo está en MANTENIMIENTO, agregar entrada que refleje el cambio
+  const historialEquipoData: any[] = [];
+
   for (const eq of equiposCreados) {
+    const usosConsumidos = eq.cantidadUsos - eq.usosRestantes;
+    const entradasEq: any[] = [];
+
+    // Ingreso del equipo (más antiguo)
+    entradasEq.push({
+      equipoId: eq.id,
+      estadoNuevo: EstadoEquipo.DISPONIBLE,
+      tipo: 'ingreso',
+      comentario: 'Ingreso del equipo',
+      usosRestantes: eq.cantidadUsos,
+    });
+
+    // Un registro de 'uso' por cada vez que se consumió
+    for (let i = 1; i <= usosConsumidos; i++) {
+      entradasEq.push({
+        equipoId: eq.id,
+        estadoNuevo: EstadoEquipo.DISPONIBLE,
+        tipo: 'uso',
+        comentario: `Uso de equipo (${i}/${usosConsumidos})`,
+        usosRestantes: eq.cantidadUsos - i,
+      });
+    }
+
+    // Si está en MANTENIMIENTO, registrar después de todos los usos (más nuevo)
     if (eq.estado === EstadoEquipo.MANTENIMIENTO) {
-      await historialEquipoRepo.save({
+      entradasEq.push({
         equipoId: eq.id,
         estadoNuevo: EstadoEquipo.MANTENIMIENTO,
-        tipo: 'mantenimiento' as const,
+        tipo: 'mantenimiento',
         comentario: 'Equipo requiere mantenimiento preventivo',
         usosRestantes: 0,
       });
     }
+
+    // Invertir para que el más nuevo aparezca primero (arriba)
+    historialEquipoData.push(...entradasEq.reverse());
   }
+
+  await historialEquipoRepo.save(historialEquipoData);
   console.log('Historial de equipos created');
 
 const pedidos = await pedidoRepo.save([
@@ -358,6 +405,52 @@ const pedidos = await pedidoRepo.save([
       docenteId: docentes[4].id,
       laboratorioId: laboratorios[2].id,
     },
+    // Pedido 10 - Pendiente (semana actual)
+    {
+      fecha: formatDateOnly(fechasPedidos.pedido10),
+      jornada: 'Mañana',
+      estado: 'Pendiente',
+      actividad: 'Práctica de Electroquímica',
+      cantidadAlumnos: 20,
+      comentarios: 'Solicito equipos para mediciones electroquímicas',
+      docenteId: docentes[0].id,
+      laboratorioId: laboratorios[0].id,
+    },
+    // Pedido 11 - Rechazado (semana actual)
+    {
+      fecha: formatDateOnly(fechasPedidos.pedido11),
+      jornada: 'Tarde',
+      estado: 'Rechazado',
+      actividad: 'Práctica de Síntesis Orgánica Avanzada',
+      cantidadAlumnos: 15,
+      comentarios: 'Requiere ácido sulfúrico concentrado',
+      justificacion: 'El laboratorio no cuenta con campana de extracción necesaria para manipular ácido sulfúrico concentrado de forma segura.',
+      docenteId: docentes[3].id,
+      laboratorioId: laboratorios[1].id,
+    },
+    // Pedido 12 - Aceptado (semana actual)
+    {
+      fecha: formatDateOnly(fechasPedidos.pedido12),
+      jornada: 'Noche',
+      estado: 'Aceptado',
+      actividad: 'Práctica de Enzimología',
+      cantidadAlumnos: 18,
+      comentarios: 'Confirmado',
+      docenteId: docentes[2].id,
+      laboratorioId: laboratorios[2].id,
+      personalMantenimientoId: personalMantenimiento[2].id,
+    },
+    // Pedido 13 - Pendiente (semana actual)
+    {
+      fecha: formatDateOnly(fechasPedidos.pedido13),
+      jornada: 'Mañana',
+      estado: 'Pendiente',
+      actividad: 'Práctica de Análisis de Suelos',
+      cantidadAlumnos: 22,
+      comentarios: 'Solicito materiales para análisis de pH y conductividad',
+      docenteId: docentes[4].id,
+      laboratorioId: laboratorios[0].id,
+    },
   ]);
   console.log('Pedidos created');
 
@@ -400,6 +493,25 @@ const pedidos = await pedidoRepo.save([
     { pedidoId: pedidos[9].id, recursoId: recursos[3].id, tipoId: tipos[0].id, cantidad: 2 },
     { pedidoId: pedidos[9].id, recursoId: recursos[9].id, tipoId: tipos[1].id, cantidad: 20 },
     { pedidoId: pedidos[9].id, recursoId: recursos[13].id, tipoId: tipos[2].id, cantidad: 2 },
+    // Pedido 10: Electroquímica (Pendiente)
+    { pedidoId: pedidos[10].id, recursoId: recursos[4].id, tipoId: tipos[0].id, cantidad: 1 },
+    { pedidoId: pedidos[10].id, recursoId: recursos[8].id, tipoId: tipos[1].id, cantidad: 5 },
+    { pedidoId: pedidos[10].id, recursoId: recursos[10].id, tipoId: tipos[2].id, cantidad: 1 },
+    // Pedido 11: Síntesis Orgánica (Rechazado)
+    { pedidoId: pedidos[11].id, recursoId: recursos[1].id, tipoId: tipos[0].id, cantidad: 1 },
+    { pedidoId: pedidos[11].id, recursoId: recursos[9].id, tipoId: tipos[1].id, cantidad: 8 },
+    { pedidoId: pedidos[11].id, recursoId: recursos[11].id, tipoId: tipos[2].id, cantidad: 3 },
+    // Pedido 12: Enzimología (Aceptado)
+    { pedidoId: pedidos[12].id, recursoId: recursos[3].id, tipoId: tipos[0].id, cantidad: 2 },
+    { pedidoId: pedidos[12].id, recursoId: recursos[2].id, tipoId: tipos[0].id, cantidad: 1 },
+    { pedidoId: pedidos[12].id, recursoId: recursos[6].id, tipoId: tipos[1].id, cantidad: 12 },
+    { pedidoId: pedidos[12].id, recursoId: recursos[13].id, tipoId: tipos[2].id, cantidad: 1 },
+    // Pedido 13: Análisis de Suelos (Pendiente)
+    { pedidoId: pedidos[13].id, recursoId: recursos[4].id, tipoId: tipos[0].id, cantidad: 2 },
+    { pedidoId: pedidos[13].id, recursoId: recursos[1].id, tipoId: tipos[0].id, cantidad: 1 },
+    { pedidoId: pedidos[13].id, recursoId: recursos[8].id, tipoId: tipos[1].id, cantidad: 10 },
+    { pedidoId: pedidos[13].id, recursoId: recursos[5].id, tipoId: tipos[1].id, cantidad: 5 },
+    { pedidoId: pedidos[13].id, recursoId: recursos[10].id, tipoId: tipos[2].id, cantidad: 1 },
   ]);
   console.log('PedidoRecursos created');
 
@@ -414,12 +526,14 @@ const pedidos = await pedidoRepo.save([
     { recursoId: recursos[3].id, edificioId: edificios[1].id, cantidadActual: 8 },
     { recursoId: recursos[4].id, edificioId: edificios[0].id, cantidadActual: 10 },
     { recursoId: recursos[5].id, edificioId: edificios[0].id, cantidadActual: 100 },
-    { recursoId: recursos[6].id, edificioId: edificios[0].id, cantidadActual: 200 },
+    { recursoId: recursos[6].id, edificioId: edificios[0].id, cantidadActual: 188 },  // 200 - 12 (desecho Pedido 12)
     { recursoId: recursos[7].id, edificioId: edificios[1].id, cantidadActual: 25 },   // 50 - 25 (desecho Pedido 2)
     { recursoId: recursos[8].id, edificioId: edificios[0].id, cantidadActual: 80 },
     { recursoId: recursos[9].id, edificioId: edificios[0].id, cantidadActual: 60 },
     { recursoId: recursos[10].id, edificioId: edificios[0].id, cantidadActual: 10 },
-    { recursoId: recursos[13].id, edificioId: edificios[0].id, cantidadActual: 12 },
+    { recursoId: recursos[11].id, edificioId: edificios[0].id, cantidadActual: 5 },
+    { recursoId: recursos[12].id, edificioId: edificios[0].id, cantidadActual: 5 },
+    { recursoId: recursos[13].id, edificioId: edificios[0].id, cantidadActual: 11 },  // 12 - 1 (desecho Pedido 12)
     // Stock para sustancias básicas (con decimales)
     { recursoId: sustanciasBasicas[0].id, edificioId: edificios[0].id, cantidadActual: 5.5 },
     { recursoId: sustanciasBasicas[1].id, edificioId: edificios[0].id, cantidadActual: 0.75 },
@@ -441,6 +555,8 @@ const pedidos = await pedidoRepo.save([
     { recursoId: recursos[8].id, edificioId: edificios[0].id, cantidad: 80, tipo: TipoMovimiento.INGRESO },
     { recursoId: recursos[9].id, edificioId: edificios[0].id, cantidad: 60, tipo: TipoMovimiento.INGRESO },
     { recursoId: recursos[10].id, edificioId: edificios[0].id, cantidad: 10, tipo: TipoMovimiento.INGRESO },
+    { recursoId: recursos[11].id, edificioId: edificios[0].id, cantidad: 5, tipo: TipoMovimiento.INGRESO },
+    { recursoId: recursos[12].id, edificioId: edificios[0].id, cantidad: 5, tipo: TipoMovimiento.INGRESO },
     { recursoId: recursos[13].id, edificioId: edificios[0].id, cantidad: 12, tipo: TipoMovimiento.INGRESO },
     // Movimientos para sustancias básicas (con decimales)
     { recursoId: sustanciasBasicas[0].id, edificioId: edificios[0].id, cantidad: 5.5, tipo: TipoMovimiento.INGRESO },
@@ -472,6 +588,15 @@ const pedidos = await pedidoRepo.save([
     { recursoId: recursos[5].id, edificioId: edificios[0].id, cantidad: 18, tipo: TipoMovimiento.EN_USO, pedidoId: pedidos[7].id },
     // Ácido sulfúrico (reactivo, no reutilizable) × 2 → desecho, Edificio A
     { recursoId: recursos[11].id, edificioId: edificios[0].id, cantidad: 2, tipo: TipoMovimiento.DESECHO, pedidoId: pedidos[7].id },
+    // Pedido 12 (Enzimología) — Lab 3 (Edificio B)
+    // Centrífuga (equipo) × 2 → en_uso, Edificio B
+    { recursoId: recursos[3].id, edificioId: edificios[1].id, cantidad: 2, tipo: TipoMovimiento.EN_USO, pedidoId: pedidos[12].id },
+    // Espectrofotómetro (equipo) × 1 → en_uso, Edificio B
+    { recursoId: recursos[2].id, edificioId: edificios[1].id, cantidad: 1, tipo: TipoMovimiento.EN_USO, pedidoId: pedidos[12].id },
+    // Tubos de ensayo (material, no reutilizable) × 12 → desecho, Edificio A
+    { recursoId: recursos[6].id, edificioId: edificios[0].id, cantidad: 12, tipo: TipoMovimiento.DESECHO, pedidoId: pedidos[12].id },
+    // Etanol (reactivo, no reutilizable) × 1 → desecho, Edificio A
+    { recursoId: recursos[13].id, edificioId: edificios[0].id, cantidad: 1, tipo: TipoMovimiento.DESECHO, pedidoId: pedidos[12].id },
   ]);
   console.log('Movimientos de stock created');
 
@@ -684,6 +809,70 @@ const pedidos = await pedidoRepo.save([
       descripcion: `Pedido creado por ${docentes[4].nombre}.\n\nEquipos:\n- Centrífuga: 2\nMateriales:\n- Matraces Erlenmeyer: 20\nReactivos:\n- Etanol: 2`,
       fecha: setTime(fechasPasadas.pedido9, 18, 0),
     },
+    // Pedido 10 - Electroquímica (Pendiente)
+    {
+      pedidoId: pedidos[10].id,
+      tipoCambio: 'creacion',
+      descripcion: `Pedido creado por ${docentes[0].nombre}.\n\nEquipos:\n- pH-metro: 1\nMateriales:\n- Vasos de precipitado: 5\nReactivos:\n- Cloruro de sodio: 1`,
+      fecha: setTime(fechasPasadas.pedido10, 9, 0),
+    },
+    // Pedido 11 - Síntesis Orgánica (Rechazado)
+    {
+      pedidoId: pedidos[11].id,
+      tipoCambio: 'creacion',
+      descripcion: `Pedido creado por ${docentes[3].nombre}.\n\nEquipos:\n- Balanza analítica: 1\nMateriales:\n- Matraces Erlenmeyer: 8\nReactivos:\n- Ácido sulfúrico: 3`,
+      fecha: setTime(fechasPasadas.pedido11, 10, 0),
+    },
+    {
+      pedidoId: pedidos[11].id,
+      tipoCambio: 'cambio_estado',
+      descripcion: 'Estado cambiado de Pendiente → En Curso.',
+      fecha: setTime(fechasPasadas.pedido11, 11, 30),
+    },
+    {
+      pedidoId: pedidos[11].id,
+      tipoCambio: 'cambio_estado',
+      descripcion: 'Estado cambiado de En Curso → Rechazado.\nMotivo: El laboratorio no cuenta con campana de extracción necesaria para manipular ácido sulfúrico concentrado de forma segura.',
+      fecha: setTime(fechasPasadas.pedido11, 12, 0),
+    },
+    // Pedido 12 - Enzimología (Aceptado)
+    {
+      pedidoId: pedidos[12].id,
+      tipoCambio: 'creacion',
+      descripcion: `Pedido creado por ${docentes[2].nombre}.\n\nEquipos:\n- Centrífuga: 2\n- Espectrofotómetro: 1\nMateriales:\n- Tubos de ensayo: 12\nReactivos:\n- Etanol: 1`,
+      fecha: setTime(fechasPasadas.pedido12, 8, 0),
+    },
+    {
+      pedidoId: pedidos[12].id,
+      tipoCambio: 'cambio_estado',
+      descripcion: 'Estado cambiado de Pendiente → En Curso.',
+      fecha: setTime(fechasPasadas.pedido12, 9, 0),
+    },
+    {
+      pedidoId: pedidos[12].id,
+      tipoCambio: 'cambio_laboratorio',
+      descripcion: 'Laboratorio asignado: Laboratorio de Biología Celular.',
+      fecha: setTime(fechasPasadas.pedido12, 10, 0),
+    },
+    {
+      pedidoId: pedidos[12].id,
+      tipoCambio: 'cambio_estado',
+      descripcion: 'Estado cambiado de En Curso → Aceptado.',
+      fecha: setTime(fechasPasadas.pedido12, 11, 0),
+    },
+    {
+      pedidoId: pedidos[12].id,
+      tipoCambio: 'creacion_tarea',
+      descripcion: 'Tareas creadas para preparación de equipos y materiales.',
+      fecha: setTime(fechasPasadas.pedido12, 11, 30),
+    },
+    // Pedido 13 - Análisis de Suelos (Pendiente)
+    {
+      pedidoId: pedidos[13].id,
+      tipoCambio: 'creacion',
+      descripcion: `Pedido creado por ${docentes[4].nombre}.\n\nEquipos:\n- pH-metro: 2\n- Balanza analítica: 1\nMateriales:\n- Vasos de precipitado: 10\n- Pipetas: 5\nReactivos:\n- Cloruro de sodio: 1`,
+      fecha: setTime(fechasPasadas.pedido13, 14, 0),
+    },
   ];
 
   await historialRepo.save(historialData);
@@ -694,14 +883,14 @@ const pedidos = await pedidoRepo.save([
     // Pedido 2 - Biología Molecular (Aceptado)
     {
       pedidoId: pedidos[2].id,
-      descripcion: 'Preparar 3 Centrífuga',
+      descripcion: 'Preparar 3 Centrífugas',
       estado: 'pendiente',
       recursoId: recursos[3].id,
     },
     {
       pedidoId: pedidos[2].id,
       descripcion: 'Preparar Placas de Petri (25 unidades)',
-      estado: 'completada',
+      estado: 'pendiente',
     },
     {
       pedidoId: pedidos[2].id,
@@ -711,14 +900,14 @@ const pedidos = await pedidoRepo.save([
     // Pedido 4 - Biología Celular (Aceptado)
     {
       pedidoId: pedidos[4].id,
-      descripcion: 'Preparar 4 Microscopio',
+      descripcion: 'Preparar 4 Microscopios',
       estado: 'pendiente',
       recursoId: recursos[0].id,
     },
     {
       pedidoId: pedidos[4].id,
       descripcion: 'Preparar Matraces Erlenmeyer (12 unidades)',
-      estado: 'completada',
+      estado: 'pendiente',
     },
     {
       pedidoId: pedidos[4].id,
@@ -728,7 +917,7 @@ const pedidos = await pedidoRepo.save([
     // Pedido 7 - Titulación (Aceptado)
     {
       pedidoId: pedidos[7].id,
-      descripcion: 'Preparar 3 pH-metro',
+      descripcion: 'Preparar 3 pH-metros',
       estado: 'pendiente',
       recursoId: recursos[4].id,
     },
@@ -740,6 +929,29 @@ const pedidos = await pedidoRepo.save([
     {
       pedidoId: pedidos[7].id,
       descripcion: 'Preparar Ácido sulfúrico (2 litros)',
+      estado: 'pendiente',
+    },
+    // Pedido 12 - Enzimología (Aceptado)
+    {
+      pedidoId: pedidos[12].id,
+      descripcion: 'Preparar 2 Centrífugas',
+      estado: 'pendiente',
+      recursoId: recursos[3].id,
+    },
+    {
+      pedidoId: pedidos[12].id,
+      descripcion: 'Preparar 1 Espectrofotómetro',
+      estado: 'pendiente',
+      recursoId: recursos[2].id,
+    },
+    {
+      pedidoId: pedidos[12].id,
+      descripcion: 'Preparar Tubos de ensayo (12 unidades)',
+      estado: 'pendiente',
+    },
+    {
+      pedidoId: pedidos[12].id,
+      descripcion: 'Preparar Etanol (1 litros)',
       estado: 'pendiente',
     },
   ];
@@ -767,6 +979,12 @@ const pedidos = await pedidoRepo.save([
       fecha: formatDateOnly(fechasPedidos.pedido7),
       jornada: 'Mañana',
     },
+    {
+      pedidoId: pedidos[12].id,
+      laboratorioId: laboratorios[2].id,
+      fecha: formatDateOnly(fechasPedidos.pedido12),
+      jornada: 'Noche',
+    },
   ]);
   console.log('Reservas laboratorio created');
 
@@ -776,6 +994,7 @@ const pedidos = await pedidoRepo.save([
     { pedido: pedidos[2], fechaReserva: formatDateOnly(fechasPedidos.pedido2) },
     { pedido: pedidos[4], fechaReserva: formatDateOnly(fechasPedidos.pedido4) },
     { pedido: pedidos[7], fechaReserva: formatDateOnly(fechasPedidos.pedido7) },
+    { pedido: pedidos[12], fechaReserva: formatDateOnly(fechasPedidos.pedido12) },
   ];
 
   for (const pedidoAceptado of pedidosAceptadosConReservas) {

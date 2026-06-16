@@ -264,15 +264,34 @@ export class TareaService {
       });
     }
 
+    const tareas = await this.tareaRepository.find({
+      where: { pedidoId },
+      relations: ['recurso', 'recurso.tipo'],
+    });
+
+    const nuevoEstado = updateDto.estado;
+
+    for (const tarea of tareas) {
+      if (!tarea.recursoId) continue;
+      const recurso = tarea.recurso;
+      if (recurso?.tipo?.nombre?.toLowerCase() !== 'equipo') continue;
+
+      if (nuevoEstado === EstadoTarea.COMPLETADA && tarea.estado !== EstadoTarea.COMPLETADA) {
+        await this.decrementarEquiposPorTarea(tarea);
+      } else if (tarea.estado === EstadoTarea.COMPLETADA && nuevoEstado !== EstadoTarea.COMPLETADA) {
+        await this.incrementarEquiposPorTarea(tarea);
+      }
+    }
+
     const result = await this.tareaRepository.update(
       { pedidoId },
-      { estado: updateDto.estado },
+      { estado: nuevoEstado },
     );
 
     await this.historialService.registrarCambio(
       pedidoId,
       EventoTarea.CAMBIO_ESTADO,
-      `${result.affected} tareas actualizadas a estado ${updateDto.estado}.`,
+      `${result.affected} tareas actualizadas a estado ${nuevoEstado}.`,
     );
 
     return { actualizadas: result.affected || 0 };
