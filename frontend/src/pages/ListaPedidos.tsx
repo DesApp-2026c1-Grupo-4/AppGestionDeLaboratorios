@@ -31,8 +31,9 @@ import RateReviewIcon from "@mui/icons-material/RateReview";
 import AssignmentReturnedIcon from "@mui/icons-material/AssignmentReturned";
 import ArrowBack from "@mui/icons-material/ArrowBack";
 import { mapEstadoToBackend } from "../types";
-import { apiPedidos, type PedidoResponse } from "../services/api";
+import { apiPedidos, apiTareas, type PedidoResponse } from "../services/api";
 import { getCurrentUser, getRoleHome } from "../utils/auth";
+import { useSnackbar } from "../hooks/useSnackbar";
 
 interface ListaPedidosProps {
   docenteId?: number;
@@ -57,6 +58,9 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
   const [updatingPedidoId, setUpdatingPedidoId] = useState<number | null>(null);
+  const [tareasCompletadas, setTareasCompletadas] = useState<Record<number, boolean>>({});
+
+  const { mostrarSnackbar } = useSnackbar();
 
   const [modalAbierto, setModalAbierto] = useState(false);
   const [filtroFecha, setFiltroFecha] = useState<string>("");
@@ -120,6 +124,20 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
         if (!mounted) return;
         setPedidos(response.data);
         setTotal(response.meta.total);
+
+        const aceptados = response.data.filter((p) => p.estado === "Aceptado");
+        if (aceptados.length > 0) {
+          const resultados = await Promise.allSettled(
+            aceptados.map((p) => apiTareas.getProgreso(p.id))
+          );
+          if (!mounted) return;
+          const map: Record<number, boolean> = {};
+          aceptados.forEach((p, i) => {
+            const r = resultados[i];
+            map[p.id] = r.status === "fulfilled" ? r.value.pendientes === 0 : false;
+          });
+          setTareasCompletadas((prev) => ({ ...prev, ...map }));
+        }
       } catch (error) {
         console.error("Error fetching pedidos:", error);
       } finally {
@@ -384,14 +402,24 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
                               )}
                               {pedido.estado === "Aceptado" && !docenteId && (
                                 <Tooltip title="Reporte post-clase">
-                                  <IconButton
-                                    size="small"
-                                    color="default"
-                                    onClick={() => navigate(`/pedidos/${pedido.id}/post-clase`)}
-                                    sx={{ ml: 1 }}
+                                  <span
+                                    onClick={() => {
+                                      if (tareasCompletadas[pedido.id]) {
+                                        navigate(`/pedidos/${pedido.id}/post-clase`);
+                                      } else {
+                                        mostrarSnackbar("Debe completar las tareas de preparación primero.", "error");
+                                      }
+                                    }}
                                   >
-                                    <AssignmentReturnedIcon fontSize="small" />
-                                  </IconButton>
+                                    <IconButton
+                                      size="small"
+                                      color="secondary"
+                                      disabled={!tareasCompletadas[pedido.id]}
+                                      sx={{ ml: 1 }}
+                                    >
+                                      <AssignmentReturnedIcon fontSize="small" />
+                                    </IconButton>
+                                  </span>
                                 </Tooltip>
                               )}
                             </TableCell>
@@ -471,13 +499,23 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
                               )}
                               {pedido.estado === "Aceptado" && !docenteId && (
                                 <Tooltip title="Reporte post-clase">
-                                  <IconButton
-                                    size="small"
-                                    color="default"
-                                    onClick={() => navigate(`/pedidos/${pedido.id}/post-clase`)}
+                                  <span
+                                    onClick={() => {
+                                      if (tareasCompletadas[pedido.id]) {
+                                        navigate(`/pedidos/${pedido.id}/post-clase`);
+                                      } else {
+                                        mostrarSnackbar("Debe completar las tareas de preparación primero.", "error");
+                                      }
+                                    }}
                                   >
-                                    <AssignmentReturnedIcon fontSize="small" />
-                                  </IconButton>
+                                    <IconButton
+                                      size="small"
+                                      color="secondary"
+                                      disabled={!tareasCompletadas[pedido.id]}
+                                    >
+                                      <AssignmentReturnedIcon fontSize="small" />
+                                    </IconButton>
+                                  </span>
                                 </Tooltip>
                               )}
                             </Box>
