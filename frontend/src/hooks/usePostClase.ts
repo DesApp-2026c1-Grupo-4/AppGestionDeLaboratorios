@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { useNavigate } from "react-router";
 import { useSnackbar } from "./useSnackbar";
+import { getCurrentUser } from "../utils/auth";
 import {
   apiPedidos,
   apiEquipos,
@@ -361,7 +362,13 @@ export function usePostClase(id: string | undefined) {
     }
   }, [mostrarSnackbar]);
 
-  const handleVolver = () => navigate(`/pedidos/${pedido?.id}`);
+  const handleVolver = () => {
+    const currentUser = getCurrentUser();
+    const url = currentUser?.role === "Mantenimiento"
+      ? "/mantenimiento/pedidos"
+      : "/pedidos";
+    navigate(url);
+  };
 
   const getCantidadMaximaEnUso = useCallback((recursoId: number): number => {
     return enUsoMovs

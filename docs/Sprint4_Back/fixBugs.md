@@ -82,3 +82,79 @@ Similar a decrementarEquiposPorTarea() pero llama a equipoService.incrementarUso
 | Desmarcar esa última tarea | Sigue en MANTENIMIENTO ✗ | Vuelve a DISPONIBLE ✓ |
 
 ✅ Implementado.
+
+---
+
+# Feature: Botón "Guardar cambios" en tareas con validación de completitud
+
+## Problema
+Al marcar/desmarcar el checkbox de una tarea, la información se envía inmediatamente al backend (`PATCH /tareas/:id/estado`). No hay un momento de confirmación ni validación de que todas las tareas estén completadas.
+
+## Solución
+El checkbox solo modifica el estado local. Aparece un botón **"Guardar cambios"** que envía el batch update solo cuando todas las tareas están marcadas como completadas.
+
+## Cambios
+
+### Frontend — `TareasPedido.tsx`
+
+1. **Nuevo estado local**: `localEstados: Record<number, 'pendiente' | 'completada'>` para trackear cambios pendientes.
+2. **Estado mergeado**: useMemo que combina `localEstados` con `tareas` para checkboxes, progreso y filtros.
+3. **`toggleTarea` modificada**: ya no llama a la API, solo actualiza `localEstados`.
+4. **Progreso local**: se calcula desde el estado mergeado (se elimina dependencia del endpoint `getProgreso`).
+5. **Nuevo método `guardarCambios`**:
+   - Valida que **todas** las tareas estén en `"completada"` en el estado mergeado
+   - Si falta alguna → Snackbar error: *"Debe completar todas las tareas antes de guardar."*
+   - Si todas completadas → `apiTareas.updateBatchEstado(id, 'completada')` → éxito → resetea `localEstados` → refetch
+6. **Botón "Guardar cambios"** en el panel de progreso.
+7. Se elimina el estado `progreso` (ya no se consulta `getProgreso` de la API).
+
+### Archivos modificados
+
+| Archivo | Cambio | Estado |
+|---------|--------|--------|
+| `frontend/src/pages/TareasPedido.tsx` | Estado local, toggle sin API, botón guardar, validación | ✅ |
+| `backend/src/modules/tarea/tarea.service.ts` | `updateBatchEstado` ahora itera tareas y decrementa usosRestantes en equipos | ✅ |
+
+✅ Implementado.
+
+---
+
+# Feature: Tareas se bloquean al guardar cambios
+
+## Problema
+Después de hacer clic en "Guardar cambios", las tareas quedaban editables (checkbox, eliminar, agregar nuevas), lo que no tiene sentido porque los cambios ya se persistieron.
+
+## Solución
+Una vez que se guardan los cambios exitosamente, se bloquea toda interacción con las tareas:
+
+1. **Checkbox**: se deshabilita (no se puede clickear)
+2. **Botón eliminar (hover)**: se oculta
+3. **Botón "Guardar cambios"**: se oculta
+4. **Botón "Nueva tarea"**: se oculta
+
+## Cambios
+
+### Frontend — `TareasPedido.tsx`
+
+- Nuevo estado `guardado: boolean` (inicia `false`)
+- `guardarCambios` → `setGuardado(true)` tras éxito
+- Botón "Guardar cambios" envuelto en `{!guardado && ( ... )}`
+- Botón "Nueva tarea" envuelto en `{!guardado && ( ... )}`
+- `TareaItem` recibe prop `deshabilitado={guardado}`
+
+### Frontend — `TareaItem.tsx`
+
+- Nueva prop `deshabilitado?: boolean`
+- Checkbox: sin Tooltip y con `disabled` cuando `deshabilitado === true`
+- Botón eliminar: oculto cuando `deshabilitado === true`
+
+## Behavior
+
+| Elemento | Sin guardar | Después de guardar |
+|----------|-------------|-------------------|
+| Checkbox tarea | Tooltip + clickeable | Disabled, sin tooltip |
+| Botón eliminar | Visible al hover | Oculto |
+| Botón "Guardar cambios" | Visible | Oculto |
+| Botón "Nueva tarea" | Visible | Oculto |
+
+✅ Implementado.
