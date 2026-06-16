@@ -371,7 +371,7 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
                                 </Tooltip>
                               )}
                               {pedido.estado === "Aceptado" && !docenteId && (
-                                <Tooltip title="Ver tareas">
+                                <Tooltip title="Tareas de Preparación">
                                   <IconButton
                                     size="small"
                                     color="success"
@@ -383,7 +383,7 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
                                 </Tooltip>
                               )}
                               {pedido.estado === "Aceptado" && !docenteId && (
-                                <Tooltip title="Post-clase">
+                                <Tooltip title="Reporte post-clase">
                                   <IconButton
                                     size="small"
                                     color="default"
@@ -459,7 +459,7 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
                                 </Tooltip>
                               )}
                               {pedido.estado === "Aceptado" && !docenteId && (
-                                <Tooltip title="Ver tareas">
+                                <Tooltip title="Tareas de Preparación">
                                   <IconButton
                                     size="small"
                                     color="success"
@@ -470,7 +470,7 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
                                 </Tooltip>
                               )}
                               {pedido.estado === "Aceptado" && !docenteId && (
-                                <Tooltip title="Post-clase">
+                                <Tooltip title="Reporte post-clase">
                                   <IconButton
                                     size="small"
                                     color="default"

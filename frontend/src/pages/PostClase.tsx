@@ -89,13 +89,13 @@ export function PostClase() {
   return (
     <Container maxWidth="lg" sx={{ py: 4 }}>
       <Box sx={{ mb: 3, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1 }}>
-        <Tooltip title="Volver al pedido">
+        <Tooltip title="Volver al listado">
           <IconButton onClick={handleVolver} size="small">
             <ArrowBack />
           </IconButton>
         </Tooltip>
         <Typography variant="h5" component="h1" sx={{ fontWeight: 700, flex: "1 1 auto", minWidth: 150 }}>
-          Post-clase — Pedido #{pedido.id}
+          Reporte post-clase — Pedido #{pedido.id}
         </Typography>
         <Chip label={pedido.estado} color="success" size="small" sx={{ fontWeight: 600 }} />
       </Box>

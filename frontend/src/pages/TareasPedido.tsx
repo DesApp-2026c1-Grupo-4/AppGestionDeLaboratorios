@@ -19,7 +19,7 @@ import {
   Tabs,
   Tab,
   Fade,
-  alpha
+  alpha,
 } from "@mui/material";
 import {
   ArrowBack,
@@ -30,8 +30,9 @@ import {
   AssignmentTurnedIn,
   FilterList,
   Search,
+  SaveOutlined,
 } from "@mui/icons-material";
-import { useState, useMemo, useEffect, useRef } from "react";
+import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import { useNavigate, useParams } from "react-router";
 import { CircularProgress } from "@mui/material";
 import { getCurrentUser, getRoleHome } from "../utils/auth";
@@ -39,7 +40,7 @@ import { useSnackbar } from "../hooks/useSnackbar";
 import { DetallesGenerales } from "../components/DetallesGenerales";
 import { TareaItem } from "../components/TareaItem";
 import { apiPedidos, apiTareas, apiReactivosSustancias, type PedidoResponse } from "../services/api";
-import { type Tarea, type FiltroTarea, type ProgresoTareas, type ReactivoSustancia } from "../types";
+import { type Tarea, type FiltroTarea, type ReactivoSustancia } from "../types";
 
 // ─── Config visual de estados del pedido ─────────────────────────────────────
 
@@ -66,13 +67,27 @@ export function TareasPedido() {
   const [pedido, setPedido] = useState<PedidoResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tareas, setTareas] = useState<Tarea[]>([]);
-  const [progreso, setProgreso] = useState<ProgresoTareas | null>(null);
+  const [localEstados, setLocalEstados] = useState<Record<number, 'pendiente' | 'completada'>>({});
   const [sustanciasPorTarea, setSustanciasPorTarea] = useState<Record<number, { nombre: string; cantidad: number; unidad: string }[]>>({});
   const [filtro, setFiltro] = useState<FiltroTarea>("todas");
   const [busqueda, setBusqueda] = useState("");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [nuevaDesc, setNuevaDesc] = useState("");
+  const [guardado, setGuardado] = useState(false);
   const { mostrarSnackbar } = useSnackbar();
+
+  const tareasConEstados = useMemo(() =>
+    tareas.map(t => ({
+      ...t,
+      estado: localEstados[t.id] ?? t.estado,
+    })),
+    [tareas, localEstados]
+  );
+
+  const totalTareas = tareasConEstados.length;
+  const completadas = tareasConEstados.filter(t => t.estado === 'completada').length;
+  const pendientes = totalTareas - completadas;
+  const progresoPorc = totalTareas > 0 ? Math.round((completadas / totalTareas) * 100) : 0;
 
   const lastActiveRef = useRef<HTMLElement | null>(null);
 
@@ -82,7 +97,7 @@ export function TareasPedido() {
 
   // ── Lista filtrada (useMemo siempre llamado) ──────────────────────────────
   const tareasFiltradas = useMemo(() => {
-    let lista = [...tareas];
+    let lista = [...tareasConEstados];
     if (filtro === "pendientes")  lista = lista.filter((t) => t.estado === "pendiente");
     if (filtro === "completadas") lista = lista.filter((t) => t.estado === "completada");
     if (busqueda.trim()) {
@@ -91,7 +106,7 @@ export function TareasPedido() {
     }
     lista.sort((a, b) => (a.id ?? 0) - (b.id ?? 0));
     return lista;
-  }, [tareas, filtro, busqueda]);
+  }, [tareasConEstados, filtro, busqueda]);
 
   const cargarSustancias = async (tareasList: Tarea[], pedidoData: PedidoResponse) => {
     const map: Record<number, { nombre: string; cantidad: number; unidad: string }[]> = {};
@@ -122,10 +137,7 @@ export function TareasPedido() {
         const pedidoData = await apiPedidos.getById(Number(id));
         setPedido(pedidoData);
 
-        const [tareasData, progresoData] = await Promise.all([
-          apiTareas.getByPedido(Number(id)),
-          apiTareas.getProgreso(Number(id)),
-        ]);
+        const tareasData = await apiTareas.getByPedido(Number(id));
 
         const recursosReactivos = pedidoData.pedidoRecursos.filter(
           (item) =>
@@ -143,13 +155,13 @@ export function TareasPedido() {
             tareas: tareasAuto,
           });
           setTareas(createdTasks);
-          const progresoActualizado = await apiTareas.getProgreso(Number(id));
-          setProgreso(progresoActualizado);
           await cargarSustancias(createdTasks, pedidoData);
         } else {
           setTareas(tareasData);
-          setProgreso(progresoData);
           await cargarSustancias(tareasData, pedidoData);
+          if (tareasData.length > 0 && tareasData.every(t => t.estado === "completada")) {
+            setGuardado(true);
+          }
         }
       } catch (err) {
         setError("Error al cargar los datos");
@@ -161,6 +173,28 @@ export function TareasPedido() {
 
     if (id) fetchData();
   }, [id]);
+
+  const guardarCambios = useCallback(async () => {
+    const todasCompletadas = tareas.every(t => {
+      const estado = localEstados[t.id] ?? t.estado;
+      return estado === "completada";
+    });
+    if (!todasCompletadas) {
+      mostrarSnackbar("Debe completar todas las tareas antes de guardar.", "error");
+      return;
+    }
+    try {
+      await apiTareas.updateBatchEstado(Number(id), "completada");
+      mostrarSnackbar("Cambios guardados exitosamente.", "success");
+      setGuardado(true);
+      setLocalEstados({});
+      const tareasData = await apiTareas.getByPedido(Number(id));
+      setTareas(tareasData);
+      if (pedido) await cargarSustancias(tareasData, pedido);
+    } catch (err) {
+      mostrarSnackbar("Error al guardar los cambios.", "error");
+    }
+  }, [tareas, localEstados, id, pedido, mostrarSnackbar]);
 
   // ── Manejo de estados de carga (renderizado condicional) ─────────────────
   if (loading) {
@@ -205,39 +239,27 @@ export function TareasPedido() {
   }
 
 // ── Acciones ──────────────────────────────────────────────────────────────
-  const toggleTarea = async (tareaId: number) => {
-    const tarea = tareas.find(t => t.id === tareaId);
-    if (!tarea) return;
-    try {
-      const nuevoEstado = tarea.estado === "completada" ? "pendiente" : "completada";
-      await apiTareas.updateEstado(tareaId, nuevoEstado);
-      if (nuevoEstado === "completada") {
-        mostrarSnackbar("Tarea marcada como completada exitosamente.", "success");
-      } else {
-        mostrarSnackbar("Tarea marcada como pendiente exitosamente.", "success");
-      }
-      const [tareasData, progresoData] = await Promise.all([
-        apiTareas.getByPedido(Number(id)),
-        apiTareas.getProgreso(Number(id)),
-      ]);
-      setTareas(tareasData);
-      setProgreso(progresoData);
-      if (pedido) await cargarSustancias(tareasData, pedido);
-    } catch (err) {
-      console.error("Error al actualizar tarea:", err);
-    }
+  const toggleTarea = (tareaId: number) => {
+    setLocalEstados(prev => {
+      const tarea = tareas.find(t => t.id === tareaId);
+      if (!tarea) return prev;
+      const estadoActual = prev[tareaId] ?? tarea.estado;
+      const nuevoEstado = estadoActual === "completada" ? "pendiente" : "completada";
+      return { ...prev, [tareaId]: nuevoEstado };
+    });
   };
 
   const eliminarTarea = async (tareaId: number) => {
     try {
       await apiTareas.delete(tareaId);
+      setLocalEstados(prev => {
+        const next = { ...prev };
+        delete next[tareaId];
+        return next;
+      });
       mostrarSnackbar("Tarea eliminada exitosamente.", "success");
-      const [tareasData, progresoData] = await Promise.all([
-        apiTareas.getByPedido(Number(id)),
-        apiTareas.getProgreso(Number(id)),
-      ]);
+      const tareasData = await apiTareas.getByPedido(Number(id));
       setTareas(tareasData);
-      setProgreso(progresoData);
       if (pedido) await cargarSustancias(tareasData, pedido);
     } catch (err) {
       console.error("Error al eliminar tarea:", err);
@@ -249,12 +271,8 @@ export function TareasPedido() {
     try {
       await apiTareas.create({ pedidoId: Number(id), descripcion: nuevaDesc.trim() });
       mostrarSnackbar("Tarea creada exitosamente.", "success");
-      const [tareasData, progresoData] = await Promise.all([
-        apiTareas.getByPedido(Number(id!)),
-        apiTareas.getProgreso(Number(id!)),
-      ]);
+      const tareasData = await apiTareas.getByPedido(Number(id!));
       setTareas(tareasData);
-      setProgreso(progresoData);
       setNuevaDesc("");
       setDialogOpen(false);
     } catch (err) {
@@ -269,10 +287,7 @@ export function TareasPedido() {
   const estadoPedidoInfo =
     estadoPedidoConfig[pedido.estado] ?? { color: "warning" as const, label: pedido.estado };
 
-  const totalTareas = progreso?.total ?? 0;
-  const completadas = progreso?.completadas ?? 0;
-  const pendientes = progreso?.pendientes ?? 0;
-  const progresoPorc = progreso?.porcentaje ?? 0;
+  const hayCambiosLocales = Object.keys(localEstados).length > 0;
 
   const progressColor =
     progresoPorc === 100 ? "success" :
@@ -314,6 +329,7 @@ export function TareasPedido() {
           size="small"
           startIcon={<Add />}
           onClick={() => setDialogOpen(true)}
+          disabled={guardado}
           sx={{ flexShrink: 0, mt: 0.5 }}
         >
           Nueva tarea
@@ -345,7 +361,7 @@ export function TareasPedido() {
                 {completadas} de {totalTareas} tareas completadas
               </Typography>
             </Box>
-            <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
+            <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", alignItems: "center" }}>
               <Chip
                 icon={<CheckCircleOutlined />}
                 label={`${completadas} completadas`}
@@ -360,6 +376,17 @@ export function TareasPedido() {
                 size="small"
                 variant="outlined"
               />
+              <Button
+                variant="contained"
+                color="primary"
+                size="small"
+                startIcon={<SaveOutlined />}
+                onClick={guardarCambios}
+                disabled={!hayCambiosLocales || guardado}
+                sx={{ ml: 1 }}
+              >
+                Guardar cambios
+              </Button>
             </Box>
           </Box>
 
@@ -470,6 +497,7 @@ export function TareasPedido() {
                   onToggle={toggleTarea}
                   onEliminar={eliminarTarea}
                   sustancias={sustanciasPorTarea[tarea.id]}
+                  deshabilitado={guardado}
                 />
               ))}
             </Stack>

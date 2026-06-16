@@ -31,13 +31,14 @@ interface TareaItemProps {
   onToggle: (id: number) => void;
   onEliminar: (id: number) => void;
   sustancias?: SustanciaInfo[];
+  deshabilitado?: boolean;
 }
 
 function limpiarDecimales(desc: string): string {
   return desc.replace(/\b(\d+\.\d+)\b/g, (_, num) => Number(num).toString());
 }
 
-export function TareaItem({ tarea, numero, onToggle, onEliminar, sustancias }: TareaItemProps) {
+export function TareaItem({ tarea, numero, onToggle, onEliminar, sustancias, deshabilitado }: TareaItemProps) {
   const completada = tarea.estado === "completada";
 
   return (
@@ -67,14 +68,17 @@ export function TareaItem({ tarea, numero, onToggle, onEliminar, sustancias }: T
         </Typography>
 
         <Tooltip title={completada ? "Marcar como pendiente" : "Marcar como completada"}>
-          <Checkbox
-            checked={completada}
-            onChange={() => onToggle(tarea.id)}
-            icon={<RadioButtonUnchecked />}
-            checkedIcon={<CheckCircle />}
-            color="success"
-            sx={{ p: 0.5 }}
-          />
+          <span>
+            <Checkbox
+              checked={completada}
+              onChange={() => onToggle(tarea.id)}
+              icon={<RadioButtonUnchecked />}
+              checkedIcon={<CheckCircle />}
+              color="success"
+              disabled={deshabilitado}
+              sx={{ p: 0.5 }}
+            />
+          </span>
         </Tooltip>
 
         <Typography
@@ -99,14 +103,17 @@ export function TareaItem({ tarea, numero, onToggle, onEliminar, sustancias }: T
         />
 
         <Tooltip title="Eliminar tarea">
-          <IconButton
-            size="small"
-            className="delete-btn"
-            onClick={() => onEliminar(tarea.id)}
-            sx={{ opacity: 0, transition: "opacity 0.15s", color: "error.main", flexShrink: 0 }}
-          >
-            <DeleteOutlined fontSize="small" />
-          </IconButton>
+          <span>
+            <IconButton
+              size="small"
+              className="delete-btn"
+              onClick={() => onEliminar(tarea.id)}
+              disabled={deshabilitado}
+              sx={{ opacity: 0, transition: "opacity 0.15s", color: "error.main", flexShrink: 0 }}
+            >
+              <DeleteOutlined fontSize="small" />
+            </IconButton>
+          </span>
         </Tooltip>
       </Box>
 
