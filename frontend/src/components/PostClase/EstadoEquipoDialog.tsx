@@ -38,8 +38,6 @@ export function EstadoEquipoDialog({
   const [estado, setEstado] = useState<EstadoEquipo>(estadoInicial);
   const [comentario, setComentario] = useState(comentarioInicial);
 
-  const dialogKey = `${open}-${historialEditando?.id ?? "nuevo"}-${instancia?.id ?? "none"}`;
-
   if (!instancia) return null;
 
   const esEdicion = !!historialEditando;
@@ -53,7 +51,7 @@ export function EstadoEquipoDialog({
   };
 
   return (
-    <Dialog key={dialogKey} open={open} onClose={handleClose} maxWidth="sm" fullWidth>
+    <Dialog open={open} onClose={handleClose} maxWidth="sm" fullWidth>
       <DialogTitle sx={{ display: "flex", alignItems: "center", gap: 1 }}>
         <Warning color="warning" />
         {esEdicion ? "Editar reporte" : "Reportar estado"} — {nombreTipo} #{instancia.id}

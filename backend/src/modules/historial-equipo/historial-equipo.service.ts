@@ -15,15 +15,47 @@ export class HistorialEquipoService {
   ) {}
 
   async create(dto: CreateEquipoHistorialDto): Promise<EquipoHistorial> {
+    if (!dto.tipo) {
+      if (dto.pedidoId != null) {
+        if (dto.estadoNuevo === EstadoEquipo.MANTENIMIENTO || dto.estadoNuevo === EstadoEquipo.FUERA_SERVICIO) {
+          dto.tipo = 'desperfecto';
+        } else if (dto.estadoNuevo === EstadoEquipo.DISPONIBLE) {
+          dto.tipo = 'mantenimiento';
+        }
+      } else {
+        dto.tipo = 'ingreso';
+      }
+    }
+
     if (dto.pedidoId != null) {
-      const existing = await this.historialRepository.findOneBy({
-        equipoId: dto.equipoId,
-        pedidoId: dto.pedidoId,
-      });
-      if (existing) {
-        throw new ConflictException(
-          `Ya existe un registro de historial para el equipo ${dto.equipoId} en el pedido ${dto.pedidoId}`,
-        );
+      const esReporte = dto.estadoNuevo === EstadoEquipo.MANTENIMIENTO || dto.estadoNuevo === EstadoEquipo.FUERA_SERVICIO;
+      const esCompletado = dto.estadoNuevo === EstadoEquipo.DISPONIBLE;
+
+      if (esReporte) {
+        const existing = await this.historialRepository.findOne({
+          where: [
+            { equipoId: dto.equipoId, pedidoId: dto.pedidoId, estadoNuevo: EstadoEquipo.MANTENIMIENTO },
+            { equipoId: dto.equipoId, pedidoId: dto.pedidoId, estadoNuevo: EstadoEquipo.FUERA_SERVICIO },
+          ],
+        });
+        if (existing) {
+          throw new ConflictException(
+            `Ya existe un reporte para el equipo ${dto.equipoId} en el pedido ${dto.pedidoId}`,
+          );
+        }
+      }
+
+      if (esCompletado) {
+        const existing = await this.historialRepository.findOneBy({
+          equipoId: dto.equipoId,
+          pedidoId: dto.pedidoId,
+          estadoNuevo: EstadoEquipo.DISPONIBLE,
+        });
+        if (existing) {
+          throw new ConflictException(
+            `Ya se completó el mantenimiento del equipo ${dto.equipoId} en el pedido ${dto.pedidoId}`,
+          );
+        }
       }
     }
 
@@ -53,6 +85,7 @@ export class HistorialEquipoService {
       equipoId,
       pedidoId: undefined,
       estadoNuevo: EstadoEquipo.MANTENIMIENTO,
+      tipo: 'mantenimiento',
       usosRestantes: 0,
     });
     const saved = await this.historialRepository.save(record);
@@ -62,6 +95,17 @@ export class HistorialEquipoService {
     await this.equipoRepository.save(equipo);
 
     return saved;
+  }
+
+  async createUso(equipoId: number, usosRestantes: number, pedidoId?: number): Promise<EquipoHistorial> {
+    const record = this.historialRepository.create({
+      equipoId,
+      pedidoId,
+      estadoNuevo: EstadoEquipo.DISPONIBLE,
+      tipo: 'uso',
+      usosRestantes,
+    });
+    return this.historialRepository.save(record);
   }
 
   async update(id: number, dto: UpdateEquipoHistorialDto): Promise<EquipoHistorial> {
@@ -87,6 +131,7 @@ export class HistorialEquipoService {
     return this.historialRepository.find({
       where: { pedidoId },
       relations: ['equipo', 'equipo.recurso'],
+      order: { createdAt: 'DESC' },
     });
   }
 
@@ -103,15 +148,73 @@ export class HistorialEquipoService {
       throw new NotFoundException(`Historial de equipo con ID ${id} no encontrado`);
     }
 
-    const equipo = await this.equipoRepository.findOneBy({ id: record.equipoId });
+    const equipoId = record.equipoId;
+    await this.historialRepository.remove(record);
+
+    const equipo = await this.equipoRepository.findOneBy({ id: equipoId });
     if (equipo) {
-      equipo.estado = EstadoEquipo.DISPONIBLE;
-      equipo.usosRestantes = record.usosRestantes ?? equipo.cantidadUsos;
+      const last = await this.historialRepository.findOne({
+        where: { equipoId },
+        order: { createdAt: 'DESC' },
+      });
+
+      if (last) {
+        equipo.estado = last.estadoNuevo as EstadoEquipo;
+        equipo.usosRestantes = last.usosRestantes ?? equipo.cantidadUsos;
+      } else {
+        equipo.estado = EstadoEquipo.DISPONIBLE;
+        equipo.usosRestantes = equipo.cantidadUsos;
+      }
       await this.equipoRepository.save(equipo);
     }
 
-    await this.historialRepository.remove(record);
     return { success: true };
+  }
+
+  async getEstadisticasPorTipo(equipoId: number): Promise<Record<string, number>> {
+    const query = this.historialRepository
+      .createQueryBuilder('eh')
+      .select('eh.tipo', 'tipo')
+      .addSelect('COUNT(eh.id)', 'total')
+      .where('eh.equipoId = :equipoId', { equipoId })
+      .groupBy('eh.tipo');
+
+    const rows = await query.getRawMany();
+
+    const result: Record<string, number> = {
+      uso: 0,
+      desperfecto: 0,
+      mantenimiento: 0,
+      arreglo: 0,
+      ingreso: 0,
+    };
+    for (const row of rows) {
+      result[row.tipo] = Number(row.total) || 0;
+    }
+    return result;
+  }
+
+  async getEstadisticasPorEquipo(tipo?: string): Promise<any[]> {
+    const query = this.historialRepository
+      .createQueryBuilder('eh')
+      .innerJoin(Equipo, 'eq', 'eq.id = eh.equipoId')
+      .innerJoin('eq.recurso', 'r')
+      .select('eh.equipoId', 'equipoId')
+      .addSelect('r.nombre', 'recurso')
+      .addSelect('eq.estado', 'estadoActual')
+      .addSelect('COUNT(eh.id)', 'total');
+
+    if (tipo) {
+      query.where('eh.tipo = :tipo', { tipo });
+    }
+
+    query
+      .groupBy('eh.equipoId')
+      .addGroupBy('r.nombre')
+      .addGroupBy('eq.estado')
+      .orderBy('r.nombre');
+
+    return query.getRawMany();
   }
 
   private async actualizarEstadoEquipo(equipoId: number, estadoNuevo: string): Promise<void> {

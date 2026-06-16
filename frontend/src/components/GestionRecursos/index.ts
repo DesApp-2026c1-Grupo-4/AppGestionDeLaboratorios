@@ -8,4 +8,3 @@ export { RecursosTabla } from "./RecursosTabla";
 export { EquiposTabla } from "./EquiposTabla";
 export { LaboratoriosTabla } from "./LaboratoriosTabla";
 export { EdificiosTabla } from "./EdificiosTabla";
-export { HistorialEquipoDialog } from "./HistorialEquipoDialog";

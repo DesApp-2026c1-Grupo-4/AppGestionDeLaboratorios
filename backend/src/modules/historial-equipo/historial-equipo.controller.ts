@@ -53,4 +53,20 @@ export class HistorialEquipoController {
   findByEquipo(@Param('equipoId') equipoId: string) {
     return this.historialEquipoService.findByEquipo(+equipoId);
   }
+
+  @Get('historial/estadisticas/tipos')
+  @ApiOperation({ summary: 'Obtener cantidad de registros agrupados por tipo para un equipo' })
+  @ApiQuery({ name: 'equipoId', description: 'ID del equipo', type: Number, required: true })
+  @ApiResponse({ status: 200, description: 'Totales por tipo' })
+  getEstadisticasPorTipo(@Query('equipoId') equipoId: string) {
+    return this.historialEquipoService.getEstadisticasPorTipo(+equipoId);
+  }
+
+  @Get('historial/estadisticas/equipos')
+  @ApiOperation({ summary: 'Obtener cantidad de registros agrupados por equipo (filtrable por tipo)' })
+  @ApiQuery({ name: 'tipo', required: false, enum: ['uso', 'desperfecto', 'mantenimiento', 'arreglo', 'ingreso'], description: 'Filtrar por tipo' })
+  @ApiResponse({ status: 200, description: 'Estadísticas por equipo' })
+  getEstadisticasPorEquipo(@Query('tipo') tipo?: string) {
+    return this.historialEquipoService.getEstadisticasPorEquipo(tipo);
+  }
 }

@@ -153,6 +153,7 @@ export class EquipoController {
   @Patch(':id/completar-mantenimiento')
   @ApiOperation({ summary: 'Completar mantenimiento de un equipo: pasa a disponible y restablece usos' })
   @ApiParam({ name: 'id', description: 'ID del equipo', type: Number })
+  @ApiQuery({ name: 'pedidoId', description: 'ID del pedido asociado (opcional)', required: false, type: Number })
   @ApiResponse({
     status: 200,
     description: 'Mantenimiento completado',
@@ -169,8 +170,11 @@ export class EquipoController {
   })
   @ApiResponse({ status: 404, description: 'Equipo no encontrado' })
   @ApiResponse({ status: 400, description: 'El equipo no está en estado mantenimiento' })
-  completarMantenimiento(@Param('id') id: string) {
-    return this.equipoService.completarMantenimiento(+id);
+  completarMantenimiento(
+    @Param('id') id: string,
+    @Query('pedidoId') pedidoId?: string,
+  ) {
+    return this.equipoService.completarMantenimiento(+id, pedidoId ? +pedidoId : undefined);
   }
 
   @Put(':id')

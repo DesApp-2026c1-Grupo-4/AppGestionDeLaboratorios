@@ -1,5 +1,6 @@
 import { Box, Chip, CircularProgress, Container, IconButton, Tooltip, Typography, Button } from "@mui/material";
 import { ArrowBack } from "@mui/icons-material";
+import { useState } from "react";
 import { useParams, useNavigate } from "react-router";
 import { usePostClase, type DescarteTarget } from "../hooks/usePostClase";
 import { DetallesGenerales } from "../components/DetallesGenerales";
@@ -7,6 +8,8 @@ import { MaterialesDescarteTable } from "../components/PostClase/MaterialesDesca
 import { EquiposEstadoTable } from "../components/PostClase/EquiposEstadoTable";
 import { DescarteDialog } from "../components/PostClase/DescarteDialog";
 import { EstadoEquipoDialog } from "../components/PostClase/EstadoEquipoDialog";
+import { ConfirmarMantenimientoDialog } from "../components/PostClase/ConfirmarMantenimientoDialog";
+import type { EquipoInstancia } from "../services/api";
 
 export function PostClase() {
   const { id } = useParams<{ id: string }>();
@@ -17,7 +20,8 @@ export function PostClase() {
     error,
     pedido,
     instancias,
-    historialEquiposMap,
+    reportesEquiposMap,
+    completadosEquiposMap,
     historialEditando,
     materialesPedido,
     equiposPedido,
@@ -30,6 +34,8 @@ export function PostClase() {
     handleConfirmarCambioEstado,
     handleEliminarHistorial,
     handleEliminarDescarte,
+    completarMantenimientoEquipo,
+    handleEliminarCompletado,
     handleVolver,
     getExistente,
     getExistentesParaTipo,
@@ -39,13 +45,15 @@ export function PostClase() {
     getEdificiosParaRecurso,
   } = usePostClase(id);
 
+  const [mantenimientoConfirm, setMantenimientoConfirm] = useState<{ instancia: EquipoInstancia; modo: "completar" | "deshacer" } | null>(null);
+
   const handleRegistrarDescarte = (target: DescarteTarget) => {
     setDescarteTarget(target);
   };
 
   const handleReportarEquipo = (inst: import("../services/api").EquipoInstancia) => {
     setEquipoTarget(inst);
-    const existente = historialEquiposMap.get(inst.id);
+    const existente = reportesEquiposMap.get(inst.id);
     setHistorialEditando(existente ?? null);
   };
 
@@ -108,9 +116,28 @@ export function PostClase() {
       <EquiposEstadoTable
         equiposPedido={equiposPedido}
         instancias={instancias}
-        historialEquiposMap={historialEquiposMap}
+        reportesEquiposMap={reportesEquiposMap}
+        completadosEquiposMap={completadosEquiposMap}
         getNombreTipo={getNombreTipo}
         onReportar={handleReportarEquipo}
+        onCompletarMantenimiento={(inst) => {
+          const modo = completadosEquiposMap.has(inst.id) ? "deshacer" : "completar";
+          setMantenimientoConfirm({ instancia: inst, modo });
+        }}
+      />
+
+      <ConfirmarMantenimientoDialog
+        open={!!mantenimientoConfirm}
+        instancia={mantenimientoConfirm?.instancia ?? null}
+        nombreTipo={mantenimientoConfirm?.instancia ? getNombreTipo(mantenimientoConfirm.instancia.recurso_id) : ""}
+        modo={mantenimientoConfirm?.modo ?? "completar"}
+        onConfirmar={(equipoId) => { completarMantenimientoEquipo(equipoId); setMantenimientoConfirm(null); }}
+        onEliminar={(equipoId) => {
+          const completado = completadosEquiposMap.get(equipoId);
+          if (completado) handleEliminarCompletado(completado.id, equipoId);
+          setMantenimientoConfirm(null);
+        }}
+        onClose={() => setMantenimientoConfirm(null)}
       />
 
       <DescarteDialog
@@ -130,6 +157,7 @@ export function PostClase() {
       />
 
       <EstadoEquipoDialog
+        key={`${!!equipoTarget}-${historialEditando?.id ?? "nuevo"}-${equipoTarget?.id ?? "none"}`}
         open={!!equipoTarget}
         instancia={equipoTarget}
         nombreTipo={equipoTarget ? getNombreTipo(equipoTarget.recurso_id) : ""}

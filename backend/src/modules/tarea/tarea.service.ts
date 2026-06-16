@@ -366,7 +366,7 @@ export class TareaService {
     );
 
     for (const reserva of equiposAfectados) {
-      await this.equipoService.decrementarUsos(reserva.equipoId);
+      await this.equipoService.decrementarUsos(reserva.equipoId, tarea.pedidoId);
     }
   }
 

@@ -1,5 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsNumber, IsOptional, IsString, IsNotEmpty } from 'class-validator';
+import { IsNumber, IsOptional, IsString, IsNotEmpty, IsIn } from 'class-validator';
+
+const TIPOS_HISTORIAL = ['uso', 'desperfecto', 'mantenimiento', 'arreglo', 'ingreso'] as const;
 
 export class CreateEquipoHistorialDto {
   @ApiProperty({ description: 'ID del equipo', example: 1 })
@@ -17,6 +19,12 @@ export class CreateEquipoHistorialDto {
   @IsNotEmpty()
   estadoNuevo!: string;
 
+  @ApiPropertyOptional({ description: 'Tipo de cambio', enum: ['uso', 'desperfecto', 'mantenimiento', 'arreglo', 'ingreso'], example: 'desperfecto' })
+  @IsOptional()
+  @IsString()
+  @IsIn(TIPOS_HISTORIAL)
+  tipo?: 'uso' | 'desperfecto' | 'mantenimiento' | 'arreglo' | 'ingreso';
+
   @ApiPropertyOptional({ description: 'Comentario opcional sobre el cambio de estado', example: 'Equipo enviado a mantenimiento preventivo' })
   @IsOptional()
   @IsString()
@@ -28,12 +36,35 @@ export class CreateEquipoHistorialDto {
   usosRestantes?: number;
 }
 
+export class EstadisticasEquipoHistorialPorTipoDto {
+  @ApiProperty({ description: 'Total de registros de tipo uso', example: 15 })
+  uso!: number;
+
+  @ApiProperty({ description: 'Total de registros de tipo desperfecto', example: 3 })
+  desperfecto!: number;
+
+  @ApiProperty({ description: 'Total de registros de tipo mantenimiento', example: 5 })
+  mantenimiento!: number;
+
+  @ApiProperty({ description: 'Total de registros de tipo arreglo', example: 2 })
+  arreglo!: number;
+
+  @ApiProperty({ description: 'Total de registros de tipo ingreso', example: 1 })
+  ingreso!: number;
+}
+
 export class UpdateEquipoHistorialDto {
   @ApiPropertyOptional({ description: 'Nuevo estado del equipo', example: 'disponible' })
   @IsOptional()
   @IsString()
   @IsNotEmpty()
   estadoNuevo?: string;
+
+  @ApiPropertyOptional({ description: 'Tipo de cambio', enum: ['uso', 'desperfecto', 'mantenimiento', 'arreglo', 'ingreso'], example: 'mantenimiento' })
+  @IsOptional()
+  @IsString()
+  @IsIn(TIPOS_HISTORIAL)
+  tipo?: 'uso' | 'desperfecto' | 'mantenimiento' | 'arreglo' | 'ingreso';
 
   @ApiPropertyOptional({ description: 'Comentario opcional sobre el cambio de estado', example: 'Equipo reparado y disponible' })
   @IsOptional()

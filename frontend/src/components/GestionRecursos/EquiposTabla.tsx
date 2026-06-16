@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
 import { Add, DeleteOutlined, Edit, History } from "@mui/icons-material";
 import { Box, Button, Chip, IconButton, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tooltip, Typography } from "@mui/material";
 import type { EquipoDetallado, Edificio } from "../../types";
@@ -25,7 +26,6 @@ interface EquiposTablaProps {
     recursoData: Pick<Recurso, "nombre" | "unidad" | "requiere_preparacion"> & { tipo_nombre: string },
     equipoData: Omit<Equipo, "id" | "recurso_id">
   ) => void;
-  onHistorial: (equipoId: number, nombre: string) => void;
 }
 
 function toLocalEquipo(detallado: EquipoDetallado): Equipo {
@@ -39,7 +39,8 @@ function toLocalEquipo(detallado: EquipoDetallado): Equipo {
   };
 }
 
-export function EquiposTabla({ equiposDetallados, recursos, laboratorios, edificios, onCrear, onEditar, onEliminar, onCrearConNuevoRecurso, onHistorial }: EquiposTablaProps) {
+export function EquiposTabla({ equiposDetallados, recursos, laboratorios, edificios, onCrear, onEditar, onEliminar, onCrearConNuevoRecurso }: EquiposTablaProps) {
+  const navigate = useNavigate();
   const [busqueda, setBusqueda] = useState("");
   const [filtrosEstado, setFiltrosEstado] = useState<string[]>([]);
   const [filtrosLaboratorio, setFiltrosLaboratorio] = useState<string[]>([]);
@@ -199,7 +200,7 @@ export function EquiposTabla({ equiposDetallados, recursos, laboratorios, edific
                     <TableCell align="right">
                       <Box sx={{ display: "flex", gap: 0.5, justifyContent: "flex-end" }}>
                         <Tooltip title="Ver historial">
-                          <IconButton size="small" color="secondary" onClick={() => onHistorial(eq.id, eq.recurso?.nombre ?? `Equipo #${eq.id}`)}>
+                          <IconButton size="small" color="secondary" onClick={() => navigate(`/equipos/${eq.id}/historial`)}>
                             <History fontSize="small" />
                           </IconButton>
                         </Tooltip>

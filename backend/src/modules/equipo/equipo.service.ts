@@ -95,15 +95,16 @@ export class EquipoService {
     return this.excludeKeys(saved, ['recursoId', 'laboratorioId']);
   }
 
-  async decrementarUsos(equipoId: number): Promise<void> {
+  async decrementarUsos(equipoId: number, pedidoId?: number): Promise<void> {
     const equipo = await this.equipoRepository.findOneBy({ id: equipoId });
     if (!equipo || equipo.usosRestantes <= 0) return;
     equipo.usosRestantes -= 1;
+    await this.equipoRepository.save(equipo);
+    await this.historialEquipoService.createUso(equipoId, equipo.usosRestantes, pedidoId);
     if (equipo.usosRestantes === 0) {
       equipo.estado = EstadoEquipo.MANTENIMIENTO;
       await this.historialEquipoService.createAutomatico(equipoId);
     }
-    await this.equipoRepository.save(equipo);
   }
 
   async incrementarUsos(equipoId: number): Promise<void> {
@@ -134,8 +135,10 @@ export class EquipoService {
 
     await this.historialEquipoService.create({
       equipoId,
+      pedidoId,
       estadoNuevo: EstadoEquipo.DISPONIBLE,
       comentario: 'Mantenimiento completado',
+      tipo: 'mantenimiento',
     });
 
     return this.excludeKeys(saved, ['recursoId', 'laboratorioId']);

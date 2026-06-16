@@ -301,7 +301,7 @@ describe("useGestionRecursos", () => {
     await result.current.crearEquipo({ recurso_id: 1, estado: "disponible", laboratorio_id: 1, es_movible: true });
 
     expect(mockCreateEquipo).toHaveBeenCalled();
-    expect(mockCreateHistorialEquipo).toHaveBeenCalledWith({ equipoId: 99, estadoNuevo: "disponible", comentario: "Ingreso del equipo" });
+    expect(mockCreateHistorialEquipo).toHaveBeenCalledWith({ equipoId: 99, estadoNuevo: "disponible", comentario: "Ingreso del equipo", tipo: "ingreso" });
     expect(mockMostrarSnackbar).toHaveBeenCalledWith("Equipo creado correctamente", "success");
   });
 
@@ -338,7 +338,7 @@ describe("useGestionRecursos", () => {
     await result.current.editarEquipo(99, { recurso_id: 1, estado: "mantenimiento", laboratorio_id: 1, es_movible: false }, "cambio");
 
     expect(mockUpdateEquipo).toHaveBeenCalled();
-    expect(mockCreateHistorialEquipo).toHaveBeenCalledWith({ equipoId: 99, estadoNuevo: "mantenimiento", comentario: "cambio" });
+    expect(mockCreateHistorialEquipo).toHaveBeenCalledWith({ equipoId: 99, estadoNuevo: "mantenimiento", comentario: "cambio", tipo: "arreglo" });
     expect(mockMostrarSnackbar).toHaveBeenCalledWith("Equipo actualizado correctamente", "success");
   });
 

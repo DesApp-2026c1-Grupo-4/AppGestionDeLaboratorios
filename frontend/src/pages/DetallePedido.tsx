@@ -168,7 +168,7 @@ export function DetallePedido() {
     <Box sx={{ maxWidth: 900, mx: "auto", px: { xs: 2, sm: 3 }, py: 4 }}>
       <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mb: 3 }}>
         <Tooltip title="Volver">
-          <IconButton onClick={handleVolver} size="small">
+          <IconButton onClick={handleVolver} size="small" data-testid="volver-button">
             <ArrowBack fontSize="small" />
           </IconButton>
         </Tooltip>

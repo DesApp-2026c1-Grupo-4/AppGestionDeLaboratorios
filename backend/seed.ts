@@ -232,6 +232,7 @@ async function seed() {
   const historialEquipoData = equiposCreados.map((eq) => ({
     equipoId: eq.id,
     estadoNuevo: eq.estado,
+    tipo: 'ingreso' as const,
     comentario: 'Ingreso del equipo',
     usosRestantes: eq.cantidadUsos,
   }));
@@ -243,6 +244,7 @@ async function seed() {
       await historialEquipoRepo.save({
         equipoId: eq.id,
         estadoNuevo: EstadoEquipo.MANTENIMIENTO,
+        tipo: 'mantenimiento' as const,
         comentario: 'Equipo requiere mantenimiento preventivo',
         usosRestantes: 0,
       });
