@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Repository, In } from 'typeorm';
 import { ReservaLaboratorio } from './entities/reserva-laboratorio.entity';
 import { ReservaRecurso } from './entities/reserva-recurso.entity';
 import { ReservaEquipo } from './entities/reserva-equipo.entity';
@@ -797,7 +797,7 @@ export class ReservaService {
     };
   }
 
-  async getLaboratoriosDisponibles(fecha: string, jornada: string) {
+  async getLaboratoriosDisponibles(fecha: string, jornada: string, pedidoId?: number) {
     const jornadasValidas = ['Mañana', 'Tarde', 'Noche'];
     if (!jornadasValidas.includes(jornada)) {
       throw new Error(`Jornada inválida: ${jornada}. Debe ser Mañana, Tarde o Noche`);
@@ -819,7 +819,7 @@ export class ReservaService {
 
     const laboratoriosOcupados = new Set(reservasOcupadas.map(r => r.laboratorioId));
 
-    const result = laboratorios.map(lab => ({
+    let result = laboratorios.map(lab => ({
       id: lab.id,
       nombre: lab.nombre,
       capacidad: lab.capacidad,
@@ -829,6 +829,44 @@ export class ReservaService {
       },
       disponible: !laboratoriosOcupados.has(lab.id),
     }));
+
+    if (pedidoId) {
+      const pedido = await this.pedidoRepository.findOne({
+        where: { id: pedidoId },
+        relations: ['pedidoRecursos', 'pedidoRecursos.recurso', 'pedidoRecursos.recurso.tipo'],
+      });
+
+      if (pedido) {
+        const equipoRecursos = (pedido.pedidoRecursos || [])
+          .filter(pr => pr.recurso?.tipo?.nombre === 'equipo');
+
+        if (equipoRecursos.length > 0) {
+          const recursoIds = equipoRecursos.map(pr => pr.recursoId);
+
+          const allEquipos = await this.equipoRepository.find({
+            where: { recursoId: In(recursoIds), estado: EstadoEquipo.DISPONIBLE },
+            relations: ['laboratorio', 'laboratorio.edificio'],
+          });
+
+          const equiposPorRecurso = new Map<number, typeof allEquipos>();
+          for (const eq of allEquipos) {
+            const list = equiposPorRecurso.get(eq.recursoId) || [];
+            list.push(eq);
+            equiposPorRecurso.set(eq.recursoId, list);
+          }
+
+          result = result.filter(lab =>
+            equipoRecursos.every(pr => {
+              const equipos = equiposPorRecurso.get(pr.recursoId) || [];
+              const compatibles = equipos.filter(eq =>
+                eq.esMovible || eq.laboratorio?.edificio?.id === lab.edificio.id
+              );
+              return compatibles.length >= pr.cantidad;
+            })
+          );
+        }
+      }
+    }
 
     return {
       fecha,

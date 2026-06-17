@@ -236,11 +236,11 @@ describe("usePostClase", () => {
     expect(mockDeleteMovimiento).toHaveBeenCalledWith(200);
   });
 
-  it("navega al pedido con handleVolver", async () => {
+  it("navega al listado de pedidos con handleVolver", async () => {
     const { result } = renderHook(() => usePostClase("12"));
     await waitFor(() => expect(result.current.loading).toBe(false));
     act(() => result.current.handleVolver());
-    expect(mockNavigate).toHaveBeenCalledWith("/pedidos/12");
+    expect(mockNavigate).toHaveBeenCalledWith("/pedidos");
   });
 
   it("getEdificiosParaRecurso devuelve edificios agrupados desde enUsoMovs", async () => {

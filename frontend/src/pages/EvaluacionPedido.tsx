@@ -64,6 +64,7 @@ export function EvaluacionPedido() {
     reactivos: state.reactivosEditados,
     laboratorios: state.laboratorios,
     stockPorRecurso: state.stockPorRecurso,
+    pedidoId: state.pedido?.id,
   });
 
   const handleGuardarLaboratorio = async (laboratorio: string) => {
@@ -187,8 +188,13 @@ export function EvaluacionPedido() {
 
   const laboratoriosFiltrados = useMemo(() => {
     if (!state.pedido) return [];
-    return state.laboratorios.filter(lab => lab.capacidad >= state.pedido!.cantidadAlumnos);
-  }, [state.laboratorios, state.pedido]);
+    const labsConCapacidad = state.laboratorios.filter(lab => lab.capacidad >= state.pedido!.cantidadAlumnos);
+    if (verificacion.laboratoriosCompatiblesIds) {
+      const compatSet = new Set(verificacion.laboratoriosCompatiblesIds);
+      return labsConCapacidad.filter(lab => compatSet.has(lab.id));
+    }
+    return labsConCapacidad;
+  }, [state.laboratorios, state.pedido, verificacion.laboratoriosCompatiblesIds]);
 
   if (state.loading) {
     return (

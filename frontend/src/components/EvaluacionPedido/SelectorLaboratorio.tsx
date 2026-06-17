@@ -102,16 +102,11 @@ export function SelectorLaboratorio({
               </MenuItem>
             ))
           ) : (
-            laboratorios.map((lab) => (
-              <MenuItem key={lab.id} value={lab.nombre}>
-                <Box>
-                  <Typography variant="body2">{lab.nombre}</Typography>
-                  <Typography variant="caption" color="text.secondary">
-                    Capacidad: {lab.capacidad} alumnos
-                  </Typography>
-                </Box>
-              </MenuItem>
-            ))
+            <MenuItem disabled value="">
+              <Typography variant="body2" color="text.secondary">
+                No hay laboratorios compatibles con los equipos del pedido
+              </Typography>
+            </MenuItem>
           )}
         </Select>
       </FormControl>

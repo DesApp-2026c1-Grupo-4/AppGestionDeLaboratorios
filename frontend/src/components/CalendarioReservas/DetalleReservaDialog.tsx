@@ -81,11 +81,11 @@ function getRecursosPorTipo(item: CalendarioReservaItem, tipo: string) {
       }));
   }
 
-  return (item.pedidoRecursos || [])
+      return (item.pedidoRecursos || [])
     .filter((pedidoRecurso) => pedidoRecurso.recurso?.tipo?.nombre === tipo)
     .map((pedidoRecurso, index) => ({
       key: `${tipo}-${index}`,
-      label: `${pedidoRecurso.recurso?.nombre || "Recurso"} (${pedidoRecurso.cantidad})`,
+      label: `${pedidoRecurso.recurso?.nombre || "Recurso"} (${Number(pedidoRecurso.cantidad)})`,
     }));
 }
 

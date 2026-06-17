@@ -171,6 +171,7 @@ export class ReservaController {
   @ApiOperation({ summary: 'Obtener laboratorios disponibles por fecha y jornada' })
   @ApiQuery({ name: 'fecha', description: 'Fecha en formato YYYY-MM-DD', example: '2026-05-15' })
   @ApiQuery({ name: 'jornada', description: 'Jornada: Mañana, Tarde, Noche', example: 'Mañana' })
+  @ApiQuery({ name: 'pedidoId', description: 'ID del pedido para filtrar laboratorios compatibles con sus equipos', required: false, type: Number })
   @ApiResponse({ 
     status: 200, 
     description: 'Laboratorios disponibles',
@@ -189,9 +190,10 @@ export class ReservaController {
   @ApiResponse({ status: 400, description: 'Formato de fecha o jornada inválida' })
   async getLaboratoriosDisponibles(
     @Query('fecha') fecha: string,
-    @Query('jornada') jornada: string
+    @Query('jornada') jornada: string,
+    @Query('pedidoId') pedidoId?: number,
   ) {
-    return this.reservaService.getLaboratoriosDisponibles(fecha, jornada);
+    return this.reservaService.getLaboratoriosDisponibles(fecha, jornada, pedidoId);
   }
 
   @Get('laboratorio/disponibilidad')

@@ -337,9 +337,10 @@ const aceptarPedido = useCallback(async (personalMantenimientoId?: number) => {
     return { éxito: true, mensaje: 'Pedido aprobado exitosamente.' };
   } catch (err) {
     console.error('Error al aprobar el pedido:', err);
+    const mensajeError = err instanceof Error ? err.message : 'Error desconocido al aprobar el pedido.';
     return {
       éxito: false,
-      mensaje: 'Error al aprobar pedido, ya existe una reserva asociada a ese laboratorio en la jornada y fecha correspondiente.',
+      mensaje: mensajeError,
     };
   } finally {
     setState(prev => ({ ...prev, saving: false }));
