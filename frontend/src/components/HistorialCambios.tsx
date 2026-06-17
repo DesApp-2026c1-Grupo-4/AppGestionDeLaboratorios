@@ -100,7 +100,7 @@ function formatFecha(iso: string) {
 
 function formatHora(iso: string) {
   const d = new Date(iso);
-  return d.toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" });
+  return d.toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", hour12: false });
 }
 
 interface HistorialCambiosProps {

@@ -226,9 +226,9 @@ export function FormPedido() {
         docenteId: data.docenteId,
         laboratorioId: data.laboratorioId,
         comentarios: comentariosValue,
-        equipos: data.equipos.map((e) => ({ recursoId: e.recursoId, cantidad: e.cantidad })),
-        materiales: data.materiales.map((m) => ({ recursoId: m.recursoId, cantidad: m.cantidad })),
-        reactivos: data.reactivos.map((r) => ({ recursoId: r.recursoId, cantidad: r.cantidad })),
+        equipos: data.equipos.map((e) => ({ recursoId: e.recursoId, cantidad: Number(e.cantidad) })),
+        materiales: data.materiales.map((m) => ({ recursoId: m.recursoId, cantidad: Number(m.cantidad) })),
+        reactivos: data.reactivos.map((r) => ({ recursoId: r.recursoId, cantidad: Number(r.cantidad) })),
       });
 
       mostrarSnackbar("Pedido creado exitosamente", "success");

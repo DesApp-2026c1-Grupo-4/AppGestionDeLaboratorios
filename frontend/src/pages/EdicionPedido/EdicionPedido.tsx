@@ -154,13 +154,13 @@ export function EdicionPedido() {
 
         const equiposPedido = pedidoData.pedidoRecursos
           .filter((pr) => pr.recurso.tipo.nombre === "equipo")
-          .map((pr) => ({ recursoId: pr.recurso.id, nombre: pr.recurso.nombre, cantidad: pr.cantidad }));
+          .map((pr) => ({ recursoId: pr.recurso.id, nombre: pr.recurso.nombre, cantidad: Number(pr.cantidad) }));
         const materialesPedido = pedidoData.pedidoRecursos
           .filter((pr) => pr.recurso.tipo.nombre === "material")
-          .map((pr) => ({ recursoId: pr.recurso.id, nombre: pr.recurso.nombre, cantidad: pr.cantidad }));
+          .map((pr) => ({ recursoId: pr.recurso.id, nombre: pr.recurso.nombre, cantidad: Number(pr.cantidad) }));
         const reactivosPedido = pedidoData.pedidoRecursos
           .filter((pr) => pr.recurso.tipo.nombre === "reactivo")
-          .map((pr) => ({ recursoId: pr.recurso.id, nombre: pr.recurso.nombre, cantidad: pr.cantidad }));
+          .map((pr) => ({ recursoId: pr.recurso.id, nombre: pr.recurso.nombre, cantidad: Number(pr.cantidad) }));
 
         reset({
           ...DEFAULT_VALUES,
@@ -246,9 +246,9 @@ export function EdicionPedido() {
         cantidadAlumnos: Number(data.cantidadAlumnos),
         comentarios: comentariosValue,
         laboratorioId: data.laboratorioId as number,
-        equipos: data.equipos.map((e) => ({ recursoId: e.recursoId, cantidad: e.cantidad })),
-        materiales: data.materiales.map((m) => ({ recursoId: m.recursoId, cantidad: m.cantidad })),
-        reactivos: data.reactivos.map((r) => ({ recursoId: r.recursoId, cantidad: r.cantidad })),
+        equipos: data.equipos.map((e) => ({ recursoId: e.recursoId, cantidad: Number(e.cantidad) })),
+        materiales: data.materiales.map((m) => ({ recursoId: m.recursoId, cantidad: Number(m.cantidad) })),
+        reactivos: data.reactivos.map((r) => ({ recursoId: r.recursoId, cantidad: Number(r.cantidad) })),
       });
 
       mostrarSnackbar("Pedido actualizado correctamente", "success");

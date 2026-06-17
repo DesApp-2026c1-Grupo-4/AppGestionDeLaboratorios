@@ -34,36 +34,6 @@ async function seed() {
   
   console.log('Connected to database');
 
-  const truncateIfExists = async (tableName: string) => {
-    const result = await dataSource.query('SELECT to_regclass($1) AS relation', [tableName]);
-    if (result[0]?.relation) {
-      await dataSource.query(`TRUNCATE TABLE ${tableName} CASCADE`);
-    }
-  };
-
-  try {
-    await truncateIfExists('reserva_equipo');
-    await truncateIfExists('reserva_recurso');
-    await truncateIfExists('reserva_laboratorio');
-    await truncateIfExists('tarea');
-    await truncateIfExists('historial_equipos');
-    await truncateIfExists('movimiento_stock');
-    await truncateIfExists('stock');
-    await truncateIfExists('pedido_recurso');
-    await truncateIfExists('pedido');
-    await truncateIfExists('equipo');
-    await truncateIfExists('recurso');
-    await truncateIfExists('laboratorio');
-    await truncateIfExists('edificio');
-    await truncateIfExists('tipo_recurso');
-    await truncateIfExists('reactivo_sustancia');
-    await truncateIfExists('personal_mantenimiento');
-    await truncateIfExists('docente');
-    console.log('Tablas limpiadas');
-  } catch (e) {
-    console.log('Error al limpiar tablas:', e);
-  }
-
   const docenteRepo = dataSource.getRepository(Docente);
   const edificioRepo = dataSource.getRepository(Edificio);
   const laboratorioRepo = dataSource.getRepository(Laboratorio);

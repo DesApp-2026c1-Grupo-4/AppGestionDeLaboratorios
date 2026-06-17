@@ -285,7 +285,7 @@ export class PedidoService {
         const tipo = pr.recurso?.tipo?.nombre?.toLowerCase() || 'desconocido';
         oldMap.set(`${tipo}-${pr.recursoId}`, {
           recursoId: pr.recursoId,
-          cantidad: pr.cantidad,
+          cantidad: Number(pr.cantidad),
           nombre: pr.recurso?.nombre || `Recurso ${pr.recursoId}`,
         });
       }

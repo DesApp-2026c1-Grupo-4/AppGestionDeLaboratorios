@@ -72,13 +72,31 @@ npm run seed
 ```
 
 Esto crea datos de prueba:
-- 3 docentes
+- 5 docentes
+- 5 personal de mantenimiento
 - 2 edificios
 - 3 laboratorios
-- 9 recursos (equipos, materiales, reactivos)
-- 5 equipos
-- 4 pedidos en diferentes estados
-- Historial y tareas asociadas
+- 4 tipos de recurso (equipo, material, reactivo, sustancia_basica)
+- 14 recursos + 4 sustancias básicas
+- 19 equipos (instancias de recursos)
+- Múltiples pedidos en diferentes estados
+- Historial de cambios y tareas asociadas
+- Reservas de laboratorio, equipos y recursos
+- Historial de equipos
+- Stock y movimientos de stock
+- Vinculación reactivo-sustancia
+
+---
+
+## Roles de Usuario
+
+La aplicación maneja 3 roles mediante autenticación local (localStorage):
+
+| Rol | Descripción |
+|-----|-------------|
+| **Docente** | Crear y gestionar sus propios pedidos |
+| **Gestor** | Evaluar, gestionar recursos, ver reservas y reportes |
+| **Mantenimiento** | Gestionar tareas y post-clase de pedidos |
 
 ---
 
@@ -86,45 +104,71 @@ Esto crea datos de prueba:
 
 ```
 AppGestionDeLaboratorios/
-├── backend/           # NestJS + TypeORM + PostgreSQL
+├── backend/                    # NestJS + TypeORM + PostgreSQL
 │   ├── src/
-│   │   └── modules/  # Módulos del sistema
-│   │       ├── docente/
-│   │       ├── edificio/
-│   │       ├── laboratorio/
-│   │       ├── tipo-recurso/
-│   │       ├── recurso/
-│   │       ├── equipo/
-│   │       ├── pedido/
-│   │       ├── historial/
-│   │       ├── tarea/
-│   │       ├── stock/
-│   │       └── reserva/
-│   └── seed.ts       # Datos iniciales
-└── frontend/        # React + Vite + TypeScript + MUI
+│   │   ├── main.ts
+│   │   ├── app.module.ts
+│   │   ├── database-init.ts
+│   │   ├── swagger-config.ts
+│   │   ├── common/
+│   │   │   ├── middlewares/
+│   │   │   └── validators/
+│   │   ├── modules/
+│   │   │   ├── docente/
+│   │   │   ├── edificio/
+│   │   │   ├── laboratorio/
+│   │   │   ├── tipo-recurso/
+│   │   │   ├── recurso/
+│   │   │   ├── equipo/
+│   │   │   ├── pedido/
+│   │   │   ├── pedido-recurso/
+│   │   │   ├── historial/
+│   │   │   ├── historial-equipo/
+│   │   │   ├── tarea/
+│   │   │   ├── stock/
+│   │   │   ├── reserva/
+│   │   │   ├── personal-mantenimiento/
+│   │   │   └── reactivo-sustancia/
+│   │   └── seed.ts
+│   └── test/                   # Tests e2e
+│
+└── frontend/                   # React + Vite + TypeScript + MUI v9
     └── src/
         ├── components/
+        │   ├── CalendarioReservas/
+        │   ├── EvaluacionPedido/
+        │   ├── FormPedidoYEditarPedido/
+        │   ├── GestionRecursos/
+        │   ├── HistorialStock/
+        │   └── PostClase/
         ├── pages/
         ├── hooks/
-        └── services/
+        ├── services/
+        ├── utils/
+        └── test/
 ```
 
 ---
 
-##Scripts Disponibles
+## Scripts Disponibles
 
 ### Backend
 
 | Comando | Descripción |
 |---------|------------|
 | `npm run dev` | Iniciar en desarrollo (nodemon) |
-| `npm run start` | Iniciar en producción (ts-node) |
-| `npm run build` | Compilar a JavaScript |
-| `npm run start:prod` | Ejecutar compilación |
+| `npm run start` | Iniciar (nest start) |
+| `npm run start:prod` | Ejecutar compilación (node dist/main) |
+| `npm run start:debug` | Debug con watch |
+| `npm run build` | Compilar a dist/ (nest build) |
 | `npm run seed` | Poblar base de datos |
-| `npm run test` | Tests unitarios |
+| `npm run lint` | Linting |
+| `npm run format` | Formateo con Prettier |
+| `npm run test` | Tests unitarios (Jest) |
 | `npm run test:watch` | Tests con watch |
 | `npm run test:cov` | Coverage |
+| `npm run test:debug` | Debug tests |
+| `npm run test:e2e` | Tests end-to-end |
 
 ### Frontend
 
@@ -133,34 +177,43 @@ AppGestionDeLaboratorios/
 | `npm run dev` | Iniciar desarrollo (Vite) |
 | `npm run build` | Compilar (typecheck + build) |
 | `npm run lint` | Linting |
+| `npm run preview` | Preview de producción |
+| `npm run test` | Tests (Vitest) |
+| `npm run test:watch` | Tests con watch |
+| `npm run test:coverage` | Coverage |
 
 ---
 
 ## Estados de Pedido
 
-- **Pendiente** - Pedido nuevo, await evaluación
+- **Pendiente** - Pedido nuevo, esperando evaluación
 - **En Curso** - Pedido en evaluación
 - **Aceptado** - Pedido aprobado
 - **Rechazado** - Pedido rechazado
-- **Completado** - Pedido concretado
+
+Transiciones: Pendiente → En Curso → Aceptado/Rechazado
 
 ---
 
 ## Tecnologías
 
 ### Backend
-- NestJS
-- TypeORM
+- NestJS v11
+- TypeORM v0.3
 - PostgreSQL
 - Express
 - Swagger (OpenAPI)
+- Jest + Supertest (testing)
 
 ### Frontend
-- React
-- Vite
-- TypeScript
-- MUI v9
-- React Hook Form
+- React v19
+- Vite v8
+- TypeScript v6
+- MUI v9 (Material UI)
+- React Hook Form v7
+- React Router v7
+- Vitest + Testing Library (testing)
+- jsPDF (exportación)
 
 ---
 
@@ -176,4 +229,4 @@ Eliminar `node_modules` y `package-lock.json`, luego ejecutar `npm install` nuev
 - Backend: 3000
 - Frontend: 5173
 
-Cambiar en el archivo de configuración respective si hay conflicto.
+Cambiar en el archivo de configuración respectivo si hay conflicto.
