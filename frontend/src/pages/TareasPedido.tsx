@@ -191,7 +191,7 @@ export function TareasPedido() {
       const tareasData = await apiTareas.getByPedido(Number(id));
       setTareas(tareasData);
       if (pedido) await cargarSustancias(tareasData, pedido);
-    } catch (err) {
+    } catch {
       mostrarSnackbar("Error al guardar los cambios.", "error");
     }
   }, [tareas, localEstados, id, pedido, mostrarSnackbar]);

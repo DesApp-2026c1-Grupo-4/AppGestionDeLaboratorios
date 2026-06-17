@@ -21,6 +21,7 @@ import type { ReservaResponse } from "../../types";
 import type { CalendarioReservaItem, EstadoColor } from "./types";
 import { useEffect, useRef } from "react";
 import { getJornadaHorarioLabel } from "../../utils/jornadaHorario";
+import { formatearCantidad } from "../../utils/formatearCantidad";
 
 interface DetalleReservaDialogProps {
   open: boolean;
@@ -41,13 +42,13 @@ function esPedido(item: CalendarioReservaItem): item is PedidoResponse {
 
 function getEstadoInfo(item: CalendarioReservaItem): { label: string; color: EstadoColor } {
   if (esReserva(item)) {
-    return { label: "Confirmado", color: "success" };
+    return { label: "Aceptado", color: "success" };
   }
 
   const estado = item.estado?.toLowerCase() || "";
   switch (estado) {
     case "aceptado":
-      return { label: "Confirmado", color: "success" };
+      return { label: "Aceptado", color: "success" };
     case "en curso":
       return { label: "En Curso", color: "info" };
     case "pendiente":
@@ -77,7 +78,7 @@ function getRecursosPorTipo(item: CalendarioReservaItem, tipo: string) {
       .filter((recurso) => recurso.tipo === tipo)
       .map((recurso, index) => ({
         key: `${tipo}-${index}`,
-        label: `${recurso.nombre} (${recurso.cantidad} ${recurso.unidad || ""})`,
+        label: `${recurso.nombre} (${formatearCantidad(recurso.cantidad)} ${recurso.unidad || ""})`,
       }));
   }
 
@@ -85,7 +86,7 @@ function getRecursosPorTipo(item: CalendarioReservaItem, tipo: string) {
     .filter((pedidoRecurso) => pedidoRecurso.recurso?.tipo?.nombre === tipo)
     .map((pedidoRecurso, index) => ({
       key: `${tipo}-${index}`,
-      label: `${pedidoRecurso.recurso?.nombre || "Recurso"} (${Number(pedidoRecurso.cantidad)})`,
+      label: `${pedidoRecurso.recurso?.nombre || "Recurso"} (${formatearCantidad(pedidoRecurso.cantidad)})`,
     }));
 }
 
