@@ -40,7 +40,7 @@ const FORM_DEFAULT_VALUES: FormPedidoFormValues = {
 const SECCIONES_RECURSOS: { id: SeccionRecurso; titulo: string; obligatorio: boolean }[] = [
   { id: "equipo", titulo: "Equipos Necesarios", obligatorio: true },
   { id: "material", titulo: "Materiales", obligatorio: true },
-  { id: "reactivo", titulo: "Reactivos", obligatorio: false },
+  { id: "reactivo", titulo: "Reactivos", obligatorio: true },
 ];
 
 const CAMPO_ARRAY_POR_SECCION: Record<SeccionRecurso, NombreArrayRecurso> = {
