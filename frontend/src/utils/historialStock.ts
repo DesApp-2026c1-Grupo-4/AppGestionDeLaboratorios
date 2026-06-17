@@ -14,7 +14,7 @@ export type HistorialStockResumen = Record<TipoMovimientoStock, number>;
 
 export const TIPO_CONFIG: Record<TipoMovimientoStock, { label: string; color: "success" | "info" | "warning" | "error" | "default"; signo: "+" | "-" }> = {
   ingreso: { label: "Ingreso", color: "success", signo: "+" },
-  en_uso: { label: "En uso", color: "info", signo: "-" },
+  en_uso: { label: "En uso", color: "info", signo: "" },
   desecho: { label: "Desecho", color: "warning", signo: "-" },
   rotura: { label: "Rotura", color: "error", signo: "-" },
   expirado: { label: "Expirado", color: "default", signo: "-" },
@@ -342,7 +342,7 @@ export function buildHistorialStockPdf(params: {
     const pedidoLabel = movimiento.pedidoId != null ? `#${movimiento.pedidoId}` : "—";
     doc.text(pedidoLabel, tableContentX + fechaW + tipoW + 12, rowY + 20);
     doc.setFontSize(10);
-    doc.text(`${TIPO_CONFIG[movimiento.tipo].signo}${movimiento.cantidad} ${unidad}`, tableContentX + fechaW + tipoW + pedidoW + 12, rowY + 20);
+    doc.text(`${TIPO_CONFIG[movimiento.tipo].signo}${Number(movimiento.cantidad).toString()} ${unidad}`, tableContentX + fechaW + tipoW + pedidoW + 12, rowY + 20);
   };
 
   if (movimientos.length === 0) {
