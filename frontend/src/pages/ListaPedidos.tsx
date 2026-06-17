@@ -400,7 +400,7 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
                                   </IconButton>
                                 </Tooltip>
                               )}
-                              {pedido.estado === "Aceptado" && !docenteId && (
+                              {pedido.estado === "Aceptado" && !docenteId && isMantenimiento && (
                                 <Tooltip title="Reporte post-clase">
                                   <span
                                     onClick={() => {
@@ -497,7 +497,7 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
                                   </IconButton>
                                 </Tooltip>
                               )}
-                              {pedido.estado === "Aceptado" && !docenteId && (
+                              {pedido.estado === "Aceptado" && !docenteId && isMantenimiento && (
                                 <Tooltip title="Reporte post-clase">
                                   <span
                                     onClick={() => {
