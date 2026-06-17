@@ -49,7 +49,7 @@ export class HistorialEquipoService {
         const existing = await this.historialRepository.findOneBy({
           equipoId: dto.equipoId,
           pedidoId: dto.pedidoId,
-          estadoNuevo: EstadoEquipo.DISPONIBLE,
+          tipo: dto.tipo,
         });
         if (existing) {
           throw new ConflictException(

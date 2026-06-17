@@ -118,9 +118,9 @@ export function usePostClase(id: string | undefined) {
           const reportes   = new Map<number, EquipoHistorial>();
           const completados = new Map<number, EquipoHistorial>();
           for (const h of historialEquipos) {
-            if (h.estadoNuevo === "disponible") {
+            if (h.tipo === "mantenimiento") {
               completados.set(h.equipoId, h);
-            } else {
+            } else if (h.tipo === "desperfecto") {
               reportes.set(h.equipoId, h);
             }
           }
@@ -289,19 +289,21 @@ export function usePostClase(id: string | undefined) {
       const nuevosReportes   = new Map<number, EquipoHistorial>();
       const nuevosCompletados = new Map<number, EquipoHistorial>();
       for (const h of historialActualizado) {
-        if (h.estadoNuevo === "disponible") {
+        if (h.tipo === "mantenimiento") {
           nuevosCompletados.set(h.equipoId, h);
-        } else {
+        } else if (h.tipo === "desperfecto") {
           nuevosReportes.set(h.equipoId, h);
         }
       }
       setReportesEquiposMap(nuevosReportes);
       setCompletadosEquiposMap(nuevosCompletados);
       setMensajeOk(`Mantenimiento completado para el equipo #${equipoId}`);
+      mostrarSnackbar(`Mantenimiento completado para el equipo #${equipoId}`, "success");
     } catch (err) {
       console.error("Error al completar mantenimiento", err);
+      mostrarSnackbar("Error al completar mantenimiento", "error");
     }
-  }, [pedido, refreshInstancias]);
+  }, [pedido, refreshInstancias, mostrarSnackbar]);
 
   const handleEliminarCompletado = useCallback(async (historialId: number, equipoId: number) => {
     if (!pedido) return;
@@ -313,9 +315,9 @@ export function usePostClase(id: string | undefined) {
       const nuevosReportes   = new Map<number, EquipoHistorial>();
       const nuevosCompletados = new Map<number, EquipoHistorial>();
       for (const h of historialActualizado) {
-        if (h.estadoNuevo === "disponible") {
+        if (h.tipo === "mantenimiento") {
           nuevosCompletados.set(h.equipoId, h);
-        } else {
+        } else if (h.tipo === "desperfecto") {
           nuevosReportes.set(h.equipoId, h);
         }
       }
@@ -323,10 +325,12 @@ export function usePostClase(id: string | undefined) {
       setCompletadosEquiposMap(nuevosCompletados);
       await refreshInstancias();
       setMensajeOk(`Mantenimiento deshecho para el equipo #${equipoId}`);
+      mostrarSnackbar(`Mantenimiento deshecho para el equipo #${equipoId}`, "success");
     } catch (err) {
       console.error("Error al eliminar completado", err);
+      mostrarSnackbar("Error al eliminar completado", "error");
     }
-  }, [pedido, refreshInstancias]);
+  }, [pedido, refreshInstancias, mostrarSnackbar]);
 
   const handleEliminarDescarte = useCallback(async (movimientoId: number) => {
     try {
