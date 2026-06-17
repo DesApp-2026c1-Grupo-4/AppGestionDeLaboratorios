@@ -15,10 +15,6 @@ import {
   TextField,
   Tooltip,
   Typography,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
   Tabs,
   Tab,
   Fade,
@@ -29,14 +25,13 @@ import {
   CheckCircle,
   CheckCircleOutlined,
   RadioButtonUnchecked,
-  Add,
   AssignmentTurnedIn,
   FilterList,
   ScienceOutlined,
   Search,
   SaveOutlined,
 } from "@mui/icons-material";
-import { useState, useMemo, useEffect, useRef, useCallback } from "react";
+import { useState, useMemo, useEffect, useCallback } from "react";
 import { useNavigate, useParams } from "react-router";
 import { CircularProgress } from "@mui/material";
 import { getCurrentUser, getRoleHome } from "../utils/auth";
@@ -77,8 +72,6 @@ export function TareasPedido() {
   const [sustanciasPorTarea, setSustanciasPorTarea] = useState<Record<number, { nombre: string; cantidad: number; unidad: string }[]>>({});
   const [filtro, setFiltro] = useState<FiltroTarea>("todas");
   const [busqueda, setBusqueda] = useState("");
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [nuevaDesc, setNuevaDesc] = useState("");
   const [guardado, setGuardado] = useState(false);
   const { mostrarSnackbar } = useSnackbar();
 
@@ -95,12 +88,6 @@ export function TareasPedido() {
   const pendientes = totalTareas - completadas;
   const todasCompletadas = totalTareas > 0 && completadas === totalTareas;
   const progresoPorc = totalTareas > 0 ? Math.round((completadas / totalTareas) * 100) : 0;
-
-  const lastActiveRef = useRef<HTMLElement | null>(null);
-
-  useEffect(() => {
-    if (dialogOpen) lastActiveRef.current = document.activeElement as HTMLElement | null;
-  }, [dialogOpen]);
 
   // ── Lista filtrada (useMemo siempre llamado) ──────────────────────────────
   const tareasFiltradas = useMemo(() => {
@@ -273,23 +260,6 @@ export function TareasPedido() {
     }
   };
 
-  const agregarTarea = async () => {
-    if (!nuevaDesc.trim()) return;
-    try {
-      await apiTareas.create({ pedidoId: Number(id), descripcion: nuevaDesc.trim() });
-      mostrarSnackbar("Tarea creada exitosamente.", "success");
-      const tareasData = await apiTareas.getByPedido(Number(id!));
-      setTareas(tareasData);
-      setNuevaDesc("");
-      setDialogOpen(false);
-    } catch (err) {
-      mostrarSnackbar(err instanceof Error ? err.message : "Error al crear la tarea.", "error");
-      console.error("Error al crear tarea:", err);
-    }
-  };
-
-
-
   // ── Helpers visuales ──────────────────────────────────────────────────────
   const estadoPedidoInfo =
     estadoPedidoConfig[pedido.estado] ?? { color: "warning" as const, label: pedido.estado };
@@ -330,19 +300,6 @@ export function TareasPedido() {
             {pedido.actividad}
           </Typography>
         </Box>
-
-        {!esGestor && (
-          <Button
-            variant="contained"
-            size="small"
-            startIcon={<Add />}
-            onClick={() => setDialogOpen(true)}
-            disabled={guardado}
-            sx={{ flexShrink: 0, mt: 0.5 }}
-          >
-            Nueva tarea
-          </Button>
-        )}
       </Box>
 
       <Stack spacing={3}>
@@ -562,57 +519,6 @@ export function TareasPedido() {
           )}
         </Paper>
       </Stack>
-
-      {/* ── Dialog: Nueva tarea ──────────────────────────────────────────── */}
-      <Dialog
-        open={dialogOpen}
-        onClose={() => setDialogOpen(false)}
-        fullWidth
-        maxWidth="sm"
-        slotProps={{
-          paper: { sx: { borderRadius: 3 } },
-          transition: { onExited: () => { const lastActive = lastActiveRef.current; if (lastActive && document.contains(lastActive)) lastActive.focus(); } }
-        }}
-      >
-        <DialogTitle sx={{ pb: 1 }}>
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-            <Add color="primary" />
-            <Typography variant="h6" sx={{ fontWeight: 700 }}>
-              Nueva tarea de preparación
-            </Typography>
-          </Box>
-        </DialogTitle>
-        <DialogContent sx={{ pt: 2 }}>
-          <Box sx={{ pt: 1 }}>
-            <TextField
-            label="Descripción"
-            multiline
-            rows={3}
-            fullWidth
-            autoFocus
-            value={nuevaDesc}
-            onChange={(e) => setNuevaDesc(e.target.value)}
-            placeholder="Ej: Preparar solución de NaOH 0.1M (100 mL)"
-            slotProps={{ htmlInput: { maxLength: 300 } }}
-            helperText={`${nuevaDesc.length}/300 caracteres`}
-            />
-          </Box>
-        </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 3 }}>
-          <Button onClick={() => setDialogOpen(false)} color="inherit">
-            Cancelar
-          </Button>
-          <Button
-            variant="contained"
-            onClick={agregarTarea}
-            disabled={!nuevaDesc.trim()}
-            startIcon={<Add />}
-          >
-            Agregar tarea
-          </Button>
-        </DialogActions>
-      </Dialog>
-
 
     </Box>
   );
