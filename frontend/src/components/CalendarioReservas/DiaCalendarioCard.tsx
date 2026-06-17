@@ -1,0 +1,260 @@
+import { forwardRef } from "react";
+import {
+  ApartmentRounded,
+  Assessment,
+  CheckCircle,
+  ChevronRight,
+  Group,
+} from "@mui/icons-material";
+import { Box, Card, Chip, Stack, Typography, useTheme } from "@mui/material";
+import type { PedidoResponse } from "../../services/api";
+import { PedidoResumenChip } from "./PedidoResumenChip";
+import { SeccionPedidosEstado } from "./SeccionPedidosEstado";
+
+interface DiaCalendarioCardProps {
+  day: Date;
+  isSelected: boolean;
+  isLoading: boolean;
+  pedidosDelDia: PedidoResponse[];
+  onSelectDay: (day: Date) => void;
+  onOpenDetalle: (pedido: PedidoResponse, day: Date) => void;
+  onGoToEvaluacion: (pedido: PedidoResponse) => void;
+  onGoToDetalle: (pedido: PedidoResponse) => void;
+  onUpdatePendienteAEvaluacion: (pedido: PedidoResponse) => Promise<void>;
+}
+
+export const DiaCalendarioCard = forwardRef<HTMLDivElement, DiaCalendarioCardProps>(function DiaCalendarioCard(
+  {
+    day,
+    isSelected,
+    isLoading,
+    pedidosDelDia,
+    onSelectDay,
+    onOpenDetalle,
+    onGoToEvaluacion,
+    onGoToDetalle,
+    onUpdatePendienteAEvaluacion,
+  },
+  ref
+) {
+  const theme = useTheme();
+  const fechaDay = day.toString();
+
+  const aceptadas = pedidosDelDia.filter((pedido) => pedido.estado?.toLowerCase() === "aceptado");
+  const enCurso = pedidosDelDia.filter((pedido) => pedido.estado?.toLowerCase() === "en curso");
+  const pendientes = pedidosDelDia.filter((pedido) => pedido.estado?.toLowerCase() === "pendiente");
+  const rechazadas = pedidosDelDia.filter((pedido) => pedido.estado?.toLowerCase() === "rechazado");
+
+  return (
+    <Card
+      ref={ref}
+      key={fechaDay}
+      onClick={() => !isLoading && onSelectDay(day)}
+      sx={{
+        ...(isLoading && { opacity: 0.6, pointerEvents: "none" }),
+        width: { xs: "100%", sm: 340 },
+        minWidth: { xs: 260, sm: 340 },
+        p: 2,
+        cursor: "pointer",
+        border: `2px solid ${isSelected ? theme.palette.primary.main : "transparent"}`,
+        boxShadow: isSelected ? `0 0 0 8px ${theme.palette.primary.light}` : 1,
+        transition: "all 0.3s ease",
+        "&:hover": {
+          borderColor: isLoading ? "transparent" : theme.palette.divider,
+          boxShadow: isLoading ? 1 : 2,
+        },
+      }}
+    >
+      <Stack spacing={2}>
+        <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <Box>
+            <Typography variant="caption" sx={{ fontWeight: 700, color: "primary.main" }}>
+              {day.toLocaleDateString("es-ES", { weekday: "long" }).toUpperCase()}
+            </Typography>
+            <Typography variant="h5" sx={{ fontWeight: 700 }}>
+              {day.getDate()}
+            </Typography>
+          </Box>
+          {isSelected ? (
+            <Box sx={{ bgcolor: "primary.main", color: "white", p: 1, borderRadius: "50%" }}>
+              <CheckCircle fontSize="small" />
+            </Box>
+          ) : null}
+        </Box>
+
+        <SeccionPedidosEstado
+          title="RESERVAS CONFIRMADAS"
+          dotColor="success.main"
+          items={aceptadas}
+          emptyText="Sin reservas"
+          renderItem={(pedido) => (
+            <PedidoResumenChip
+              key={pedido.id}
+              chipLabel={pedido.jornada}
+              chipColor="success"
+              paperBackground="success.lighter"
+              paperBorderColor="success.light"
+              onClick={() => onOpenDetalle(pedido, day)}
+              action={
+                <Chip
+                  label="Detalle"
+                  size="small"
+                  icon={<ChevronRight />}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onGoToDetalle(pedido);
+                  }}
+                  sx={{ bgcolor: "success.main", color: "white", "&:hover": { bgcolor: "success.main" } }}
+                />
+              }
+            >
+              <Typography variant="subtitle2" sx={{ fontWeight: 700, fontSize: "0.875rem" }}>
+                {pedido.actividad}
+              </Typography>
+              <Typography variant="caption" sx={{ color: "text.secondary", display: "flex", alignItems: "center", gap: 0.5 }}>
+                <ApartmentRounded fontSize="small" /> {pedido.laboratorio?.nombre || "Sin laboratorio"}
+              </Typography>
+            </PedidoResumenChip>
+          )}
+        />
+
+        <SeccionPedidosEstado
+          title="EN CURSO"
+          dotColor="info.main"
+          items={enCurso}
+          emptyText="Sin pedidos en curso"
+          renderItem={(pedido) => (
+            <PedidoResumenChip
+              key={pedido.id}
+              chipLabel={pedido.jornada}
+              chipColor="info"
+              paperBackground="info.lighter"
+              paperBorderColor="info.main"
+              onClick={() => onOpenDetalle(pedido, day)}
+              action={
+                <>
+                  <Chip
+                    label="Evaluar"
+                    size="small"
+                    icon={<Assessment fontSize="small" />}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onGoToEvaluacion(pedido);
+                    }}
+                    sx={{ bgcolor: "info.main", color: "white", "&:hover": { bgcolor: "info.main" } }}
+                  />
+                  <Chip
+                    label="Detalle"
+                    size="small"
+                    icon={<ChevronRight />}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onGoToDetalle(pedido);
+                    }}
+                    sx={{ bgcolor: "info.main", color: "white", "&:hover": { bgcolor: "info.main" } }}
+                  />
+                </>
+              }
+            >
+              <Typography variant="subtitle2" sx={{ fontWeight: 700, fontSize: "0.875rem" }}>
+                {pedido.actividad}
+              </Typography>
+              <Typography variant="caption" sx={{ color: "text.secondary", display: "flex", alignItems: "center", gap: 0.5 }}>
+                <Group fontSize="small" /> {pedido.cantidadAlumnos} alumnos
+              </Typography>
+            </PedidoResumenChip>
+          )}
+        />
+
+        <SeccionPedidosEstado
+          title="PEDIDOS PENDIENTES"
+          dotColor="warning.main"
+          items={pendientes}
+          emptyText="Sin pedidos pendientes"
+          renderItem={(pedido) => (
+            <PedidoResumenChip
+              key={pedido.id}
+              chipLabel={pedido.jornada}
+              chipColor="warning"
+              paperBackground="warning.lighter"
+              paperBorderColor="warning.main"
+              onClick={() => onOpenDetalle(pedido, day)}
+              action={
+                <>
+                  <Chip
+                    label="Evaluar"
+                    size="small"
+                    icon={<Assessment fontSize="small" />}
+                    onClick={async (event) => {
+                      event.stopPropagation();
+                      try {
+                        await onUpdatePendienteAEvaluacion(pedido);
+                        onGoToEvaluacion(pedido);
+                      } catch (error) {
+                        console.error("Error actualizando estado:", error);
+                      }
+                    }}
+                    sx={{ bgcolor: "warning.main", color: "white", "&:hover": { bgcolor: "warning.main" } }}
+                  />
+                  <Chip
+                    label="Detalle"
+                    size="small"
+                    icon={<ChevronRight />}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onGoToDetalle(pedido);
+                    }}
+                    sx={{ bgcolor: "warning.main", color: "white", "&:hover": { bgcolor: "warning.main" } }}
+                  />
+                </>
+              }
+            >
+              <Typography variant="subtitle2" sx={{ fontWeight: 700, fontSize: "0.875rem" }}>
+                {pedido.actividad}
+              </Typography>
+              <Typography variant="caption" sx={{ color: "text.secondary", display: "flex", alignItems: "center", gap: 0.5 }}>
+                <Group fontSize="small" /> {pedido.cantidadAlumnos} alumnos
+              </Typography>
+            </PedidoResumenChip>
+          )}
+        />
+
+        <SeccionPedidosEstado
+          title="PEDIDOS RECHAZADOS"
+          dotColor="error.main"
+          items={rechazadas}
+          emptyText="Sin rechazos"
+          renderItem={(pedido) => (
+            <PedidoResumenChip
+              key={pedido.id}
+              chipLabel={pedido.jornada}
+              chipColor="error"
+              paperBackground="error.lighter"
+              paperBorderColor="error.light"
+              onClick={() => onOpenDetalle(pedido, day)}
+              action={
+                <Chip
+                  label="Detalle"
+                  size="small"
+                  icon={<ChevronRight />}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onGoToDetalle(pedido);
+                  }}
+                  sx={{ bgcolor: "error.main", color: "white", "&:hover": { bgcolor: "error.main" } }}
+                />
+              }
+            >
+              <Typography variant="subtitle2" sx={{ fontWeight: 700, fontSize: "0.875rem" }}>
+                {pedido.actividad}
+              </Typography>
+              <Typography variant="caption" sx={{ color: "text.secondary", display: "flex", alignItems: "center", gap: 0.5 }}>
+                <ApartmentRounded fontSize="small" /> {pedido.laboratorio?.nombre || "Sin laboratorio"}
+              </Typography>
+            </PedidoResumenChip>
+          )}
+        />
+      </Stack>
+    </Card>
+  );
+});

@@ -1,0 +1,406 @@
+import { Injectable, NotFoundException, BadRequestException, Inject, forwardRef } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { Tarea } from './tarea.entity';
+import { Pedido } from '../pedido/pedido.entity';
+import { Recurso } from '../recurso/recurso.entity';
+import { HistorialService } from '../historial/historial.service';
+import { EventoTarea } from '../historial/historial-pedido.entity';
+import { CreateTareaDto, CreateTareaBatchDto, UpdateTareaDto, UpdateTareasBatchEstadoDto, EstadoTarea } from './dto/tarea.dto';
+import { EquipoService } from '../equipo/equipo.service';
+import { ReservaEquipo } from '../reserva/entities/reserva-equipo.entity';
+
+export interface ProgresoTareas {
+  total: number;
+  completadas: number;
+  pendientes: number;
+  porcentaje: number;
+}
+
+@Injectable()
+export class TareaService {
+  constructor(
+    @InjectRepository(Tarea)
+    private readonly tareaRepository: Repository<Tarea>,
+    @InjectRepository(Pedido)
+    private readonly pedidoRepository: Repository<Pedido>,
+    @InjectRepository(Recurso)
+    private readonly recursoRepository: Repository<Recurso>,
+    @InjectRepository(ReservaEquipo)
+    private readonly reservaEquipoRepository: Repository<ReservaEquipo>,
+    @Inject(forwardRef(() => HistorialService))
+    private readonly historialService: HistorialService,
+    private readonly equipoService: EquipoService,
+  ) {}
+
+  private excludeKeys(obj: any, keys: string[]): any {
+    if (!obj) return obj;
+    const result = { ...obj };
+    keys.forEach(key => delete result[key]);
+    return result;
+  }
+
+  private excludeTareaKeys(tarea: any): any {
+    return this.excludeKeys(tarea, ['pedidoId']);
+  }
+
+  async findByPedido(pedidoId: number): Promise<Tarea[]> {
+    const pedido = await this.pedidoRepository.findOneBy({ id: pedidoId });
+    if (!pedido) {
+      throw new NotFoundException({
+        statusCode: 404,
+        message: `Pedido con ID ${pedidoId} no encontrado`,
+        error: 'Not Found',
+      });
+    }
+
+    const tareas = await this.tareaRepository.find({
+      where: { pedidoId },
+      relations: ['recurso', 'recurso.tipo'],
+      order: { creadoEn: 'ASC' },
+    });
+
+    return tareas.map(t => this.excludeTareaKeys(t));
+  }
+
+  async create(createDto: CreateTareaDto): Promise<Tarea> {
+    const pedido = await this.pedidoRepository.findOneBy({ id: createDto.pedidoId });
+    if (!pedido) {
+      throw new NotFoundException({
+        statusCode: 404,
+        message: `Pedido con ID ${createDto.pedidoId} no encontrado`,
+        error: 'Not Found',
+      });
+    }
+
+    const tarea = this.tareaRepository.create({
+      pedidoId: createDto.pedidoId,
+      descripcion: createDto.descripcion,
+      estado: EstadoTarea.PENDIENTE,
+      recursoId: createDto.recursoId,
+    });
+
+    const savedTarea = await this.tareaRepository.save(tarea);
+
+    await this.historialService.registrarCambio(
+      createDto.pedidoId,
+      EventoTarea.CREACION,
+      `Tarea creada: ${createDto.descripcion}.`,
+    );
+
+    return this.excludeTareaKeys(savedTarea);
+  }
+
+  async createBatch(createBatchDto: CreateTareaBatchDto): Promise<Tarea[]> {
+    const pedido = await this.pedidoRepository.findOneBy({ id: createBatchDto.pedidoId });
+    if (!pedido) {
+      throw new NotFoundException({
+        statusCode: 404,
+        message: `Pedido con ID ${createBatchDto.pedidoId} no encontrado`,
+        error: 'Not Found',
+      });
+    }
+
+    const tareas = createBatchDto.tareas.map(t => 
+      this.tareaRepository.create({
+        pedidoId: createBatchDto.pedidoId,
+        descripcion: t.descripcion,
+        estado: EstadoTarea.PENDIENTE,
+        recursoId: t.recursoId,
+      })
+    );
+
+    const savedTareas = await this.tareaRepository.save(tareas);
+
+    await this.historialService.registrarCambio(
+      createBatchDto.pedidoId,
+      EventoTarea.CREACION,
+      `${savedTareas.length} tareas creadas en batch.`,
+    );
+
+    return savedTareas.map(t => this.excludeTareaKeys(t));
+  }
+
+  async findOne(id: number): Promise<Tarea> {
+    const tarea = await this.tareaRepository.findOne({
+      where: { id },
+      relations: ['pedido'],
+    });
+    if (!tarea) {
+      throw new NotFoundException({
+        statusCode: 404,
+        message: `Tarea con ID ${id} no encontrada`,
+        error: 'Not Found',
+      });
+    }
+    return this.excludeTareaKeys(tarea);
+  }
+
+  async update(id: number, updateDto: UpdateTareaDto): Promise<Tarea> {
+    const tarea = await this.tareaRepository.findOne({ where: { id } });
+    if (!tarea) {
+      throw new NotFoundException({
+        statusCode: 404,
+        message: `Tarea con ID ${id} no encontrada`,
+        error: 'Not Found',
+      });
+    }
+
+    const estadoAnterior = tarea.estado;
+
+    if (updateDto.descripcion) {
+      tarea.descripcion = updateDto.descripcion;
+    }
+    if (updateDto.estado) {
+      tarea.estado = updateDto.estado;
+    }
+
+    const updatedTarea = await this.tareaRepository.save(tarea);
+
+    if (updateDto.estado && updateDto.estado !== estadoAnterior) {
+      await this.historialService.registrarCambio(
+        tarea.pedidoId,
+        EventoTarea.CAMBIO_ESTADO,
+        `Tarea "${tarea.descripcion}" cambiada de ${estadoAnterior} a ${updateDto.estado}.`,
+      );
+
+      if (updateDto.estado === EstadoTarea.COMPLETADA && tarea.recursoId) {
+        const recurso = await this.recursoRepository.findOne({
+          where: { id: tarea.recursoId },
+          relations: ['tipo'],
+        });
+        if (recurso?.tipo?.nombre?.toLowerCase() === 'equipo') {
+          await this.decrementarEquiposPorTarea(tarea);
+        }
+      } else if (estadoAnterior === EstadoTarea.COMPLETADA && updateDto.estado !== EstadoTarea.COMPLETADA && tarea.recursoId) {
+        const recurso = await this.recursoRepository.findOne({
+          where: { id: tarea.recursoId },
+          relations: ['tipo'],
+        });
+        if (recurso?.tipo?.nombre?.toLowerCase() === 'equipo') {
+          await this.incrementarEquiposPorTarea(tarea);
+        }
+      }
+    }
+
+    return this.excludeTareaKeys(updatedTarea);
+  }
+
+  async updateEstado(id: number, estado: string): Promise<Tarea> {
+    const tarea = await this.tareaRepository.findOne({ where: { id } });
+    if (!tarea) {
+      throw new NotFoundException({
+        statusCode: 404,
+        message: `Tarea con ID ${id} no encontrada`,
+        error: 'Not Found',
+      });
+    }
+
+    const estadoAnterior = tarea.estado;
+    tarea.estado = estado;
+
+    const updatedTarea = await this.tareaRepository.save(tarea);
+
+    await this.historialService.registrarCambio(
+      tarea.pedidoId,
+      EventoTarea.CAMBIO_ESTADO,
+      `Tarea "${tarea.descripcion}" cambiada de ${estadoAnterior} a ${estado}.`,
+    );
+
+    if (estado === EstadoTarea.COMPLETADA && estadoAnterior !== EstadoTarea.COMPLETADA && tarea.recursoId) {
+      const recurso = await this.recursoRepository.findOne({
+        where: { id: tarea.recursoId },
+        relations: ['tipo'],
+      });
+      if (recurso?.tipo?.nombre?.toLowerCase() === 'equipo') {
+        await this.decrementarEquiposPorTarea(tarea);
+      }
+    } else if (estadoAnterior === EstadoTarea.COMPLETADA && estado !== EstadoTarea.COMPLETADA && tarea.recursoId) {
+      const recurso = await this.recursoRepository.findOne({
+        where: { id: tarea.recursoId },
+        relations: ['tipo'],
+      });
+      if (recurso?.tipo?.nombre?.toLowerCase() === 'equipo') {
+        await this.incrementarEquiposPorTarea(tarea);
+      }
+    }
+
+    return this.excludeTareaKeys(updatedTarea);
+  }
+
+  async delete(id: number): Promise<void> {
+    const tarea = await this.tareaRepository.findOne({ where: { id } });
+    if (!tarea) {
+      throw new NotFoundException({
+        statusCode: 404,
+        message: `Tarea con ID ${id} no encontrada`,
+        error: 'Not Found',
+      });
+    }
+
+    await this.historialService.registrarCambio(
+      tarea.pedidoId,
+      EventoTarea.ELIMINACION,
+      `Tarea eliminada: ${tarea.descripcion}.`,
+    );
+
+    const result = await this.tareaRepository.softDelete(id);
+    if (result.affected === 0) {
+      throw new NotFoundException({
+        statusCode: 404,
+        message: `Tarea con ID ${id} no encontrada`,
+        error: 'Not Found',
+      });
+    }
+  }
+
+  async updateBatchEstado(pedidoId: number, updateDto: UpdateTareasBatchEstadoDto): Promise<{ actualizadas: number }> {
+    const pedido = await this.pedidoRepository.findOneBy({ id: pedidoId });
+    if (!pedido) {
+      throw new NotFoundException({
+        statusCode: 404,
+        message: `Pedido con ID ${pedidoId} no encontrado`,
+        error: 'Not Found',
+      });
+    }
+
+    const tareas = await this.tareaRepository.find({
+      where: { pedidoId },
+      relations: ['recurso', 'recurso.tipo'],
+    });
+
+    const nuevoEstado = updateDto.estado;
+
+    for (const tarea of tareas) {
+      if (!tarea.recursoId) continue;
+      const recurso = tarea.recurso;
+      if (recurso?.tipo?.nombre?.toLowerCase() !== 'equipo') continue;
+
+      if (nuevoEstado === EstadoTarea.COMPLETADA && tarea.estado !== EstadoTarea.COMPLETADA) {
+        await this.decrementarEquiposPorTarea(tarea);
+      } else if (tarea.estado === EstadoTarea.COMPLETADA && nuevoEstado !== EstadoTarea.COMPLETADA) {
+        await this.incrementarEquiposPorTarea(tarea);
+      }
+    }
+
+    const result = await this.tareaRepository.update(
+      { pedidoId },
+      { estado: nuevoEstado },
+    );
+
+    await this.historialService.registrarCambio(
+      pedidoId,
+      EventoTarea.CAMBIO_ESTADO,
+      `${result.affected} tareas actualizadas a estado ${nuevoEstado}.`,
+    );
+
+    return { actualizadas: result.affected || 0 };
+  }
+
+  async getProgreso(pedidoId: number): Promise<ProgresoTareas> {
+    const tareas = await this.tareaRepository.find({ where: { pedidoId } });
+    
+    const total = tareas.length;
+    const completadas = tareas.filter(t => t.estado === EstadoTarea.COMPLETADA).length;
+    const pendientes = total - completadas;
+    const porcentaje = total > 0 ? Math.round((completadas / total) * 100) : 0;
+
+    return { total, completadas, pendientes, porcentaje };
+  }
+
+  async createFromPedido(pedidoId: number): Promise<Tarea[]> {
+    const pedido = await this.pedidoRepository.findOne({
+      where: { id: pedidoId },
+      relations: ['pedidoRecursos', 'pedidoRecursos.recurso', 'pedidoRecursos.recurso.tipo'],
+    });
+
+    if (!pedido) {
+      throw new NotFoundException({
+        statusCode: 404,
+        message: `Pedido con ID ${pedidoId} no encontrado`,
+        error: 'Not Found',
+      });
+    }
+
+    if (!pedido.pedidoRecursos || pedido.pedidoRecursos.length === 0) {
+      return [];
+    }
+
+    const tareasData: { descripcion: string; recursoId?: number }[] = [];
+
+    for (const pedidoRecurso of pedido.pedidoRecursos) {
+      const recurso = pedidoRecurso.recurso;
+      if (!recurso) continue;
+
+      const tipoRecurso = recurso.tipo?.nombre?.toLowerCase() || '';
+      
+      if (tipoRecurso === 'reactivo') {
+        const unidad = recurso.unidad || 'unidades';
+        const descripcion = `Preparar ${recurso.nombre} (${pedidoRecurso.cantidad} ${unidad})`;
+        tareasData.push({ descripcion, recursoId: recurso.id });
+      } else if (tipoRecurso === 'material') {
+        const unidad = recurso.unidad || 'unidades';
+        const descripcion = `Preparar ${recurso.nombre} (${pedidoRecurso.cantidad} ${unidad})`;
+        tareasData.push({ descripcion });
+      }
+
+      if (tipoRecurso === 'equipo') {
+        const descripcion = `Preparar ${pedidoRecurso.cantidad} ${recurso.nombre}`;
+        tareasData.push({ descripcion, recursoId: recurso.id });
+      }
+    }
+
+    if (tareasData.length === 0) {
+      return [];
+    }
+
+    const tareas = tareasData.map(t => 
+      this.tareaRepository.create({
+        pedidoId,
+        descripcion: t.descripcion,
+        estado: EstadoTarea.PENDIENTE,
+        recursoId: t.recursoId,
+      })
+    );
+
+    const savedTareas = await this.tareaRepository.save(tareas);
+
+    await this.historialService.registrarCambio(
+      pedidoId,
+      EventoTarea.CREACION,
+      `${savedTareas.length} tareas de preparación generadas automáticamente.`,
+    );
+
+    return savedTareas.map(t => this.excludeTareaKeys(t));
+  }
+
+  private async decrementarEquiposPorTarea(tarea: Tarea): Promise<void> {
+    const reservas = await this.reservaEquipoRepository.find({
+      where: { pedidoId: tarea.pedidoId },
+      relations: ['equipo'],
+    });
+
+    const equiposAfectados = reservas.filter(
+      r => r.equipo?.recursoId === tarea.recursoId,
+    );
+
+    for (const reserva of equiposAfectados) {
+      await this.equipoService.decrementarUsos(reserva.equipoId, tarea.pedidoId);
+    }
+  }
+
+  private async incrementarEquiposPorTarea(tarea: Tarea): Promise<void> {
+    const reservas = await this.reservaEquipoRepository.find({
+      where: { pedidoId: tarea.pedidoId },
+      relations: ['equipo'],
+    });
+
+    const equiposAfectados = reservas.filter(
+      r => r.equipo?.recursoId === tarea.recursoId,
+    );
+
+    for (const reserva of equiposAfectados) {
+      await this.equipoService.incrementarUsos(reserva.equipoId);
+    }
+  }
+}

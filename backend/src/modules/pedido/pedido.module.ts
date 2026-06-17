@@ -1,0 +1,101 @@
+import { Module, MiddlewareConsumer, RequestMethod, Injectable, forwardRef } from '@nestjs/common';
+import { TypeOrmModule, InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { Pedido } from './pedido.entity';
+import { PedidoRecurso } from '../pedido-recurso/pedido-recurso.entity';
+import { Recurso } from '../recurso/recurso.entity';
+import { Docente } from '../docente/docente.entity';
+import { Laboratorio } from '../laboratorio/laboratorio.entity';
+import { ReactivoSustancia } from '../reactivo-sustancia/reactivo-sustancia.entity';
+import { PersonalMantenimiento } from '../personal-mantenimiento/personal-mantenimiento.entity';
+import { Stock } from '../stock/stock.entity';
+import { StockModule } from '../stock/stock.module';
+import { HistorialModule } from '../historial/historial.module';
+import { HistorialService } from '../historial/historial.service';
+import { ReservaModule } from '../reserva/reserva.module';
+import { ReservaService } from '../reserva/reserva.service';
+import { TareaModule } from '../tarea/tarea.module';
+import { PedidoService } from './pedido.service';
+import { PedidoController } from './pedido.controller';
+import { ValidateForeignKeyMiddleware } from '../../common/middlewares/validate-foreign-key.middleware';
+import { ValidatePedidoExistsMiddleware } from './pedido.middlewares';
+import { ValidatePedidoEditableMiddleware } from './pedido.middlewares';
+import { ValidateTransicionEstadoMiddleware } from './pedido.middlewares';
+import { ValidateRecursosMiddleware } from './pedido.middlewares';
+
+@Injectable()
+export class PedidoDocenteIdMiddleware extends ValidateForeignKeyMiddleware {
+  constructor(
+    @InjectRepository(Docente) docenteRepository: Repository<Docente>,
+  ) {
+    super(docenteRepository, 'docenteId', 'Docente');
+  }
+}
+
+@Injectable()
+export class PedidoLaboratorioIdMiddleware extends ValidateForeignKeyMiddleware {
+  constructor(
+    @InjectRepository(Laboratorio) laboratorioRepository: Repository<Laboratorio>,
+  ) {
+    super(laboratorioRepository, 'laboratorioId', 'Laboratorio');
+  }
+}
+
+@Module({
+  imports: [
+    TypeOrmModule.forFeature([Pedido]),
+    TypeOrmModule.forFeature([PedidoRecurso]),
+    TypeOrmModule.forFeature([Recurso]),
+    TypeOrmModule.forFeature([Docente]),
+    TypeOrmModule.forFeature([Laboratorio]),
+    TypeOrmModule.forFeature([PersonalMantenimiento]),
+    TypeOrmModule.forFeature([ReactivoSustancia]),
+    TypeOrmModule.forFeature([Stock]),
+    StockModule,
+    forwardRef(() => HistorialModule),
+    forwardRef(() => ReservaModule),
+    forwardRef(() => TareaModule),
+  ],
+  providers: [
+    PedidoService,
+    PedidoDocenteIdMiddleware,
+    PedidoLaboratorioIdMiddleware,
+  ],
+  controllers: [PedidoController],
+  exports: [PedidoService],
+})
+export class PedidoModule {
+  configure(consumer: MiddlewareConsumer) {
+    consumer
+      .apply(PedidoDocenteIdMiddleware)
+      .forRoutes(
+        { path: 'pedidos', method: RequestMethod.POST },
+        { path: 'pedidos/:id', method: RequestMethod.PUT },
+      )
+      .apply(PedidoLaboratorioIdMiddleware)
+      .forRoutes(
+        { path: 'pedidos', method: RequestMethod.POST },
+        { path: 'pedidos/:id', method: RequestMethod.PUT },
+      )
+      .apply(ValidateRecursosMiddleware)
+      .forRoutes(
+        { path: 'pedidos', method: RequestMethod.POST },
+        { path: 'pedidos/:id', method: RequestMethod.PUT },
+      )
+      .apply(ValidatePedidoExistsMiddleware)
+      .forRoutes(
+        { path: 'pedidos/:id', method: RequestMethod.GET },
+        { path: 'pedidos/:id', method: RequestMethod.PUT },
+        { path: 'pedidos/:id', method: RequestMethod.PATCH },
+        { path: 'pedidos/:id', method: RequestMethod.DELETE },
+      )
+      .apply(ValidatePedidoEditableMiddleware)
+      .forRoutes(
+        { path: 'pedidos/:id', method: RequestMethod.PUT },
+      )
+      .apply(ValidateTransicionEstadoMiddleware)
+      .forRoutes(
+        { path: 'pedidos/:id/estado', method: RequestMethod.PATCH },
+      );
+  }
+}

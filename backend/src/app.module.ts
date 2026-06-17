@@ -1,0 +1,46 @@
+import { Module } from '@nestjs/common';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { DocenteModule } from './modules/docente/docente.module';
+import { EdificioModule } from './modules/edificio/edificio.module';
+import { LaboratorioModule } from './modules/laboratorio/laboratorio.module';
+import { TipoRecursoModule } from './modules/tipo-recurso/tipo-recurso.module';
+import { RecursoModule } from './modules/recurso/recurso.module';
+import { PedidoModule } from './modules/pedido/pedido.module';
+import { EquipoModule } from './modules/equipo/equipo.module';
+import { StockModule } from './modules/stock/stock.module';
+import { HistorialModule } from './modules/historial/historial.module';
+import { TareaModule } from './modules/tarea/tarea.module';
+import { ReservaModule } from './modules/reserva/reserva.module';
+import { PersonalMantenimientoModule } from './modules/personal-mantenimiento/personal-mantenimiento.module';
+import { HistorialEquipoModule } from './modules/historial-equipo/historial-equipo.module';
+import { ReactivoSustanciaModule } from './modules/reactivo-sustancia/reactivo-sustancia.module';
+
+@Module({
+  imports: [
+    TypeOrmModule.forRoot({
+      type: 'postgres',
+      host: 'localhost',
+      port: 5432,
+      username: 'postgres',
+      password: 'root',
+      database: 'gestionlabs',
+      autoLoadEntities: true,
+      synchronize: true
+    }),
+    HistorialEquipoModule,
+    DocenteModule,
+    EdificioModule,
+    LaboratorioModule,
+    TipoRecursoModule,
+    RecursoModule,
+    PedidoModule,
+    EquipoModule,
+    StockModule,
+    HistorialModule,
+    TareaModule,
+    ReservaModule,
+    PersonalMantenimientoModule,
+    ReactivoSustanciaModule,
+  ],
+})
+export class AppModule {}

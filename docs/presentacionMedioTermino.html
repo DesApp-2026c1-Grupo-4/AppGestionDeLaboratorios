@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GestionLab - Presentación Ejecutiva</title>
+    <style>
+        :root {
+            --primary-blue: #1e3a8a;
+            --primary-dark: #0f172a;
+            --secondary-blue: #3b82f6;
+            --accent-cyan: #06b6d4;
+            --text-charcoal: #1e293b;
+            --text-muted: #64748b;
+            --bg-light: #f1f5f9;
+            --bg-card: #ffffff;
+            --sidebar-width: 280px;
+            --accent-green: #10b981;
+            --accent-red: #ef4444;
+            --accent-amber: #f59e0b;
+            --shadow-sm: 0 1px 3px rgba(0,0,0,0.08);
+            --shadow-md: 0 4px 12px rgba(0,0,0,0.1);
+            --shadow-lg: 0 8px 30px rgba(0,0,0,0.12);
+            --radius: 12px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-light);
+            color: var(--text-charcoal);
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* ── Botón hamburguesa ── */
+        #menu-toggle { display: none; }
+
+        .toggle-btn {
+            position: fixed;
+            top: 16px;
+            left: 16px;
+            background: rgba(30, 58, 138, 0.9);
+            backdrop-filter: blur(8px);
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            cursor: pointer;
+            z-index: 100;
+            font-size: 1.3rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: var(--shadow-md);
+            user-select: none;
+            transition: all 0.25s ease;
+            border: 1px solid rgba(255,255,255,0.15);
+        }
+        .toggle-btn:hover {
+            background: var(--secondary-blue);
+            transform: scale(1.05);
+        }
+
+        /* ── Sidebar ── */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: rgba(255,255,255,0.85);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-right: 1px solid rgba(226, 232, 240, 0.8);
+            display: flex;
+            flex-direction: column;
+            transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 50;
+            position: relative;
+        }
+
+        .sidebar::after {
+            content: '';
+            position: absolute;
+            right: 0;
+            top: 0;
+            height: 100%;
+            width: 1px;
+            background: linear-gradient(to bottom, transparent, var(--secondary-blue), transparent);
+            opacity: 0.3;
+        }
+
+        .sidebar-header {
+            padding: 22px 20px 22px 70px;
+            background: linear-gradient(135deg, var(--primary-blue), #1e293b);
+            color: #fff;
+            height: 74px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+        .sidebar-header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -20%;
+            width: 120px;
+            height: 120px;
+            background: rgba(59, 130, 246, 0.15);
+            border-radius: 50%;
+        }
+        .sidebar-header h2 {
+            font-size: 1.1rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            position: relative;
+            z-index: 1;
+        }
+        .sidebar-header small {
+            font-size: 0.7rem;
+            opacity: 0.7;
+            position: relative;
+            z-index: 1;
+        }
+
+        .sidebar-menu {
+            list-style: none;
+            overflow-y: auto;
+            flex: 1;
+            padding: 8px 0;
+        }
+        .sidebar-menu a {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 20px;
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 0.85rem;
+            font-weight: 500;
+            border-left: 3px solid transparent;
+            transition: all 0.2s ease;
+            margin: 2px 8px;
+            border-radius: 8px;
+        }
+        .sidebar-menu a:hover {
+            background: #eff6ff;
+            color: var(--secondary-blue);
+            border-left-color: var(--secondary-blue);
+        }
+        .sidebar-menu a.active {
+            background: linear-gradient(135deg, #eff6ff, #dbeafe);
+            color: var(--primary-blue);
+            border-left-color: var(--primary-blue);
+            font-weight: 600;
+            box-shadow: 0 1px 3px rgba(59,130,246,0.1);
+        }
+
+        #menu-toggle:checked ~ .sidebar {
+            margin-left: calc(-1 * var(--sidebar-width));
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        /* ── Controles de navegación ── */
+        .nav-controls {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            display: flex;
+            gap: 10px;
+            z-index: 30;
+        }
+        .nav-arrow {
+            background: linear-gradient(135deg, var(--primary-blue), #1e293b);
+            color: white;
+            border: none;
+            width: 48px;
+            height: 48px;
+            border-radius: 14px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: var(--shadow-lg);
+            transition: all 0.25s ease;
+            user-select: none;
+            position: relative;
+            overflow: hidden;
+        }
+        .nav-arrow::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(255,255,255,0.1), transparent);
+            opacity: 0;
+            transition: opacity 0.25s;
+        }
+        .nav-arrow:hover {
+            transform: translateY(-2px) scale(1.05);
+            box-shadow: 0 8px 25px rgba(30, 58, 138, 0.35);
+        }
+        .nav-arrow:hover::after { opacity: 1; }
+        .nav-arrow:active { transform: scale(0.95); }
+
+        /* ── Progress dots ── */
+        .progress-dots {
+            position: fixed;
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            z-index: 25;
+        }
+        .progress-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #cbd5e1;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+        .progress-dot.active {
+            background: var(--secondary-blue);
+            border-color: var(--primary-blue);
+            transform: scale(1.3);
+            box-shadow: 0 0 10px rgba(59,130,246,0.3);
+        }
+        .progress-dot:hover {
+            background: var(--secondary-blue);
+            transform: scale(1.2);
+        }
+
+        /* ── Contenedor principal ── */
+        .presentation-container {
+            flex: 1;
+            overflow-y: auto;
+            scroll-behavior: smooth;
+            height: 100vh;
+            scrollbar-width: thin;
+            scrollbar-color: var(--secondary-blue) transparent;
+        }
+        .presentation-container::-webkit-scrollbar { width: 6px; }
+        .presentation-container::-webkit-scrollbar-track { background: transparent; }
+        .presentation-container::-webkit-scrollbar-thumb {
+            background: var(--secondary-blue);
+            border-radius: 3px;
+        }
+
+        /* ── Slides ── */
+        .slide {
+            min-height: 100vh;
+            padding: 60px 80px 60px 90px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            position: relative;
+            opacity: 0;
+            transform: translateY(20px);
+            animation: slideIn 0.6s ease forwards;
+        }
+        .slide:nth-child(even) {
+            background: linear-gradient(170deg, #ffffff 0%, #f8fafc 100%);
+        }
+        .slide:nth-child(odd):not(.slide-portada) {
+            background: linear-gradient(170deg, #f8fafc 0%, #ffffff 100%);
+        }
+
+        @keyframes slideIn {
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .slide-header {
+            border-bottom: 2px solid var(--secondary-blue);
+            padding-bottom: 15px;
+            margin-bottom: 40px;
+            position: relative;
+        }
+        .slide-header::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            width: 60px;
+            height: 2px;
+            background: var(--accent-cyan);
+        }
+        .slide-header h1 {
+            color: var(--primary-blue);
+            font-size: 2rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .slide-content {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* ── Grids ── */
+        .grid-2x2 {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 24px;
+            width: 100%;
+        }
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            width: 100%;
+        }
+
+        /* ── Cards ── */
+        .card {
+            background: var(--bg-card);
+            border: 1px solid #e2e8f0;
+            border-radius: var(--radius);
+            padding: 28px;
+            box-shadow: var(--shadow-sm);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--secondary-blue), var(--accent-cyan));
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-lg);
+            border-color: #bae6fd;
+        }
+        .card:hover::before { opacity: 1; }
+
+        .card h3 {
+            color: var(--primary-blue);
+            margin-bottom: 12px;
+            font-size: 1.15rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .card p {
+            color: var(--text-muted);
+            line-height: 1.6;
+            font-size: 0.95rem;
+        }
+
+        /* ── Process Flow ── */
+        .process-flow {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            width: 100%;
+            position: relative;
+            padding: 10px 0;
+        }
+        .process-flow::before {
+            content: '';
+            position: absolute;
+            top: 30px;
+            left: 5%;
+            right: 5%;
+            height: 3px;
+            background: linear-gradient(90deg, var(--secondary-blue), var(--accent-cyan), var(--secondary-blue));
+            border-radius: 2px;
+            opacity: 0.3;
+        }
+
+        .process-step {
+            flex: 1;
+            text-align: center;
+            padding: 15px 10px;
+            position: relative;
+            transition: transform 0.3s ease;
+        }
+        .process-step:hover { transform: translateY(-4px); }
+
+        .step-number {
+            width: 44px;
+            height: 44px;
+            background: linear-gradient(135deg, var(--primary-blue), var(--secondary-blue));
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 15px auto;
+            font-weight: 700;
+            font-size: 1.1rem;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.25);
+            position: relative;
+            z-index: 1;
+            transition: all 0.3s ease;
+        }
+        .process-step:hover .step-number {
+            transform: scale(1.1);
+            box-shadow: 0 6px 20px rgba(59, 130, 246, 0.35);
+        }
+
+        .process-step h3, .process-step h4 {
+            color: var(--primary-blue);
+            font-size: 1rem;
+            margin-bottom: 6px;
+        }
+
+        /* ── Portada ── */
+        .slide-portada {
+            background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 40%, #1e293b 100%);
+            color: white;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding-left: 80px;
+            position: relative;
+            overflow: hidden;
+        }
+        .slide-portada::before {
+            content: '';
+            position: absolute;
+            top: -30%;
+            right: -10%;
+            width: 500px;
+            height: 500px;
+            background: radial-gradient(circle, rgba(59,130,246,0.08) 0%, transparent 70%);
+            border-radius: 50%;
+        }
+        .slide-portada::after {
+            content: '';
+            position: absolute;
+            bottom: -20%;
+            left: -5%;
+            width: 400px;
+            height: 400px;
+            background: radial-gradient(circle, rgba(6,182,212,0.06) 0%, transparent 70%);
+            border-radius: 50%;
+        }
+
+        .slide-portada > div {
+            position: relative;
+            z-index: 1;
+        }
+        .slide-portada h1 {
+            font-size: 3.2rem;
+            margin-bottom: 20px;
+            color: white;
+            font-weight: 800;
+            letter-spacing: -1px;
+            line-height: 1.2;
+        }
+
+        .conclusion-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 20px;
+            padding: 20px;
+            border-radius: var(--radius);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: default;
+        }
+        .conclusion-item .conclusion-icon {
+            font-size: 2rem;
+            min-width: 40px;
+            text-align: center;
+            flex-shrink: 0;
+        }
+        .conclusion-item:hover {
+            transform: translateX(8px);
+            box-shadow: 0 4px 20px rgba(59,130,246,0.15);
+        }
+        .slide-portada p {
+            font-size: 1.3rem;
+            max-width: 700px;
+            margin: 0 auto;
+            color: #93c5fd;
+            font-weight: 300;
+            line-height: 1.6;
+        }
+        .slide-portada .badge {
+            display: inline-block;
+            margin-top: 30px;
+            padding: 8px 24px;
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 50px;
+            font-size: 0.85rem;
+            color: #bfdbfe;
+            backdrop-filter: blur(4px);
+        }
+
+        /* ── Roles Table ── */
+        .roles-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            background: white;
+            border-radius: var(--radius);
+            overflow: hidden;
+            box-shadow: var(--shadow-md);
+        }
+        .roles-table thead th {
+            background: linear-gradient(135deg, var(--primary-blue), #1e293b);
+            color: white;
+            padding: 16px 18px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 0.85rem;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+        .roles-table tbody tr {
+            transition: background 0.2s ease;
+        }
+        .roles-table tbody tr:hover {
+            background: #f0f9ff;
+        }
+        .roles-table td {
+            padding: 20px 18px;
+            border-bottom: 1px solid #f1f5f9;
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+        .roles-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+        .role-tag {
+            display: inline-block;
+            padding: 5px 14px;
+            background: linear-gradient(135deg, #eff6ff, #dbeafe);
+            color: var(--primary-blue);
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.85rem;
+        }
+
+        /* ── Risk Matrix ── */
+        .risk-matrix {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 24px;
+            width: 100%;
+        }
+        .risk-box {
+            padding: 28px;
+            border-radius: var(--radius);
+            border: 1px solid #e2e8f0;
+            transition: all 0.3s ease;
+        }
+        .risk-box:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
+        .risk-high {
+            border-left: 5px solid var(--accent-red);
+            background: linear-gradient(135deg, #fef2f2, #fff);
+        }
+        .risk-mitigated {
+            border-left: 5px solid var(--accent-green);
+            background: linear-gradient(135deg, #f0fdf4, #fff);
+        }
+
+        /* ── Responsive ── */
+        @media (max-width: 900px) {
+            .sidebar { position: fixed; left: 0; top: 0; bottom: 0; }
+            #menu-toggle:checked ~ .sidebar { margin-left: 0; opacity: 1; pointer-events: auto; }
+            .slide { padding: 60px 30px 60px 30px; }
+            .grid-2x2, .grid-3 { grid-template-columns: 1fr; }
+            .risk-matrix { grid-template-columns: 1fr; }
+            .process-flow { flex-direction: column; gap: 20px; }
+            .process-flow::before { display: none; }
+            .progress-dots { display: none; }
+            .slide-portada h1 { font-size: 2rem; }
+            .slide-portada { padding-left: 30px; padding-right: 30px; }
+        }
+
+        @media print {
+            .sidebar, .nav-controls, .toggle-btn, .progress-dots { display: none; }
+            .slide { height: auto; min-height: auto; page-break-after: always; opacity: 1 !important; transform: none !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <input type="checkbox" id="menu-toggle">
+    <label for="menu-toggle" class="toggle-btn">☰</label>
+
+    <div class="nav-controls">
+        <button class="nav-arrow" id="prevBtn" onclick="navigate(-1)" title="Anterior">←</button>
+        <button class="nav-arrow" id="nextBtn" onclick="navigate(1)" title="Siguiente">→</button>
+    </div>
+
+    <div class="progress-dots" id="progressDots"></div>
+
+    <nav class="sidebar">
+        <div class="sidebar-header">
+            <h2>GestionLab</h2>
+            <small>Presentación Ejecutiva</small>
+        </div>
+        <div class="sidebar-menu" id="sidebarMenu">
+            <a href="#slide1" data-index="0">🏠 Portada</a>
+            <a href="#slide2" data-index="1">📋 Agenda</a>
+            <a href="#slide3" data-index="2">⚠️ El Desafío Actual</a>
+            <a href="#slide4" data-index="3">❌ Problemas Concretos</a>
+            <a href="#slide5" data-index="4">👥 Usuarios y Roles</a>
+            <a href="#slide6" data-index="5">🔄 Mapa de Procesos</a>
+            <a href="#slide7" data-index="6">⚡ Ventajas del Sistema</a>
+            <a href="#slide8" data-index="7">📐 Vistas del Sistema</a>
+            <a href="#slide9" data-index="8">🎯 Conclusiones</a>
+            <a href="#slide10" data-index="9">🚀 Próximos Pasos</a>
+        </div>
+    </nav>
+
+    <main class="presentation-container" id="presentation-main">
+
+        <section id="slide1" class="slide slide-portada">
+            <div>
+                <h1>GestionLab<br>Gestión Inteligente de Laboratorios</h1>
+                <p>Plataforma integral para la gestión del ciclo completo de reservas, recursos y operaciones de laboratorios académicos</p>
+                <div class="badge">📅 Presentación de Medio Término</div>
+            </div>
+        </section>
+
+        <section id="slide2" class="slide">
+            <div class="slide-header">
+                <h1>Agenda de la Sesión</h1>
+            </div>
+            <div class="slide-content">
+                <div class="process-flow">
+                    <div class="process-step">
+                        <div class="step-number">1</div>
+                        <h3>Contexto</h3>
+                        <p style="font-size:0.85rem; color:var(--text-muted);">Diagnóstico operativo</p>
+                    </div>
+                    <div class="process-step">
+                        <div class="step-number">2</div>
+                        <h3>Problema</h3>
+                        <p style="font-size:0.85rem; color:var(--text-muted);">Riesgos e ineficiencias</p>
+                    </div>
+                    <div class="process-step">
+                        <div class="step-number">3</div>
+                        <h3>Solución</h3>
+                        <p style="font-size:0.85rem; color:var(--text-muted);">Ecosistema GestionLab</p>
+                    </div>
+                    <div class="process-step">
+                        <div class="step-number">4</div>
+                        <h3>Impacto</h3>
+                        <p style="font-size:0.85rem; color:var(--text-muted);">Beneficios en la aplicación</p>
+                    </div>
+                    <div class="process-step">
+                        <div class="step-number">5</div>
+                        <h3>Futuro</h3>
+                        <p style="font-size:0.85rem; color:var(--text-muted);">Próximos hitos esenciales</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="slide3" class="slide">
+            <div class="slide-header">
+                <h1>El Desafío: Gestión Tradicional</h1>
+            </div>
+            <div class="slide-content">
+                <div class="grid-2x2">
+                    <div class="card" style="border-top: 4px solid var(--accent-red);">
+                        <h3>📧 Comunicación Fragmentada</h3>
+                        <p>Las solicitudes e interacciones se dividen de forma caótica en correos electrónicos, papeles y pizarrones.</p>
+                    </div>
+                    <div class="card" style="border-top: 4px solid var(--accent-red);">
+                        <h3>🔍 Sin Disponibilidad Real</h3>
+                        <p>No existe visibilidad inmediata en pantalla sobre el estado de un laboratorio o si los insumos están asignados a otra clase.</p>
+                    </div>
+                    <div class="card" style="border-top: 4px solid var(--accent-red);">
+                        <h3>📊 Inventario Desconectado</h3>
+                        <p>El control del stock se maneja en planillas de cálculo aisladas, propensas a errores humanos de transcripción.</p>
+                    </div>
+                    <div class="card" style="border-top: 4px solid var(--accent-red);">
+                        <h3>📜 Vacío de Trazabilidad</h3>
+                        <p>Imposibilidad de auditar y reconstruir el historial de cambios, aprobaciones o novedades posteriores a las prácticas.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="slide4" class="slide">
+            <div class="slide-header">
+                <h1>Problemas Concretos y Riesgos de Operación</h1>
+            </div>
+            <div class="slide-content">
+                <div class="grid-3">
+                    <div class="card">
+                        <h3>🏢 Doble Reserva</h3>
+                        <p>Superposición accidental de clases en el mismo espacio y horario.</p>
+                    </div>
+                    <div class="card">
+                        <h3>🔬 Clases Canceladas</h3>
+                        <p>Suspensiones de último momento debido a falta de recursos críticos no verificados.</p>
+                    </div>
+                    <div class="card">
+                        <h3>⚙️ Equipos Sin Control</h3>
+                        <p>Uso continuo de herramientas e instrumental sin alertas visibles de mantenimiento técnico.</p>
+                    </div>
+                    <div class="card">
+                        <h3>🧪 Reactivos Sin Rotación</h3>
+                        <p>Insumos químicos que vencen en los estantes por falta de alertas visuales en almacén.</p>
+                    </div>
+                    <div class="card">
+                        <h3>📦 Inconsistencias de Stock</h3>
+                        <p>Faltantes imprevistos durante la clase o compras duplicadas por desorganización.</p>
+                    </div>
+                    <div class="card">
+                        <h3>📋 Decisiones Opacas</h3>
+                        <p>Falta de justificaciones registradas al aprobar o rechazar las solicitudes.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="slide5" class="slide">
+            <div class="slide-header">
+                <h1>Usuarios y Roles en el Sistema</h1>
+            </div>
+            <div class="slide-content">
+                        <table class="roles-table" style="table-layout: fixed;">
+                    <thead>
+                        <tr>
+                            <th style="width: 220px;">Rol</th>
+                            <th style="width: 40%;">Necesidad Principal</th>
+                            <th>Beneficio Clave</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><span class="role-tag">👨‍🏫 Docente</span></td>
+                            <td>Cargar solicitudes de laboratorio, materiales y reactivos de manera rápida y sin errores de agenda.</td>
+                            <td>Interfaz intuitiva. Visualiza el estado de sus pedidos y la disponibilidad de recursos antes de enviar.</td>
+                        </tr>
+                        <tr>
+                            <td><span class="role-tag">📋 Gestión</span></td>
+                            <td>Evaluar, ajustar cantidades, documentar aprobaciones y supervisar el calendario global de reservas.</td>
+                            <td>Panel inteligente que advierte visualmente sobre conflictos de espacio o stock antes de autorizar.</td>
+                        </tr>
+                        <tr>
+                            <td><span class="role-tag">🔧 Mantenimiento</span></td>
+                            <td>Recibir tareas de preparación asignadas automáticamente a su nombre y reportar novedades o roturas al finalizar la clase.</td>
+                            <td>Checklist personalizado en pantalla con las tareas que le fueron asignadas, actualización de progreso y formulario ágil para registrar descartes y estado de equipos.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section id="slide6" class="slide">
+            <div class="slide-header">
+                <h1>Mapa de Procesos: Flujo en la Interfaz</h1>
+            </div>
+            <div class="slide-content">
+                <div class="process-flow">
+                    <div class="process-step">
+                        <div class="step-number">1</div>
+                        <h4>Solicitud</h4>
+                        <p style="font-size:0.8rem; color:var(--text-muted); margin-top:5px;">El docente elige fecha, jornada e insumos en el formulario asistido.</p>
+                    </div>
+                    <div class="process-step">
+                        <div class="step-number">2</div>
+                        <h4>Evaluación</h4>
+                        <p style="font-size:0.8rem; color:var(--text-muted); margin-top:5px;">Gestión revisa el panel de alertas y aprueba con un clic.</p>
+                    </div>
+                    <div class="process-step">
+                        <div class="step-number">3</div>
+                        <h4>Asignación</h4>
+                        <p style="font-size:0.8rem; color:var(--text-muted); margin-top:5px;">El sistema bloquea la reserva física y distribuye las tareas.</p>
+                    </div>
+                    <div class="process-step">
+                        <div class="step-number">4</div>
+                        <h4>Preparación</h4>
+                        <p style="font-size:0.8rem; color:var(--text-muted); margin-top:5px;">El técnico sigue el checklist interactivo de materiales en pantalla.</p>
+                    </div>
+                    <div class="process-step">
+                        <div class="step-number">5</div>
+                        <h4>Reportes Post Clase</h4>
+                        <p style="font-size:0.8rem; color:var(--text-muted); margin-top:5px;">Se registran de forma visual las roturas, consumos y descarte final.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="slide7" class="slide">
+            <div class="slide-header">
+                <h1>Ventajas del Sistema</h1>
+            </div>
+            <div class="slide-content">
+                <div class="grid-2x2">
+                    <div class="card" style="border-left: 5px solid var(--secondary-blue);">
+                        <h3>✨ Mejora</h3>
+                        <p>Unifica la comunicación en una plataforma común, logrando una alta precisión en la reserva de laboratorios.</p>
+                    </div>
+                    <div class="card" style="border-left: 5px solid var(--secondary-blue);">
+                        <h3>🤖 Automatiza</h3>
+                        <p>Verifica la disponibilidad física, genera los cronogramas de reservas y distribuye los listados de tareas técnicas sin intervención manual.</p>
+                    </div>
+                    <div class="card" style="border-left: 5px solid var(--secondary-blue);">
+                        <h3>🛡️ Controla</h3>
+                        <p>Registra el ciclo de vida de cada solicitud, el estado de uso de los equipos y los movimientos de insumos clasificados por edificio.</p>
+                    </div>
+                    <div class="card" style="border-left: 5px solid var(--secondary-blue);">
+                        <h3>🧩 Simplifica</h3>
+                        <p>Ofrece formularios guiados para el cuerpo docente, pantallas ágiles de evaluación para la gestión y reportes listos para la dirección.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="slide8" class="slide">
+            <div class="slide-header">
+                <h1>Vistas del Sistema</h1>
+            </div>
+            <div class="slide-content">
+                <div class="grid-2x2">
+                    <div class="card">
+                        <h3>🖥️ Panel de Control</h3>
+                        <p>Pantalla unificada para los gestores con alertas de conflicto cromáticas para una toma de decisiones rápida.</p>
+                    </div>
+                    <div class="card">
+                        <h3>📋 Listados Dinámicos</h3>
+                        <p>Vistas de tareas para el personal técnico organizadas por prioridad, mostrando barra de progreso de preparación.</p>
+                    </div>
+                    <div class="card">
+                        <h3>📅 Calendario Integrado</h3>
+                        <p>Visualización interactiva semanal de la ocupación de las aulas de laboratorio para facilitar la planeación.</p>
+                    </div>
+                    <div class="card">
+                        <h3>📊 Reportes</h3>
+                        <p>Reportes de consumo de stock, uso de espacios, movimientos por tipo y por edificio, exportables a PDF.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="slide9" class="slide">
+            <div class="slide-header">
+                <h1>Conclusiones</h1>
+            </div>
+            <div class="slide-content" style="flex-direction: column; justify-content: center; align-items: center; gap: 30px;">
+                <div style="max-width: 950px; width: 100%;">
+                    <div class="conclusion-item" style="margin-bottom: 30px; background: linear-gradient(135deg, #eff6ff, #fff); border-left: 5px solid var(--secondary-blue);">
+                        <span class="conclusion-icon">📱</span>
+                        <div>
+                            <h2 style="color: var(--primary-blue); font-size: 1.6rem; font-weight: 700;">Solicitudes digitales sin papeles</h2>
+                            <p style="color: var(--text-muted); margin-top: 8px;">Los docentes cargan pedidos desde cualquier dispositivo sin formularios en papel ni correos sueltos.</p>
+                        </div>
+                    </div>
+                    <div class="conclusion-item" style="margin-bottom: 30px; background: linear-gradient(135deg, #f0fdf4, #fff); border-left: 5px solid var(--accent-green);">
+                        <span class="conclusion-icon">👁️</span>
+                        <div>
+                            <h2 style="color: var(--primary-blue); font-size: 1.6rem; font-weight: 700;">Seguimiento claro de los pedidos</h2>
+                            <p style="color: var(--text-muted); margin-top: 8px;">Cada solicitud tiene un estado visible: pendiente, en curso, aceptado, rechazado o completado.</p>
+                        </div>
+                    </div>
+                    <div class="conclusion-item" style="background: linear-gradient(135deg, #fefce8, #fff); border-left: 5px solid var(--accent-amber);">
+                        <span class="conclusion-icon">🏪</span>
+                        <div>
+                            <h2 style="color: var(--primary-blue); font-size: 1.6rem; font-weight: 700;">Stock siempre actualizado</h2>
+                            <p style="color: var(--text-muted); margin-top: 8px;">Cada movimiento de insumos se refleja al instante, sin depender de planillas externas.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="slide10" class="slide">
+            <div class="slide-header">
+                <h1>Próximos Pasos: Enfoque Inmediato</h1>
+            </div>
+            <div class="slide-content">
+                <div class="grid-2x2" style="max-width: 700px;">
+                    <div class="card" style="border-top: 4px solid var(--primary-blue); text-align: center;">
+                        <span style="font-size: 2.5rem;">🔐</span>
+                        <h3 style="justify-content: center; margin-top:12px; margin-bottom: 10px;">Login de Usuarios</h3>
+                        <p style="font-size: 0.95rem;">Configuración del acceso seguro para cada usuario mediante credenciales institucionales verificadas.</p>
+                    </div>
+                    <div class="card" style="border-top: 4px solid var(--primary-blue); text-align: center;">
+                        <span style="font-size: 2.5rem;">🚀</span>
+                        <h3 style="justify-content: center; margin-top:12px; margin-bottom: 10px;">Despliegue en Servidor</h3>
+                        <p style="font-size: 0.95rem;">Puesta en producción de la aplicación en un servidor institucional para acceso de todos los usuarios del sistema.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        const container = document.getElementById('presentation-main');
+        const slides = document.querySelectorAll('.slide');
+        const links = document.querySelectorAll('.sidebar-menu a');
+        const dotsContainer = document.getElementById('progressDots');
+
+        // ── Crear dots de progreso ──
+        slides.forEach((_, i) => {
+            const dot = document.createElement('div');
+            dot.className = 'progress-dot' + (i === 0 ? ' active' : '');
+            dot.addEventListener('click', () => setSlideIndex(i));
+            dotsContainer.appendChild(dot);
+        });
+        const dots = document.querySelectorAll('.progress-dot');
+
+        // ── Obtener slide actual ──
+        function getCurrentSlideIndex() {
+            const scrollPos = container.scrollTop;
+            let currentIdx = 0;
+            slides.forEach((slide, i) => {
+                const offset = slide.offsetTop;
+                if (scrollPos >= offset - container.clientHeight * 0.4) {
+                    currentIdx = i;
+                }
+            });
+            return currentIdx;
+        }
+
+        // ── Navegar (prev/next) ──
+        function navigate(direction) {
+            const current = getCurrentSlideIndex();
+            const target = current + direction;
+            if (target >= 0 && target < slides.length) {
+                slides[target].scrollIntoView({ behavior: 'smooth', block: 'start' });
+                updateUI(target);
+            }
+        }
+
+        // ── Ir a slide por índice ──
+        function setSlideIndex(index) {
+            if (index >= 0 && index < slides.length) {
+                slides[index].scrollIntoView({ behavior: 'smooth', block: 'start' });
+                updateUI(index);
+            }
+        }
+
+        // ── Actualizar UI ──
+        function updateUI(index) {
+            // Sidebar links
+            links.forEach((link, i) => {
+                link.classList.toggle('active', i === index);
+            });
+            // Progress dots
+            dots.forEach((dot, i) => {
+                dot.classList.toggle('active', i === index);
+            });
+            // Actualizar hash (sin scroll)
+            history.replaceState(null, '', '#slide' + (index + 1));
+        }
+
+        // ── Detectar scroll y actualizar ──
+        let ticking = false;
+        container.addEventListener('scroll', () => {
+            if (!ticking) {
+                window.requestAnimationFrame(() => {
+                    const current = getCurrentSlideIndex();
+                    updateUI(current);
+                    ticking = false;
+                });
+                ticking = true;
+            }
+        });
+
+        // ── Teclado ──
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+                e.preventDefault();
+                navigate(1);
+            } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+                e.preventDefault();
+                navigate(-1);
+            } else if (e.key === 'Home') {
+                e.preventDefault();
+                setSlideIndex(0);
+            } else if (e.key === 'End') {
+                e.preventDefault();
+                setSlideIndex(slides.length - 1);
+            }
+        });
+
+        // ── Click en links del sidebar ──
+        links.forEach((link) => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                const idx = parseInt(link.getAttribute('data-index'));
+                setSlideIndex(idx);
+            });
+        });
+
+        // ── Inicializar ──
+        // Detectar slide desde hash
+        const hash = window.location.hash;
+        if (hash) {
+            const match = hash.match(/slide(\d+)/);
+            if (match) {
+                const idx = parseInt(match[1]) - 1;
+                if (idx >= 0 && idx < slides.length) {
+                    setTimeout(() => {
+                        slides[idx].scrollIntoView({ block: 'start' });
+                        updateUI(idx);
+                    }, 100);
+                }
+            }
+        } else {
+            updateUI(0);
+        }
+    </script>
+
+</body>
+</html>
