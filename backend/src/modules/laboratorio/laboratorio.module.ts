@@ -1,4 +1,9 @@
-import { Module, MiddlewareConsumer, RequestMethod, Injectable } from '@nestjs/common';
+import {
+  Module,
+  MiddlewareConsumer,
+  RequestMethod,
+  Injectable,
+} from '@nestjs/common';
 import { TypeOrmModule, InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Laboratorio } from './laboratorio.entity';
@@ -11,7 +16,8 @@ import { ValidateForeignKeyMiddleware } from '../../common/middlewares/validate-
 @Injectable()
 export class LaboratoriosExistsMiddleware extends ValidateEntityExistsMiddleware {
   constructor(
-    @InjectRepository(Laboratorio) laboratorioRepository: Repository<Laboratorio>,
+    @InjectRepository(Laboratorio)
+    laboratorioRepository: Repository<Laboratorio>,
   ) {
     super(laboratorioRepository, 'Laboratorio');
   }

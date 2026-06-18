@@ -6,17 +6,27 @@ export class CreateReservaDto {
   @IsNumber()
   pedidoId!: number;
 
-  @ApiProperty({ description: 'Jornada de la reserva', example: 'Mañana', enum: ['Mañana', 'Tarde', 'Noche'] })
+  @ApiProperty({
+    description: 'Jornada de la reserva',
+    example: 'Mañana',
+    enum: ['Mañana', 'Tarde', 'Noche'],
+  })
   @IsString()
   jornada!: string;
 }
 
 export class QueryReservaRangoDto {
-  @ApiProperty({ description: 'Fecha de inicio YYYY-MM-DD', example: '2026-05-01' })
+  @ApiProperty({
+    description: 'Fecha de inicio YYYY-MM-DD',
+    example: '2026-05-01',
+  })
   @IsString()
   fechaInicio!: string;
 
-  @ApiProperty({ description: 'Fecha de fin YYYY-MM-DD', example: '2026-05-31' })
+  @ApiProperty({
+    description: 'Fecha de fin YYYY-MM-DD',
+    example: '2026-05-31',
+  })
   @IsString()
   fechaFin!: string;
 }
@@ -180,7 +190,9 @@ export class OcupacionJornadaDto {
   @ApiProperty({ description: 'Jornada (Mañana/Tarde/Noche)' })
   jornada!: string;
 
-  @ApiProperty({ description: 'Cantidad de laboratorios ocupados en esta jornada' })
+  @ApiProperty({
+    description: 'Cantidad de laboratorios ocupados en esta jornada',
+  })
   laboratoriosOcupados!: number;
 
   @ApiProperty({ description: 'Porcentaje de ocupación en esta jornada' })
@@ -191,10 +203,14 @@ export class OcupacionFechaDto {
   @ApiProperty({ description: 'Fecha consultada' })
   fecha!: string;
 
-  @ApiProperty({ description: 'Capacidad total del día (laboratorios × jornadas)' })
+  @ApiProperty({
+    description: 'Capacidad total del día (laboratorios × jornadas)',
+  })
   totalLaboratorios!: number;
 
-  @ApiProperty({ description: 'Total de turnos ocupados en el día (suma por jornada)' })
+  @ApiProperty({
+    description: 'Total de turnos ocupados en el día (suma por jornada)',
+  })
   laboratoriosOcupados!: number;
 
   @ApiProperty({ description: 'Turnos libres en el día' })
@@ -203,6 +219,9 @@ export class OcupacionFechaDto {
   @ApiProperty({ description: 'Porcentaje de ocupación general del día' })
   ocupacion!: number;
 
-  @ApiProperty({ description: 'Detalle de ocupación por jornada', type: [OcupacionJornadaDto] })
+  @ApiProperty({
+    description: 'Detalle de ocupación por jornada',
+    type: [OcupacionJornadaDto],
+  })
   detallePorJornada!: OcupacionJornadaDto[];
 }

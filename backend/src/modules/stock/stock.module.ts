@@ -21,7 +21,17 @@ import {
 } from './middlewares/stock.middleware';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Stock, MovimientoStock, Recurso, ReactivoSustancia, TipoRecurso, Edificio, Pedido])],
+  imports: [
+    TypeOrmModule.forFeature([
+      Stock,
+      MovimientoStock,
+      Recurso,
+      ReactivoSustancia,
+      TipoRecurso,
+      Edificio,
+      Pedido,
+    ]),
+  ],
   providers: [
     StockService,
     ValidateStockRecursoMiddleware,
@@ -41,7 +51,10 @@ export class StockModule {
       .apply(ValidateStockRecursoMiddleware)
       .forRoutes({ path: 'stock/movimiento', method: RequestMethod.POST })
       .apply(RecursoExistsMiddleware)
-      .forRoutes({ path: 'stock/:recursoId/historial', method: RequestMethod.GET })
+      .forRoutes({
+        path: 'stock/:recursoId/historial',
+        method: RequestMethod.GET,
+      })
       .apply(ValidateMovimientoStockMiddleware)
       .forRoutes({ path: 'stock/movimiento', method: RequestMethod.POST })
       .apply(ValidateStockSuficienteMiddleware)
@@ -50,7 +63,11 @@ export class StockModule {
       .forRoutes({ path: 'stock/movimiento', method: RequestMethod.POST })
       .apply(ValidateStockExistsMiddleware)
       .forRoutes({ path: 'stock/:recursoId', method: RequestMethod.GET })
-      .apply(MovimientoStockExistsMiddleware, ValidateMovimientoStockMiddleware, ValidateStockSuficienteMiddleware)
+      .apply(
+        MovimientoStockExistsMiddleware,
+        ValidateMovimientoStockMiddleware,
+        ValidateStockSuficienteMiddleware,
+      )
       .forRoutes({ path: 'stock/movimiento/:id', method: RequestMethod.PUT });
   }
 }

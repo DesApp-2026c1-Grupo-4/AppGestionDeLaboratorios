@@ -83,10 +83,22 @@ describe('PedidoService - Evaluación', () => {
       providers: [
         PedidoService,
         { provide: getRepositoryToken(Pedido), useValue: mockPedidoRepository },
-        { provide: getRepositoryToken(PedidoRecurso), useValue: mockPedidoRecursoRepository },
-        { provide: getRepositoryToken(Recurso), useValue: mockRecursoRepository },
-        { provide: getRepositoryToken(ReactivoSustancia), useValue: mockReactivoSustanciaRepository },
-        { provide: getRepositoryToken(Laboratorio), useValue: mockLaboratorioRepository },
+        {
+          provide: getRepositoryToken(PedidoRecurso),
+          useValue: mockPedidoRecursoRepository,
+        },
+        {
+          provide: getRepositoryToken(Recurso),
+          useValue: mockRecursoRepository,
+        },
+        {
+          provide: getRepositoryToken(ReactivoSustancia),
+          useValue: mockReactivoSustanciaRepository,
+        },
+        {
+          provide: getRepositoryToken(Laboratorio),
+          useValue: mockLaboratorioRepository,
+        },
         { provide: getRepositoryToken(Stock), useValue: mockStockRepository },
         { provide: StockService, useValue: mockStockService },
         { provide: HistorialService, useValue: mockHistorialService },
@@ -105,7 +117,11 @@ describe('PedidoService - Evaluación', () => {
   describe('updateLaboratorio', () => {
     it('should update laboratorio del pedido', async () => {
       const mockPedido = { id: 1, estado: 'Pendiente' };
-      const mockLaboratorio = { id: 2, nombre: 'Laboratorio Química', capacidad: 30 };
+      const mockLaboratorio = {
+        id: 2,
+        nombre: 'Laboratorio Química',
+        capacidad: 30,
+      };
 
       mockPedidoRepository.findOne.mockResolvedValue(mockPedido);
       mockLaboratorioRepository.findOne.mockResolvedValue(mockLaboratorio);
@@ -116,13 +132,17 @@ describe('PedidoService - Evaluación', () => {
       expect(result.success).toBe(true);
       expect(result.laboratorio.id).toBe(2);
       expect(result.laboratorio.nombre).toBe('Laboratorio Química');
-      expect(mockPedidoRepository.update).toHaveBeenCalledWith(1, { laboratorioId: 2 });
+      expect(mockPedidoRepository.update).toHaveBeenCalledWith(1, {
+        laboratorioId: 2,
+      });
     });
 
     it('should throw NotFoundException if pedido no existe', async () => {
       mockPedidoRepository.findOne.mockResolvedValue(null);
 
-      await expect(service.updateLaboratorio(999, 1)).rejects.toThrow(NotFoundException);
+      await expect(service.updateLaboratorio(999, 1)).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('should throw NotFoundException if laboratorio no existe', async () => {
@@ -130,15 +150,26 @@ describe('PedidoService - Evaluación', () => {
       mockPedidoRepository.findOne.mockResolvedValue(mockPedido);
       mockLaboratorioRepository.findOne.mockResolvedValue(null);
 
-      await expect(service.updateLaboratorio(1, 999)).rejects.toThrow(NotFoundException);
+      await expect(service.updateLaboratorio(1, 999)).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
   describe('updateCantidadRecurso', () => {
     it('should update cantidad de un recurso en el pedido', async () => {
       const mockPedido = { id: 1, estado: 'Pendiente' };
-      const mockRecurso = { id: 1, nombre: 'Microscopio', tipo: { id: 1, nombre: 'equipo' } };
-      const mockPedidoRecurso = { id: 10, pedidoId: 1, recursoId: 1, cantidad: 5 };
+      const mockRecurso = {
+        id: 1,
+        nombre: 'Microscopio',
+        tipo: { id: 1, nombre: 'equipo' },
+      };
+      const mockPedidoRecurso = {
+        id: 10,
+        pedidoId: 1,
+        recursoId: 1,
+        cantidad: 5,
+      };
 
       mockPedidoRepository.findOne.mockResolvedValue(mockPedido);
       mockRecursoRepository.findOne.mockResolvedValue(mockRecurso);
@@ -151,28 +182,34 @@ describe('PedidoService - Evaluación', () => {
       expect(result.success).toBe(true);
       expect(result.recurso.id).toBe(1);
       expect(result.recurso.cantidad).toBe(10);
-      expect(mockPedidoRecursoRepository.update).toHaveBeenCalledWith(10, { cantidad: 10 });
+      expect(mockPedidoRecursoRepository.update).toHaveBeenCalledWith(10, {
+        cantidad: 10,
+      });
     });
 
     it('should throw BadRequestException if cantidad excede stock', async () => {
       const mockPedido = { id: 1, estado: 'Pendiente' };
-      const mockRecurso = { id: 1, nombre: 'Microscopio', tipo: { id: 1, nombre: 'equipo' } };
+      const mockRecurso = {
+        id: 1,
+        nombre: 'Microscopio',
+        tipo: { id: 1, nombre: 'equipo' },
+      };
 
       mockPedidoRepository.findOne.mockResolvedValue(mockPedido);
       mockRecursoRepository.findOne.mockResolvedValue(mockRecurso);
       mockStockService.getCantidadDisponible.mockResolvedValue(10);
 
-      await expect(service.updateCantidadRecurso(1, 1, 50, 'equipo')).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(
+        service.updateCantidadRecurso(1, 1, 50, 'equipo'),
+      ).rejects.toThrow(BadRequestException);
     });
 
     it('should throw NotFoundException if pedido no existe', async () => {
       mockPedidoRepository.findOne.mockResolvedValue(null);
 
-      await expect(service.updateCantidadRecurso(999, 1, 5, 'equipo')).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        service.updateCantidadRecurso(999, 1, 5, 'equipo'),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it('should throw NotFoundException if recurso no existe', async () => {
@@ -180,9 +217,9 @@ describe('PedidoService - Evaluación', () => {
       mockPedidoRepository.findOne.mockResolvedValue(mockPedido);
       mockRecursoRepository.findOne.mockResolvedValue(null);
 
-      await expect(service.updateCantidadRecurso(1, 999, 5, 'equipo')).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        service.updateCantidadRecurso(1, 999, 5, 'equipo'),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it('should throw NotFoundException if recurso no está en el pedido', async () => {
@@ -194,16 +231,20 @@ describe('PedidoService - Evaluación', () => {
       mockStockService.getCantidadDisponible.mockResolvedValue(20);
       mockPedidoRecursoRepository.findOne.mockResolvedValue(null);
 
-      await expect(service.updateCantidadRecurso(1, 1, 5, 'equipo')).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        service.updateCantidadRecurso(1, 1, 5, 'equipo'),
+      ).rejects.toThrow(NotFoundException);
     });
   });
 
   describe('eliminarRecurso', () => {
     it('should eliminar recurso del pedido', async () => {
       const mockPedido = { id: 1, estado: 'Pendiente' };
-      const mockRecurso = { id: 1, nombre: 'Microscopio', tipo: { id: 1, nombre: 'equipo' } };
+      const mockRecurso = {
+        id: 1,
+        nombre: 'Microscopio',
+        tipo: { id: 1, nombre: 'equipo' },
+      };
       const mockPedidoRecurso = { id: 10, pedidoId: 1, recursoId: 1 };
 
       mockPedidoRepository.findOne.mockResolvedValue(mockPedido);
@@ -220,29 +261,43 @@ describe('PedidoService - Evaluación', () => {
 
     it('should throw BadRequestException if tipo no coincide', async () => {
       const mockPedido = { id: 1, estado: 'Pendiente' };
-      const mockRecurso = { id: 1, nombre: 'Tubos', tipo: { id: 2, nombre: 'material' } };
+      const mockRecurso = {
+        id: 1,
+        nombre: 'Tubos',
+        tipo: { id: 2, nombre: 'material' },
+      };
 
       mockPedidoRepository.findOne.mockResolvedValue(mockPedido);
       mockRecursoRepository.findOne.mockResolvedValue(mockRecurso);
 
-      await expect(service.eliminarRecurso(1, 1, 'equipo')).rejects.toThrow(BadRequestException);
+      await expect(service.eliminarRecurso(1, 1, 'equipo')).rejects.toThrow(
+        BadRequestException,
+      );
     });
 
     it('should throw NotFoundException if pedido no existe', async () => {
       mockPedidoRepository.findOne.mockResolvedValue(null);
 
-      await expect(service.eliminarRecurso(999, 1, 'equipo')).rejects.toThrow(NotFoundException);
+      await expect(service.eliminarRecurso(999, 1, 'equipo')).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('should throw NotFoundException if recurso no está en el pedido', async () => {
       const mockPedido = { id: 1, estado: 'Pendiente' };
-      const mockRecurso = { id: 1, nombre: 'Microscopio', tipo: { id: 1, nombre: 'equipo' } };
+      const mockRecurso = {
+        id: 1,
+        nombre: 'Microscopio',
+        tipo: { id: 1, nombre: 'equipo' },
+      };
 
       mockPedidoRepository.findOne.mockResolvedValue(mockPedido);
       mockRecursoRepository.findOne.mockResolvedValue(mockRecurso);
       mockPedidoRecursoRepository.findOne.mockResolvedValue(null);
 
-      await expect(service.eliminarRecurso(1, 1, 'equipo')).rejects.toThrow(NotFoundException);
+      await expect(service.eliminarRecurso(1, 1, 'equipo')).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
@@ -259,7 +314,9 @@ describe('PedidoService - Evaluación', () => {
       );
 
       expect(result.success).toBe(true);
-      expect(result.justificacion).toBe('El laboratorio no tiene capacidad suficiente');
+      expect(result.justificacion).toBe(
+        'El laboratorio no tiene capacidad suficiente',
+      );
       expect(mockPedidoRepository.update).toHaveBeenCalledWith(1, {
         justificacion: 'El laboratorio no tiene capacidad suficiente',
       });
@@ -268,7 +325,9 @@ describe('PedidoService - Evaluación', () => {
     it('should throw NotFoundException if pedido no existe', async () => {
       mockPedidoRepository.findOne.mockResolvedValue(null);
 
-      await expect(service.updateJustificacion(999, 'Justificación')).rejects.toThrow(NotFoundException);
+      await expect(
+        service.updateJustificacion(999, 'Justificación'),
+      ).rejects.toThrow(NotFoundException);
     });
   });
 });

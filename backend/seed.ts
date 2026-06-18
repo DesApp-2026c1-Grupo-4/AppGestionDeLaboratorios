@@ -4,11 +4,11 @@ import { Edificio } from './src/modules/edificio/edificio.entity';
 import { Laboratorio } from './src/modules/laboratorio/laboratorio.entity';
 import { TipoRecurso } from './src/modules/tipo-recurso/tipo-recurso.entity';
 import { Recurso } from './src/modules/recurso/recurso.entity';
-import { Equipo, EstadoEquipo } from './src/modules/equipo/equipo.entity';
+import { Equipo } from './src/modules/equipo/equipo.entity';
 import { Pedido } from './src/modules/pedido/pedido.entity';
 import { PedidoRecurso } from './src/modules/pedido-recurso/pedido-recurso.entity';
 import { Stock } from './src/modules/stock/stock.entity';
-import { MovimientoStock, TipoMovimiento } from './src/modules/stock/movimiento-stock.entity';
+import { MovimientoStock } from './src/modules/stock/movimiento-stock.entity';
 import { HistorialPedido } from './src/modules/historial/historial-pedido.entity';
 import { Tarea } from './src/modules/tarea/tarea.entity';
 import { ReservaLaboratorio } from './src/modules/reserva/entities/reserva-laboratorio.entity';
@@ -31,994 +31,455 @@ async function seed() {
     synchronize: true,
   });
   await dataSource.initialize();
-  
   console.log('Connected to database');
 
-  const docenteRepo = dataSource.getRepository(Docente);
-  const edificioRepo = dataSource.getRepository(Edificio);
-  const laboratorioRepo = dataSource.getRepository(Laboratorio);
-  const tipoRecursoRepo = dataSource.getRepository(TipoRecurso);
-  const recursoRepo = dataSource.getRepository(Recurso);
-  const equipoRepo = dataSource.getRepository(Equipo);
-  const pedidoRepo = dataSource.getRepository(Pedido);
-  const pedidoRecursoRepo = dataSource.getRepository(PedidoRecurso);
-  const stockRepo = dataSource.getRepository(Stock);
-  const movimientoStockRepo = dataSource.getRepository(MovimientoStock);
-  const historialRepo = dataSource.getRepository(HistorialPedido);
-  const tareaRepo = dataSource.getRepository(Tarea);
-  const reservaLaboratorioRepo = dataSource.getRepository(ReservaLaboratorio);
-  const reservaRecursoRepo = dataSource.getRepository(ReservaRecurso);
-  const reservaEquipoRepo = dataSource.getRepository(ReservaEquipo);
-  const personalMantenimientoRepo = dataSource.getRepository(PersonalMantenimiento);
-  const reactivoSustanciaRepo = dataSource.getRepository(ReactivoSustancia);
+  const queryRunner = dataSource.createQueryRunner();
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  try {
+    await queryRunner.connect();
 
-  const baseFutureDate = new Date(today);
-  baseFutureDate.setDate(baseFutureDate.getDate() + 14);
+    // ============================================================
+    // DOCENTE
+    // ============================================================
+    await queryRunner.query(`INSERT INTO docente (id, nombre, "deletedAt") VALUES (1, 'Juan Pérez', NULL)`);
+    await queryRunner.query(`INSERT INTO docente (id, nombre, "deletedAt") VALUES (2, 'María García', NULL)`);
+    await queryRunner.query(`INSERT INTO docente (id, nombre, "deletedAt") VALUES (3, 'Carlos López', NULL)`);
+    await queryRunner.query(`INSERT INTO docente (id, nombre, "deletedAt") VALUES (4, 'Ana Martínez', NULL)`);
+    await queryRunner.query(`INSERT INTO docente (id, nombre, "deletedAt") VALUES (5, 'Roberto Sánchez', NULL)`);
+    console.log('Docentes created');
 
-  const basePastDate = new Date(today);
-  basePastDate.setDate(basePastDate.getDate() - 14);
+    // ============================================================
+    // EDIFICIO
+    // ============================================================
+    await queryRunner.query(`INSERT INTO edificio (id, nombre, ubicacion, "deletedAt") VALUES (1, 'Edificio A', 'Campus Central', NULL)`);
+    await queryRunner.query(`INSERT INTO edificio (id, nombre, ubicacion, "deletedAt") VALUES (2, 'Edificio B', 'Campus Norte', NULL)`);
+    console.log('Edificios created');
 
-  const addDays = (baseDate: Date, days: number) => {
-    const nextDate = new Date(baseDate);
-    nextDate.setDate(nextDate.getDate() + days);
-    return nextDate;
-  };
+    // ============================================================
+    // LABORATORIO
+    // ============================================================
+    await queryRunner.query(`INSERT INTO laboratorio (id, nombre, capacidad, "edificioId", "deletedAt") VALUES (1, 'Laboratorio de Química General', 30, 1, NULL)`);
+    await queryRunner.query(`INSERT INTO laboratorio (id, nombre, capacidad, "edificioId", "deletedAt") VALUES (2, 'Laboratorio de Química Orgánica', 25, 1, NULL)`);
+    await queryRunner.query(`INSERT INTO laboratorio (id, nombre, capacidad, "edificioId", "deletedAt") VALUES (3, 'Laboratorio de Biología Celular', 20, 2, NULL)`);
+    console.log('Laboratorios created');
 
-  const setTime = (baseDate: Date, hours: number, minutes = 0) => {
-    const nextDate = new Date(baseDate);
-    nextDate.setHours(hours, minutes, 0, 0);
-    return nextDate;
-  };
+    // ============================================================
+    // TIPO_RECURSO
+    // ============================================================
+    await queryRunner.query(`INSERT INTO tipo_recurso (id, nombre, "deletedAt") VALUES (1, 'equipo', NULL)`);
+    await queryRunner.query(`INSERT INTO tipo_recurso (id, nombre, "deletedAt") VALUES (2, 'material', NULL)`);
+    await queryRunner.query(`INSERT INTO tipo_recurso (id, nombre, "deletedAt") VALUES (3, 'reactivo', NULL)`);
+    await queryRunner.query(`INSERT INTO tipo_recurso (id, nombre, "deletedAt") VALUES (4, 'sustancia_basica', NULL)`);
+    console.log('Tipos de recurso created');
 
-  const formatDateOnly = (date: Date) => {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  };
+    // ============================================================
+    // RECURSO
+    // ============================================================
+    await queryRunner.query(`INSERT INTO recurso (id, nombre, "tipoId", "requierePreparacion", unidad, "esReutilizable", "deletedAt") VALUES (1, 'Microscopio', 1, false, 'unidades', true, NULL)`);
+    await queryRunner.query(`INSERT INTO recurso (id, nombre, "tipoId", "requierePreparacion", unidad, "esReutilizable", "deletedAt") VALUES (2, 'Balanza analítica', 1, false, 'unidades', true, NULL)`);
+    await queryRunner.query(`INSERT INTO recurso (id, nombre, "tipoId", "requierePreparacion", unidad, "esReutilizable", "deletedAt") VALUES (3, 'Espectrofotómetro', 1, true, 'unidades', true, NULL)`);
+    await queryRunner.query(`INSERT INTO recurso (id, nombre, "tipoId", "requierePreparacion", unidad, "esReutilizable", "deletedAt") VALUES (4, 'Centrífuga', 1, false, 'unidades', true, NULL)`);
+    await queryRunner.query(`INSERT INTO recurso (id, nombre, "tipoId", "requierePreparacion", unidad, "esReutilizable", "deletedAt") VALUES (5, 'pH-metro', 1, false, 'unidades', true, NULL)`);
+    await queryRunner.query(`INSERT INTO recurso (id, nombre, "tipoId", "requierePreparacion", unidad, "esReutilizable", "deletedAt") VALUES (6, 'Pipetas', 2, false, 'unidades', true, NULL)`);
+    await queryRunner.query(`INSERT INTO recurso (id, nombre, "tipoId", "requierePreparacion", unidad, "esReutilizable", "deletedAt") VALUES (7, 'Tubos de ensayo', 2, false, 'unidades', false, NULL)`);
+    await queryRunner.query(`INSERT INTO recurso (id, nombre, "tipoId", "requierePreparacion", unidad, "esReutilizable", "deletedAt") VALUES (8, 'Placas de Petri', 2, false, 'unidades', false, NULL)`);
+    await queryRunner.query(`INSERT INTO recurso (id, nombre, "tipoId", "requierePreparacion", unidad, "esReutilizable", "deletedAt") VALUES (9, 'Vasos de precipitado', 2, false, 'unidades', true, NULL)`);
+    await queryRunner.query(`INSERT INTO recurso (id, nombre, "tipoId", "requierePreparacion", unidad, "esReutilizable", "deletedAt") VALUES (10, 'Matraces Erlenmeyer', 2, false, 'unidades', true, NULL)`);
+    await queryRunner.query(`INSERT INTO recurso (id, nombre, "tipoId", "requierePreparacion", unidad, "esReutilizable", "deletedAt") VALUES (11, 'Cloruro de sodio', 3, false, 'kg', false, NULL)`);
+    await queryRunner.query(`INSERT INTO recurso (id, nombre, "tipoId", "requierePreparacion", unidad, "esReutilizable", "deletedAt") VALUES (12, 'Ácido sulfúrico', 3, true, 'litros', false, NULL)`);
+    await queryRunner.query(`INSERT INTO recurso (id, nombre, "tipoId", "requierePreparacion", unidad, "esReutilizable", "deletedAt") VALUES (13, 'Hidróxido de sodio', 3, true, 'kg', false, NULL)`);
+    await queryRunner.query(`INSERT INTO recurso (id, nombre, "tipoId", "requierePreparacion", unidad, "esReutilizable", "deletedAt") VALUES (14, 'Etanol', 3, false, 'litros', false, NULL)`);
+    await queryRunner.query(`INSERT INTO recurso (id, nombre, "tipoId", "requierePreparacion", unidad, "esReutilizable", "deletedAt") VALUES (15, 'Agua destilada', 4, false, 'litros', false, NULL)`);
+    await queryRunner.query(`INSERT INTO recurso (id, nombre, "tipoId", "requierePreparacion", unidad, "esReutilizable", "deletedAt") VALUES (16, 'Solución buffer pH 7', 4, false, 'litros', false, NULL)`);
+    await queryRunner.query(`INSERT INTO recurso (id, nombre, "tipoId", "requierePreparacion", unidad, "esReutilizable", "deletedAt") VALUES (17, 'Solución salina', 4, false, 'litros', false, NULL)`);
+    await queryRunner.query(`INSERT INTO recurso (id, nombre, "tipoId", "requierePreparacion", unidad, "esReutilizable", "deletedAt") VALUES (18, 'Alcohol 70%', 4, false, 'litros', false, NULL)`);
+    console.log('Recursos created');
 
-  const fechasPedidos = {
-    pedido3: addDays(baseFutureDate, 0),
-    pedido0: addDays(baseFutureDate, 3),
-    pedido1: addDays(baseFutureDate, 4),
-    pedido2: addDays(baseFutureDate, 5),
-    pedido4: addDays(baseFutureDate, 7),
-    pedido5: addDays(baseFutureDate, 8),
-    pedido6: addDays(baseFutureDate, 9),
-    pedido7: addDays(baseFutureDate, 10),
-    pedido8: addDays(baseFutureDate, 11),
-    pedido9: addDays(baseFutureDate, 12),
-    pedido10: addDays(today, 1),
-    pedido11: addDays(today, 2),
-    pedido12: addDays(today, 3),
-    pedido13: addDays(today, 1),
-  };
+    // ============================================================
+    // EQUIPO
+    // ============================================================
+    await queryRunner.query(`INSERT INTO equipo (id, "recursoId", estado, "laboratorioId", "esMovible", "cantidadUsos", "usosRestantes", "deletedAt") VALUES (1, 1, 'disponible', 1, true, 10, 10, NULL)`);
+    await queryRunner.query(`INSERT INTO equipo (id, "recursoId", estado, "laboratorioId", "esMovible", "cantidadUsos", "usosRestantes", "deletedAt") VALUES (2, 1, 'disponible', 1, true, 10, 10, NULL)`);
+    await queryRunner.query(`INSERT INTO equipo (id, "recursoId", estado, "laboratorioId", "esMovible", "cantidadUsos", "usosRestantes", "deletedAt") VALUES (3, 1, 'disponible', 3, true, 10, 10, NULL)`);
+    await queryRunner.query(`INSERT INTO equipo (id, "recursoId", estado, "laboratorioId", "esMovible", "cantidadUsos", "usosRestantes", "deletedAt") VALUES (4, 1, 'disponible', 3, true, 10, 10, NULL)`);
+    await queryRunner.query(`INSERT INTO equipo (id, "recursoId", estado, "laboratorioId", "esMovible", "cantidadUsos", "usosRestantes", "deletedAt") VALUES (5, 1, 'disponible', 3, true, 10, 10, NULL)`);
+    await queryRunner.query(`INSERT INTO equipo (id, "recursoId", estado, "laboratorioId", "esMovible", "cantidadUsos", "usosRestantes", "deletedAt") VALUES (6, 1, 'disponible', 3, true, 10, 10, NULL)`);
+    await queryRunner.query(`INSERT INTO equipo (id, "recursoId", estado, "laboratorioId", "esMovible", "cantidadUsos", "usosRestantes", "deletedAt") VALUES (7, 2, 'disponible', 2, false, 8, 8, NULL)`);
+    await queryRunner.query(`INSERT INTO equipo (id, "recursoId", estado, "laboratorioId", "esMovible", "cantidadUsos", "usosRestantes", "deletedAt") VALUES (8, 2, 'disponible', 2, false, 8, 8, NULL)`);
+    await queryRunner.query(`INSERT INTO equipo (id, "recursoId", estado, "laboratorioId", "esMovible", "cantidadUsos", "usosRestantes", "deletedAt") VALUES (9, 2, 'disponible', 2, false, 8, 8, NULL)`);
+    await queryRunner.query(`INSERT INTO equipo (id, "recursoId", estado, "laboratorioId", "esMovible", "cantidadUsos", "usosRestantes", "deletedAt") VALUES (10, 2, 'disponible', 3, false, 8, 8, NULL)`);
+    await queryRunner.query(`INSERT INTO equipo (id, "recursoId", estado, "laboratorioId", "esMovible", "cantidadUsos", "usosRestantes", "deletedAt") VALUES (11, 3, 'disponible', 3, false, 15, 15, NULL)`);
+    await queryRunner.query(`INSERT INTO equipo (id, "recursoId", estado, "laboratorioId", "esMovible", "cantidadUsos", "usosRestantes", "deletedAt") VALUES (12, 3, 'disponible', 3, false, 15, 14, NULL)`);
+    await queryRunner.query(`INSERT INTO equipo (id, "recursoId", estado, "laboratorioId", "esMovible", "cantidadUsos", "usosRestantes", "deletedAt") VALUES (13, 4, 'disponible', 3, false, 8, 7, NULL)`);
+    await queryRunner.query(`INSERT INTO equipo (id, "recursoId", estado, "laboratorioId", "esMovible", "cantidadUsos", "usosRestantes", "deletedAt") VALUES (14, 4, 'disponible', 3, false, 8, 8, NULL)`);
+    await queryRunner.query(`INSERT INTO equipo (id, "recursoId", estado, "laboratorioId", "esMovible", "cantidadUsos", "usosRestantes", "deletedAt") VALUES (15, 4, 'disponible', 3, false, 8, 8, NULL)`);
+    await queryRunner.query(`INSERT INTO equipo (id, "recursoId", estado, "laboratorioId", "esMovible", "cantidadUsos", "usosRestantes", "deletedAt") VALUES (16, 5, 'disponible', 1, true, 10, 10, NULL)`);
+    await queryRunner.query(`INSERT INTO equipo (id, "recursoId", estado, "laboratorioId", "esMovible", "cantidadUsos", "usosRestantes", "deletedAt") VALUES (17, 5, 'disponible', 1, true, 10, 10, NULL)`);
+    await queryRunner.query(`INSERT INTO equipo (id, "recursoId", estado, "laboratorioId", "esMovible", "cantidadUsos", "usosRestantes", "deletedAt") VALUES (18, 5, 'disponible', 1, true, 10, 10, NULL)`);
+    await queryRunner.query(`INSERT INTO equipo (id, "recursoId", estado, "laboratorioId", "esMovible", "cantidadUsos", "usosRestantes", "deletedAt") VALUES (19, 5, 'disponible', 3, true, 10, 10, NULL)`);
+    console.log('Equipos created');
 
-  const fechasPasadas = {
-    pedido3: addDays(basePastDate, 0),
-    pedido0: addDays(basePastDate, 3),
-    pedido1: addDays(basePastDate, 4),
-    pedido2: addDays(basePastDate, 5),
-    pedido4: addDays(basePastDate, 7),
-    pedido5: addDays(basePastDate, 8),
-    pedido6: addDays(basePastDate, 9),
-    pedido7: addDays(basePastDate, 10),
-    pedido8: addDays(basePastDate, 11),
-    pedido9: addDays(basePastDate, 12),
-    pedido10: addDays(today, 0),
-    pedido11: addDays(today, 0),
-    pedido12: addDays(today, 1),
-    pedido13: addDays(today, 0),
-  };
+    // ============================================================
+    // PERSONAL_MANTENIMIENTO
+    // ============================================================
+    await queryRunner.query(`INSERT INTO personal_mantenimiento (id, nombre, "deletedAt") VALUES (1, 'Carlos Gómez', NULL)`);
+    await queryRunner.query(`INSERT INTO personal_mantenimiento (id, nombre, "deletedAt") VALUES (2, 'Laura Rodríguez', NULL)`);
+    await queryRunner.query(`INSERT INTO personal_mantenimiento (id, nombre, "deletedAt") VALUES (3, 'Pedro Fernández', NULL)`);
+    await queryRunner.query(`INSERT INTO personal_mantenimiento (id, nombre, "deletedAt") VALUES (4, 'María López', NULL)`);
+    await queryRunner.query(`INSERT INTO personal_mantenimiento (id, nombre, "deletedAt") VALUES (5, 'Jorge Martínez', NULL)`);
+    console.log('Personal de mantenimiento created');
 
-  const docentes = await docenteRepo.save([
-    { nombre: 'Juan Pérez' },
-    { nombre: 'María García' },
-    { nombre: 'Carlos López' },
-    { nombre: 'Ana Martínez' },
-    { nombre: 'Roberto Sánchez' },
-  ]);
-  console.log('Docentes created');
+    // ============================================================
+    // PEDIDO
+    // ============================================================
+    await queryRunner.query(`
+      INSERT INTO pedido (id, fecha, jornada, estado, actividad, "cantidadAlumnos", "docenteId", "laboratorioId", "personalMantenimientoId", "creadoEn")
+      VALUES (15, '2026-06-17', 'Tarde', 'Aceptado', 'Practicas de biologia', 20, 1, 3, 1, '2026-06-17 16:57:07.951326')
+    `);
+    await queryRunner.query(`
+      INSERT INTO pedido (id, fecha, jornada, estado, actividad, "cantidadAlumnos", "docenteId", "laboratorioId", "personalMantenimientoId", "creadoEn")
+      VALUES (16, '2026-06-20', 'Tarde', 'Aceptado', 'Práctica de Química Inorgánica', 18, 1, 3, 1, '2026-06-17 17:12:02.112071')
+    `);
+    await queryRunner.query(`
+      INSERT INTO pedido (id, fecha, jornada, estado, actividad, "cantidadAlumnos", "docenteId", "laboratorioId", justificacion, "creadoEn")
+      VALUES (17, '2026-06-17', 'Noche', 'Rechazado', 'Practicas de fisica', 24, 3, 3, 'El laboratorio no cuenta con la capacidad suficiente', '2026-06-17 18:37:24.344558')
+    `);
+    await queryRunner.query(`
+      INSERT INTO pedido (id, fecha, jornada, estado, actividad, "cantidadAlumnos", "docenteId", "laboratorioId", "personalMantenimientoId", "creadoEn")
+      VALUES (18, '2026-06-17', 'Noche', 'Aceptado', 'Practicas de fisica', 18, 3, 3, 2, '2026-06-17 18:39:49.904333')
+    `);
+    await queryRunner.query(`
+      INSERT INTO pedido (id, fecha, jornada, estado, actividad, "cantidadAlumnos", "docenteId", "laboratorioId", "personalMantenimientoId", "creadoEn")
+      VALUES (19, '2026-06-18', 'Tarde', 'Aceptado', 'Practica de quimica organica', 17, 3, 1, 4, '2026-06-17 19:39:34.405098')
+    `);
+    await queryRunner.query(`
+      INSERT INTO pedido (id, fecha, jornada, estado, actividad, "cantidadAlumnos", "docenteId", "laboratorioId", "personalMantenimientoId", "creadoEn")
+      VALUES (20, '2026-06-19', 'Mañana', 'Aceptado', 'Practicas de Microbiologia', 20, 5, 3, 4, '2026-06-17 19:54:44.695048')
+    `);
+    await queryRunner.query(`
+      INSERT INTO pedido (id, fecha, jornada, estado, actividad, "cantidadAlumnos", "docenteId", "laboratorioId", "personalMantenimientoId", "creadoEn")
+      VALUES (21, '2026-06-19', 'Tarde', 'Aceptado', 'Práctica de Química', 18, 4, 2, 4, '2026-06-17 19:55:44.844728')
+    `);
+    console.log('Pedidos created');
 
-  const personalMantenimiento = await personalMantenimientoRepo.save([
-    { nombre: 'Carlos Gómez' },
-    { nombre: 'Laura Rodríguez' },
-    { nombre: 'Pedro Fernández' },
-    { nombre: 'María López' },
-    { nombre: 'Jorge Martínez' },
-  ]);
-  console.log('Personal de mantenimiento created');
+    // ============================================================
+    // PEDIDO_RECURSO
+    // ============================================================
+    await queryRunner.query(`INSERT INTO pedido_recurso (id, "pedidoId", "recursoId", "tipoId", cantidad) VALUES (47, 15, 4, 1, 1)`);
+    await queryRunner.query(`INSERT INTO pedido_recurso (id, "pedidoId", "recursoId", "tipoId", cantidad) VALUES (48, 15, 6, 2, 16)`);
+    await queryRunner.query(`INSERT INTO pedido_recurso (id, "pedidoId", "recursoId", "tipoId", cantidad) VALUES (49, 15, 12, 3, 2.5)`);
+    await queryRunner.query(`INSERT INTO pedido_recurso (id, "pedidoId", "recursoId", "tipoId", cantidad) VALUES (53, 16, 1, 1, 2)`);
+    await queryRunner.query(`INSERT INTO pedido_recurso (id, "pedidoId", "recursoId", "tipoId", cantidad) VALUES (54, 16, 7, 2, 10)`);
+    await queryRunner.query(`INSERT INTO pedido_recurso (id, "pedidoId", "recursoId", "tipoId", cantidad) VALUES (55, 16, 13, 3, 1)`);
+    await queryRunner.query(`INSERT INTO pedido_recurso (id, "pedidoId", "recursoId", "tipoId", cantidad) VALUES (60, 17, 1, 1, 1)`);
+    await queryRunner.query(`INSERT INTO pedido_recurso (id, "pedidoId", "recursoId", "tipoId", cantidad) VALUES (61, 17, 9, 2, 16)`);
+    await queryRunner.query(`INSERT INTO pedido_recurso (id, "pedidoId", "recursoId", "tipoId", cantidad) VALUES (62, 17, 14, 3, 2)`);
+    await queryRunner.query(`INSERT INTO pedido_recurso (id, "pedidoId", "recursoId", "tipoId", cantidad) VALUES (63, 17, 11, 3, 1.25)`);
+    await queryRunner.query(`INSERT INTO pedido_recurso (id, "pedidoId", "recursoId", "tipoId", cantidad) VALUES (64, 18, 3, 1, 1)`);
+    await queryRunner.query(`INSERT INTO pedido_recurso (id, "pedidoId", "recursoId", "tipoId", cantidad) VALUES (65, 18, 8, 2, 4)`);
+    await queryRunner.query(`INSERT INTO pedido_recurso (id, "pedidoId", "recursoId", "tipoId", cantidad) VALUES (66, 18, 9, 2, 9)`);
+    await queryRunner.query(`INSERT INTO pedido_recurso (id, "pedidoId", "recursoId", "tipoId", cantidad) VALUES (67, 18, 12, 3, 2)`);
+    await queryRunner.query(`INSERT INTO pedido_recurso (id, "pedidoId", "recursoId", "tipoId", cantidad) VALUES (68, 19, 1, 1, 2)`);
+    await queryRunner.query(`INSERT INTO pedido_recurso (id, "pedidoId", "recursoId", "tipoId", cantidad) VALUES (69, 19, 10, 2, 20)`);
+    await queryRunner.query(`INSERT INTO pedido_recurso (id, "pedidoId", "recursoId", "tipoId", cantidad) VALUES (70, 19, 11, 3, 6)`);
+    await queryRunner.query(`INSERT INTO pedido_recurso (id, "pedidoId", "recursoId", "tipoId", cantidad) VALUES (71, 20, 3, 1, 2)`);
+    await queryRunner.query(`INSERT INTO pedido_recurso (id, "pedidoId", "recursoId", "tipoId", cantidad) VALUES (72, 20, 1, 1, 3)`);
+    await queryRunner.query(`INSERT INTO pedido_recurso (id, "pedidoId", "recursoId", "tipoId", cantidad) VALUES (73, 20, 7, 2, 18)`);
+    await queryRunner.query(`INSERT INTO pedido_recurso (id, "pedidoId", "recursoId", "tipoId", cantidad) VALUES (74, 20, 14, 3, 4)`);
+    await queryRunner.query(`INSERT INTO pedido_recurso (id, "pedidoId", "recursoId", "tipoId", cantidad) VALUES (75, 20, 11, 3, 1)`);
+    await queryRunner.query(`INSERT INTO pedido_recurso (id, "pedidoId", "recursoId", "tipoId", cantidad) VALUES (76, 21, 2, 1, 2)`);
+    await queryRunner.query(`INSERT INTO pedido_recurso (id, "pedidoId", "recursoId", "tipoId", cantidad) VALUES (77, 21, 7, 2, 41)`);
+    await queryRunner.query(`INSERT INTO pedido_recurso (id, "pedidoId", "recursoId", "tipoId", cantidad) VALUES (78, 21, 14, 3, 3)`);
+    console.log('PedidoRecursos created');
 
-  const edificios = await edificioRepo.save([
-    { nombre: 'Edificio A', ubicacion: 'Campus Central' },
-    { nombre: 'Edificio B', ubicacion: 'Campus Norte' },
-  ]);
-  console.log('Edificios created');
+    // ============================================================
+    // REACTIVO_SUSTANCIA
+    // ============================================================
+    await queryRunner.query(`INSERT INTO reactivo_sustancia (id, "reactivoId", "sustanciaId", cantidad) VALUES (4, 12, 15, 0.25)`);
+    await queryRunner.query(`INSERT INTO reactivo_sustancia (id, "reactivoId", "sustanciaId", cantidad) VALUES (5, 12, 16, 0.1)`);
+    await queryRunner.query(`INSERT INTO reactivo_sustancia (id, "reactivoId", "sustanciaId", cantidad) VALUES (6, 13, 15, 0.5)`);
+    console.log('Reactivos vinculados a sustancias básicas');
 
-  const laboratorios = await laboratorioRepo.save([
-    { nombre: 'Laboratorio de Química General', capacidad: 30, edificioId: edificios[0].id },
-    { nombre: 'Laboratorio de Química Orgánica', capacidad: 25, edificioId: edificios[0].id },
-    { nombre: 'Laboratorio de Biología Celular', capacidad: 20, edificioId: edificios[1].id },
-  ]);
-  console.log('Laboratorios created');
+    // ============================================================
+    // STOCK
+    // ============================================================
+    await queryRunner.query(`INSERT INTO stock (id, "recursoId", "edificioId", "cantidadActual", "deletedAt") VALUES (1, 1, 1, 20, NULL)`);
+    await queryRunner.query(`INSERT INTO stock (id, "recursoId", "edificioId", "cantidadActual", "deletedAt") VALUES (2, 2, 1, 5, NULL)`);
+    await queryRunner.query(`INSERT INTO stock (id, "recursoId", "edificioId", "cantidadActual", "deletedAt") VALUES (3, 3, 2, 3, NULL)`);
+    await queryRunner.query(`INSERT INTO stock (id, "recursoId", "edificioId", "cantidadActual", "deletedAt") VALUES (4, 4, 2, 8, NULL)`);
+    await queryRunner.query(`INSERT INTO stock (id, "recursoId", "edificioId", "cantidadActual", "deletedAt") VALUES (5, 5, 1, 10, NULL)`);
+    await queryRunner.query(`INSERT INTO stock (id, "recursoId", "edificioId", "cantidadActual", "deletedAt") VALUES (6, 6, 1, 96, NULL)`);
+    await queryRunner.query(`INSERT INTO stock (id, "recursoId", "edificioId", "cantidadActual", "deletedAt") VALUES (7, 7, 1, 131, NULL)`);
+    await queryRunner.query(`INSERT INTO stock (id, "recursoId", "edificioId", "cantidadActual", "deletedAt") VALUES (8, 8, 2, 46, NULL)`);
+    await queryRunner.query(`INSERT INTO stock (id, "recursoId", "edificioId", "cantidadActual", "deletedAt") VALUES (9, 9, 1, 78, NULL)`);
+    await queryRunner.query(`INSERT INTO stock (id, "recursoId", "edificioId", "cantidadActual", "deletedAt") VALUES (10, 10, 1, 60, NULL)`);
+    await queryRunner.query(`INSERT INTO stock (id, "recursoId", "edificioId", "cantidadActual", "deletedAt") VALUES (11, 11, 1, 3, NULL)`);
+    await queryRunner.query(`INSERT INTO stock (id, "recursoId", "edificioId", "cantidadActual", "deletedAt") VALUES (12, 12, 1, 5, NULL)`);
+    await queryRunner.query(`INSERT INTO stock (id, "recursoId", "edificioId", "cantidadActual", "deletedAt") VALUES (13, 13, 1, 5, NULL)`);
+    await queryRunner.query(`INSERT INTO stock (id, "recursoId", "edificioId", "cantidadActual", "deletedAt") VALUES (14, 14, 1, 5, NULL)`);
+    await queryRunner.query(`INSERT INTO stock (id, "recursoId", "edificioId", "cantidadActual", "deletedAt") VALUES (15, 15, 1, 3.875, NULL)`);
+    await queryRunner.query(`INSERT INTO stock (id, "recursoId", "edificioId", "cantidadActual", "deletedAt") VALUES (16, 16, 1, 19.8, NULL)`);
+    await queryRunner.query(`INSERT INTO stock (id, "recursoId", "edificioId", "cantidadActual", "deletedAt") VALUES (17, 17, 1, 8, NULL)`);
+    await queryRunner.query(`INSERT INTO stock (id, "recursoId", "edificioId", "cantidadActual", "deletedAt") VALUES (18, 18, 1, 3, NULL)`);
+    await queryRunner.query(`INSERT INTO stock (id, "recursoId", "edificioId", "cantidadActual", "deletedAt") VALUES (19, 1, 2, 0, NULL)`);
+    console.log('Stock created');
 
-  const tipos = await tipoRecursoRepo.save([
-    { nombre: 'equipo' },
-    { nombre: 'material' },
-    { nombre: 'reactivo' },
-    { nombre: 'sustancia_basica' },
-  ]);
-  console.log('Tipos de recurso created');
+    // ============================================================
+    // MOVIMIENTO_STOCK
+    // ============================================================
+    // Ingresos iniciales
+    await queryRunner.query(`INSERT INTO movimiento_stock (id, "recursoId", "edificioId", tipo, cantidad, fecha) VALUES (32, 1, 1, 'ingreso', 20, '2026-06-17 16:48:13.764919')`);
+    await queryRunner.query(`INSERT INTO movimiento_stock (id, "recursoId", "edificioId", tipo, cantidad, fecha) VALUES (33, 2, 1, 'ingreso', 5, '2026-06-17 16:48:13.773005')`);
+    await queryRunner.query(`INSERT INTO movimiento_stock (id, "recursoId", "edificioId", tipo, cantidad, fecha) VALUES (34, 3, 2, 'ingreso', 3, '2026-06-17 16:48:13.774162')`);
+    await queryRunner.query(`INSERT INTO movimiento_stock (id, "recursoId", "edificioId", tipo, cantidad, fecha) VALUES (35, 4, 2, 'ingreso', 8, '2026-06-17 16:48:13.776044')`);
+    await queryRunner.query(`INSERT INTO movimiento_stock (id, "recursoId", "edificioId", tipo, cantidad, fecha) VALUES (36, 5, 1, 'ingreso', 10, '2026-06-17 16:48:13.777775')`);
+    await queryRunner.query(`INSERT INTO movimiento_stock (id, "recursoId", "edificioId", tipo, cantidad, fecha) VALUES (37, 6, 1, 'ingreso', 100, '2026-06-17 16:48:13.778909')`);
+    await queryRunner.query(`INSERT INTO movimiento_stock (id, "recursoId", "edificioId", tipo, cantidad, fecha) VALUES (38, 7, 1, 'ingreso', 200, '2026-06-17 16:48:13.780253')`);
+    await queryRunner.query(`INSERT INTO movimiento_stock (id, "recursoId", "edificioId", tipo, cantidad, fecha) VALUES (39, 8, 2, 'ingreso', 50, '2026-06-17 16:48:13.781242')`);
+    await queryRunner.query(`INSERT INTO movimiento_stock (id, "recursoId", "edificioId", tipo, cantidad, fecha) VALUES (40, 9, 1, 'ingreso', 80, '2026-06-17 16:48:13.782305')`);
+    await queryRunner.query(`INSERT INTO movimiento_stock (id, "recursoId", "edificioId", tipo, cantidad, fecha) VALUES (41, 10, 1, 'ingreso', 60, '2026-06-17 16:48:13.783293')`);
+    await queryRunner.query(`INSERT INTO movimiento_stock (id, "recursoId", "edificioId", tipo, cantidad, fecha) VALUES (42, 11, 1, 'ingreso', 10, '2026-06-17 16:48:13.784152')`);
+    await queryRunner.query(`INSERT INTO movimiento_stock (id, "recursoId", "edificioId", tipo, cantidad, fecha) VALUES (43, 12, 1, 'ingreso', 5, '2026-06-17 16:48:13.785038')`);
+    await queryRunner.query(`INSERT INTO movimiento_stock (id, "recursoId", "edificioId", tipo, cantidad, fecha) VALUES (44, 13, 1, 'ingreso', 5, '2026-06-17 16:48:13.785924')`);
+    await queryRunner.query(`INSERT INTO movimiento_stock (id, "recursoId", "edificioId", tipo, cantidad, fecha) VALUES (45, 14, 1, 'ingreso', 12, '2026-06-17 16:48:13.786776')`);
+    await queryRunner.query(`INSERT INTO movimiento_stock (id, "recursoId", "edificioId", tipo, cantidad, fecha) VALUES (46, 15, 1, 'ingreso', 5.5, '2026-06-17 16:48:13.787599')`);
+    await queryRunner.query(`INSERT INTO movimiento_stock (id, "recursoId", "edificioId", tipo, cantidad, fecha) VALUES (47, 16, 1, 'ingreso', 0.75, '2026-06-17 16:48:13.788381')`);
+    await queryRunner.query(`INSERT INTO movimiento_stock (id, "recursoId", "edificioId", tipo, cantidad, fecha) VALUES (48, 17, 1, 'ingreso', 8, '2026-06-17 16:48:13.789167')`);
+    await queryRunner.query(`INSERT INTO movimiento_stock (id, "recursoId", "edificioId", tipo, cantidad, fecha) VALUES (49, 18, 1, 'ingreso', 3, '2026-06-17 16:48:13.789961')`);
+    await queryRunner.query(`INSERT INTO movimiento_stock (id, "recursoId", "edificioId", tipo, cantidad, fecha) VALUES (50, 16, 1, 'ingreso', 19.5, '2026-06-17 16:54:53.337048')`);
+    // Movimientos de pedidos
+    await queryRunner.query(`INSERT INTO movimiento_stock (id, "recursoId", "edificioId", tipo, cantidad, fecha, "pedidoId") VALUES (51, 1, 2, 'en_uso', 2, '2026-06-17 17:15:26.090112', 16)`);
+    await queryRunner.query(`INSERT INTO movimiento_stock (id, "recursoId", "edificioId", tipo, cantidad, fecha, "pedidoId") VALUES (52, 7, 1, 'desecho', 10, '2026-06-17 17:15:26.106584', 16)`);
+    await queryRunner.query(`INSERT INTO movimiento_stock (id, "recursoId", "edificioId", tipo, cantidad, fecha, "pedidoId") VALUES (53, 15, 1, 'desecho', 0.5, '2026-06-17 17:15:26.120027', 16)`);
+    await queryRunner.query(`INSERT INTO movimiento_stock (id, "recursoId", "edificioId", tipo, cantidad, fecha, "pedidoId") VALUES (54, 13, 2, 'desecho', 1, '2026-06-17 17:15:26.126743', 16)`);
+    await queryRunner.query(`INSERT INTO movimiento_stock (id, "recursoId", "edificioId", tipo, cantidad, fecha, "pedidoId") VALUES (55, 4, 2, 'en_uso', 1, '2026-06-17 17:42:59.60912', 15)`);
+    await queryRunner.query(`INSERT INTO movimiento_stock (id, "recursoId", "edificioId", tipo, cantidad, fecha, "pedidoId") VALUES (56, 6, 1, 'en_uso', 16, '2026-06-17 17:42:59.639251', 15)`);
+    await queryRunner.query(`INSERT INTO movimiento_stock (id, "recursoId", "edificioId", tipo, cantidad, fecha, "pedidoId") VALUES (57, 15, 1, 'desecho', 0.625, '2026-06-17 17:42:59.650427', 15)`);
+    await queryRunner.query(`INSERT INTO movimiento_stock (id, "recursoId", "edificioId", tipo, cantidad, fecha, "pedidoId") VALUES (58, 16, 1, 'desecho', 0.25, '2026-06-17 17:42:59.661426', 15)`);
+    await queryRunner.query(`INSERT INTO movimiento_stock (id, "recursoId", "edificioId", tipo, cantidad, fecha, "pedidoId") VALUES (59, 12, 2, 'desecho', 2.5, '2026-06-17 17:42:59.669749', 15)`);
+    await queryRunner.query(`INSERT INTO movimiento_stock (id, "recursoId", "edificioId", tipo, cantidad, fecha, "pedidoId") VALUES (60, 6, 1, 'expirado', 4, '2026-06-17 18:28:17.290336', 15)`);
+    await queryRunner.query(`INSERT INTO movimiento_stock (id, "recursoId", "edificioId", tipo, cantidad, fecha, "pedidoId") VALUES (61, 3, 2, 'en_uso', 1, '2026-06-17 18:42:31.605138', 18)`);
+    await queryRunner.query(`INSERT INTO movimiento_stock (id, "recursoId", "edificioId", tipo, cantidad, fecha, "pedidoId") VALUES (62, 8, 2, 'desecho', 4, '2026-06-17 18:42:31.61442', 18)`);
+    await queryRunner.query(`INSERT INTO movimiento_stock (id, "recursoId", "edificioId", tipo, cantidad, fecha, "pedidoId") VALUES (63, 9, 1, 'en_uso', 9, '2026-06-17 18:42:31.618552', 18)`);
+    await queryRunner.query(`INSERT INTO movimiento_stock (id, "recursoId", "edificioId", tipo, cantidad, fecha, "pedidoId") VALUES (64, 15, 1, 'desecho', 0.5, '2026-06-17 18:42:31.623482', 18)`);
+    await queryRunner.query(`INSERT INTO movimiento_stock (id, "recursoId", "edificioId", tipo, cantidad, fecha, "pedidoId") VALUES (65, 16, 1, 'desecho', 0.2, '2026-06-17 18:42:31.630014', 18)`);
+    await queryRunner.query(`INSERT INTO movimiento_stock (id, "recursoId", "edificioId", tipo, cantidad, fecha, "pedidoId") VALUES (66, 12, 2, 'desecho', 2, '2026-06-17 18:42:31.63305', 18)`);
+    await queryRunner.query(`INSERT INTO movimiento_stock (id, "recursoId", "edificioId", tipo, cantidad, fecha, "pedidoId") VALUES (67, 9, 1, 'rotura', 2, '2026-06-17 18:50:16.438159', 18)`);
+    await queryRunner.query(`INSERT INTO movimiento_stock (id, "recursoId", "edificioId", tipo, cantidad, fecha, "pedidoId") VALUES (68, 1, 1, 'en_uso', 2, '2026-06-17 19:40:05.197268', 19)`);
+    await queryRunner.query(`INSERT INTO movimiento_stock (id, "recursoId", "edificioId", tipo, cantidad, fecha, "pedidoId") VALUES (69, 10, 1, 'en_uso', 20, '2026-06-17 19:40:05.205246', 19)`);
+    await queryRunner.query(`INSERT INTO movimiento_stock (id, "recursoId", "edificioId", tipo, cantidad, fecha, "pedidoId") VALUES (70, 11, 1, 'desecho', 6, '2026-06-17 19:40:05.212783', 19)`);
+    await queryRunner.query(`INSERT INTO movimiento_stock (id, "recursoId", "edificioId", tipo, cantidad, fecha, "pedidoId") VALUES (71, 2, 1, 'en_uso', 2, '2026-06-17 19:56:05.971335', 21)`);
+    await queryRunner.query(`INSERT INTO movimiento_stock (id, "recursoId", "edificioId", tipo, cantidad, fecha, "pedidoId") VALUES (72, 7, 1, 'desecho', 41, '2026-06-17 19:56:05.97913', 21)`);
+    await queryRunner.query(`INSERT INTO movimiento_stock (id, "recursoId", "edificioId", tipo, cantidad, fecha, "pedidoId") VALUES (73, 14, 1, 'desecho', 3, '2026-06-17 19:56:05.985679', 21)`);
+    await queryRunner.query(`INSERT INTO movimiento_stock (id, "recursoId", "edificioId", tipo, cantidad, fecha, "pedidoId") VALUES (74, 3, 2, 'en_uso', 2, '2026-06-17 19:56:16.277864', 20)`);
+    await queryRunner.query(`INSERT INTO movimiento_stock (id, "recursoId", "edificioId", tipo, cantidad, fecha, "pedidoId") VALUES (75, 1, 2, 'en_uso', 3, '2026-06-17 19:56:16.284859', 20)`);
+    await queryRunner.query(`INSERT INTO movimiento_stock (id, "recursoId", "edificioId", tipo, cantidad, fecha, "pedidoId") VALUES (76, 7, 1, 'desecho', 18, '2026-06-17 19:56:16.291932', 20)`);
+    await queryRunner.query(`INSERT INTO movimiento_stock (id, "recursoId", "edificioId", tipo, cantidad, fecha, "pedidoId") VALUES (77, 14, 1, 'desecho', 4, '2026-06-17 19:56:16.298258', 20)`);
+    await queryRunner.query(`INSERT INTO movimiento_stock (id, "recursoId", "edificioId", tipo, cantidad, fecha, "pedidoId") VALUES (78, 11, 1, 'desecho', 1, '2026-06-17 19:56:16.304507', 20)`);
+    console.log('Movimientos de stock created');
 
-  const recursos = await recursoRepo.save([
-    { nombre: 'Microscopio', tipoId: tipos[0].id, requierePreparacion: false, unidad: 'unidades', esReutilizable: true },
-    { nombre: 'Balanza analítica', tipoId: tipos[0].id, requierePreparacion: false, unidad: 'unidades', esReutilizable: true },
-    { nombre: 'Espectrofotómetro', tipoId: tipos[0].id, requierePreparacion: true, unidad: 'unidades', esReutilizable: true },
-    { nombre: 'Centrífuga', tipoId: tipos[0].id, requierePreparacion: false, unidad: 'unidades', esReutilizable: true },
-    { nombre: 'pH-metro', tipoId: tipos[0].id, requierePreparacion: false, unidad: 'unidades', esReutilizable: true },
-    { nombre: 'Pipetas', tipoId: tipos[1].id, requierePreparacion: false, unidad: 'unidades', esReutilizable: true },
-    { nombre: 'Tubos de ensayo', tipoId: tipos[1].id, requierePreparacion: false, unidad: 'unidades', esReutilizable: false },
-    { nombre: 'Placas de Petri', tipoId: tipos[1].id, requierePreparacion: false, unidad: 'unidades', esReutilizable: false },
-    { nombre: 'Vasos de precipitado', tipoId: tipos[1].id, requierePreparacion: false, unidad: 'unidades', esReutilizable: true },
-    { nombre: 'Matraces Erlenmeyer', tipoId: tipos[1].id, requierePreparacion: false, unidad: 'unidades', esReutilizable: true },
-    { nombre: 'Cloruro de sodio', tipoId: tipos[2].id, requierePreparacion: false, unidad: 'kg', esReutilizable: false },
-    { nombre: 'Ácido sulfúrico', tipoId: tipos[2].id, requierePreparacion: true, unidad: 'litros', esReutilizable: false },
-    { nombre: 'Hidróxido de sodio', tipoId: tipos[2].id, requierePreparacion: true, unidad: 'kg', esReutilizable: false },
-    { nombre: 'Etanol', tipoId: tipos[2].id, requierePreparacion: false, unidad: 'litros', esReutilizable: false },
-  ]);
-  console.log('Recursos created');
+    // ============================================================
+    // HISTORIAL_PEDIDO
+    // ============================================================
+    await queryRunner.query(`
+      INSERT INTO historial_pedido (id, "pedidoId", fecha, "tipoCambio", descripcion)
+      VALUES (45, 15, '2026-06-17 16:57:07.982117', 'creacion', 'Pedido creado por Juan Pérez.\nEquipos:\n- Centrífuga: 1\n\nMateriales:\n- Pipetas: 17\n\nReactivos:\n- Ácido sulfúrico: 2.5')
+    `);
+    await queryRunner.query(`
+      INSERT INTO historial_pedido (id, "pedidoId", fecha, "tipoCambio", descripcion)
+      VALUES (46, 15, '2026-06-17 16:57:32.071533', 'edicion', 'Pedido editado:\n• Cantidades modificadas: Pipetas: 17 → 16')
+    `);
+    await queryRunner.query(`
+      INSERT INTO historial_pedido (id, "pedidoId", fecha, "tipoCambio", descripcion)
+      VALUES (47, 16, '2026-06-17 17:12:02.14987', 'creacion', 'Pedido creado por Juan Pérez.\nEquipos:\n- Microscopio: 3\n\nMateriales:\n- Tubos de ensayo: 10\n\nReactivos:\n- Hidróxido de sodio: 1')
+    `);
+    await queryRunner.query(`
+      INSERT INTO historial_pedido (id, "pedidoId", fecha, "tipoCambio", descripcion)
+      VALUES (48, 16, '2026-06-17 17:12:48.306478', 'edicion', 'Pedido editado:\n• Cantidades modificadas: Microscopio: 3 → 2')
+    `);
+    await queryRunner.query(`INSERT INTO historial_pedido (id, "pedidoId", fecha, "tipoCambio", descripcion) VALUES (49, 16, '2026-06-17 17:13:25.127574', 'cambio_estado', 'Estado cambiado de Pendiente → En Curso.')`);
+    await queryRunner.query(`INSERT INTO historial_pedido (id, "pedidoId", fecha, "tipoCambio", descripcion) VALUES (50, 16, '2026-06-17 17:15:26.135044', 'cambio_estado', 'Estado cambiado de En Curso → Aceptado.')`);
+    await queryRunner.query(`INSERT INTO historial_pedido (id, "pedidoId", fecha, "tipoCambio", descripcion) VALUES (51, 16, '2026-06-17 17:15:26.138521', 'cambio_estado', 'Pedido aprobado. Stock actualizado automáticamente.')`);
+    await queryRunner.query(`INSERT INTO historial_pedido (id, "pedidoId", fecha, "tipoCambio", descripcion) VALUES (52, 16, '2026-06-17 17:15:26.183967', 'creacion_tarea', '3 tareas de preparación generadas automáticamente.')`);
+    await queryRunner.query(`INSERT INTO historial_pedido (id, "pedidoId", fecha, "tipoCambio", descripcion) VALUES (53, 16, '2026-06-17 17:42:02.437856', 'cambio_estado_tarea', '3 tareas actualizadas a estado pendiente.')`);
+    await queryRunner.query(`INSERT INTO historial_pedido (id, "pedidoId", fecha, "tipoCambio", descripcion) VALUES (54, 15, '2026-06-17 17:42:48.712076', 'cambio_estado', 'Estado cambiado de Pendiente → En Curso.')`);
+    await queryRunner.query(`INSERT INTO historial_pedido (id, "pedidoId", fecha, "tipoCambio", descripcion) VALUES (55, 15, '2026-06-17 17:42:59.676481', 'cambio_estado', 'Estado cambiado de En Curso → Aceptado.')`);
+    await queryRunner.query(`INSERT INTO historial_pedido (id, "pedidoId", fecha, "tipoCambio", descripcion) VALUES (56, 15, '2026-06-17 17:42:59.679766', 'cambio_estado', 'Pedido aprobado. Stock actualizado automáticamente.')`);
+    await queryRunner.query(`INSERT INTO historial_pedido (id, "pedidoId", fecha, "tipoCambio", descripcion) VALUES (57, 15, '2026-06-17 17:42:59.711738', 'creacion_tarea', '3 tareas de preparación generadas automáticamente.')`);
+    await queryRunner.query(`INSERT INTO historial_pedido (id, "pedidoId", fecha, "tipoCambio", descripcion) VALUES (58, 15, '2026-06-17 18:16:33.024211', 'cambio_estado_tarea', '3 tareas actualizadas a estado completada.')`);
+    await queryRunner.query(`
+      INSERT INTO historial_pedido (id, "pedidoId", fecha, "tipoCambio", descripcion)
+      VALUES (59, 17, '2026-06-17 18:37:24.362901', 'creacion', 'Pedido creado por Carlos López.\nEquipos:\n- Microscopio: 1\n\nMateriales:\n- Vasos de precipitado: 16\n\nReactivos:\n- Etanol: 2\n- Cloruro de sodio: 1')
+    `);
+    await queryRunner.query(`INSERT INTO historial_pedido (id, "pedidoId", fecha, "tipoCambio", descripcion) VALUES (60, 17, '2026-06-17 18:37:38.750125', 'edicion', 'Pedido editado:\n• Cantidades modificadas: Cloruro de sodio: 1 → 1.25')`);
+    await queryRunner.query(`INSERT INTO historial_pedido (id, "pedidoId", fecha, "tipoCambio", descripcion) VALUES (61, 17, '2026-06-17 18:38:10.402436', 'cambio_estado', 'Estado cambiado de Pendiente → En Curso.')`);
+    await queryRunner.query(`INSERT INTO historial_pedido (id, "pedidoId", fecha, "tipoCambio", descripcion) VALUES (62, 17, '2026-06-17 18:38:47.70421', 'cambio_estado', 'Estado cambiado de En Curso → Rechazado.')`);
+    await queryRunner.query(`INSERT INTO historial_pedido (id, "pedidoId", fecha, "tipoCambio", descripcion) VALUES (63, 17, '2026-06-17 18:38:47.710395', 'cambio_estado', 'Pedido rechazado. Justificación: El laboratorio no cuenta con la capacidad suficiente')`);
+    await queryRunner.query(`
+      INSERT INTO historial_pedido (id, "pedidoId", fecha, "tipoCambio", descripcion)
+      VALUES (64, 18, '2026-06-17 18:39:49.934877', 'creacion', 'Pedido creado por Carlos López.\nEquipos:\n- Espectrofotómetro: 1\n\nMateriales:\n- Placas de Petri: 4\n- Vasos de precipitado: 9\n\nReactivos:\n- Ácido sulfúrico: 2')
+    `);
+    await queryRunner.query(`INSERT INTO historial_pedido (id, "pedidoId", fecha, "tipoCambio", descripcion) VALUES (65, 18, '2026-06-17 18:40:14.153299', 'cambio_estado', 'Estado cambiado de Pendiente → En Curso.')`);
+    await queryRunner.query(`INSERT INTO historial_pedido (id, "pedidoId", fecha, "tipoCambio", descripcion) VALUES (66, 18, '2026-06-17 18:42:31.636232', 'cambio_estado', 'Estado cambiado de En Curso → Aceptado.')`);
+    await queryRunner.query(`INSERT INTO historial_pedido (id, "pedidoId", fecha, "tipoCambio", descripcion) VALUES (67, 18, '2026-06-17 18:42:31.63809', 'cambio_estado', 'Pedido aprobado. Stock actualizado automáticamente.')`);
+    await queryRunner.query(`INSERT INTO historial_pedido (id, "pedidoId", fecha, "tipoCambio", descripcion) VALUES (68, 18, '2026-06-17 18:42:31.657828', 'creacion_tarea', '4 tareas de preparación generadas automáticamente.')`);
+    await queryRunner.query(`INSERT INTO historial_pedido (id, "pedidoId", fecha, "tipoCambio", descripcion) VALUES (69, 18, '2026-06-17 18:48:44.26086', 'cambio_estado_tarea', '4 tareas actualizadas a estado completada.')`);
+    await queryRunner.query(`
+      INSERT INTO historial_pedido (id, "pedidoId", fecha, "tipoCambio", descripcion)
+      VALUES (70, 19, '2026-06-17 19:39:34.443257', 'creacion', 'Pedido creado por Carlos López.\nEquipos:\n- Microscopio: 2\n\nMateriales:\n- Matraces Erlenmeyer: 20\n\nReactivos:\n- Cloruro de sodio: 6')
+    `);
+    await queryRunner.query(`INSERT INTO historial_pedido (id, "pedidoId", fecha, "tipoCambio", descripcion) VALUES (71, 19, '2026-06-17 19:40:00.736421', 'cambio_estado', 'Estado cambiado de Pendiente → En Curso.')`);
+    await queryRunner.query(`INSERT INTO historial_pedido (id, "pedidoId", fecha, "tipoCambio", descripcion) VALUES (72, 19, '2026-06-17 19:40:05.215891', 'cambio_estado', 'Estado cambiado de En Curso → Aceptado.')`);
+    await queryRunner.query(`INSERT INTO historial_pedido (id, "pedidoId", fecha, "tipoCambio", descripcion) VALUES (73, 19, '2026-06-17 19:40:05.217755', 'cambio_estado', 'Pedido aprobado. Stock actualizado automáticamente.')`);
+    await queryRunner.query(`INSERT INTO historial_pedido (id, "pedidoId", fecha, "tipoCambio", descripcion) VALUES (74, 19, '2026-06-17 19:40:05.23936', 'creacion_tarea', '3 tareas de preparación generadas automáticamente.')`);
+    await queryRunner.query(`INSERT INTO historial_pedido (id, "pedidoId", fecha, "tipoCambio", descripcion) VALUES (75, 19, '2026-06-17 19:41:11.524974', 'cambio_estado_tarea', '3 tareas actualizadas a estado pendiente.')`);
+    await queryRunner.query(`
+      INSERT INTO historial_pedido (id, "pedidoId", fecha, "tipoCambio", descripcion)
+      VALUES (76, 20, '2026-06-17 19:54:44.727601', 'creacion', 'Pedido creado por Roberto Sánchez.\nEquipos:\n- Espectrofotómetro: 2\n- Microscopio: 3\n\nMateriales:\n- Tubos de ensayo: 18\n\nReactivos:\n- Etanol: 4\n- Cloruro de sodio: 1')
+    `);
+    await queryRunner.query(`
+      INSERT INTO historial_pedido (id, "pedidoId", fecha, "tipoCambio", descripcion)
+      VALUES (77, 21, '2026-06-17 19:55:44.862908', 'creacion', 'Pedido creado por Ana Martínez.\nEquipos:\n- Balanza analítica: 2\n\nMateriales:\n- Tubos de ensayo: 41\n\nReactivos:\n- Etanol: 3')
+    `);
+    await queryRunner.query(`INSERT INTO historial_pedido (id, "pedidoId", fecha, "tipoCambio", descripcion) VALUES (78, 21, '2026-06-17 19:56:00.367479', 'cambio_estado', 'Estado cambiado de Pendiente → En Curso.')`);
+    await queryRunner.query(`INSERT INTO historial_pedido (id, "pedidoId", fecha, "tipoCambio", descripcion) VALUES (79, 21, '2026-06-17 19:56:05.988684', 'cambio_estado', 'Estado cambiado de En Curso → Aceptado.')`);
+    await queryRunner.query(`INSERT INTO historial_pedido (id, "pedidoId", fecha, "tipoCambio", descripcion) VALUES (80, 21, '2026-06-17 19:56:05.989902', 'cambio_estado', 'Pedido aprobado. Stock actualizado automáticamente.')`);
+    await queryRunner.query(`INSERT INTO historial_pedido (id, "pedidoId", fecha, "tipoCambio", descripcion) VALUES (81, 21, '2026-06-17 19:56:06.009722', 'creacion_tarea', '3 tareas de preparación generadas automáticamente.')`);
+    await queryRunner.query(`INSERT INTO historial_pedido (id, "pedidoId", fecha, "tipoCambio", descripcion) VALUES (82, 20, '2026-06-17 19:56:09.496472', 'cambio_estado', 'Estado cambiado de Pendiente → En Curso.')`);
+    await queryRunner.query(`INSERT INTO historial_pedido (id, "pedidoId", fecha, "tipoCambio", descripcion) VALUES (83, 20, '2026-06-17 19:56:16.30667', 'cambio_estado', 'Estado cambiado de En Curso → Aceptado.')`);
+    await queryRunner.query(`INSERT INTO historial_pedido (id, "pedidoId", fecha, "tipoCambio", descripcion) VALUES (84, 20, '2026-06-17 19:56:16.308189', 'cambio_estado', 'Pedido aprobado. Stock actualizado automáticamente.')`);
+    await queryRunner.query(`INSERT INTO historial_pedido (id, "pedidoId", fecha, "tipoCambio", descripcion) VALUES (85, 20, '2026-06-17 19:56:16.336473', 'creacion_tarea', '5 tareas de preparación generadas automáticamente.')`);
+    await queryRunner.query(`INSERT INTO historial_pedido (id, "pedidoId", fecha, "tipoCambio", descripcion) VALUES (86, 21, '2026-06-17 19:56:50.718111', 'cambio_estado_tarea', '3 tareas actualizadas a estado pendiente.')`);
+    await queryRunner.query(`INSERT INTO historial_pedido (id, "pedidoId", fecha, "tipoCambio", descripcion) VALUES (87, 20, '2026-06-17 19:57:01.439908', 'cambio_estado_tarea', '5 tareas actualizadas a estado pendiente.')`);
+    console.log('Historial de pedidos created');
 
-  const sustanciasBasicas = await recursoRepo.save([
-    { nombre: 'Agua destilada', tipoId: tipos[3].id, unidad: 'litros', esReutilizable: false },
-    { nombre: 'Solución buffer pH 7', tipoId: tipos[3].id, unidad: 'litros', esReutilizable: false },
-    { nombre: 'Solución salina', tipoId: tipos[3].id, unidad: 'litros', esReutilizable: false },
-    { nombre: 'Alcohol 70%', tipoId: tipos[3].id, unidad: 'litros', esReutilizable: false },
-  ]);
-  console.log('Sustancias básicas created');
+    // ============================================================
+    // TAREA
+    // ============================================================
+    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn", "recursoId") VALUES (14, 16, 'Preparar 2.000 Microscopio', 'pendiente', '2026-06-17 17:15:26.176586', '2026-06-17 17:15:26.176586', 1)`);
+    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn") VALUES (15, 16, 'Preparar Tubos de ensayo (10.000 unidades)', 'pendiente', '2026-06-17 17:15:26.176586', '2026-06-17 17:15:26.176586')`);
+    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn", "recursoId") VALUES (16, 16, 'Preparar Hidróxido de sodio (1.000 kg)', 'pendiente', '2026-06-17 17:15:26.176586', '2026-06-17 17:15:26.176586', 13)`);
+    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn", "recursoId") VALUES (17, 15, 'Preparar 1.000 Centrífuga', 'completada', '2026-06-17 17:42:59.709055', '2026-06-17 18:16:33.022002', 4)`);
+    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn") VALUES (18, 15, 'Preparar Pipetas (16.000 unidades)', 'completada', '2026-06-17 17:42:59.709055', '2026-06-17 18:16:33.022002')`);
+    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn", "recursoId") VALUES (19, 15, 'Preparar Ácido sulfúrico (2.500 litros)', 'completada', '2026-06-17 17:42:59.709055', '2026-06-17 18:16:33.022002', 12)`);
+    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn", "recursoId") VALUES (20, 18, 'Preparar 1.000 Espectrofotómetro', 'completada', '2026-06-17 18:42:31.654864', '2026-06-17 18:48:44.260195', 3)`);
+    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn") VALUES (21, 18, 'Preparar Placas de Petri (4.000 unidades)', 'completada', '2026-06-17 18:42:31.654864', '2026-06-17 18:48:44.260195')`);
+    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn") VALUES (22, 18, 'Preparar Vasos de precipitado (9.000 unidades)', 'completada', '2026-06-17 18:42:31.654864', '2026-06-17 18:48:44.260195')`);
+    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn", "recursoId") VALUES (23, 18, 'Preparar Ácido sulfúrico (2.000 litros)', 'completada', '2026-06-17 18:42:31.654864', '2026-06-17 18:48:44.260195', 12)`);
+    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn", "recursoId") VALUES (24, 19, 'Preparar 2.000 Microscopio', 'pendiente', '2026-06-17 19:40:05.237008', '2026-06-17 19:40:05.237008', 1)`);
+    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn") VALUES (25, 19, 'Preparar Matraces Erlenmeyer (20.000 unidades)', 'pendiente', '2026-06-17 19:40:05.237008', '2026-06-17 19:40:05.237008')`);
+    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn", "recursoId") VALUES (26, 19, 'Preparar Cloruro de sodio (6.000 kg)', 'pendiente', '2026-06-17 19:40:05.237008', '2026-06-17 19:40:05.237008', 11)`);
+    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn", "recursoId") VALUES (27, 21, 'Preparar 2.000 Balanza analítica', 'pendiente', '2026-06-17 19:56:06.00816', '2026-06-17 19:56:06.00816', 2)`);
+    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn") VALUES (28, 21, 'Preparar Tubos de ensayo (41.000 unidades)', 'pendiente', '2026-06-17 19:56:06.00816', '2026-06-17 19:56:06.00816')`);
+    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn", "recursoId") VALUES (29, 21, 'Preparar Etanol (3.000 litros)', 'pendiente', '2026-06-17 19:56:06.00816', '2026-06-17 19:56:06.00816', 14)`);
+    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn", "recursoId") VALUES (30, 20, 'Preparar 2.000 Espectrofotómetro', 'pendiente', '2026-06-17 19:56:16.334599', '2026-06-17 19:56:16.334599', 3)`);
+    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn", "recursoId") VALUES (31, 20, 'Preparar 3.000 Microscopio', 'pendiente', '2026-06-17 19:56:16.334599', '2026-06-17 19:56:16.334599', 1)`);
+    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn") VALUES (32, 20, 'Preparar Tubos de ensayo (18.000 unidades)', 'pendiente', '2026-06-17 19:56:16.334599', '2026-06-17 19:56:16.334599')`);
+    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn", "recursoId") VALUES (33, 20, 'Preparar Etanol (4.000 litros)', 'pendiente', '2026-06-17 19:56:16.334599', '2026-06-17 19:56:16.334599', 14)`);
+    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn", "recursoId") VALUES (34, 20, 'Preparar Cloruro de sodio (1.000 kg)', 'pendiente', '2026-06-17 19:56:16.334599', '2026-06-17 19:56:16.334599', 11)`);
+    console.log('Tareas created');
 
-  // Vincular reactivos con sustancias básicas
-  await reactivoSustanciaRepo.save([
-    { reactivoId: recursos[11].id, sustanciaId: sustanciasBasicas[0].id, cantidad: 0.25 },
-    { reactivoId: recursos[11].id, sustanciaId: sustanciasBasicas[1].id, cantidad: 0.10 },
-    { reactivoId: recursos[12].id, sustanciaId: sustanciasBasicas[0].id, cantidad: 0.50 },
-  ]);
-  console.log('Reactivos vinculados a sustancias básicas');
+    // ============================================================
+    // RESERVA_LABORATORIO
+    // ============================================================
+    await queryRunner.query(`INSERT INTO reserva_laboratorio (id, "pedidoId", "laboratorioId", fecha, jornada) VALUES (5, 16, 3, '2026-06-20', 'Tarde')`);
+    await queryRunner.query(`INSERT INTO reserva_laboratorio (id, "pedidoId", "laboratorioId", fecha, jornada) VALUES (6, 15, 3, '2026-06-17', 'Tarde')`);
+    await queryRunner.query(`INSERT INTO reserva_laboratorio (id, "pedidoId", "laboratorioId", fecha, jornada) VALUES (7, 18, 3, '2026-06-17', 'Noche')`);
+    await queryRunner.query(`INSERT INTO reserva_laboratorio (id, "pedidoId", "laboratorioId", fecha, jornada) VALUES (8, 19, 1, '2026-06-18', 'Tarde')`);
+    await queryRunner.query(`INSERT INTO reserva_laboratorio (id, "pedidoId", "laboratorioId", fecha, jornada) VALUES (9, 21, 2, '2026-06-19', 'Tarde')`);
+    await queryRunner.query(`INSERT INTO reserva_laboratorio (id, "pedidoId", "laboratorioId", fecha, jornada) VALUES (10, 20, 3, '2026-06-19', 'Mañana')`);
+    console.log('Reservas laboratorio created');
 
-  // Actualizar requierePreparacion en reactivos que se preparan
-  await recursoRepo.update(recursos[11].id, { requierePreparacion: true });
-  await recursoRepo.update(recursos[12].id, { requierePreparacion: true });
-  console.log('requierePreparacion actualizado en reactivos');
+    // ============================================================
+    // RESERVA_RECURSO
+    // ============================================================
+    await queryRunner.query(`INSERT INTO reserva_recurso (id, "pedidoId", "recursoId", cantidad, fecha, jornada) VALUES (9, 16, 7, 10, '2026-06-20', 'Tarde')`);
+    await queryRunner.query(`INSERT INTO reserva_recurso (id, "pedidoId", "recursoId", cantidad, fecha, jornada) VALUES (10, 16, 13, 1, '2026-06-20', 'Tarde')`);
+    await queryRunner.query(`INSERT INTO reserva_recurso (id, "pedidoId", "recursoId", cantidad, fecha, jornada) VALUES (11, 15, 6, 16, '2026-06-17', 'Tarde')`);
+    await queryRunner.query(`INSERT INTO reserva_recurso (id, "pedidoId", "recursoId", cantidad, fecha, jornada) VALUES (12, 15, 12, 2.5, '2026-06-17', 'Tarde')`);
+    await queryRunner.query(`INSERT INTO reserva_recurso (id, "pedidoId", "recursoId", cantidad, fecha, jornada) VALUES (13, 18, 8, 4, '2026-06-17', 'Noche')`);
+    await queryRunner.query(`INSERT INTO reserva_recurso (id, "pedidoId", "recursoId", cantidad, fecha, jornada) VALUES (14, 18, 9, 9, '2026-06-17', 'Noche')`);
+    await queryRunner.query(`INSERT INTO reserva_recurso (id, "pedidoId", "recursoId", cantidad, fecha, jornada) VALUES (15, 18, 12, 2, '2026-06-17', 'Noche')`);
+    await queryRunner.query(`INSERT INTO reserva_recurso (id, "pedidoId", "recursoId", cantidad, fecha, jornada) VALUES (16, 19, 10, 20, '2026-06-18', 'Tarde')`);
+    await queryRunner.query(`INSERT INTO reserva_recurso (id, "pedidoId", "recursoId", cantidad, fecha, jornada) VALUES (17, 19, 11, 6, '2026-06-18', 'Tarde')`);
+    await queryRunner.query(`INSERT INTO reserva_recurso (id, "pedidoId", "recursoId", cantidad, fecha, jornada) VALUES (18, 21, 7, 41, '2026-06-19', 'Tarde')`);
+    await queryRunner.query(`INSERT INTO reserva_recurso (id, "pedidoId", "recursoId", cantidad, fecha, jornada) VALUES (19, 21, 14, 3, '2026-06-19', 'Tarde')`);
+    await queryRunner.query(`INSERT INTO reserva_recurso (id, "pedidoId", "recursoId", cantidad, fecha, jornada) VALUES (20, 20, 7, 18, '2026-06-19', 'Mañana')`);
+    await queryRunner.query(`INSERT INTO reserva_recurso (id, "pedidoId", "recursoId", cantidad, fecha, jornada) VALUES (21, 20, 14, 4, '2026-06-19', 'Mañana')`);
+    await queryRunner.query(`INSERT INTO reserva_recurso (id, "pedidoId", "recursoId", cantidad, fecha, jornada) VALUES (22, 20, 11, 1, '2026-06-19', 'Mañana')`);
+    console.log('Reservas recurso created');
 
-  const recursosEquipos = await recursoRepo.find({ where: { tipoId: tipos[0].id } });
-  await equipoRepo.save([
-    // Microscopio × 6: 2 por laboratorio, cantidadUsos = 10
-    { recursoId: recursosEquipos[0].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[0].id, esMovible: true, cantidadUsos: 10, usosRestantes: 10 },
-    { recursoId: recursosEquipos[0].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[0].id, esMovible: true, cantidadUsos: 10, usosRestantes: 7 },
-    { recursoId: recursosEquipos[0].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[1].id, esMovible: true, cantidadUsos: 10, usosRestantes: 5 },
-    { recursoId: recursosEquipos[0].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[1].id, esMovible: true, cantidadUsos: 10, usosRestantes: 2 },
-    { recursoId: recursosEquipos[0].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[2].id, esMovible: true, cantidadUsos: 10, usosRestantes: 8 },
-    { recursoId: recursosEquipos[0].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[2].id, esMovible: true, cantidadUsos: 10, usosRestantes: 4 },
-    // Balanza analítica × 4: cantidadUsos = 8
-    { recursoId: recursosEquipos[1].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[0].id, esMovible: false, cantidadUsos: 8, usosRestantes: 6 },
-    { recursoId: recursosEquipos[1].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[0].id, esMovible: false, cantidadUsos: 8, usosRestantes: 3 },
-    { recursoId: recursosEquipos[1].id, estado: EstadoEquipo.MANTENIMIENTO, laboratorioId: laboratorios[1].id, esMovible: false, cantidadUsos: 8, usosRestantes: 0 },
-    { recursoId: recursosEquipos[1].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[2].id, esMovible: false, cantidadUsos: 8, usosRestantes: 8 },
-    // Espectrofotómetro × 2: cantidadUsos = 15 (equipo de alta precisión, más usos)
-    { recursoId: recursosEquipos[2].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[1].id, esMovible: false, cantidadUsos: 15, usosRestantes: 11 },
-    { recursoId: recursosEquipos[2].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[2].id, esMovible: false, cantidadUsos: 15, usosRestantes: 4 },
-    // Centrífuga × 3: cantidadUsos = 8
-    { recursoId: recursosEquipos[3].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[0].id, esMovible: false, cantidadUsos: 8, usosRestantes: 8 },
-    { recursoId: recursosEquipos[3].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[1].id, esMovible: false, cantidadUsos: 8, usosRestantes: 3 },
-    { recursoId: recursosEquipos[3].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[2].id, esMovible: false, cantidadUsos: 8, usosRestantes: 6 },
-    // pH-metro × 4: cantidadUsos = 10
-    { recursoId: recursosEquipos[4].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[0].id, esMovible: true, cantidadUsos: 10, usosRestantes: 9 },
-    { recursoId: recursosEquipos[4].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[0].id, esMovible: true, cantidadUsos: 10, usosRestantes: 6 },
-    { recursoId: recursosEquipos[4].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[1].id, esMovible: true, cantidadUsos: 10, usosRestantes: 2 },
-    { recursoId: recursosEquipos[4].id, estado: EstadoEquipo.DISPONIBLE, laboratorioId: laboratorios[2].id, esMovible: true, cantidadUsos: 10, usosRestantes: 10 },
-  ]);
-  console.log('Equipos created');
+    // ============================================================
+    // RESERVA_EQUIPO
+    // ============================================================
+    await queryRunner.query(`INSERT INTO reserva_equipo (id, "pedidoId", "equipoId", fecha, jornada) VALUES (14, 16, 5, '2026-06-20', 'Tarde')`);
+    await queryRunner.query(`INSERT INTO reserva_equipo (id, "pedidoId", "equipoId", fecha, jornada) VALUES (15, 16, 6, '2026-06-20', 'Tarde')`);
+    await queryRunner.query(`INSERT INTO reserva_equipo (id, "pedidoId", "equipoId", fecha, jornada) VALUES (16, 15, 13, '2026-06-17', 'Tarde')`);
+    await queryRunner.query(`INSERT INTO reserva_equipo (id, "pedidoId", "equipoId", fecha, jornada) VALUES (17, 18, 12, '2026-06-17', 'Noche')`);
+    await queryRunner.query(`INSERT INTO reserva_equipo (id, "pedidoId", "equipoId", fecha, jornada) VALUES (18, 19, 1, '2026-06-18', 'Tarde')`);
+    await queryRunner.query(`INSERT INTO reserva_equipo (id, "pedidoId", "equipoId", fecha, jornada) VALUES (19, 19, 2, '2026-06-18', 'Tarde')`);
+    await queryRunner.query(`INSERT INTO reserva_equipo (id, "pedidoId", "equipoId", fecha, jornada) VALUES (20, 21, 7, '2026-06-19', 'Tarde')`);
+    await queryRunner.query(`INSERT INTO reserva_equipo (id, "pedidoId", "equipoId", fecha, jornada) VALUES (21, 21, 8, '2026-06-19', 'Tarde')`);
+    await queryRunner.query(`INSERT INTO reserva_equipo (id, "pedidoId", "equipoId", fecha, jornada) VALUES (22, 20, 11, '2026-06-19', 'Mañana')`);
+    await queryRunner.query(`INSERT INTO reserva_equipo (id, "pedidoId", "equipoId", fecha, jornada) VALUES (23, 20, 12, '2026-06-19', 'Mañana')`);
+    await queryRunner.query(`INSERT INTO reserva_equipo (id, "pedidoId", "equipoId", fecha, jornada) VALUES (24, 20, 3, '2026-06-19', 'Mañana')`);
+    await queryRunner.query(`INSERT INTO reserva_equipo (id, "pedidoId", "equipoId", fecha, jornada) VALUES (25, 20, 4, '2026-06-19', 'Mañana')`);
+    await queryRunner.query(`INSERT INTO reserva_equipo (id, "pedidoId", "equipoId", fecha, jornada) VALUES (26, 20, 5, '2026-06-19', 'Mañana')`);
+    console.log('Reservas equipo created');
 
-  const historialEquipoRepo = dataSource.getRepository(EquipoHistorial);
+    // ============================================================
+    // HISTORIAL_EQUIPOS
+    // ============================================================
+    await queryRunner.query(`INSERT INTO historial_equipos (id, "equipoId", "pedidoId", "estadoNuevo", tipo, comentario, "usosRestantes", "createdAt", "updatedAt") VALUES (98, 5, NULL, 'disponible', 'ingreso', 'Ingreso del equipo', 10, '2026-06-17 16:48:13.794381', '2026-06-17 16:48:13.794381')`);
+    await queryRunner.query(`INSERT INTO historial_equipos (id, "equipoId", "pedidoId", "estadoNuevo", tipo, comentario, "usosRestantes", "createdAt", "updatedAt") VALUES (99, 6, NULL, 'disponible', 'ingreso', 'Ingreso del equipo', 10, '2026-06-17 16:48:13.807399', '2026-06-17 16:48:13.807399')`);
+    await queryRunner.query(`INSERT INTO historial_equipos (id, "equipoId", "pedidoId", "estadoNuevo", tipo, comentario, "usosRestantes", "createdAt", "updatedAt") VALUES (100, 7, NULL, 'disponible', 'ingreso', 'Ingreso del equipo', 8, '2026-06-17 16:48:13.808653', '2026-06-17 16:48:13.808653')`);
+    await queryRunner.query(`INSERT INTO historial_equipos (id, "equipoId", "pedidoId", "estadoNuevo", tipo, comentario, "usosRestantes", "createdAt", "updatedAt") VALUES (101, 8, NULL, 'disponible', 'ingreso', 'Ingreso del equipo', 8, '2026-06-17 16:48:13.809953', '2026-06-17 16:48:13.809953')`);
+    await queryRunner.query(`INSERT INTO historial_equipos (id, "equipoId", "pedidoId", "estadoNuevo", tipo, comentario, "usosRestantes", "createdAt", "updatedAt") VALUES (102, 9, NULL, 'disponible', 'ingreso', 'Ingreso del equipo', 8, '2026-06-17 16:48:13.811053', '2026-06-17 16:48:13.811053')`);
+    await queryRunner.query(`INSERT INTO historial_equipos (id, "equipoId", "pedidoId", "estadoNuevo", tipo, comentario, "usosRestantes", "createdAt", "updatedAt") VALUES (103, 10, NULL, 'disponible', 'ingreso', 'Ingreso del equipo', 8, '2026-06-17 16:48:13.811935', '2026-06-17 16:48:13.811935')`);
+    await queryRunner.query(`INSERT INTO historial_equipos (id, "equipoId", "pedidoId", "estadoNuevo", tipo, comentario, "usosRestantes", "createdAt", "updatedAt") VALUES (104, 12, NULL, 'disponible', 'ingreso', 'Ingreso del equipo', 15, '2026-06-17 16:48:13.812777', '2026-06-17 16:48:13.812777')`);
+    await queryRunner.query(`INSERT INTO historial_equipos (id, "equipoId", "pedidoId", "estadoNuevo", tipo, comentario, "usosRestantes", "createdAt", "updatedAt") VALUES (105, 19, NULL, 'disponible', 'ingreso', 'Ingreso del equipo', 10, '2026-06-17 16:48:13.813571', '2026-06-17 16:48:13.813571')`);
+    await queryRunner.query(`INSERT INTO historial_equipos (id, "equipoId", "pedidoId", "estadoNuevo", tipo, comentario, "usosRestantes", "createdAt", "updatedAt") VALUES (106, 1, NULL, 'disponible', 'ingreso', 'Ingreso del equipo', 10, '2026-06-17 16:48:13.814341', '2026-06-17 16:48:13.814341')`);
+    await queryRunner.query(`INSERT INTO historial_equipos (id, "equipoId", "pedidoId", "estadoNuevo", tipo, comentario, "usosRestantes", "createdAt", "updatedAt") VALUES (107, 2, NULL, 'disponible', 'ingreso', 'Ingreso del equipo', 10, '2026-06-17 16:48:13.81514', '2026-06-17 16:48:13.81514')`);
+    await queryRunner.query(`INSERT INTO historial_equipos (id, "equipoId", "pedidoId", "estadoNuevo", tipo, comentario, "usosRestantes", "createdAt", "updatedAt") VALUES (108, 3, NULL, 'disponible', 'ingreso', 'Ingreso del equipo', 10, '2026-06-17 16:48:13.815924', '2026-06-17 16:48:13.815924')`);
+    await queryRunner.query(`INSERT INTO historial_equipos (id, "equipoId", "pedidoId", "estadoNuevo", tipo, comentario, "usosRestantes", "createdAt", "updatedAt") VALUES (109, 4, NULL, 'disponible', 'ingreso', 'Ingreso del equipo', 10, '2026-06-17 16:48:13.816699', '2026-06-17 16:48:13.816699')`);
+    await queryRunner.query(`INSERT INTO historial_equipos (id, "equipoId", "pedidoId", "estadoNuevo", tipo, comentario, "usosRestantes", "createdAt", "updatedAt") VALUES (110, 16, NULL, 'disponible', 'ingreso', 'Ingreso del equipo', 10, '2026-06-17 16:48:13.81749', '2026-06-17 16:48:13.81749')`);
+    await queryRunner.query(`INSERT INTO historial_equipos (id, "equipoId", "pedidoId", "estadoNuevo", tipo, comentario, "usosRestantes", "createdAt", "updatedAt") VALUES (111, 17, NULL, 'disponible', 'ingreso', 'Ingreso del equipo', 10, '2026-06-17 16:48:13.818252', '2026-06-17 16:48:13.818252')`);
+    await queryRunner.query(`INSERT INTO historial_equipos (id, "equipoId", "pedidoId", "estadoNuevo", tipo, comentario, "usosRestantes", "createdAt", "updatedAt") VALUES (112, 18, NULL, 'disponible', 'ingreso', 'Ingreso del equipo', 10, '2026-06-17 16:48:13.819025', '2026-06-17 16:48:13.819025')`);
+    await queryRunner.query(`INSERT INTO historial_equipos (id, "equipoId", "pedidoId", "estadoNuevo", tipo, comentario, "usosRestantes", "createdAt", "updatedAt") VALUES (113, 11, NULL, 'disponible', 'ingreso', 'Ingreso del equipo', 15, '2026-06-17 16:48:13.819803', '2026-06-17 16:48:13.819803')`);
+    await queryRunner.query(`INSERT INTO historial_equipos (id, "equipoId", "pedidoId", "estadoNuevo", tipo, comentario, "usosRestantes", "createdAt", "updatedAt") VALUES (114, 13, NULL, 'disponible', 'ingreso', 'Ingreso del equipo', 8, '2026-06-17 16:48:13.820663', '2026-06-17 16:48:13.820663')`);
+    await queryRunner.query(`INSERT INTO historial_equipos (id, "equipoId", "pedidoId", "estadoNuevo", tipo, comentario, "usosRestantes", "createdAt", "updatedAt") VALUES (115, 14, NULL, 'disponible', 'ingreso', 'Ingreso del equipo', 8, '2026-06-17 16:48:13.821465', '2026-06-17 16:48:13.821465')`);
+    await queryRunner.query(`INSERT INTO historial_equipos (id, "equipoId", "pedidoId", "estadoNuevo", tipo, comentario, "usosRestantes", "createdAt", "updatedAt") VALUES (116, 15, NULL, 'disponible', 'ingreso', 'Ingreso del equipo', 8, '2026-06-17 16:48:13.822234', '2026-06-17 16:48:13.822234')`);
+    await queryRunner.query(`INSERT INTO historial_equipos (id, "equipoId", "pedidoId", "estadoNuevo", tipo, "usosRestantes", "createdAt", "updatedAt") VALUES (119, 13, 15, 'disponible', 'uso', 7, '2026-06-17 18:16:32.994527', '2026-06-17 18:16:32.994527')`);
+    await queryRunner.query(`INSERT INTO historial_equipos (id, "equipoId", "pedidoId", "estadoNuevo", tipo, "usosRestantes", "createdAt", "updatedAt") VALUES (120, 12, 18, 'disponible', 'uso', 14, '2026-06-17 18:48:44.256098', '2026-06-17 18:48:44.256098')`);
+    console.log('Historial de equipos created');
 
-  const equiposCreados = await equipoRepo.find();
+    // ============================================================
+    // SEQUENCE RESETS
+    // ============================================================
+    await queryRunner.query(`SELECT pg_catalog.setval('public.docente_id_seq', 5, true)`);
+    await queryRunner.query(`SELECT pg_catalog.setval('public.edificio_id_seq', 2, true)`);
+    await queryRunner.query(`SELECT pg_catalog.setval('public.equipo_id_seq', 19, true)`);
+    await queryRunner.query(`SELECT pg_catalog.setval('public.historial_equipos_id_seq', 132, true)`);
+    await queryRunner.query(`SELECT pg_catalog.setval('public.historial_pedido_id_seq', 87, true)`);
+    await queryRunner.query(`SELECT pg_catalog.setval('public.laboratorio_id_seq', 3, true)`);
+    await queryRunner.query(`SELECT pg_catalog.setval('public.movimiento_stock_id_seq', 78, true)`);
+    await queryRunner.query(`SELECT pg_catalog.setval('public.pedido_id_seq', 21, true)`);
+    await queryRunner.query(`SELECT pg_catalog.setval('public.pedido_recurso_id_seq', 78, true)`);
+    await queryRunner.query(`SELECT pg_catalog.setval('public.personal_mantenimiento_id_seq', 5, true)`);
+    await queryRunner.query(`SELECT pg_catalog.setval('public.reactivo_sustancia_id_seq', 6, true)`);
+    await queryRunner.query(`SELECT pg_catalog.setval('public.recurso_id_seq', 18, true)`);
+    await queryRunner.query(`SELECT pg_catalog.setval('public.reserva_equipo_id_seq', 26, true)`);
+    await queryRunner.query(`SELECT pg_catalog.setval('public.reserva_laboratorio_id_seq', 10, true)`);
+    await queryRunner.query(`SELECT pg_catalog.setval('public.reserva_recurso_id_seq', 22, true)`);
+    await queryRunner.query(`SELECT pg_catalog.setval('public.stock_id_seq', 19, true)`);
+    await queryRunner.query(`SELECT pg_catalog.setval('public.tarea_id_seq', 34, true)`);
+    await queryRunner.query(`SELECT pg_catalog.setval('public.tipo_recurso_id_seq', 4, true)`);
 
-  const historialEquipoData: any[] = [];
-
-  for (const eq of equiposCreados) {
-    const usosConsumidos = eq.cantidadUsos - eq.usosRestantes;
-    const entradasEq: any[] = [];
-
-    // Ingreso del equipo (más antiguo)
-    entradasEq.push({
-      equipoId: eq.id,
-      estadoNuevo: EstadoEquipo.DISPONIBLE,
-      tipo: 'ingreso',
-      comentario: 'Ingreso del equipo',
-      usosRestantes: eq.cantidadUsos,
-    });
-
-    // Un registro de 'uso' por cada vez que se consumió
-    for (let i = 1; i <= usosConsumidos; i++) {
-      entradasEq.push({
-        equipoId: eq.id,
-        estadoNuevo: EstadoEquipo.DISPONIBLE,
-        tipo: 'uso',
-        comentario: `Uso de equipo (${i}/${usosConsumidos})`,
-        usosRestantes: eq.cantidadUsos - i,
-      });
-    }
-
-    // Si está en MANTENIMIENTO, registrar después de todos los usos (más nuevo)
-    if (eq.estado === EstadoEquipo.MANTENIMIENTO) {
-      entradasEq.push({
-        equipoId: eq.id,
-        estadoNuevo: EstadoEquipo.MANTENIMIENTO,
-        tipo: 'mantenimiento',
-        comentario: 'Equipo requiere mantenimiento preventivo',
-        usosRestantes: 0,
-      });
-    }
-
-    // Invertir para que el más nuevo aparezca primero (arriba)
-    historialEquipoData.push(...entradasEq.reverse());
+    console.log('Seed completed!');
+  } finally {
+    await queryRunner.release();
+    await dataSource.destroy();
   }
-
-  await historialEquipoRepo.save(historialEquipoData);
-  console.log('Historial de equipos created');
-
-const pedidos = await pedidoRepo.save([
-    {
-      fecha: formatDateOnly(fechasPedidos.pedido0),
-      jornada: 'Mañana',
-      estado: 'Pendiente',
-      actividad: 'Práctica de Química Orgánica I',
-      cantidadAlumnos: 30,
-      comentarios: 'Solicito materiales para experimentos de síntesis',
-      docenteId: docentes[0].id,
-      laboratorioId: laboratorios[0].id,
-    },
-    {
-      fecha: formatDateOnly(fechasPedidos.pedido1),
-      jornada: 'Tarde',
-      estado: 'En Curso',
-      actividad: 'Práctica de Química Analítica',
-      cantidadAlumnos: 25,
-      comentarios: 'Necesito revisar equipos antes',
-      docenteId: docentes[1].id,
-      laboratorioId: laboratorios[1].id,
-    },
-    {
-      fecha: formatDateOnly(fechasPedidos.pedido2),
-      jornada: 'Noche',
-      estado: 'Aceptado',
-      actividad: 'Práctica de Biología Molecular',
-      cantidadAlumnos: 20,
-      comentarios: 'Confirmado',
-      docenteId: docentes[2].id,
-      laboratorioId: laboratorios[2].id,
-      personalMantenimientoId: personalMantenimiento[0].id,
-    },
-    {
-      fecha: formatDateOnly(fechasPedidos.pedido3),
-      jornada: 'Mañana',
-      estado: 'Rechazado',
-      actividad: 'Práctica de Bioquímica',
-      cantidadAlumnos: 35,
-      comentarios: 'Excede capacidad del laboratorio',
-      justificacion: 'El laboratorio seleccionado tiene capacidad para 30 alumnos, pero el pedido requiere 35. No hay laboratorios disponibles con capacidad suficiente.',
-      docenteId: docentes[3].id,
-      laboratorioId: laboratorios[0].id,
-    },
-    {
-      fecha: formatDateOnly(fechasPedidos.pedido4),
-      jornada: 'Mañana',
-      estado: 'Aceptado',
-      actividad: 'Práctica de Biología Celular',
-      cantidadAlumnos: 18,
-      comentarios: 'Laboratorio equipado',
-      docenteId: docentes[4].id,
-      laboratorioId: laboratorios[2].id,
-      personalMantenimientoId: personalMantenimiento[1].id,
-    },
-    {
-      fecha: formatDateOnly(fechasPedidos.pedido5),
-      jornada: 'Tarde',
-      estado: 'Pendiente',
-      actividad: 'Práctica de Química Inorgánica',
-      cantidadAlumnos: 22,
-      comentarios: 'Requiere equipos especializados',
-      docenteId: docentes[0].id,
-      laboratorioId: laboratorios[1].id,
-    },
-    {
-      fecha: formatDateOnly(fechasPedidos.pedido6),
-      jornada: 'Noche',
-      estado: 'En Curso',
-      actividad: 'Práctica de Microbiología',
-      cantidadAlumnos: 15,
-      comentarios: 'Requiere esterilización',
-      docenteId: docentes[1].id,
-      laboratorioId: laboratorios[2].id,
-    },
-    {
-      fecha: formatDateOnly(fechasPedidos.pedido7),
-      jornada: 'Mañana',
-      estado: 'Aceptado',
-      actividad: 'Práctica de Titulación',
-      cantidadAlumnos: 28,
-      comentarios: 'Confirmado',
-      docenteId: docentes[2].id,
-      laboratorioId: laboratorios[0].id,
-      personalMantenimientoId: personalMantenimiento[2].id,
-    },
-    {
-      fecha: formatDateOnly(fechasPedidos.pedido8),
-      jornada: 'Tarde',
-      estado: 'Rechazado',
-      actividad: 'Práctica de Espectroscopía Avanzada',
-      cantidadAlumnos: 20,
-      comentarios: 'Equipo no disponible',
-      justificacion: 'El espectrofotómetro se encuentra en mantenimiento preventivo. No hay equipos alternativos disponibles.',
-      docenteId: docentes[3].id,
-      laboratorioId: laboratorios[2].id,
-    },
-    {
-      fecha: formatDateOnly(fechasPedidos.pedido9),
-      jornada: 'Noche',
-      estado: 'Pendiente',
-      actividad: 'Práctica de Cultivos Celulares',
-      cantidadAlumnos: 16,
-      comentarios: 'Solicita trabajo con células vivas',
-      docenteId: docentes[4].id,
-      laboratorioId: laboratorios[2].id,
-    },
-    // Pedido 10 - Pendiente (semana actual)
-    {
-      fecha: formatDateOnly(fechasPedidos.pedido10),
-      jornada: 'Mañana',
-      estado: 'Pendiente',
-      actividad: 'Práctica de Electroquímica',
-      cantidadAlumnos: 20,
-      comentarios: 'Solicito equipos para mediciones electroquímicas',
-      docenteId: docentes[0].id,
-      laboratorioId: laboratorios[0].id,
-    },
-    // Pedido 11 - Rechazado (semana actual)
-    {
-      fecha: formatDateOnly(fechasPedidos.pedido11),
-      jornada: 'Tarde',
-      estado: 'Rechazado',
-      actividad: 'Práctica de Síntesis Orgánica Avanzada',
-      cantidadAlumnos: 15,
-      comentarios: 'Requiere ácido sulfúrico concentrado',
-      justificacion: 'El laboratorio no cuenta con campana de extracción necesaria para manipular ácido sulfúrico concentrado de forma segura.',
-      docenteId: docentes[3].id,
-      laboratorioId: laboratorios[1].id,
-    },
-    // Pedido 12 - Aceptado (semana actual)
-    {
-      fecha: formatDateOnly(fechasPedidos.pedido12),
-      jornada: 'Noche',
-      estado: 'Aceptado',
-      actividad: 'Práctica de Enzimología',
-      cantidadAlumnos: 18,
-      comentarios: 'Confirmado',
-      docenteId: docentes[2].id,
-      laboratorioId: laboratorios[2].id,
-      personalMantenimientoId: personalMantenimiento[2].id,
-    },
-    // Pedido 13 - Pendiente (semana actual)
-    {
-      fecha: formatDateOnly(fechasPedidos.pedido13),
-      jornada: 'Mañana',
-      estado: 'Pendiente',
-      actividad: 'Práctica de Análisis de Suelos',
-      cantidadAlumnos: 22,
-      comentarios: 'Solicito materiales para análisis de pH y conductividad',
-      docenteId: docentes[4].id,
-      laboratorioId: laboratorios[0].id,
-    },
-  ]);
-  console.log('Pedidos created');
-
-  await pedidoRecursoRepo.save([
-    // Pedido 0: Química Orgánica I
-    { pedidoId: pedidos[0].id, recursoId: recursos[0].id, tipoId: tipos[0].id, cantidad: 2 },
-    { pedidoId: pedidos[0].id, recursoId: recursos[5].id, tipoId: tipos[1].id, cantidad: 10 },
-    { pedidoId: pedidos[0].id, recursoId: recursos[10].id, tipoId: tipos[2].id, cantidad: 5 },
-    // Pedido 1: Química Analítica
-    { pedidoId: pedidos[1].id, recursoId: recursos[1].id, tipoId: tipos[0].id, cantidad: 1 },
-    { pedidoId: pedidos[1].id, recursoId: recursos[6].id, tipoId: tipos[1].id, cantidad: 20 },
-    { pedidoId: pedidos[1].id, recursoId: recursos[11].id, tipoId: tipos[2].id, cantidad: 2 },
-    // Pedido 2: Biología Molecular
-    { pedidoId: pedidos[2].id, recursoId: recursos[3].id, tipoId: tipos[0].id, cantidad: 3 },
-    { pedidoId: pedidos[2].id, recursoId: recursos[7].id, tipoId: tipos[1].id, cantidad: 25 },
-    { pedidoId: pedidos[2].id, recursoId: recursos[12].id, tipoId: tipos[2].id, cantidad: 2 },
-    // Pedido 3: Bioquímica (Rechazado)
-    { pedidoId: pedidos[3].id, recursoId: recursos[4].id, tipoId: tipos[0].id, cantidad: 5 },
-    { pedidoId: pedidos[3].id, recursoId: recursos[8].id, tipoId: tipos[1].id, cantidad: 15 },
-    // Pedido 4: Biología Celular
-    { pedidoId: pedidos[4].id, recursoId: recursos[0].id, tipoId: tipos[0].id, cantidad: 4 },
-    { pedidoId: pedidos[4].id, recursoId: recursos[9].id, tipoId: tipos[1].id, cantidad: 12 },
-    { pedidoId: pedidos[4].id, recursoId: recursos[13].id, tipoId: tipos[2].id, cantidad: 3 },
-    // Pedido 5: Química Inorgánica
-    { pedidoId: pedidos[5].id, recursoId: recursos[1].id, tipoId: tipos[0].id, cantidad: 2 },
-    { pedidoId: pedidos[5].id, recursoId: recursos[8].id, tipoId: tipos[1].id, cantidad: 8 },
-    { pedidoId: pedidos[5].id, recursoId: recursos[10].id, tipoId: tipos[2].id, cantidad: 4 },
-    // Pedido 6: Microbiología
-    { pedidoId: pedidos[6].id, recursoId: recursos[3].id, tipoId: tipos[0].id, cantidad: 2 },
-    { pedidoId: pedidos[6].id, recursoId: recursos[7].id, tipoId: tipos[1].id, cantidad: 30 },
-    { pedidoId: pedidos[6].id, recursoId: recursos[12].id, tipoId: tipos[2].id, cantidad: 1 },
-    // Pedido 7: Titulación
-    { pedidoId: pedidos[7].id, recursoId: recursos[4].id, tipoId: tipos[0].id, cantidad: 3 },
-    { pedidoId: pedidos[7].id, recursoId: recursos[5].id, tipoId: tipos[1].id, cantidad: 18 },
-    { pedidoId: pedidos[7].id, recursoId: recursos[11].id, tipoId: tipos[2].id, cantidad: 2 },
-    // Pedido 8: Espectroscopía Avanzada (Rechazado)
-    { pedidoId: pedidos[8].id, recursoId: recursos[2].id, tipoId: tipos[0].id, cantidad: 1 },
-    { pedidoId: pedidos[8].id, recursoId: recursos[6].id, tipoId: tipos[1].id, cantidad: 10 },
-    // Pedido 9: Cultivos Celulares
-    { pedidoId: pedidos[9].id, recursoId: recursos[3].id, tipoId: tipos[0].id, cantidad: 2 },
-    { pedidoId: pedidos[9].id, recursoId: recursos[9].id, tipoId: tipos[1].id, cantidad: 20 },
-    { pedidoId: pedidos[9].id, recursoId: recursos[13].id, tipoId: tipos[2].id, cantidad: 2 },
-    // Pedido 10: Electroquímica (Pendiente)
-    { pedidoId: pedidos[10].id, recursoId: recursos[4].id, tipoId: tipos[0].id, cantidad: 1 },
-    { pedidoId: pedidos[10].id, recursoId: recursos[8].id, tipoId: tipos[1].id, cantidad: 5 },
-    { pedidoId: pedidos[10].id, recursoId: recursos[10].id, tipoId: tipos[2].id, cantidad: 1 },
-    // Pedido 11: Síntesis Orgánica (Rechazado)
-    { pedidoId: pedidos[11].id, recursoId: recursos[1].id, tipoId: tipos[0].id, cantidad: 1 },
-    { pedidoId: pedidos[11].id, recursoId: recursos[9].id, tipoId: tipos[1].id, cantidad: 8 },
-    { pedidoId: pedidos[11].id, recursoId: recursos[11].id, tipoId: tipos[2].id, cantidad: 3 },
-    // Pedido 12: Enzimología (Aceptado)
-    { pedidoId: pedidos[12].id, recursoId: recursos[3].id, tipoId: tipos[0].id, cantidad: 2 },
-    { pedidoId: pedidos[12].id, recursoId: recursos[2].id, tipoId: tipos[0].id, cantidad: 1 },
-    { pedidoId: pedidos[12].id, recursoId: recursos[6].id, tipoId: tipos[1].id, cantidad: 12 },
-    { pedidoId: pedidos[12].id, recursoId: recursos[13].id, tipoId: tipos[2].id, cantidad: 1 },
-    // Pedido 13: Análisis de Suelos (Pendiente)
-    { pedidoId: pedidos[13].id, recursoId: recursos[4].id, tipoId: tipos[0].id, cantidad: 2 },
-    { pedidoId: pedidos[13].id, recursoId: recursos[1].id, tipoId: tipos[0].id, cantidad: 1 },
-    { pedidoId: pedidos[13].id, recursoId: recursos[8].id, tipoId: tipos[1].id, cantidad: 10 },
-    { pedidoId: pedidos[13].id, recursoId: recursos[5].id, tipoId: tipos[1].id, cantidad: 5 },
-    { pedidoId: pedidos[13].id, recursoId: recursos[10].id, tipoId: tipos[2].id, cantidad: 1 },
-  ]);
-  console.log('PedidoRecursos created');
-
-  // Stock ajustado restando los consumos de pedidos Aceptado (2, 4, 7)
-  // Pedido 2: desecho Placas de Petri ×25 (Edificio B), Hidróxido ×2 (Edificio B)
-  // Pedido 4: desecho Etanol ×3 (Edificio A)
-  // Pedido 7: desecho Ácido sulfúrico ×2 (Edificio A)
-  const stockInicial = await stockRepo.save([
-    { recursoId: recursos[0].id, edificioId: edificios[0].id, cantidadActual: 20 },
-    { recursoId: recursos[1].id, edificioId: edificios[0].id, cantidadActual: 5 },
-    { recursoId: recursos[2].id, edificioId: edificios[1].id, cantidadActual: 3 },
-    { recursoId: recursos[3].id, edificioId: edificios[1].id, cantidadActual: 8 },
-    { recursoId: recursos[4].id, edificioId: edificios[0].id, cantidadActual: 10 },
-    { recursoId: recursos[5].id, edificioId: edificios[0].id, cantidadActual: 100 },
-    { recursoId: recursos[6].id, edificioId: edificios[0].id, cantidadActual: 188 },  // 200 - 12 (desecho Pedido 12)
-    { recursoId: recursos[7].id, edificioId: edificios[1].id, cantidadActual: 25 },   // 50 - 25 (desecho Pedido 2)
-    { recursoId: recursos[8].id, edificioId: edificios[0].id, cantidadActual: 80 },
-    { recursoId: recursos[9].id, edificioId: edificios[0].id, cantidadActual: 60 },
-    { recursoId: recursos[10].id, edificioId: edificios[0].id, cantidadActual: 10 },
-    { recursoId: recursos[11].id, edificioId: edificios[0].id, cantidadActual: 5 },
-    { recursoId: recursos[12].id, edificioId: edificios[0].id, cantidadActual: 5 },
-    { recursoId: recursos[13].id, edificioId: edificios[0].id, cantidadActual: 11 },  // 12 - 1 (desecho Pedido 12)
-    // Stock para sustancias básicas (con decimales)
-    { recursoId: sustanciasBasicas[0].id, edificioId: edificios[0].id, cantidadActual: 5.5 },
-    { recursoId: sustanciasBasicas[1].id, edificioId: edificios[0].id, cantidadActual: 0.75 },
-    { recursoId: sustanciasBasicas[2].id, edificioId: edificios[0].id, cantidadActual: 8 },
-    { recursoId: sustanciasBasicas[3].id, edificioId: edificios[0].id, cantidadActual: 3 },
-  ]);
-  console.log('Stock created');
-
-  // Movimientos ingreso (stock inicial)
-  await movimientoStockRepo.save([
-    { recursoId: recursos[0].id, edificioId: edificios[0].id, cantidad: 20, tipo: TipoMovimiento.INGRESO },
-    { recursoId: recursos[1].id, edificioId: edificios[0].id, cantidad: 5, tipo: TipoMovimiento.INGRESO },
-    { recursoId: recursos[2].id, edificioId: edificios[1].id, cantidad: 3, tipo: TipoMovimiento.INGRESO },
-    { recursoId: recursos[3].id, edificioId: edificios[1].id, cantidad: 8, tipo: TipoMovimiento.INGRESO },
-    { recursoId: recursos[4].id, edificioId: edificios[0].id, cantidad: 10, tipo: TipoMovimiento.INGRESO },
-    { recursoId: recursos[5].id, edificioId: edificios[0].id, cantidad: 100, tipo: TipoMovimiento.INGRESO },
-    { recursoId: recursos[6].id, edificioId: edificios[0].id, cantidad: 200, tipo: TipoMovimiento.INGRESO },
-    { recursoId: recursos[7].id, edificioId: edificios[1].id, cantidad: 50, tipo: TipoMovimiento.INGRESO },
-    { recursoId: recursos[8].id, edificioId: edificios[0].id, cantidad: 80, tipo: TipoMovimiento.INGRESO },
-    { recursoId: recursos[9].id, edificioId: edificios[0].id, cantidad: 60, tipo: TipoMovimiento.INGRESO },
-    { recursoId: recursos[10].id, edificioId: edificios[0].id, cantidad: 10, tipo: TipoMovimiento.INGRESO },
-    { recursoId: recursos[11].id, edificioId: edificios[0].id, cantidad: 5, tipo: TipoMovimiento.INGRESO },
-    { recursoId: recursos[12].id, edificioId: edificios[0].id, cantidad: 5, tipo: TipoMovimiento.INGRESO },
-    { recursoId: recursos[13].id, edificioId: edificios[0].id, cantidad: 12, tipo: TipoMovimiento.INGRESO },
-    // Movimientos para sustancias básicas (con decimales)
-    { recursoId: sustanciasBasicas[0].id, edificioId: edificios[0].id, cantidad: 5.5, tipo: TipoMovimiento.INGRESO },
-    { recursoId: sustanciasBasicas[1].id, edificioId: edificios[0].id, cantidad: 0.75, tipo: TipoMovimiento.INGRESO },
-    { recursoId: sustanciasBasicas[2].id, edificioId: edificios[0].id, cantidad: 8, tipo: TipoMovimiento.INGRESO },
-    { recursoId: sustanciasBasicas[3].id, edificioId: edificios[0].id, cantidad: 3, tipo: TipoMovimiento.INGRESO },
-  ]);
-
-  // Movimientos en_uso y desecho generados al aprobar pedidos 2, 4 y 7
-  // Pedido 2 (Biología Molecular) — Lab 3 (Edificio B)
-  await movimientoStockRepo.save([
-    // Centrífuga (equipo, reutilizable) × 3 → en_uso, Edificio B
-    { recursoId: recursos[3].id, edificioId: edificios[1].id, cantidad: 3, tipo: TipoMovimiento.EN_USO, pedidoId: pedidos[2].id },
-    // Placas de Petri (material, no reutilizable) × 25 → desecho, Edificio B
-    { recursoId: recursos[7].id, edificioId: edificios[1].id, cantidad: 25, tipo: TipoMovimiento.DESECHO, pedidoId: pedidos[2].id },
-    // Hidróxido de sodio (reactivo, no reutilizable) × 2 → desecho, Edificio B
-    { recursoId: recursos[12].id, edificioId: edificios[1].id, cantidad: 2, tipo: TipoMovimiento.DESECHO, pedidoId: pedidos[2].id },
-    // Pedido 4 (Biología Celular) — Lab 3 (Edificio B)
-    // Microscopio (equipo) × 4 → en_uso, Edificio B
-    { recursoId: recursos[0].id, edificioId: edificios[1].id, cantidad: 4, tipo: TipoMovimiento.EN_USO, pedidoId: pedidos[4].id },
-    // Matraces Erlenmeyer (material, reutilizable) × 12 → en_uso, Edificio A (único stock)
-    { recursoId: recursos[9].id, edificioId: edificios[0].id, cantidad: 12, tipo: TipoMovimiento.EN_USO, pedidoId: pedidos[4].id },
-    // Etanol (reactivo, no reutilizable) × 3 → desecho, Edificio A (único stock)
-    { recursoId: recursos[13].id, edificioId: edificios[0].id, cantidad: 3, tipo: TipoMovimiento.DESECHO, pedidoId: pedidos[4].id },
-    // Pedido 7 (Titulación) — Lab 1 (Edificio A)
-    // pH-metro (equipo) × 3 → en_uso, Edificio A
-    { recursoId: recursos[4].id, edificioId: edificios[0].id, cantidad: 3, tipo: TipoMovimiento.EN_USO, pedidoId: pedidos[7].id },
-    // Pipetas (material, reutilizable) × 18 → en_uso, Edificio A
-    { recursoId: recursos[5].id, edificioId: edificios[0].id, cantidad: 18, tipo: TipoMovimiento.EN_USO, pedidoId: pedidos[7].id },
-    // Ácido sulfúrico (reactivo, no reutilizable) × 2 → desecho, Edificio A
-    { recursoId: recursos[11].id, edificioId: edificios[0].id, cantidad: 2, tipo: TipoMovimiento.DESECHO, pedidoId: pedidos[7].id },
-    // Pedido 12 (Enzimología) — Lab 3 (Edificio B)
-    // Centrífuga (equipo) × 2 → en_uso, Edificio B
-    { recursoId: recursos[3].id, edificioId: edificios[1].id, cantidad: 2, tipo: TipoMovimiento.EN_USO, pedidoId: pedidos[12].id },
-    // Espectrofotómetro (equipo) × 1 → en_uso, Edificio B
-    { recursoId: recursos[2].id, edificioId: edificios[1].id, cantidad: 1, tipo: TipoMovimiento.EN_USO, pedidoId: pedidos[12].id },
-    // Tubos de ensayo (material, no reutilizable) × 12 → desecho, Edificio A
-    { recursoId: recursos[6].id, edificioId: edificios[0].id, cantidad: 12, tipo: TipoMovimiento.DESECHO, pedidoId: pedidos[12].id },
-    // Etanol (reactivo, no reutilizable) × 1 → desecho, Edificio A
-    { recursoId: recursos[13].id, edificioId: edificios[0].id, cantidad: 1, tipo: TipoMovimiento.DESECHO, pedidoId: pedidos[12].id },
-  ]);
-  console.log('Movimientos de stock created');
-
-  const historialData = [
-    // Pedido 0 - Química Orgánica I (Pendiente)
-    {
-      pedidoId: pedidos[0].id,
-      tipoCambio: 'creacion',
-      descripcion: `Pedido creado por ${docentes[0].nombre}.\n\nEquipos:\n- Microscopio: 2\nMateriales:\n- Pipetas: 10\nReactivos:\n- Cloruro de sodio: 5`,
-      fecha: setTime(fechasPasadas.pedido0, 10, 0),
-    },
-    // Pedido 1 - Química Analítica (En Curso)
-    {
-      pedidoId: pedidos[1].id,
-      tipoCambio: 'creacion',
-      descripcion: `Pedido creado por ${docentes[1].nombre}.\n\nEquipos:\n- Balanza analítica: 1\nMateriales:\n- Tubos de ensayo: 20\nReactivos:\n- Ácido sulfúrico: 2`,
-      fecha: setTime(fechasPasadas.pedido1, 14, 30),
-    },
-    {
-      pedidoId: pedidos[1].id,
-      tipoCambio: 'cambio_estado',
-      descripcion: 'Estado cambiado de Pendiente → En Curso.',
-      fecha: setTime(fechasPasadas.pedido1, 16, 30),
-    },
-    // Pedido 2 - Biología Molecular (Aceptado)
-    {
-      pedidoId: pedidos[2].id,
-      tipoCambio: 'creacion',
-      descripcion: `Pedido creado por ${docentes[2].nombre}.\n\nEquipos:\n- Centrífuga: 3\nMateriales:\n- Placas de Petri: 25\nReactivos:\n- Hidróxido de sodio: 2`,
-      fecha: setTime(fechasPasadas.pedido2, 9, 0),
-    },
-    {
-      pedidoId: pedidos[2].id,
-      tipoCambio: 'cambio_estado',
-      descripcion: 'Estado cambiado de Pendiente → En Curso.',
-      fecha: setTime(fechasPasadas.pedido2, 10, 0),
-    },
-    {
-      pedidoId: pedidos[2].id,
-      tipoCambio: 'cambio_laboratorio',
-      descripcion: 'Laboratorio asignado: Laboratorio de Biología Celular.',
-      fecha: setTime(fechasPasadas.pedido2, 11, 0),
-    },
-    {
-      pedidoId: pedidos[2].id,
-      tipoCambio: 'cambio_estado',
-      descripcion: 'Estado cambiado de En Curso → Aceptado.',
-      fecha: setTime(fechasPasadas.pedido2, 12, 0),
-    },
-    {
-      pedidoId: pedidos[2].id,
-      tipoCambio: 'creacion_tarea',
-      descripcion: 'Tarea creada: Preparar medios de cultivo.',
-      fecha: setTime(fechasPasadas.pedido2, 13, 0),
-    },
-    {
-      pedidoId: pedidos[2].id,
-      tipoCambio: 'creacion_tarea',
-      descripcion: 'Tarea creada: Verificar stock de placas de Petri.',
-      fecha: setTime(fechasPasadas.pedido2, 13, 30),
-    },
-    {
-      pedidoId: pedidos[2].id,
-      tipoCambio: 'creacion_tarea',
-      descripcion: 'Tarea creada: Esterilizar material de vidrio.',
-      fecha: setTime(fechasPasadas.pedido2, 14, 0),
-    },
-    {
-      pedidoId: pedidos[2].id,
-      tipoCambio: 'cambio_estado_tarea',
-      descripcion: 'Tarea completada: Preparar medios de cultivo.',
-      fecha: setTime(fechasPasadas.pedido2, 15, 0),
-    },
-    // Pedido 3 - Bioquímica (Rechazado)
-    {
-      pedidoId: pedidos[3].id,
-      tipoCambio: 'creacion',
-      descripcion: `Pedido creado por ${docentes[3].nombre}.\n\nEquipos:\n- pH-metro: 5\nMateriales:\n- Vasos de precipitado: 15`,
-      fecha: setTime(fechasPasadas.pedido3, 8, 0),
-    },
-    {
-      pedidoId: pedidos[3].id,
-      tipoCambio: 'cambio_estado',
-      descripcion: 'Estado cambiado de Pendiente → En Curso.',
-      fecha: setTime(fechasPasadas.pedido3, 10, 0),
-    },
-    {
-      pedidoId: pedidos[3].id,
-      tipoCambio: 'cambio_estado',
-      descripcion: 'Estado cambiado de En Curso → Rechazado.',
-      fecha: setTime(fechasPasadas.pedido3, 11, 0),
-    },
-    // Pedido 4 - Biología Celular (Aceptado)
-    {
-      pedidoId: pedidos[4].id,
-      tipoCambio: 'creacion',
-      descripcion: `Pedido creado por ${docentes[4].nombre}.\n\nEquipos:\n- Microscopio: 4\nMateriales:\n- Matraces Erlenmeyer: 12\nReactivos:\n- Etanol: 3`,
-      fecha: setTime(fechasPasadas.pedido4, 8, 0),
-    },
-    {
-      pedidoId: pedidos[4].id,
-      tipoCambio: 'cambio_estado',
-      descripcion: 'Estado cambiado de Pendiente → En Curso.',
-      fecha: setTime(fechasPasadas.pedido4, 9, 0),
-    },
-    {
-      pedidoId: pedidos[4].id,
-      tipoCambio: 'cambio_laboratorio',
-      descripcion: 'Laboratorio asignado: Laboratorio de Biología Celular.',
-      fecha: setTime(fechasPasadas.pedido4, 10, 0),
-    },
-    {
-      pedidoId: pedidos[4].id,
-      tipoCambio: 'cambio_estado',
-      descripcion: 'Estado cambiado de En Curso → Aceptado.',
-      fecha: setTime(fechasPasadas.pedido4, 11, 0),
-    },
-    {
-      pedidoId: pedidos[4].id,
-      tipoCambio: 'creacion_tarea',
-      descripcion: 'Tarea creada: Preparar soluciones de cultivo.',
-      fecha: setTime(fechasPasadas.pedido4, 12, 0),
-    },
-    {
-      pedidoId: pedidos[4].id,
-      tipoCambio: 'creacion_tarea',
-      descripcion: 'Tarea creada: Verificar esterilidad del ambiente.',
-      fecha: setTime(fechasPasadas.pedido4, 12, 30),
-    },
-    // Pedido 5 - Química Inorgánica (Pendiente)
-    {
-      pedidoId: pedidos[5].id,
-      tipoCambio: 'creacion',
-      descripcion: `Pedido creado por ${docentes[0].nombre}.\n\nEquipos:\n- Balanza analítica: 2\nMateriales:\n- Vasos de precipitado: 8\nReactivos:\n- Cloruro de sodio: 4`,
-      fecha: setTime(fechasPasadas.pedido5, 14, 0),
-    },
-    // Pedido 6 - Microbiología (En Curso)
-    {
-      pedidoId: pedidos[6].id,
-      tipoCambio: 'creacion',
-      descripcion: `Pedido creado por ${docentes[1].nombre}.\n\nEquipos:\n- Centrífuga: 2\nMateriales:\n- Placas de Petri: 30\nReactivos:\n- Hidróxido de sodio: 1`,
-      fecha: setTime(fechasPasadas.pedido6, 18, 0),
-    },
-    {
-      pedidoId: pedidos[6].id,
-      tipoCambio: 'cambio_estado',
-      descripcion: 'Estado cambiado de Pendiente → En Curso.',
-      fecha: setTime(fechasPasadas.pedido6, 19, 0),
-    },
-    // Pedido 7 - Titulación (Aceptado)
-    {
-      pedidoId: pedidos[7].id,
-      tipoCambio: 'creacion',
-      descripcion: `Pedido creado por ${docentes[2].nombre}.\n\nEquipos:\n- pH-metro: 3\nMateriales:\n- Pipetas: 18\nReactivos:\n- Ácido sulfúrico: 2`,
-      fecha: setTime(fechasPasadas.pedido7, 8, 0),
-    },
-    {
-      pedidoId: pedidos[7].id,
-      tipoCambio: 'cambio_estado',
-      descripcion: 'Estado cambiado de Pendiente → En Curso.',
-      fecha: setTime(fechasPasadas.pedido7, 9, 0),
-    },
-    {
-      pedidoId: pedidos[7].id,
-      tipoCambio: 'cambio_laboratorio',
-      descripcion: 'Laboratorio asignado: Laboratorio de Química General.',
-      fecha: setTime(fechasPasadas.pedido7, 10, 0),
-    },
-    {
-      pedidoId: pedidos[7].id,
-      tipoCambio: 'cambio_estado',
-      descripcion: 'Estado cambiado de En Curso → Aceptado.',
-      fecha: setTime(fechasPasadas.pedido7, 11, 0),
-    },
-    {
-      pedidoId: pedidos[7].id,
-      tipoCambio: 'creacion_tarea',
-      descripcion: 'Tarea creada: Preparar patrones de titulación.',
-      fecha: setTime(fechasPasadas.pedido7, 12, 0),
-    },
-    {
-      pedidoId: pedidos[7].id,
-      tipoCambio: 'creacion_tarea',
-      descripcion: 'Tarea creada: Calibrar instrumentos de medida.',
-      fecha: setTime(fechasPasadas.pedido7, 12, 30),
-    },
-    // Pedido 8 - Espectroscopía Avanzada (Rechazado)
-    {
-      pedidoId: pedidos[8].id,
-      tipoCambio: 'creacion',
-      descripcion: `Pedido creado por ${docentes[3].nombre}.\n\nEquipos:\n- Espectrofotómetro: 1\nMateriales:\n- Tubos de ensayo: 10`,
-      fecha: setTime(fechasPasadas.pedido8, 14, 0),
-    },
-    {
-      pedidoId: pedidos[8].id,
-      tipoCambio: 'cambio_estado',
-      descripcion: 'Estado cambiado de Pendiente → En Curso.',
-      fecha: setTime(fechasPasadas.pedido8, 15, 0),
-    },
-    {
-      pedidoId: pedidos[8].id,
-      tipoCambio: 'cambio_estado',
-      descripcion: 'Estado cambiado de En Curso → Rechazado.',
-      fecha: setTime(fechasPasadas.pedido8, 16, 0),
-    },
-    // Pedido 9 - Cultivos Celulares (Pendiente)
-    {
-      pedidoId: pedidos[9].id,
-      tipoCambio: 'creacion',
-      descripcion: `Pedido creado por ${docentes[4].nombre}.\n\nEquipos:\n- Centrífuga: 2\nMateriales:\n- Matraces Erlenmeyer: 20\nReactivos:\n- Etanol: 2`,
-      fecha: setTime(fechasPasadas.pedido9, 18, 0),
-    },
-    // Pedido 10 - Electroquímica (Pendiente)
-    {
-      pedidoId: pedidos[10].id,
-      tipoCambio: 'creacion',
-      descripcion: `Pedido creado por ${docentes[0].nombre}.\n\nEquipos:\n- pH-metro: 1\nMateriales:\n- Vasos de precipitado: 5\nReactivos:\n- Cloruro de sodio: 1`,
-      fecha: setTime(fechasPasadas.pedido10, 9, 0),
-    },
-    // Pedido 11 - Síntesis Orgánica (Rechazado)
-    {
-      pedidoId: pedidos[11].id,
-      tipoCambio: 'creacion',
-      descripcion: `Pedido creado por ${docentes[3].nombre}.\n\nEquipos:\n- Balanza analítica: 1\nMateriales:\n- Matraces Erlenmeyer: 8\nReactivos:\n- Ácido sulfúrico: 3`,
-      fecha: setTime(fechasPasadas.pedido11, 10, 0),
-    },
-    {
-      pedidoId: pedidos[11].id,
-      tipoCambio: 'cambio_estado',
-      descripcion: 'Estado cambiado de Pendiente → En Curso.',
-      fecha: setTime(fechasPasadas.pedido11, 11, 30),
-    },
-    {
-      pedidoId: pedidos[11].id,
-      tipoCambio: 'cambio_estado',
-      descripcion: 'Estado cambiado de En Curso → Rechazado.\nMotivo: El laboratorio no cuenta con campana de extracción necesaria para manipular ácido sulfúrico concentrado de forma segura.',
-      fecha: setTime(fechasPasadas.pedido11, 12, 0),
-    },
-    // Pedido 12 - Enzimología (Aceptado)
-    {
-      pedidoId: pedidos[12].id,
-      tipoCambio: 'creacion',
-      descripcion: `Pedido creado por ${docentes[2].nombre}.\n\nEquipos:\n- Centrífuga: 2\n- Espectrofotómetro: 1\nMateriales:\n- Tubos de ensayo: 12\nReactivos:\n- Etanol: 1`,
-      fecha: setTime(fechasPasadas.pedido12, 8, 0),
-    },
-    {
-      pedidoId: pedidos[12].id,
-      tipoCambio: 'cambio_estado',
-      descripcion: 'Estado cambiado de Pendiente → En Curso.',
-      fecha: setTime(fechasPasadas.pedido12, 9, 0),
-    },
-    {
-      pedidoId: pedidos[12].id,
-      tipoCambio: 'cambio_laboratorio',
-      descripcion: 'Laboratorio asignado: Laboratorio de Biología Celular.',
-      fecha: setTime(fechasPasadas.pedido12, 10, 0),
-    },
-    {
-      pedidoId: pedidos[12].id,
-      tipoCambio: 'cambio_estado',
-      descripcion: 'Estado cambiado de En Curso → Aceptado.',
-      fecha: setTime(fechasPasadas.pedido12, 11, 0),
-    },
-    {
-      pedidoId: pedidos[12].id,
-      tipoCambio: 'creacion_tarea',
-      descripcion: 'Tareas creadas para preparación de equipos y materiales.',
-      fecha: setTime(fechasPasadas.pedido12, 11, 30),
-    },
-    // Pedido 13 - Análisis de Suelos (Pendiente)
-    {
-      pedidoId: pedidos[13].id,
-      tipoCambio: 'creacion',
-      descripcion: `Pedido creado por ${docentes[4].nombre}.\n\nEquipos:\n- pH-metro: 2\n- Balanza analítica: 1\nMateriales:\n- Vasos de precipitado: 10\n- Pipetas: 5\nReactivos:\n- Cloruro de sodio: 1`,
-      fecha: setTime(fechasPasadas.pedido13, 14, 0),
-    },
-  ];
-
-  await historialRepo.save(historialData);
-  console.log('Historial de pedidos created');
-
-  // Tareas generadas según createFromPedido(): una por recurso en cada pedido aceptado
-  const tareasData = [
-    // Pedido 2 - Biología Molecular (Aceptado)
-    {
-      pedidoId: pedidos[2].id,
-      descripcion: 'Preparar 3 Centrífugas',
-      estado: 'pendiente',
-      recursoId: recursos[3].id,
-    },
-    {
-      pedidoId: pedidos[2].id,
-      descripcion: 'Preparar Placas de Petri (25 unidades)',
-      estado: 'pendiente',
-    },
-    {
-      pedidoId: pedidos[2].id,
-      descripcion: 'Preparar Hidróxido de sodio (2 kg)',
-      estado: 'pendiente',
-    },
-    // Pedido 4 - Biología Celular (Aceptado)
-    {
-      pedidoId: pedidos[4].id,
-      descripcion: 'Preparar 4 Microscopios',
-      estado: 'pendiente',
-      recursoId: recursos[0].id,
-    },
-    {
-      pedidoId: pedidos[4].id,
-      descripcion: 'Preparar Matraces Erlenmeyer (12 unidades)',
-      estado: 'pendiente',
-    },
-    {
-      pedidoId: pedidos[4].id,
-      descripcion: 'Preparar Etanol (3 litros)',
-      estado: 'pendiente',
-    },
-    // Pedido 7 - Titulación (Aceptado)
-    {
-      pedidoId: pedidos[7].id,
-      descripcion: 'Preparar 3 pH-metros',
-      estado: 'pendiente',
-      recursoId: recursos[4].id,
-    },
-    {
-      pedidoId: pedidos[7].id,
-      descripcion: 'Preparar Pipetas (18 unidades)',
-      estado: 'pendiente',
-    },
-    {
-      pedidoId: pedidos[7].id,
-      descripcion: 'Preparar Ácido sulfúrico (2 litros)',
-      estado: 'pendiente',
-    },
-    // Pedido 12 - Enzimología (Aceptado)
-    {
-      pedidoId: pedidos[12].id,
-      descripcion: 'Preparar 2 Centrífugas',
-      estado: 'pendiente',
-      recursoId: recursos[3].id,
-    },
-    {
-      pedidoId: pedidos[12].id,
-      descripcion: 'Preparar 1 Espectrofotómetro',
-      estado: 'pendiente',
-      recursoId: recursos[2].id,
-    },
-    {
-      pedidoId: pedidos[12].id,
-      descripcion: 'Preparar Tubos de ensayo (12 unidades)',
-      estado: 'pendiente',
-    },
-    {
-      pedidoId: pedidos[12].id,
-      descripcion: 'Preparar Etanol (1 litros)',
-      estado: 'pendiente',
-    },
-  ];
-
-  await tareaRepo.save(tareasData);
-  console.log('Tareas created');
-
-  // Crear reservas para pedidos aceptados (2, 4, 7)
-  const reservasLaboratorio = await reservaLaboratorioRepo.save([
-    {
-      pedidoId: pedidos[2].id,
-      laboratorioId: laboratorios[2].id,
-      fecha: formatDateOnly(fechasPedidos.pedido2),
-      jornada: 'Noche',
-    },
-    {
-      pedidoId: pedidos[4].id,
-      laboratorioId: laboratorios[2].id,
-      fecha: formatDateOnly(fechasPedidos.pedido4),
-      jornada: 'Mañana',
-    },
-    {
-      pedidoId: pedidos[7].id,
-      laboratorioId: laboratorios[0].id,
-      fecha: formatDateOnly(fechasPedidos.pedido7),
-      jornada: 'Mañana',
-    },
-    {
-      pedidoId: pedidos[12].id,
-      laboratorioId: laboratorios[2].id,
-      fecha: formatDateOnly(fechasPedidos.pedido12),
-      jornada: 'Noche',
-    },
-  ]);
-  console.log('Reservas laboratorio created');
-
-  // Crear reservas de recursos para pedidos aceptados
-  const reservasRecurso: any[] = [];
-  const pedidosAceptadosConReservas = [
-    { pedido: pedidos[2], fechaReserva: formatDateOnly(fechasPedidos.pedido2) },
-    { pedido: pedidos[4], fechaReserva: formatDateOnly(fechasPedidos.pedido4) },
-    { pedido: pedidos[7], fechaReserva: formatDateOnly(fechasPedidos.pedido7) },
-    { pedido: pedidos[12], fechaReserva: formatDateOnly(fechasPedidos.pedido12) },
-  ];
-
-  for (const pedidoAceptado of pedidosAceptadosConReservas) {
-    const pedidoRecursosPedido = await pedidoRecursoRepo.find({
-      where: { pedidoId: pedidoAceptado.pedido.id },
-    });
-    for (const pr of pedidoRecursosPedido) {
-      if (pr.tipoId === tipos[1].id || pr.tipoId === tipos[2].id) {
-        reservasRecurso.push({
-          pedidoId: pedidoAceptado.pedido.id,
-          recursoId: pr.recursoId,
-          cantidad: pr.cantidad,
-          fecha: pedidoAceptado.fechaReserva,
-          jornada: pedidoAceptado.pedido.jornada,
-        });
-      }
-    }
-  }
-  await reservaRecursoRepo.save(reservasRecurso);
-  console.log('Reservas recurso created');
-
-  // Crear reservas de equipos para pedidos aceptados
-  const reservasEquipo: any[] = [];
-  for (const pedidoAceptado of pedidosAceptadosConReservas) {
-    const pedidoRecursosPedido = await pedidoRecursoRepo.find({
-      where: { pedidoId: pedidoAceptado.pedido.id },
-    });
-    for (const pr of pedidoRecursosPedido) {
-      if (pr.tipoId === tipos[0].id) {
-        const equiposDisponibles = await equipoRepo.find({
-          where: {
-            recursoId: pr.recursoId,
-            estado: EstadoEquipo.DISPONIBLE as any,
-          },
-          take: pr.cantidad,
-        });
-        const laboratorio = laboratorios.find((l) => l.id === pedidoAceptado.pedido.laboratorioId);
-        for (const eq of equiposDisponibles) {
-          reservasEquipo.push({
-            pedidoId: pedidoAceptado.pedido.id,
-            equipoId: eq.id,
-            fecha: pedidoAceptado.fechaReserva,
-            jornada: pedidoAceptado.pedido.jornada,
-          });
-          await equipoRepo.update(eq.id, { laboratorioId: laboratorio?.id });
-        }
-      }
-    }
-  }
-  await reservaEquipoRepo.save(reservasEquipo);
-  console.log('Reservas equipo created');
-
-  await dataSource.destroy();
-  console.log('Seed completed!');
 }
 
 seed().catch((err) => {

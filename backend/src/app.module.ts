@@ -25,7 +25,7 @@ import { ReactivoSustanciaModule } from './modules/reactivo-sustancia/reactivo-s
       password: 'root',
       database: 'gestionlabs',
       autoLoadEntities: true,
-      synchronize: true
+      synchronize: true,
     }),
     HistorialEquipoModule,
     DocenteModule,

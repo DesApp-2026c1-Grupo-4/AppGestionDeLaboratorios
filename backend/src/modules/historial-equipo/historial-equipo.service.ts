@@ -1,9 +1,16 @@
-import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  ConflictException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { EquipoHistorial } from './historial-equipo.entity';
 import { Equipo, EstadoEquipo } from '../equipo/equipo.entity';
-import { CreateEquipoHistorialDto, UpdateEquipoHistorialDto } from './dto/historial-equipo.dto';
+import {
+  CreateEquipoHistorialDto,
+  UpdateEquipoHistorialDto,
+} from './dto/historial-equipo.dto';
 
 @Injectable()
 export class HistorialEquipoService {
@@ -17,7 +24,10 @@ export class HistorialEquipoService {
   async create(dto: CreateEquipoHistorialDto): Promise<EquipoHistorial> {
     if (!dto.tipo) {
       if (dto.pedidoId != null) {
-        if (dto.estadoNuevo === EstadoEquipo.MANTENIMIENTO || dto.estadoNuevo === EstadoEquipo.FUERA_SERVICIO) {
+        if (
+          dto.estadoNuevo === EstadoEquipo.MANTENIMIENTO ||
+          dto.estadoNuevo === EstadoEquipo.FUERA_SERVICIO
+        ) {
           dto.tipo = 'desperfecto';
         } else if (dto.estadoNuevo === EstadoEquipo.DISPONIBLE) {
           dto.tipo = 'mantenimiento';
@@ -28,14 +38,24 @@ export class HistorialEquipoService {
     }
 
     if (dto.pedidoId != null) {
-      const esReporte = dto.estadoNuevo === EstadoEquipo.MANTENIMIENTO || dto.estadoNuevo === EstadoEquipo.FUERA_SERVICIO;
+      const esReporte =
+        dto.estadoNuevo === EstadoEquipo.MANTENIMIENTO ||
+        dto.estadoNuevo === EstadoEquipo.FUERA_SERVICIO;
       const esCompletado = dto.estadoNuevo === EstadoEquipo.DISPONIBLE;
 
       if (esReporte) {
         const existing = await this.historialRepository.findOne({
           where: [
-            { equipoId: dto.equipoId, pedidoId: dto.pedidoId, estadoNuevo: EstadoEquipo.MANTENIMIENTO },
-            { equipoId: dto.equipoId, pedidoId: dto.pedidoId, estadoNuevo: EstadoEquipo.FUERA_SERVICIO },
+            {
+              equipoId: dto.equipoId,
+              pedidoId: dto.pedidoId,
+              estadoNuevo: EstadoEquipo.MANTENIMIENTO,
+            },
+            {
+              equipoId: dto.equipoId,
+              pedidoId: dto.pedidoId,
+              estadoNuevo: EstadoEquipo.FUERA_SERVICIO,
+            },
           ],
         });
         if (existing) {
@@ -97,7 +117,11 @@ export class HistorialEquipoService {
     return saved;
   }
 
-  async createUso(equipoId: number, usosRestantes: number, pedidoId?: number): Promise<EquipoHistorial> {
+  async createUso(
+    equipoId: number,
+    usosRestantes: number,
+    pedidoId?: number,
+  ): Promise<EquipoHistorial> {
     const record = this.historialRepository.create({
       equipoId,
       pedidoId,
@@ -108,16 +132,23 @@ export class HistorialEquipoService {
     return this.historialRepository.save(record);
   }
 
-  async update(id: number, dto: UpdateEquipoHistorialDto): Promise<EquipoHistorial> {
+  async update(
+    id: number,
+    dto: UpdateEquipoHistorialDto,
+  ): Promise<EquipoHistorial> {
     const record = await this.historialRepository.findOneBy({ id });
     if (!record) {
-      throw new NotFoundException(`Historial de equipo con ID ${id} no encontrado`);
+      throw new NotFoundException(
+        `Historial de equipo con ID ${id} no encontrado`,
+      );
     }
 
     await this.historialRepository.update(id, dto);
 
     if (dto.estadoNuevo) {
-      const equipo = await this.equipoRepository.findOneBy({ id: record.equipoId });
+      const equipo = await this.equipoRepository.findOneBy({
+        id: record.equipoId,
+      });
       await this.historialRepository.update(id, {
         usosRestantes: equipo?.usosRestantes ?? record.usosRestantes,
       });
@@ -145,7 +176,9 @@ export class HistorialEquipoService {
   async remove(id: number): Promise<{ success: boolean }> {
     const record = await this.historialRepository.findOneBy({ id });
     if (!record) {
-      throw new NotFoundException(`Historial de equipo con ID ${id} no encontrado`);
+      throw new NotFoundException(
+        `Historial de equipo con ID ${id} no encontrado`,
+      );
     }
 
     const equipoId = record.equipoId;
@@ -171,7 +204,9 @@ export class HistorialEquipoService {
     return { success: true };
   }
 
-  async getEstadisticasPorTipo(equipoId: number): Promise<Record<string, number>> {
+  async getEstadisticasPorTipo(
+    equipoId: number,
+  ): Promise<Record<string, number>> {
     const query = this.historialRepository
       .createQueryBuilder('eh')
       .select('eh.tipo', 'tipo')
@@ -217,7 +252,10 @@ export class HistorialEquipoService {
     return query.getRawMany();
   }
 
-  private async actualizarEstadoEquipo(equipoId: number, estadoNuevo: string): Promise<void> {
+  private async actualizarEstadoEquipo(
+    equipoId: number,
+    estadoNuevo: string,
+  ): Promise<void> {
     const equipo = await this.equipoRepository.findOneBy({ id: equipoId });
     if (equipo) {
       equipo.estado = estadoNuevo as EstadoEquipo;

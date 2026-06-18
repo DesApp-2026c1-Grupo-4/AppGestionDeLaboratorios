@@ -12,7 +12,10 @@ export class CreateMovimientoStockDto {
   @IsNumber()
   edificioId?: number;
 
-  @ApiPropertyOptional({ description: 'ID del pedido (para rotura/expirado)', example: 1 })
+  @ApiPropertyOptional({
+    description: 'ID del pedido (para rotura/expirado)',
+    example: 1,
+  })
   @IsOptional()
   @IsNumber()
   pedidoId?: number;
@@ -23,7 +26,11 @@ export class CreateMovimientoStockDto {
   @IsMultiploDe025()
   cantidad!: number;
 
-  @ApiProperty({ description: 'Tipo de movimiento', enum: ['ingreso', 'en_uso', 'desecho', 'rotura', 'expirado'], example: 'ingreso' })
+  @ApiProperty({
+    description: 'Tipo de movimiento',
+    enum: ['ingreso', 'en_uso', 'desecho', 'rotura', 'expirado'],
+    example: 'ingreso',
+  })
   @IsEnum(['ingreso', 'en_uso', 'desecho', 'rotura', 'expirado'])
   tipo!: string;
 }
@@ -130,6 +137,9 @@ export class EstadisticasRecursoConEdificiosDto {
   @ApiProperty({ description: 'Total de movimientos (todos los edificios)' })
   total!: number;
 
-  @ApiProperty({ description: 'Desglose por edificio', type: [EstadisticasPorEdificioDto] })
+  @ApiProperty({
+    description: 'Desglose por edificio',
+    type: [EstadisticasPorEdificioDto],
+  })
   porEdificio!: EstadisticasPorEdificioDto[];
 }

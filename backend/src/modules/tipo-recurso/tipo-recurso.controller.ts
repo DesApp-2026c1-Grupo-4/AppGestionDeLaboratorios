@@ -1,7 +1,20 @@
-import { Controller, Get, Post, Put, Delete, Body, Param, HttpCode, HttpStatus } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Put,
+  Delete,
+  Body,
+  Param,
+  HttpCode,
+  HttpStatus,
+} from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBody } from '@nestjs/swagger';
 import { TipoRecursoService } from './tipo-recurso.service';
-import { CreateTipoRecursoDto, UpdateTipoRecursoDto } from './dto/tipo-recurso.dto';
+import {
+  CreateTipoRecursoDto,
+  UpdateTipoRecursoDto,
+} from './dto/tipo-recurso.dto';
 
 @ApiTags('Tipos de Recurso')
 @Controller('tipos-recurso')
@@ -31,9 +44,9 @@ export class TipoRecursoController {
     schema: {
       type: 'object',
       example: {
-        nombre: 'equipo'
-      }
-    }
+        nombre: 'equipo',
+      },
+    },
   })
   create(@Body() createDto: CreateTipoRecursoDto) {
     return this.tipoRecursoService.create(createDto);
@@ -47,9 +60,9 @@ export class TipoRecursoController {
     schema: {
       type: 'object',
       example: {
-        nombre: 'material'
-      }
-    }
+        nombre: 'material',
+      },
+    },
   })
   update(@Param('id') id: string, @Body() updateDto: UpdateTipoRecursoDto) {
     return this.tipoRecursoService.update(+id, updateDto);

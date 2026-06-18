@@ -12,14 +12,22 @@ export class CreateReactivoSustanciaDto {
   @IsNotEmpty()
   sustanciaId!: number;
 
-  @ApiProperty({ description: 'Cantidad necesaria', example: 0.25, minimum: 0.01 })
+  @ApiProperty({
+    description: 'Cantidad necesaria',
+    example: 0.25,
+    minimum: 0.01,
+  })
   @IsNumber()
   @Min(0.01)
   cantidad!: number;
 }
 
 export class UpdateReactivoSustanciaDto {
-  @ApiProperty({ description: 'Cantidad necesaria', example: 0.25, minimum: 0.01 })
+  @ApiProperty({
+    description: 'Cantidad necesaria',
+    example: 0.25,
+    minimum: 0.01,
+  })
   @IsNumber()
   @Min(0.01)
   cantidad!: number;

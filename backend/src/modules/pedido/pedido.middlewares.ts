@@ -1,4 +1,9 @@
-import { Injectable, NestMiddleware, NotFoundException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  NestMiddleware,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
 import { Request, Response, NextFunction } from 'express';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -18,7 +23,13 @@ export class ValidatePedidoExistsMiddleware implements NestMiddleware {
     const { method, params } = req;
     const id = params.id;
 
-    if (id && (method === 'GET' || method === 'PUT' || method === 'DELETE' || method === 'PATCH')) {
+    if (
+      id &&
+      (method === 'GET' ||
+        method === 'PUT' ||
+        method === 'DELETE' ||
+        method === 'PATCH')
+    ) {
       const exists = await this.pedidoRepository.findOneBy({ id: Number(id) });
       if (!exists) {
         throw new NotFoundException({
@@ -41,10 +52,14 @@ export class ValidatePedidoEditableMiddleware implements NestMiddleware {
     const pedido = (req as any).pedido;
 
     if (method === 'PUT' && pedido) {
-      if (pedido.estado === EstadoPedido.ACEPTADO || pedido.estado === EstadoPedido.RECHAZADO) {
+      if (
+        pedido.estado === EstadoPedido.ACEPTADO ||
+        pedido.estado === EstadoPedido.RECHAZADO
+      ) {
         throw new BadRequestException({
           statusCode: 400,
-          message: 'No se puede editar un pedido que ya fue aceptado o rechazado',
+          message:
+            'No se puede editar un pedido que ya fue aceptado o rechazado',
           error: 'Bad Request',
         });
       }
@@ -76,7 +91,10 @@ export class ValidateTransicionEstadoMiddleware implements NestMiddleware {
           break;
 
         case EstadoPedido.EN_CURSO:
-          if (nuevoEstado !== EstadoPedido.ACEPTADO && nuevoEstado !== EstadoPedido.RECHAZADO) {
+          if (
+            nuevoEstado !== EstadoPedido.ACEPTADO &&
+            nuevoEstado !== EstadoPedido.RECHAZADO
+          ) {
             throw new BadRequestException({
               statusCode: 400,
               message: 'Desde En Curso solo se puede aceptar o rechazar',
@@ -116,7 +134,9 @@ export class ValidateRecursosMiddleware implements NestMiddleware {
       ];
 
       for (const r of allRecursos) {
-        const exists = await this.recursoRepository.findOneBy({ id: r.recursoId });
+        const exists = await this.recursoRepository.findOneBy({
+          id: r.recursoId,
+        });
         if (!exists) {
           throw new NotFoundException({
             statusCode: 404,
