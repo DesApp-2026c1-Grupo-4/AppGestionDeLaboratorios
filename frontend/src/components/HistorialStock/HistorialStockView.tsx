@@ -287,8 +287,8 @@ export function HistorialStockTabla({ movimientos, unidad, edificioNombreMap, oc
                     />
                   </TableCell>
                   <TableCell align="right">
-                    <Typography variant="body2" sx={{ fontWeight: 600, color: cfg.color === "success" ? "success.main" : "error.main" }}>
-                      {cfg.signo}{movimiento.cantidad} {unidad}
+                    <Typography variant="body2" sx={{ fontWeight: 600, color: cfg.color === "success" ? "success.main" : cfg.color === "info" ? "info.main" : cfg.color === "warning" ? "warning.main" : "error.main" }}>
+                      {cfg.signo}{Number(movimiento.cantidad).toString()} {unidad}
                     </Typography>
                   </TableCell>
                   <TableCell align="center">

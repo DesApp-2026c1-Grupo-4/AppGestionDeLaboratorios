@@ -163,7 +163,7 @@ export function RecursoDialog({ open, tipoId, recurso, onClose, onGuardar, susta
   };
 
   const renderCamposBasicos = () => (
-    <Stack spacing={2.5}>
+    <Stack spacing={2.5} sx={{ mt: 2.5 }}>
       <TextField
         label="Nombre"
         fullWidth
@@ -184,32 +184,32 @@ export function RecursoDialog({ open, tipoId, recurso, onClose, onGuardar, susta
         helperText={touched.unidad && errors.unidad ? "Requerido" : ""}
       />
       {tipoId !== "sustancia_basica" && (
-        <>
-          <FormControlLabel
-            control={
-              <Switch
-                checked={form.requiere_preparacion}
-                onChange={e => {
-                  setForm(f => ({ ...f, requiere_preparacion: e.target.checked }));
-                  if (!e.target.checked) setSustanciasVinculadas([]);
-                }}
-                color="warning"
-                disabled={hasStock}
-              />
-            }
-            label={hasStock ? "Requiere preparación previa (no editable, tiene stock asociado)" : "Requiere preparación previa"}
-          />
-          <FormControlLabel
-            control={
-              <Switch
-                checked={form.es_reutilizable}
-                onChange={e => setForm(f => ({ ...f, es_reutilizable: e.target.checked }))}
-                color="primary"
-              />
-            }
-            label="Es reutilizable"
-          />
-        </>
+        <FormControlLabel
+          control={
+            <Switch
+              checked={form.requiere_preparacion}
+              onChange={e => {
+                setForm(f => ({ ...f, requiere_preparacion: e.target.checked }));
+                if (!e.target.checked) setSustanciasVinculadas([]);
+              }}
+              color="warning"
+              disabled={hasStock}
+            />
+          }
+          label={hasStock ? "Requiere preparación previa (no editable, tiene stock asociado)" : "Requiere preparación previa"}
+        />
+      )}
+      {tipoId !== "sustancia_basica" && tipoId !== "reactivo" && (
+        <FormControlLabel
+          control={
+            <Switch
+              checked={form.es_reutilizable}
+              onChange={e => setForm(f => ({ ...f, es_reutilizable: e.target.checked }))}
+              color="primary"
+            />
+          }
+          label="Es reutilizable"
+        />
       )}
     </Stack>
   );
@@ -306,7 +306,7 @@ export function RecursoDialog({ open, tipoId, recurso, onClose, onGuardar, susta
       fullScreen={isMobile}
       slotProps={{ transition: { onExited: () => { const lastActive = lastActiveRef.current; if (lastActive && document.contains(lastActive)) lastActive.focus(); } } }}
     >
-      <DialogTitle sx={{ pb: showTabs ? 0 : undefined }}>
+      <DialogTitle>
         {isEdit ? `Editar ${tipoLabel}` : `Nuevo ${tipoLabel}`}
       </DialogTitle>
       {showTabs && (

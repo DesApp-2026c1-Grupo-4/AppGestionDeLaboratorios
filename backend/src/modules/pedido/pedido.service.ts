@@ -1,4 +1,10 @@
-import { Injectable, NotFoundException, BadRequestException, Inject, forwardRef } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+  Inject,
+  forwardRef,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Pedido } from './pedido.entity';
@@ -12,7 +18,15 @@ import { HistorialService } from '../historial/historial.service';
 import { ReservaService } from '../reserva/reserva.service';
 import { TareaService } from '../tarea/tarea.service';
 import { EventoPedido } from '../historial/historial-pedido.entity';
-import { CreatePedidoDto, UpdatePedidoDto, QueryPedidoDto, RecursoPedidoDto, RecursoEquipoDto, RecursoMaterialDto, RecursoReactivoDto } from './dto/pedido.dto';
+import {
+  CreatePedidoDto,
+  UpdatePedidoDto,
+  QueryPedidoDto,
+  RecursoPedidoDto,
+  RecursoEquipoDto,
+  RecursoMaterialDto,
+  RecursoReactivoDto,
+} from './dto/pedido.dto';
 import { EstadoPedido } from './pedido.entity';
 
 @Injectable()
@@ -42,12 +56,16 @@ export class PedidoService {
   private excludeKeys(obj: any, keys: string[]): any {
     if (!obj) return obj;
     const result = { ...obj };
-    keys.forEach(key => delete result[key]);
+    keys.forEach((key) => delete result[key]);
     return result;
   }
 
   private excludePedidoKeys(pedido: any): any {
-    return this.excludeKeys(pedido, ['docenteId', 'laboratorioId', 'personalMantenimientoId']);
+    return this.excludeKeys(pedido, [
+      'docenteId',
+      'laboratorioId',
+      'personalMantenimientoId',
+    ]);
   }
 
   private excludePedidoRecursoKeys(pedidoRecurso: any): any {
@@ -56,7 +74,7 @@ export class PedidoService {
 
   async create(createPedidoDto: CreatePedidoDto): Promise<Pedido> {
     const { equipos, materiales, reactivos, ...pedidoData } = createPedidoDto;
-    
+
     const pedido = this.pedidoRepository.create({
       ...pedidoData,
       estado: EstadoPedido.PENDIENTE,
@@ -68,11 +86,16 @@ export class PedidoService {
     await this.savePedidoRecursos(savedPedido.id, reactivos || []);
 
     const pedidoCompleto = await this.findOne(savedPedido.id);
-    
-    const agruparRecursos = async (recursos: (RecursoEquipoDto | RecursoMaterialDto | RecursoReactivoDto)[], tipo: string): Promise<string[]> => {
+
+    const agruparRecursos = async (
+      recursos: (RecursoEquipoDto | RecursoMaterialDto | RecursoReactivoDto)[],
+      tipo: string,
+    ): Promise<string[]> => {
       const nombres: string[] = [];
       for (const r of recursos) {
-        const recurso = await this.recursoRepository.findOneBy({ id: r.recursoId });
+        const recurso = await this.recursoRepository.findOneBy({
+          id: r.recursoId,
+        });
         if (recurso) {
           nombres.push(`- ${recurso.nombre}: ${r.cantidad}`);
         }
@@ -82,11 +105,11 @@ export class PedidoService {
 
     const descripcionRecursos: string[] = [
       `Pedido creado por ${pedidoCompleto?.docente?.nombre || 'Usuario'}.`,
-      ...await agruparRecursos(equipos || [], 'Equipos:'),
-      "",
-      ...await agruparRecursos(materiales || [], 'Materiales:'),
-      "",
-      ...await agruparRecursos(reactivos || [], 'Reactivos:'),
+      ...(await agruparRecursos(equipos || [], 'Equipos:')),
+      '',
+      ...(await agruparRecursos(materiales || [], 'Materiales:')),
+      '',
+      ...(await agruparRecursos(reactivos || [], 'Reactivos:')),
     ];
 
     if (descripcionRecursos.length === 1) {
@@ -102,10 +125,15 @@ export class PedidoService {
     return pedidoCompleto!;
   }
 
-  private async savePedidoRecursos(pedidoId: number, recursos: (RecursoEquipoDto | RecursoMaterialDto | RecursoReactivoDto)[]) {
+  private async savePedidoRecursos(
+    pedidoId: number,
+    recursos: (RecursoEquipoDto | RecursoMaterialDto | RecursoReactivoDto)[],
+  ) {
     if (recursos && recursos.length > 0) {
       for (const r of recursos) {
-        const recurso = await this.recursoRepository.findOneBy({ id: r.recursoId });
+        const recurso = await this.recursoRepository.findOneBy({
+          id: r.recursoId,
+        });
         const pedidoRecurso = this.pedidoRecursoRepository.create({
           pedidoId,
           recursoId: r.recursoId,
@@ -146,7 +174,14 @@ export class PedidoService {
 
   async findAll(query: QueryPedidoDto) {
     await this.autoExpiarVencidos();
-    const { page = 1, limit = 10, estado, fecha, docenteId, personalMantenimientoId } = query;
+    const {
+      page = 1,
+      limit = 10,
+      estado,
+      fecha,
+      docenteId,
+      personalMantenimientoId,
+    } = query;
     const skip = (page - 1) * limit;
 
     const qb = this.pedidoRepository
@@ -171,15 +206,23 @@ export class PedidoService {
     }
 
     if (personalMantenimientoId) {
-      qb.andWhere('pedido.personalMantenimientoId = :personalMantenimientoId', { personalMantenimientoId });
+      qb.andWhere('pedido.personalMantenimientoId = :personalMantenimientoId', {
+        personalMantenimientoId,
+      });
     }
 
-    const [pedidos, total] = await qb.skip(skip).take(limit).orderBy('pedido.creadoEn', 'DESC').getManyAndCount();
+    const [pedidos, total] = await qb
+      .skip(skip)
+      .take(limit)
+      .orderBy('pedido.creadoEn', 'DESC')
+      .getManyAndCount();
 
-    const data = pedidos.map(p => {
+    const data = pedidos.map((p) => {
       const cleaned = this.excludePedidoKeys(p);
       if (cleaned.pedidoRecursos) {
-        cleaned.pedidoRecursos = cleaned.pedidoRecursos.map((pr: any) => this.excludePedidoRecursoKeys(pr));
+        cleaned.pedidoRecursos = cleaned.pedidoRecursos.map((pr: any) =>
+          this.excludePedidoRecursoKeys(pr),
+        );
       }
       return cleaned;
     });
@@ -207,10 +250,12 @@ export class PedidoService {
       ],
     });
     if (!pedido) return null;
-    
+
     const cleaned = this.excludePedidoKeys(pedido);
     if (cleaned.pedidoRecursos) {
-      cleaned.pedidoRecursos = cleaned.pedidoRecursos.map((pr: any) => this.excludePedidoRecursoKeys(pr));
+      cleaned.pedidoRecursos = cleaned.pedidoRecursos.map((pr: any) =>
+        this.excludePedidoRecursoKeys(pr),
+      );
     }
     return cleaned;
   }
@@ -220,7 +265,9 @@ export class PedidoService {
 
     if (equipos) {
       for (const r of equipos) {
-        const exists = await this.recursoRepository.findOneBy({ id: r.recursoId });
+        const exists = await this.recursoRepository.findOneBy({
+          id: r.recursoId,
+        });
         if (!exists) {
           throw new NotFoundException({
             statusCode: 404,
@@ -250,24 +297,53 @@ export class PedidoService {
 
     const cambios: string[] = [];
 
-    if (pedidoData.fecha !== undefined && pedidoData.fecha !== pedidoActual.fecha) {
+    if (
+      pedidoData.fecha !== undefined &&
+      pedidoData.fecha !== pedidoActual.fecha
+    ) {
       cambios.push(`• Fecha: ${pedidoActual.fecha} → ${pedidoData.fecha}`);
     }
-    if (pedidoData.jornada !== undefined && pedidoData.jornada !== pedidoActual.jornada) {
-      cambios.push(`• Jornada: ${pedidoActual.jornada} → ${pedidoData.jornada}`);
+    if (
+      pedidoData.jornada !== undefined &&
+      pedidoData.jornada !== pedidoActual.jornada
+    ) {
+      cambios.push(
+        `• Jornada: ${pedidoActual.jornada} → ${pedidoData.jornada}`,
+      );
     }
-    if (pedidoData.actividad !== undefined && pedidoData.actividad !== pedidoActual.actividad) {
-      cambios.push(`• Actividad: "${pedidoActual.actividad}" → "${pedidoData.actividad}"`);
+    if (
+      pedidoData.actividad !== undefined &&
+      pedidoData.actividad !== pedidoActual.actividad
+    ) {
+      cambios.push(
+        `• Actividad: "${pedidoActual.actividad}" → "${pedidoData.actividad}"`,
+      );
     }
-    if (pedidoData.cantidadAlumnos !== undefined && pedidoData.cantidadAlumnos !== pedidoActual.cantidadAlumnos) {
-      cambios.push(`• Alumnos: ${pedidoActual.cantidadAlumnos} → ${pedidoData.cantidadAlumnos}`);
+    if (
+      pedidoData.cantidadAlumnos !== undefined &&
+      pedidoData.cantidadAlumnos !== pedidoActual.cantidadAlumnos
+    ) {
+      cambios.push(
+        `• Alumnos: ${pedidoActual.cantidadAlumnos} → ${pedidoData.cantidadAlumnos}`,
+      );
     }
-    if (pedidoData.comentarios !== undefined && pedidoData.comentarios !== (pedidoActual.comentarios || '')) {
+    if (
+      pedidoData.comentarios !== undefined &&
+      pedidoData.comentarios !== (pedidoActual.comentarios || '')
+    ) {
       cambios.push(`• Comentarios actualizados`);
     }
-    if (pedidoData.laboratorioId !== undefined && pedidoData.laboratorioId !== pedidoActual.laboratorio?.id) {
+    if (
+      pedidoData.laboratorioId !== undefined &&
+      pedidoData.laboratorioId !== pedidoActual.laboratorio?.id
+    ) {
       const labAnterior = pedidoActual.laboratorio?.nombre || 'Sin laboratorio';
-      const labNuevo = (await this.laboratorioRepository.findOneBy({ id: pedidoData.laboratorioId }))?.nombre || `ID ${pedidoData.laboratorioId}`;
+      const labNuevo =
+        (
+          await this.laboratorioRepository.findOneBy({
+            id: pedidoData.laboratorioId,
+          })
+        )?.nombre || `ID ${pedidoData.laboratorioId}`;
       cambios.push(`• Laboratorio: ${labAnterior} → ${labNuevo}`);
     }
 
@@ -276,11 +352,17 @@ export class PedidoService {
     if (equipos || materiales || reactivos) {
       const recursosAnteriores = pedidoActual.pedidoRecursos || [];
       const newMap = new Map<string, { recursoId: number; cantidad: number }>();
-      for (const r of equipos || []) newMap.set(`equipo-${r.recursoId}`, { ...r, recursoId: r.recursoId });
-      for (const r of materiales || []) newMap.set(`material-${r.recursoId}`, { ...r, recursoId: r.recursoId });
-      for (const r of reactivos || []) newMap.set(`reactivo-${r.recursoId}`, { ...r, recursoId: r.recursoId });
+      for (const r of equipos || [])
+        newMap.set(`equipo-${r.recursoId}`, { ...r, recursoId: r.recursoId });
+      for (const r of materiales || [])
+        newMap.set(`material-${r.recursoId}`, { ...r, recursoId: r.recursoId });
+      for (const r of reactivos || [])
+        newMap.set(`reactivo-${r.recursoId}`, { ...r, recursoId: r.recursoId });
 
-      const oldMap = new Map<string, { recursoId: number; cantidad: number; nombre: string }>();
+      const oldMap = new Map<
+        string,
+        { recursoId: number; cantidad: number; nombre: string }
+      >();
       for (const pr of recursosAnteriores) {
         const tipo = pr.recurso?.tipo?.nombre?.toLowerCase() || 'desconocido';
         oldMap.set(`${tipo}-${pr.recursoId}`, {
@@ -299,7 +381,9 @@ export class PedidoService {
         if (!anterior) {
           recursosAgregados.push(`${nuevo.recursoId}`);
         } else if (anterior.cantidad !== nuevo.cantidad) {
-          recursosModificados.push(`${anterior.nombre}: ${anterior.cantidad} → ${nuevo.cantidad}`);
+          recursosModificados.push(
+            `${anterior.nombre}: ${anterior.cantidad} → ${nuevo.cantidad}`,
+          );
         }
       }
       for (const [key, anterior] of oldMap) {
@@ -311,9 +395,11 @@ export class PedidoService {
       if (recursosAgregados.length > 0) {
         const nombres = await Promise.all(
           recursosAgregados.map(async (id) => {
-            const r = await this.recursoRepository.findOneBy({ id: Number(id) });
+            const r = await this.recursoRepository.findOneBy({
+              id: Number(id),
+            });
             return r?.nombre || `Recurso ${id}`;
-          })
+          }),
         );
         cambios.push(`• Recursos agregados: ${nombres.join(', ')}`);
       }
@@ -321,7 +407,9 @@ export class PedidoService {
         cambios.push(`• Recursos eliminados: ${recursosEliminados.join(', ')}`);
       }
       if (recursosModificados.length > 0) {
-        cambios.push(`• Cantidades modificadas: ${recursosModificados.join(', ')}`);
+        cambios.push(
+          `• Cantidades modificadas: ${recursosModificados.join(', ')}`,
+        );
       }
 
       await this.pedidoRecursoRepository.delete({ pedidoId: id });
@@ -341,7 +429,11 @@ export class PedidoService {
     return (await this.findOne(id))!;
   }
 
-  async contarPorFechaYJornada(fecha: string, jornada: string, personalMantenimientoId?: number): Promise<number> {
+  async contarPorFechaYJornada(
+    fecha: string,
+    jornada: string,
+    personalMantenimientoId?: number,
+  ): Promise<number> {
     await this.autoExpiarVencidos();
     const where: any = { fecha, jornada };
     if (personalMantenimientoId !== undefined) {
@@ -374,7 +466,8 @@ export class PedidoService {
     if (estado === EstadoPedido.ACEPTADO && !pedido.personalMantenimientoId) {
       throw new BadRequestException({
         statusCode: 400,
-        message: 'No se puede cambiar a "Aceptado" sin asignar un personal de mantenimiento. Use el endpoint de aprobación.',
+        message:
+          'No se puede cambiar a "Aceptado" sin asignar un personal de mantenimiento. Use el endpoint de aprobación.',
         error: 'Bad Request',
       });
     }
@@ -390,17 +483,29 @@ export class PedidoService {
       `Estado cambiado de ${estadoAnterior} → ${estado}.`,
     );
 
-    if (estado === EstadoPedido.ACEPTADO && estadoAnterior !== EstadoPedido.ACEPTADO) {
+    if (
+      estado === EstadoPedido.ACEPTADO &&
+      estadoAnterior !== EstadoPedido.ACEPTADO
+    ) {
       await this.reservaService.createFromPedido(id);
       await this.tareaService.createFromPedido(id);
-    } else if (estadoAnterior === EstadoPedido.ACEPTADO && estado !== EstadoPedido.ACEPTADO) {
+    } else if (
+      estadoAnterior === EstadoPedido.ACEPTADO &&
+      estado !== EstadoPedido.ACEPTADO
+    ) {
       await this.reservaService.deleteByPedido(id);
     }
 
     return (await this.findOne(id))!;
   }
 
-  async updateLaboratorio(id: number, laboratorioId: number): Promise<{ success: boolean; laboratorio: { id: number; nombre: string; capacidad: number } }> {
+  async updateLaboratorio(
+    id: number,
+    laboratorioId: number,
+  ): Promise<{
+    success: boolean;
+    laboratorio: { id: number; nombre: string; capacidad: number };
+  }> {
     const pedido = await this.findOne(id);
     if (!pedido) {
       throw new NotFoundException({
@@ -410,7 +515,10 @@ export class PedidoService {
       });
     }
 
-    const laboratorio = await this.laboratorioRepository.findOne({ where: { id: laboratorioId }, relations: ['edificio'] });
+    const laboratorio = await this.laboratorioRepository.findOne({
+      where: { id: laboratorioId },
+      relations: ['edificio'],
+    });
     if (!laboratorio) {
       throw new NotFoundException({
         statusCode: 404,
@@ -442,7 +550,10 @@ export class PedidoService {
     recursoId: number,
     cantidad: number,
     tipoRecurso: string,
-  ): Promise<{ success: boolean; recurso: { id: number; nombre: string; cantidad: number } }> {
+  ): Promise<{
+    success: boolean;
+    recurso: { id: number; nombre: string; cantidad: number };
+  }> {
     const pedido = await this.findOne(id);
     if (!pedido) {
       throw new NotFoundException({
@@ -452,7 +563,10 @@ export class PedidoService {
       });
     }
 
-    const recurso = await this.recursoRepository.findOne({ where: { id: recursoId }, relations: ['tipo'] });
+    const recurso = await this.recursoRepository.findOne({
+      where: { id: recursoId },
+      relations: ['tipo'],
+    });
     if (!recurso) {
       throw new NotFoundException({
         statusCode: 404,
@@ -479,7 +593,8 @@ export class PedidoService {
       }
     }
 
-    const stockDisponible = await this.stockService.getCantidadDisponible(recursoId);
+    const stockDisponible =
+      await this.stockService.getCantidadDisponible(recursoId);
     if (cantidad > stockDisponible) {
       throw new BadRequestException({
         statusCode: 400,
@@ -580,7 +695,10 @@ export class PedidoService {
     };
   }
 
-  async updateJustificacion(id: number, justificacion: string): Promise<{ success: boolean; justificacion: string }> {
+  async updateJustificacion(
+    id: number,
+    justificacion: string,
+  ): Promise<{ success: boolean; justificacion: string }> {
     const pedido = await this.findOne(id);
     if (!pedido) {
       throw new NotFoundException({
@@ -619,7 +737,8 @@ export class PedidoService {
     if (!personalMantenimientoId) {
       throw new BadRequestException({
         statusCode: 400,
-        message: 'Debe asignar un personal de mantenimiento para aprobar el pedido.',
+        message:
+          'Debe asignar un personal de mantenimiento para aprobar el pedido.',
         error: 'Bad Request',
       });
     }
@@ -632,16 +751,26 @@ export class PedidoService {
     });
 
     const recursosSinStock: string[] = [];
-    const movimientosPorRecurso: { recursoId: number; cantidad: number; tipo: string; nombre: string; edificioId?: number }[] = [];
+    const movimientosPorRecurso: {
+      recursoId: number;
+      cantidad: number;
+      tipo: string;
+      nombre: string;
+      edificioId?: number;
+    }[] = [];
 
     for (const pr of pedidoRecursos) {
       const tipoRecurso = pr.recurso?.tipo?.nombre?.toLowerCase();
       const requierePrep = pr.recurso?.requierePreparacion;
 
       if (tipoRecurso === 'reactivo' && requierePrep) {
-        const stockTotal = await this.stockService.getCantidadDisponible(pr.recursoId);
+        const stockTotal = await this.stockService.getCantidadDisponible(
+          pr.recursoId,
+        );
         if (pr.cantidad > stockTotal) {
-          recursosSinStock.push(`${pr.recurso?.nombre} (solicitado: ${pr.cantidad}, disponible derivado: ${stockTotal.toFixed(3)})`);
+          recursosSinStock.push(
+            `${pr.recurso?.nombre} (solicitado: ${pr.cantidad}, disponible derivado: ${stockTotal.toFixed(3)})`,
+          );
         }
 
         const vinculos = await this.reactivoSustanciaRepository.find({
@@ -651,7 +780,9 @@ export class PedidoService {
 
         for (const v of vinculos) {
           const cantidadNecesaria = pr.cantidad * v.cantidad;
-          const stockSustancia = await this.stockService.getCantidadDisponible(v.sustanciaId);
+          const stockSustancia = await this.stockService.getCantidadDisponible(
+            v.sustanciaId,
+          );
           if (cantidadNecesaria > stockSustancia) {
             recursosSinStock.push(
               `${v.sustancia?.nombre} (necesario: ${cantidadNecesaria} para preparar ${pr.cantidad} de ${pr.recurso?.nombre}, disponible: ${stockSustancia.toFixed(3)})`,
@@ -682,7 +813,9 @@ export class PedidoService {
           }
         }
 
-        const tipoMovimientoPrep = pr.recurso?.esReutilizable ? 'en_uso' : 'desecho';
+        const tipoMovimientoPrep = pr.recurso?.esReutilizable
+          ? 'en_uso'
+          : 'desecho';
         movimientosPorRecurso.push({
           recursoId: pr.recursoId,
           edificioId: edificioIdLab,
@@ -691,9 +824,13 @@ export class PedidoService {
           nombre: pr.recurso?.nombre || `Recurso ${pr.recursoId}`,
         });
       } else {
-        const stockTotal = await this.stockService.getCantidadDisponible(pr.recursoId);
+        const stockTotal = await this.stockService.getCantidadDisponible(
+          pr.recursoId,
+        );
         if (pr.cantidad > stockTotal) {
-          recursosSinStock.push(`${pr.recurso?.nombre} (solicitado: ${pr.cantidad}, disponible total: ${stockTotal})`);
+          recursosSinStock.push(
+            `${pr.recurso?.nombre} (solicitado: ${pr.cantidad}, disponible total: ${stockTotal})`,
+          );
         }
 
         let tipoMovimiento: string;
@@ -753,7 +890,7 @@ export class PedidoService {
         recursoId: mov.recursoId,
         edificioId: mov.edificioId,
         cantidad: mov.cantidad,
-        tipo: mov.tipo as 'ingreso' | 'en_uso' | 'desecho' | 'rotura' | 'expirado',
+        tipo: mov.tipo,
         pedidoId: id,
       });
     }
@@ -812,7 +949,9 @@ export class PedidoService {
       });
     }
 
-    await this.pedidoRepository.update(id, { justificacion: justificacion.trim() });
+    await this.pedidoRepository.update(id, {
+      justificacion: justificacion.trim(),
+    });
     await this.updateEstado(id, EstadoPedido.RECHAZADO);
 
     await this.historialService.registrarCambio(
@@ -824,7 +963,9 @@ export class PedidoService {
     return (await this.findOne(id))!;
   }
 
-  async getRecursosConStock(pedidoId: number): Promise<{ pedidoId: number; recursos: any[] }> {
+  async getRecursosConStock(
+    pedidoId: number,
+  ): Promise<{ pedidoId: number; recursos: any[] }> {
     const pedido = await this.findOne(pedidoId);
     if (!pedido) {
       throw new NotFoundException({
@@ -855,7 +996,9 @@ export class PedidoService {
         tipoMovimiento = 'desecho';
       }
 
-      const stockActual = await this.stockService.getCantidadDisponible(pr.recursoId);
+      const stockActual = await this.stockService.getCantidadDisponible(
+        pr.recursoId,
+      );
 
       recursos.push({
         recursoId: pr.recursoId,
@@ -872,8 +1015,17 @@ export class PedidoService {
 
   async getPrevistaStock(pedidoId: number): Promise<{
     pedidoId: number;
-    movimientos: { recurso: string; cantidad: number; tipo: string; accion: string }[];
-    resumen: { totalEquipos: number; totalMateriales: number; totalReactivos: number };
+    movimientos: {
+      recurso: string;
+      cantidad: number;
+      tipo: string;
+      accion: string;
+    }[];
+    resumen: {
+      totalEquipos: number;
+      totalMateriales: number;
+      totalReactivos: number;
+    };
   }> {
     const pedido = await this.findOne(pedidoId);
     if (!pedido) {
@@ -884,7 +1036,12 @@ export class PedidoService {
       });
     }
 
-    const movimientos: { recurso: string; cantidad: number; tipo: string; accion: string }[] = [];
+    const movimientos: {
+      recurso: string;
+      cantidad: number;
+      tipo: string;
+      accion: string;
+    }[] = [];
     let totalEquipos = 0;
     let totalMateriales = 0;
     let totalReactivos = 0;
@@ -925,14 +1082,22 @@ export class PedidoService {
     pedidoId: number,
     laboratorioId: number,
     fecha: string,
-    jornada: string
-  ): Promise<{ valido: boolean; conflictos: string[]; recursosInsuficientes: any[] }> {
+    jornada: string,
+  ): Promise<{
+    valido: boolean;
+    conflictos: string[];
+    recursosInsuficientes: any[];
+  }> {
     const conflictos: string[] = [];
     const recursosInsuficientes: any[] = [];
 
     const pedido = await this.pedidoRepository.findOne({
       where: { id: pedidoId },
-      relations: ['pedidoRecursos', 'pedidoRecursos.recurso', 'pedidoRecursos.recurso.tipo'],
+      relations: [
+        'pedidoRecursos',
+        'pedidoRecursos.recurso',
+        'pedidoRecursos.recurso.tipo',
+      ],
     });
 
     if (!pedido) {
@@ -940,23 +1105,45 @@ export class PedidoService {
     }
 
     if (pedido.estado !== EstadoPedido.EN_CURSO) {
-      conflictos.push('El pedido debe estar en estado "En Curso" para validar disponibilidad');
+      conflictos.push(
+        'El pedido debe estar en estado "En Curso" para validar disponibilidad',
+      );
     }
 
-    const hayConflictoLaboratorio = await this.reservaService.verificarDisponibilidadLaboratorio(
-      laboratorioId, fecha, jornada
-    );
+    const hayConflictoLaboratorio =
+      await this.reservaService.verificarDisponibilidadLaboratorio(
+        laboratorioId,
+        fecha,
+        jornada,
+      );
     if (hayConflictoLaboratorio) {
-      conflictos.push(`El laboratorio está ocupado en la fecha y jornada especificadas`);
+      conflictos.push(
+        `El laboratorio está ocupado en la fecha y jornada especificadas`,
+      );
     }
 
-    const equiposDisp = await this.reservaService.getEquiposDisponibles(fecha, jornada);
-    const materialesDisp = await this.reservaService.getMaterialesDisponibles(fecha, jornada);
-    const reactivosDisp = await this.reservaService.getReactivosDisponibles(fecha, jornada);
+    const equiposDisp = await this.reservaService.getEquiposDisponibles(
+      fecha,
+      jornada,
+    );
+    const materialesDisp = await this.reservaService.getMaterialesDisponibles(
+      fecha,
+      jornada,
+    );
+    const reactivosDisp = await this.reservaService.getReactivosDisponibles(
+      fecha,
+      jornada,
+    );
 
-    const equiposMap = new Map(equiposDisp.equipos.map(e => [e.recursoId, e.cantidadDisponible]));
-    const materialesMap = new Map(materialesDisp.materiales.map(m => [m.recursoId, m.disponible]));
-    const reactivosMap = new Map(reactivosDisp.reactivos.map(r => [r.recursoId, r.disponible]));
+    const equiposMap = new Map(
+      equiposDisp.equipos.map((e) => [e.recursoId, e.cantidadDisponible]),
+    );
+    const materialesMap = new Map(
+      materialesDisp.materiales.map((m) => [m.recursoId, m.disponible]),
+    );
+    const reactivosMap = new Map(
+      reactivosDisp.reactivos.map((r) => [r.recursoId, r.disponible]),
+    );
 
     for (const pr of pedido.pedidoRecursos || []) {
       const tipoRecurso = pr.recurso?.tipo?.nombre;
@@ -1000,7 +1187,8 @@ export class PedidoService {
       }
     }
 
-    const valido = conflictos.length === 0 && recursosInsuficientes.length === 0;
+    const valido =
+      conflictos.length === 0 && recursosInsuficientes.length === 0;
 
     return { valido, conflictos, recursosInsuficientes };
   }
@@ -1018,6 +1206,8 @@ export class PedidoService {
         'pedidoRecursos',
         'pedidoRecursos.recurso',
         'pedidoRecursos.recurso.tipo',
+        'reservasEquipo',
+        'reservasEquipo.equipo',
       ],
     });
 
@@ -1025,12 +1215,24 @@ export class PedidoService {
       throw new NotFoundException(`Pedido con ID ${pedidoId} no encontrado`);
     }
 
+    const reservasEquipo = (pedido.reservasEquipo || []).reduce(
+      (map, re) => {
+        const recursoId = re.equipo?.recursoId;
+        if (recursoId != null) {
+          if (!map.has(recursoId)) map.set(recursoId, []);
+          map.get(recursoId)!.push(re.equipoId);
+        }
+        return map;
+      },
+      new Map<number, number[]>(),
+    );
+
     const equipos: any[] = [];
     const materiales: any[] = [];
     const reactivos: any[] = [];
 
     for (const pr of pedido.pedidoRecursos || []) {
-      const item = {
+      const item: Record<string, unknown> = {
         recursoId: pr.recursoId,
         nombre: pr.recurso?.nombre || '',
         cantidad: pr.cantidad,
@@ -1038,6 +1240,10 @@ export class PedidoService {
 
       const tipoRecurso = pr.recurso?.tipo?.nombre;
       if (tipoRecurso === 'equipo') {
+        const equipoIds = reservasEquipo.get(pr.recursoId);
+        if (equipoIds?.length) {
+          item.equipoIds = equipoIds;
+        }
         equipos.push(item);
       } else if (tipoRecurso === 'material') {
         materiales.push(item);
@@ -1076,13 +1282,14 @@ export class PedidoService {
       throw new NotFoundException(`Pedido con ID ${pedidoId} no encontrado`);
     }
 
-    const recursoIds = (pedido.pedidoRecursos || []).map(pr => pr.recursoId);
+    const recursoIds = (pedido.pedidoRecursos || []).map((pr) => pr.recursoId);
 
     const stockPorRecurso: { recursoId: number; cantidadActual: number }[] =
       await Promise.all(
         recursoIds.map(async (recursoId) => ({
           recursoId,
-          cantidadActual: await this.stockService.getCantidadDisponible(recursoId),
+          cantidadActual:
+            await this.stockService.getCantidadDisponible(recursoId),
         })),
       );
 

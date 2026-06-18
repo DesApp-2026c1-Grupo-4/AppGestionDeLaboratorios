@@ -12,7 +12,7 @@ export class LaboratorioService {
 
   private excludeKeys(obj: any, keys: string[]): any {
     const result = { ...obj };
-    keys.forEach(key => delete result[key]);
+    keys.forEach((key) => delete result[key]);
     return result;
   }
 
@@ -21,7 +21,7 @@ export class LaboratorioService {
       relations: ['edificio'],
       order: { nombre: 'ASC' },
     });
-    return labs.map(l => this.excludeKeys(l, ['edificioId']));
+    return labs.map((l) => this.excludeKeys(l, ['edificioId']));
   }
 
   async findOne(id: number): Promise<Laboratorio | null> {
@@ -55,7 +55,9 @@ export class LaboratorioService {
     }
   }
 
-  async getDisponiblesPorCapacidad(cantidadAlumnos: number): Promise<Laboratorio[]> {
+  async getDisponiblesPorCapacidad(
+    cantidadAlumnos: number,
+  ): Promise<Laboratorio[]> {
     const cantidad = Number(cantidadAlumnos) || 0;
     const labs = await this.laboratorioRepository
       .createQueryBuilder('laboratorio')
@@ -65,6 +67,6 @@ export class LaboratorioService {
       .orderBy('laboratorio.nombre', 'ASC')
       .getMany();
 
-    return labs.map(l => this.excludeKeys(l, ['edificioId']));
+    return labs.map((l) => this.excludeKeys(l, ['edificioId']));
   }
 }

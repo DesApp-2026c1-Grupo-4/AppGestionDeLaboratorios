@@ -28,17 +28,18 @@ export class HistorialController {
           pedidoId: 42,
           fecha: '2026-05-01T09:00:00.000Z',
           tipoCambio: 'creacion',
-          descripcion: 'Pedido creado por Dr. Carlos Ramírez.'
+          descripcion: 'Pedido creado por Dr. Carlos Ramírez.',
         },
         {
           id: 2,
           pedidoId: 42,
           fecha: '2026-05-02T11:15:00.000Z',
           tipoCambio: 'cambio_recursos',
-          descripcion: 'Recursos actualizados: se agregaron 2 microscopios ópticos y 25 portaobjetos.'
-        }
-      ]
-    }
+          descripcion:
+            'Recursos actualizados: se agregaron 2 microscopios ópticos y 25 portaobjetos.',
+        },
+      ],
+    },
   })
   @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
   async obtenerPorPedido(@Param('pedidoId') pedidoId: string) {

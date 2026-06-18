@@ -56,7 +56,7 @@ describe("RecursoDialog", () => {
     expect(screen.getByLabelText("Nombre")).toBeInTheDocument();
     expect(screen.getByLabelText("Unidad de medida")).toBeInTheDocument();
     expect(screen.getByText("Requiere preparación previa")).toBeInTheDocument();
-    expect(screen.getByText("Es reutilizable")).toBeInTheDocument();
+    expect(screen.queryByText("Es reutilizable")).not.toBeInTheDocument();
   });
 
   it("no muestra switch de preparacion ni reutilizable para sustancias basicas", () => {

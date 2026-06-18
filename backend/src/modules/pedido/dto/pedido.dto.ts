@@ -1,5 +1,16 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsString, IsNumber, IsOptional, IsDateString, IsArray, ValidateNested, IsEnum, IsPositive, IsInt, Min } from 'class-validator';
+import {
+  IsString,
+  IsNumber,
+  IsOptional,
+  IsDateString,
+  IsArray,
+  ValidateNested,
+  IsEnum,
+  IsPositive,
+  IsInt,
+  Min,
+} from 'class-validator';
 import { Type } from 'class-transformer';
 import { EstadoPedido } from '../pedido.entity';
 import { IsMultiploDe025 } from '../../../common/validators/is-multiplo-de-025.validator';
@@ -52,11 +63,18 @@ export class CreatePedidoDto {
   @IsDateString()
   fecha!: string;
 
-  @ApiProperty({ description: 'Jornada (Mañana/Tarde/Noche)', example: 'Mañana', enum: ['Mañana', 'Tarde', 'Noche'] })
+  @ApiProperty({
+    description: 'Jornada (Mañana/Tarde/Noche)',
+    example: 'Mañana',
+    enum: ['Mañana', 'Tarde', 'Noche'],
+  })
   @IsString()
   jornada!: string;
 
-  @ApiProperty({ description: 'Descripción de la actividad', example: 'Práctica de Química' })
+  @ApiProperty({
+    description: 'Descripción de la actividad',
+    example: 'Práctica de Química',
+  })
   @IsString()
   actividad!: string;
 
@@ -64,7 +82,11 @@ export class CreatePedidoDto {
   @IsNumber()
   cantidadAlumnos!: number;
 
-  @ApiProperty({ description: 'Comentarios adicionales', required: false, example: 'Necesito materiales para experimentos' })
+  @ApiProperty({
+    description: 'Comentarios adicionales',
+    required: false,
+    example: 'Necesito materiales para experimentos',
+  })
   @IsOptional()
   @IsString()
   comentarios?: string;
@@ -73,24 +95,46 @@ export class CreatePedidoDto {
   @IsNumber()
   docenteId!: number;
 
-  @ApiProperty({ description: 'ID del laboratorio solicitado', example: 1, required: false })
+  @ApiProperty({
+    description: 'ID del laboratorio solicitado',
+    example: 1,
+    required: false,
+  })
   @IsOptional()
   @IsNumber()
   laboratorioId?: number;
 
-  @ApiProperty({ description: 'Lista de equipos solicitados', type: [RecursoEquipoDto], example: [{ recursoId: 1, cantidad: 5 }, { recursoId: 2, cantidad: 10 }] })
+  @ApiProperty({
+    description: 'Lista de equipos solicitados',
+    type: [RecursoEquipoDto],
+    example: [
+      { recursoId: 1, cantidad: 5 },
+      { recursoId: 2, cantidad: 10 },
+    ],
+  })
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => RecursoEquipoDto)
   equipos!: RecursoEquipoDto[];
 
-  @ApiProperty({ description: 'Lista de materiales solicitados', type: [RecursoMaterialDto], example: [{ recursoId: 3, cantidad: 20 }] })
+  @ApiProperty({
+    description: 'Lista de materiales solicitados',
+    type: [RecursoMaterialDto],
+    example: [{ recursoId: 3, cantidad: 20 }],
+  })
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => RecursoMaterialDto)
   materiales!: RecursoMaterialDto[];
 
-  @ApiProperty({ description: 'Lista de reactivos solicitados', type: [RecursoReactivoDto], example: [{ recursoId: 4, cantidad: 0.75 }, { recursoId: 5, cantidad: 1.5 }] })
+  @ApiProperty({
+    description: 'Lista de reactivos solicitados',
+    type: [RecursoReactivoDto],
+    example: [
+      { recursoId: 4, cantidad: 0.75 },
+      { recursoId: 5, cantidad: 1.5 },
+    ],
+  })
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => RecursoReactivoDto)
@@ -98,7 +142,11 @@ export class CreatePedidoDto {
 }
 
 export class UpdatePedidoDto {
-  @ApiProperty({ description: 'Fecha del pedido', example: '2026-05-10', required: false })
+  @ApiProperty({
+    description: 'Fecha del pedido',
+    example: '2026-05-10',
+    required: false,
+  })
   @IsOptional()
   @IsDateString()
   fecha?: string;
@@ -113,7 +161,11 @@ export class UpdatePedidoDto {
   @IsString()
   actividad?: string;
 
-  @ApiProperty({ description: 'Cantidad de alumnos', example: 25, required: false })
+  @ApiProperty({
+    description: 'Cantidad de alumnos',
+    example: 25,
+    required: false,
+  })
   @IsOptional()
   @IsNumber()
   cantidadAlumnos?: number;
@@ -151,35 +203,59 @@ export class UpdatePedidoDto {
 }
 
 export class QueryPedidoDto {
-  @ApiProperty({ description: 'Página para paginación', required: false, example: 1 })
+  @ApiProperty({
+    description: 'Página para paginación',
+    required: false,
+    example: 1,
+  })
   @IsOptional()
   @IsNumber()
   @Type(() => Number)
   page?: number;
 
-  @ApiProperty({ description: 'Límite de resultados', required: false, example: 10 })
+  @ApiProperty({
+    description: 'Límite de resultados',
+    required: false,
+    example: 10,
+  })
   @IsOptional()
   @IsNumber()
   @Type(() => Number)
   limit?: number;
 
-  @ApiProperty({ description: 'Filtrar por estado', required: false, example: 'Pendiente' })
+  @ApiProperty({
+    description: 'Filtrar por estado',
+    required: false,
+    example: 'Pendiente',
+  })
   @IsOptional()
   @IsString()
   estado?: string;
 
-  @ApiProperty({ description: 'Filtrar por fecha', required: false, example: '2026-05-10' })
+  @ApiProperty({
+    description: 'Filtrar por fecha',
+    required: false,
+    example: '2026-05-10',
+  })
   @IsOptional()
   @IsDateString()
   fecha?: string;
 
-  @ApiProperty({ description: 'Filtrar por ID de docente', required: false, example: 1 })
+  @ApiProperty({
+    description: 'Filtrar por ID de docente',
+    required: false,
+    example: 1,
+  })
   @IsOptional()
   @IsNumber()
   @Type(() => Number)
   docenteId?: number;
 
-  @ApiProperty({ description: 'Filtrar por ID de personal de mantenimiento', required: false, example: 1 })
+  @ApiProperty({
+    description: 'Filtrar por ID de personal de mantenimiento',
+    required: false,
+    example: 1,
+  })
   @IsOptional()
   @IsNumber()
   @Type(() => Number)
@@ -187,15 +263,25 @@ export class QueryPedidoDto {
 }
 
 export class CantidadPedidosQueryDto {
-  @ApiProperty({ description: 'Fecha en formato YYYY-MM-DD', example: '2026-05-15' })
+  @ApiProperty({
+    description: 'Fecha en formato YYYY-MM-DD',
+    example: '2026-05-15',
+  })
   @IsDateString()
   fecha!: string;
 
-  @ApiProperty({ description: 'Jornada: Mañana, Tarde o Noche', example: 'Mañana' })
+  @ApiProperty({
+    description: 'Jornada: Mañana, Tarde o Noche',
+    example: 'Mañana',
+  })
   @IsString()
   jornada!: string;
 
-  @ApiProperty({ description: 'ID del personal de mantenimiento', required: false, example: 2 })
+  @ApiProperty({
+    description: 'ID del personal de mantenimiento',
+    required: false,
+    example: 2,
+  })
   @IsOptional()
   @IsNumber()
   @Type(() => Number)
@@ -206,7 +292,7 @@ export class UpdateEstadoPedidoDto {
   @ApiProperty({
     description: 'Nuevo estado del pedido',
     enum: EstadoPedido,
-    example: 'En Curso'
+    example: 'En Curso',
   })
   @IsEnum(EstadoPedido)
   estado!: EstadoPedido;
@@ -219,7 +305,11 @@ export class UpdateLaboratorioEvaluacionDto {
 }
 
 export class UpdateCantidadRecursoDto {
-  @ApiProperty({ description: 'Nueva cantidad (debe ser mayor a 0 y múltiplo de 0.25 para reactivos)', example: 5 })
+  @ApiProperty({
+    description:
+      'Nueva cantidad (debe ser mayor a 0 y múltiplo de 0.25 para reactivos)',
+    example: 5,
+  })
   @IsNumber()
   @IsPositive({ message: 'La cantidad debe ser un número positivo' })
   @IsMultiploDe025()
@@ -227,7 +317,10 @@ export class UpdateCantidadRecursoDto {
 }
 
 export class UpdateJustificacionDto {
-  @ApiProperty({ description: 'Justificación del evaluador', example: 'El laboratorio no tiene capacidad suficiente' })
+  @ApiProperty({
+    description: 'Justificación del evaluador',
+    example: 'El laboratorio no tiene capacidad suficiente',
+  })
   @IsOptional()
   @IsString()
   justificacion?: string;
@@ -256,8 +349,18 @@ export class EvaluacionResponseDto {
 }
 
 export class AprobarPedidoDto {
-  @ApiProperty({ description: 'ID del personal de mantenimiento asignado', required: true, example: 1 })
-  @IsNumber({}, { message: 'Debe seleccionar un personal de mantenimiento para aprobar el pedido' })
+  @ApiProperty({
+    description: 'ID del personal de mantenimiento asignado',
+    required: true,
+    example: 1,
+  })
+  @IsNumber(
+    {},
+    {
+      message:
+        'Debe seleccionar un personal de mantenimiento para aprobar el pedido',
+    },
+  )
   personalMantenimientoId!: number;
 }
 
@@ -266,11 +369,17 @@ export class ValidarDisponibilidadDto {
   @IsNumber()
   laboratorioId!: number;
 
-  @ApiProperty({ description: 'Fecha en formato YYYY-MM-DD', example: '2026-05-15' })
+  @ApiProperty({
+    description: 'Fecha en formato YYYY-MM-DD',
+    example: '2026-05-15',
+  })
   @IsString()
   fecha!: string;
 
-  @ApiProperty({ description: 'Jornada: Mañana, Tarde o Noche', example: 'Mañana' })
+  @ApiProperty({
+    description: 'Jornada: Mañana, Tarde o Noche',
+    example: 'Mañana',
+  })
   @IsString()
   jornada!: string;
 }

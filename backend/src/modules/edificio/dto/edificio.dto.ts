@@ -7,19 +7,31 @@ export class CreateEdificioDto {
   @IsNotEmpty()
   nombre!: string;
 
-  @ApiProperty({ description: 'Ubicación del edificio', required: false, example: 'Campus Central' })
+  @ApiProperty({
+    description: 'Ubicación del edificio',
+    required: false,
+    example: 'Campus Central',
+  })
   @IsOptional()
   @IsString()
   ubicacion?: string;
 }
 
 export class UpdateEdificioDto {
-  @ApiProperty({ description: 'Nombre del edificio', required: false, example: 'Edificio A' })
+  @ApiProperty({
+    description: 'Nombre del edificio',
+    required: false,
+    example: 'Edificio A',
+  })
   @IsOptional()
   @IsString()
   nombre?: string;
 
-  @ApiProperty({ description: 'Ubicación del edificio', required: false, example: 'Campus Central' })
+  @ApiProperty({
+    description: 'Ubicación del edificio',
+    required: false,
+    example: 'Campus Central',
+  })
   @IsOptional()
   @IsString()
   ubicacion?: string;

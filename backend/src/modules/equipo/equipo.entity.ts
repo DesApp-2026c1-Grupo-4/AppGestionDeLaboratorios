@@ -1,4 +1,12 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, OneToMany, JoinColumn, DeleteDateColumn } from 'typeorm';
+import {
+  Entity,
+  PrimaryGeneratedColumn,
+  Column,
+  ManyToOne,
+  OneToMany,
+  JoinColumn,
+  DeleteDateColumn,
+} from 'typeorm';
 import { ApiProperty } from '@nestjs/swagger';
 import { Recurso } from '../recurso/recurso.entity';
 import { Laboratorio } from '../laboratorio/laboratorio.entity';
@@ -24,15 +32,24 @@ export class Equipo {
   @Column({ length: 20, default: EstadoEquipo.DISPONIBLE })
   estado!: EstadoEquipo;
 
-  @ApiProperty({ description: 'ID del laboratorio donde está asignado', required: false })
+  @ApiProperty({
+    description: 'ID del laboratorio donde está asignado',
+    required: false,
+  })
   @Column({ nullable: true })
   laboratorioId?: number;
 
-  @ApiProperty({ description: 'Indica si el equipo puede moverse entre laboratorios', required: false })
+  @ApiProperty({
+    description: 'Indica si el equipo puede moverse entre laboratorios',
+    required: false,
+  })
   @Column({ default: true })
   esMovible!: boolean;
 
-  @ApiProperty({ description: 'Cantidad total de usos del equipo', example: 10 })
+  @ApiProperty({
+    description: 'Cantidad total de usos del equipo',
+    example: 10,
+  })
   @Column()
   cantidadUsos!: number;
 

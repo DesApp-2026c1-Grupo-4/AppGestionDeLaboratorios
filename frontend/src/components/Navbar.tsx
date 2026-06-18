@@ -92,7 +92,7 @@ export function Navbar() {
               else if (currentUser.role === 'Gestor') navigate('/gestor');
             }}
           >
-            Sistema de Pedidos de Laboratorio
+            GestionLab
           </Typography>
 
           {isMobile ? (

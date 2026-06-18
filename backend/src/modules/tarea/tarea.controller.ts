@@ -1,8 +1,31 @@
-import { Controller, Get, Post, Put, Delete, Body, Param, HttpCode, HttpStatus, Patch } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBody, ApiParam } from '@nestjs/swagger';
+import {
+  Controller,
+  Get,
+  Post,
+  Put,
+  Delete,
+  Body,
+  Param,
+  HttpCode,
+  HttpStatus,
+  Patch,
+} from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBody,
+  ApiParam,
+} from '@nestjs/swagger';
 import { TareaService, ProgresoTareas } from './tarea.service';
 import { Tarea } from './tarea.entity';
-import { CreateTareaDto, CreateTareaBatchDto, UpdateTareaDto, UpdateEstadoTareaDto, UpdateTareasBatchEstadoDto } from './dto/tarea.dto';
+import {
+  CreateTareaDto,
+  CreateTareaBatchDto,
+  UpdateTareaDto,
+  UpdateEstadoTareaDto,
+  UpdateTareasBatchEstadoDto,
+} from './dto/tarea.dto';
 
 @ApiTags('Tareas')
 @Controller('tareas')
@@ -19,10 +42,18 @@ export class TareaController {
     schema: {
       type: 'array',
       example: [
-        { id: 1, descripcion: 'Preparar solución de ácido salicílico (50 mL)', estado: 'pendiente' },
-        { id: 2, descripcion: 'Verificar stock de anhídrido acético', estado: 'completada' }
-      ]
-    }
+        {
+          id: 1,
+          descripcion: 'Preparar solución de ácido salicílico (50 mL)',
+          estado: 'pendiente',
+        },
+        {
+          id: 2,
+          descripcion: 'Verificar stock de anhídrido acético',
+          estado: 'completada',
+        },
+      ],
+    },
   })
   @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
   async findByPedido(@Param('pedidoId') pedidoId: string) {
@@ -42,9 +73,9 @@ export class TareaController {
         total: 10,
         completadas: 7,
         pendientes: 3,
-        porcentaje: 70
-      }
-    }
+        porcentaje: 70,
+      },
+    },
   })
   @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
   async getProgreso(@Param('pedidoId') pedidoId: string) {
@@ -63,9 +94,9 @@ export class TareaController {
       example: {
         id: 11,
         descripcion: 'Nueva tarea de preparación',
-        estado: 'pendiente'
-      }
-    }
+        estado: 'pendiente',
+      },
+    },
   })
   @ApiResponse({ status: 400, description: 'Datos inválidos' })
   @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
@@ -74,9 +105,9 @@ export class TareaController {
       type: 'object',
       example: {
         pedidoId: 42,
-        descripcion: 'Nueva tarea de preparación'
-      }
-    }
+        descripcion: 'Nueva tarea de preparación',
+      },
+    },
   })
   create(@Body() createDto: CreateTareaDto) {
     return this.tareaService.create(createDto);
@@ -94,9 +125,9 @@ export class TareaController {
       example: [
         { id: 11, descripcion: 'Tarea 1', estado: 'pendiente' },
         { id: 12, descripcion: 'Tarea 2', estado: 'pendiente' },
-        { id: 13, descripcion: 'Tarea 3', estado: 'pendiente' }
-      ]
-    }
+        { id: 13, descripcion: 'Tarea 3', estado: 'pendiente' },
+      ],
+    },
   })
   @ApiResponse({ status: 400, description: 'Datos inválidos' })
   @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
@@ -108,10 +139,10 @@ export class TareaController {
         tareas: [
           { descripcion: 'Tarea 1' },
           { descripcion: 'Tarea 2' },
-          { descripcion: 'Tarea 3' }
-        ]
-      }
-    }
+          { descripcion: 'Tarea 3' },
+        ],
+      },
+    },
   })
   createBatch(@Body() createBatchDto: CreateTareaBatchDto) {
     return this.tareaService.createBatch(createBatchDto);
@@ -123,7 +154,7 @@ export class TareaController {
   @ApiResponse({
     status: 200,
     description: 'Tarea encontrada',
-    type: Tarea
+    type: Tarea,
   })
   @ApiResponse({ status: 404, description: 'Tarea no encontrada' })
   findOne(@Param('id') id: string) {
@@ -131,7 +162,9 @@ export class TareaController {
   }
 
   @Patch(':id')
-  @ApiOperation({ summary: 'Actualizar una tarea (cambiar descripción o estado)' })
+  @ApiOperation({
+    summary: 'Actualizar una tarea (cambiar descripción o estado)',
+  })
   @ApiParam({ name: 'id', description: 'ID de la tarea', type: Number })
   @ApiResponse({
     status: 200,
@@ -142,9 +175,9 @@ export class TareaController {
       example: {
         id: 1,
         descripcion: 'Nueva descripción',
-        estado: 'completada'
-      }
-    }
+        estado: 'completada',
+      },
+    },
   })
   @ApiResponse({ status: 400, description: 'Datos inválidos' })
   @ApiResponse({ status: 404, description: 'Tarea no encontrada' })
@@ -153,9 +186,9 @@ export class TareaController {
       type: 'object',
       example: {
         descripcion: 'Nueva descripción',
-        estado: 'completada'
-      }
-    }
+        estado: 'completada',
+      },
+    },
   })
   update(@Param('id') id: string, @Body() updateDto: UpdateTareaDto) {
     return this.tareaService.update(+id, updateDto);
@@ -173,9 +206,9 @@ export class TareaController {
       example: {
         id: 1,
         descripcion: 'Preparar solución de ácido salicílico',
-        estado: 'completada'
-      }
-    }
+        estado: 'completada',
+      },
+    },
   })
   @ApiResponse({ status: 400, description: 'Estado inválido' })
   @ApiResponse({ status: 404, description: 'Tarea no encontrada' })
@@ -183,11 +216,14 @@ export class TareaController {
     schema: {
       type: 'object',
       example: {
-        estado: 'completada'
-      }
-    }
+        estado: 'completada',
+      },
+    },
   })
-  updateEstado(@Param('id') id: string, @Body() updateDto: UpdateEstadoTareaDto) {
+  updateEstado(
+    @Param('id') id: string,
+    @Body() updateDto: UpdateEstadoTareaDto,
+  ) {
     return this.tareaService.updateEstado(+id, updateDto.estado);
   }
 
@@ -202,7 +238,9 @@ export class TareaController {
   }
 
   @Patch('pedido/:pedidoId/batch-estado')
-  @ApiOperation({ summary: 'Cambiar el estado de todas las tareas de un pedido' })
+  @ApiOperation({
+    summary: 'Cambiar el estado de todas las tareas de un pedido',
+  })
   @ApiParam({ name: 'pedidoId', description: 'ID del pedido', type: Number })
   @ApiResponse({
     status: 200,
@@ -210,20 +248,23 @@ export class TareaController {
     schema: {
       type: 'object',
       example: {
-        actualizadas: 10
-      }
-    }
+        actualizadas: 10,
+      },
+    },
   })
   @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
   @ApiBody({
     schema: {
       type: 'object',
       example: {
-        estado: 'completada'
-      }
-    }
+        estado: 'completada',
+      },
+    },
   })
-  updateBatchEstado(@Param('pedidoId') pedidoId: string, @Body() updateDto: UpdateTareasBatchEstadoDto) {
+  updateBatchEstado(
+    @Param('pedidoId') pedidoId: string,
+    @Body() updateDto: UpdateTareasBatchEstadoDto,
+  ) {
     return this.tareaService.updateBatchEstado(+pedidoId, updateDto);
   }
 }

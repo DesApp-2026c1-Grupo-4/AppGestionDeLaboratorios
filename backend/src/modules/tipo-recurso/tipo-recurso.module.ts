@@ -1,4 +1,10 @@
-import { Module, NestModule, MiddlewareConsumer, RequestMethod, Injectable } from '@nestjs/common';
+import {
+  Module,
+  NestModule,
+  MiddlewareConsumer,
+  RequestMethod,
+  Injectable,
+} from '@nestjs/common';
 import { TypeOrmModule, InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { TipoRecurso } from './tipo-recurso.entity';
@@ -9,7 +15,8 @@ import { ValidateEntityExistsMiddleware } from '../../common/middlewares/validat
 @Injectable()
 export class TiposRecursoExistsMiddleware extends ValidateEntityExistsMiddleware {
   constructor(
-    @InjectRepository(TipoRecurso) tipoRecursoRepository: Repository<TipoRecurso>,
+    @InjectRepository(TipoRecurso)
+    tipoRecursoRepository: Repository<TipoRecurso>,
   ) {
     super(tipoRecursoRepository, 'Tipo de Recurso');
   }

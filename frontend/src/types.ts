@@ -549,6 +549,7 @@ export interface RecursoAgrupadoItem {
   recursoId: number;
   nombre: string;
   cantidad: number;
+  equipoIds?: number[];
 }
 
 export interface PedidoRecursosAgrupados {

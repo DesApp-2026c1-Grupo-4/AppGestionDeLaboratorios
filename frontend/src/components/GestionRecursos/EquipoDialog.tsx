@@ -25,12 +25,12 @@ export function EquipoDialog({ open, equipo, recursos, laboratorios, onClose, on
   const [estadoInicial, setEstadoInicial] = useState<Equipo["estado"] | null>(null);
 
   const emptyInst = useMemo(() => ({
-    recurso_id: recursos[0]?.id ?? 0,
+    recurso_id: 0,
     estado: "disponible" as Equipo["estado"],
     laboratorio_id: 0,
     es_movible: false,
     cantidad_usos: 10,
-  }), [recursos]);
+  }), []);
   const [inst, setInst] = useState(emptyInst);
 
   const emptyRec = useMemo(() => ({ nombre: "", requiere_preparacion: false }), []);
@@ -143,18 +143,17 @@ export function EquipoDialog({ open, equipo, recursos, laboratorios, onClose, on
             </Box>
           )}
 
-          {!isEdit && !modoNuevo && (
+            {!isEdit && !modoNuevo && (
             <TextField
               select
               label="Tipo de equipo (catálogo)"
               fullWidth
-              value={inst.recurso_id}
+              value={inst.recurso_id || ""}
               onChange={e => setInst(f => ({ ...f, recurso_id: Number(e.target.value) }))}
               onBlur={() => handleBlur('recurso_id')}
               error={touched.recurso_id && errorsInst.recurso_id}
-              helperText={touched.recurso_id && errorsInst.recurso_id ? "Requerido" : ""}
+              helperText={touched.recurso_id && errorsInst.recurso_id ? "Seleccioná un tipo de equipo" : ""}
             >
-              <MenuItem value={0}>Seleccionar tipo...</MenuItem>
               {recursos.map(r => (
                 <MenuItem key={r.id} value={r.id}>{r.nombre}</MenuItem>
               ))}

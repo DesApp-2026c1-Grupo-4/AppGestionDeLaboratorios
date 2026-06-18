@@ -110,12 +110,13 @@ export function RecursosEditables({
   const handleRemoveItem = async (section: "equipos" | "materiales" | "reactivos", itemId: string) => {
     const esUltimoRecursoOblicatorio = 
       (section === "equipos" && equipos.length === 1) || 
-      (section === "materiales" && materiales.length === 1);
+      (section === "materiales" && materiales.length === 1) ||
+      (section === "reactivos" && reactivos.length === 1);
 
     if (esUltimoRecursoOblicatorio) {
       return { 
         éxito: false, 
-        mensaje: `No se puede eliminar el último ${section === "equipos" ? "equipo" : "material"}. El pedido debe tener al menos uno.` 
+        mensaje: `No se puede eliminar el último ${section === "equipos" ? "equipo" : section === "materiales" ? "material" : "reactivo"}. El pedido debe tener al menos uno.` 
       };
     }
 
@@ -340,7 +341,8 @@ export function RecursosEditables({
                       {(() => {
                           const esUltimoRecursoOblicatorio = 
                             (recurso.label === "Equipos" && equipos.length === 1) || 
-                            (recurso.label === "Materiales" && materiales.length === 1);
+                            (recurso.label === "Materiales" && materiales.length === 1) ||
+                            (recurso.label === "Reactivos" && reactivos.length === 1);
                           return (
                           <Button
                             size="small"

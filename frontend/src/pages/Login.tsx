@@ -135,7 +135,7 @@ export function Login() {
     <Container maxWidth="md" sx={{ py: 6 }}>
       <Box sx={{ textAlign: "center", mb: 4 }}>
         <Typography variant="h4" gutterBottom>
-          Sistema de Pedidos de Laboratorio
+          GestionLab
         </Typography>
         <Typography variant="body1" color="text.secondary">
           Seleccione su rol para continuar.
