@@ -13,7 +13,13 @@ import { ReservaEquipo } from '../reserva/entities/reserva-equipo.entity';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Tarea, Pedido, Recurso, TipoRecurso, ReservaEquipo]),
+    TypeOrmModule.forFeature([
+      Tarea,
+      Pedido,
+      Recurso,
+      TipoRecurso,
+      ReservaEquipo,
+    ]),
     forwardRef(() => HistorialModule),
     forwardRef(() => EquipoModule),
   ],

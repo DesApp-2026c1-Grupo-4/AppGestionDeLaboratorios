@@ -1,4 +1,10 @@
-import { Injectable, NotFoundException, BadRequestException, Inject, forwardRef } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+  Inject,
+  forwardRef,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Tarea } from './tarea.entity';
@@ -6,7 +12,13 @@ import { Pedido } from '../pedido/pedido.entity';
 import { Recurso } from '../recurso/recurso.entity';
 import { HistorialService } from '../historial/historial.service';
 import { EventoTarea } from '../historial/historial-pedido.entity';
-import { CreateTareaDto, CreateTareaBatchDto, UpdateTareaDto, UpdateTareasBatchEstadoDto, EstadoTarea } from './dto/tarea.dto';
+import {
+  CreateTareaDto,
+  CreateTareaBatchDto,
+  UpdateTareaDto,
+  UpdateTareasBatchEstadoDto,
+  EstadoTarea,
+} from './dto/tarea.dto';
 import { EquipoService } from '../equipo/equipo.service';
 import { ReservaEquipo } from '../reserva/entities/reserva-equipo.entity';
 
@@ -36,7 +48,7 @@ export class TareaService {
   private excludeKeys(obj: any, keys: string[]): any {
     if (!obj) return obj;
     const result = { ...obj };
-    keys.forEach(key => delete result[key]);
+    keys.forEach((key) => delete result[key]);
     return result;
   }
 
@@ -60,11 +72,13 @@ export class TareaService {
       order: { creadoEn: 'ASC' },
     });
 
-    return tareas.map(t => this.excludeTareaKeys(t));
+    return tareas.map((t) => this.excludeTareaKeys(t));
   }
 
   async create(createDto: CreateTareaDto): Promise<Tarea> {
-    const pedido = await this.pedidoRepository.findOneBy({ id: createDto.pedidoId });
+    const pedido = await this.pedidoRepository.findOneBy({
+      id: createDto.pedidoId,
+    });
     if (!pedido) {
       throw new NotFoundException({
         statusCode: 404,
@@ -92,7 +106,9 @@ export class TareaService {
   }
 
   async createBatch(createBatchDto: CreateTareaBatchDto): Promise<Tarea[]> {
-    const pedido = await this.pedidoRepository.findOneBy({ id: createBatchDto.pedidoId });
+    const pedido = await this.pedidoRepository.findOneBy({
+      id: createBatchDto.pedidoId,
+    });
     if (!pedido) {
       throw new NotFoundException({
         statusCode: 404,
@@ -101,13 +117,13 @@ export class TareaService {
       });
     }
 
-    const tareas = createBatchDto.tareas.map(t => 
+    const tareas = createBatchDto.tareas.map((t) =>
       this.tareaRepository.create({
         pedidoId: createBatchDto.pedidoId,
         descripcion: t.descripcion,
         estado: EstadoTarea.PENDIENTE,
         recursoId: t.recursoId,
-      })
+      }),
     );
 
     const savedTareas = await this.tareaRepository.save(tareas);
@@ -118,7 +134,7 @@ export class TareaService {
       `${savedTareas.length} tareas creadas en batch.`,
     );
 
-    return savedTareas.map(t => this.excludeTareaKeys(t));
+    return savedTareas.map((t) => this.excludeTareaKeys(t));
   }
 
   async findOne(id: number): Promise<Tarea> {
@@ -172,7 +188,11 @@ export class TareaService {
         if (recurso?.tipo?.nombre?.toLowerCase() === 'equipo') {
           await this.decrementarEquiposPorTarea(tarea);
         }
-      } else if (estadoAnterior === EstadoTarea.COMPLETADA && updateDto.estado !== EstadoTarea.COMPLETADA && tarea.recursoId) {
+      } else if (
+        estadoAnterior === EstadoTarea.COMPLETADA &&
+        updateDto.estado !== EstadoTarea.COMPLETADA &&
+        tarea.recursoId
+      ) {
         const recurso = await this.recursoRepository.findOne({
           where: { id: tarea.recursoId },
           relations: ['tipo'],
@@ -207,7 +227,11 @@ export class TareaService {
       `Tarea "${tarea.descripcion}" cambiada de ${estadoAnterior} a ${estado}.`,
     );
 
-    if (estado === EstadoTarea.COMPLETADA && estadoAnterior !== EstadoTarea.COMPLETADA && tarea.recursoId) {
+    if (
+      estado === EstadoTarea.COMPLETADA &&
+      estadoAnterior !== EstadoTarea.COMPLETADA &&
+      tarea.recursoId
+    ) {
       const recurso = await this.recursoRepository.findOne({
         where: { id: tarea.recursoId },
         relations: ['tipo'],
@@ -215,7 +239,11 @@ export class TareaService {
       if (recurso?.tipo?.nombre?.toLowerCase() === 'equipo') {
         await this.decrementarEquiposPorTarea(tarea);
       }
-    } else if (estadoAnterior === EstadoTarea.COMPLETADA && estado !== EstadoTarea.COMPLETADA && tarea.recursoId) {
+    } else if (
+      estadoAnterior === EstadoTarea.COMPLETADA &&
+      estado !== EstadoTarea.COMPLETADA &&
+      tarea.recursoId
+    ) {
       const recurso = await this.recursoRepository.findOne({
         where: { id: tarea.recursoId },
         relations: ['tipo'],
@@ -254,7 +282,10 @@ export class TareaService {
     }
   }
 
-  async updateBatchEstado(pedidoId: number, updateDto: UpdateTareasBatchEstadoDto): Promise<{ actualizadas: number }> {
+  async updateBatchEstado(
+    pedidoId: number,
+    updateDto: UpdateTareasBatchEstadoDto,
+  ): Promise<{ actualizadas: number }> {
     const pedido = await this.pedidoRepository.findOneBy({ id: pedidoId });
     if (!pedido) {
       throw new NotFoundException({
@@ -276,9 +307,15 @@ export class TareaService {
       const recurso = tarea.recurso;
       if (recurso?.tipo?.nombre?.toLowerCase() !== 'equipo') continue;
 
-      if (nuevoEstado === EstadoTarea.COMPLETADA && tarea.estado !== EstadoTarea.COMPLETADA) {
+      if (
+        nuevoEstado === EstadoTarea.COMPLETADA &&
+        tarea.estado !== EstadoTarea.COMPLETADA
+      ) {
         await this.decrementarEquiposPorTarea(tarea);
-      } else if (tarea.estado === EstadoTarea.COMPLETADA && nuevoEstado !== EstadoTarea.COMPLETADA) {
+      } else if (
+        tarea.estado === EstadoTarea.COMPLETADA &&
+        nuevoEstado !== EstadoTarea.COMPLETADA
+      ) {
         await this.incrementarEquiposPorTarea(tarea);
       }
     }
@@ -299,9 +336,11 @@ export class TareaService {
 
   async getProgreso(pedidoId: number): Promise<ProgresoTareas> {
     const tareas = await this.tareaRepository.find({ where: { pedidoId } });
-    
+
     const total = tareas.length;
-    const completadas = tareas.filter(t => t.estado === EstadoTarea.COMPLETADA).length;
+    const completadas = tareas.filter(
+      (t) => t.estado === EstadoTarea.COMPLETADA,
+    ).length;
     const pendientes = total - completadas;
     const porcentaje = total > 0 ? Math.round((completadas / total) * 100) : 0;
 
@@ -311,7 +350,11 @@ export class TareaService {
   async createFromPedido(pedidoId: number): Promise<Tarea[]> {
     const pedido = await this.pedidoRepository.findOne({
       where: { id: pedidoId },
-      relations: ['pedidoRecursos', 'pedidoRecursos.recurso', 'pedidoRecursos.recurso.tipo'],
+      relations: [
+        'pedidoRecursos',
+        'pedidoRecursos.recurso',
+        'pedidoRecursos.recurso.tipo',
+      ],
     });
 
     if (!pedido) {
@@ -333,7 +376,7 @@ export class TareaService {
       if (!recurso) continue;
 
       const tipoRecurso = recurso.tipo?.nombre?.toLowerCase() || '';
-      
+
       if (tipoRecurso === 'reactivo') {
         const unidad = recurso.unidad || 'unidades';
         const descripcion = `Preparar ${recurso.nombre} (${pedidoRecurso.cantidad} ${unidad})`;
@@ -354,13 +397,13 @@ export class TareaService {
       return [];
     }
 
-    const tareas = tareasData.map(t => 
+    const tareas = tareasData.map((t) =>
       this.tareaRepository.create({
         pedidoId,
         descripcion: t.descripcion,
         estado: EstadoTarea.PENDIENTE,
         recursoId: t.recursoId,
-      })
+      }),
     );
 
     const savedTareas = await this.tareaRepository.save(tareas);
@@ -371,7 +414,7 @@ export class TareaService {
       `${savedTareas.length} tareas de preparación generadas automáticamente.`,
     );
 
-    return savedTareas.map(t => this.excludeTareaKeys(t));
+    return savedTareas.map((t) => this.excludeTareaKeys(t));
   }
 
   private async decrementarEquiposPorTarea(tarea: Tarea): Promise<void> {
@@ -381,11 +424,14 @@ export class TareaService {
     });
 
     const equiposAfectados = reservas.filter(
-      r => r.equipo?.recursoId === tarea.recursoId,
+      (r) => r.equipo?.recursoId === tarea.recursoId,
     );
 
     for (const reserva of equiposAfectados) {
-      await this.equipoService.decrementarUsos(reserva.equipoId, tarea.pedidoId);
+      await this.equipoService.decrementarUsos(
+        reserva.equipoId,
+        tarea.pedidoId,
+      );
     }
   }
 
@@ -396,7 +442,7 @@ export class TareaService {
     });
 
     const equiposAfectados = reservas.filter(
-      r => r.equipo?.recursoId === tarea.recursoId,
+      (r) => r.equipo?.recursoId === tarea.recursoId,
     );
 
     for (const reserva of equiposAfectados) {

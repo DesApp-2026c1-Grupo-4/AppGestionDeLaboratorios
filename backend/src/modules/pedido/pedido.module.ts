@@ -1,4 +1,10 @@
-import { Module, MiddlewareConsumer, RequestMethod, Injectable, forwardRef } from '@nestjs/common';
+import {
+  Module,
+  MiddlewareConsumer,
+  RequestMethod,
+  Injectable,
+  forwardRef,
+} from '@nestjs/common';
 import { TypeOrmModule, InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Pedido } from './pedido.entity';
@@ -35,7 +41,8 @@ export class PedidoDocenteIdMiddleware extends ValidateForeignKeyMiddleware {
 @Injectable()
 export class PedidoLaboratorioIdMiddleware extends ValidateForeignKeyMiddleware {
   constructor(
-    @InjectRepository(Laboratorio) laboratorioRepository: Repository<Laboratorio>,
+    @InjectRepository(Laboratorio)
+    laboratorioRepository: Repository<Laboratorio>,
   ) {
     super(laboratorioRepository, 'laboratorioId', 'Laboratorio');
   }
@@ -90,12 +97,8 @@ export class PedidoModule {
         { path: 'pedidos/:id', method: RequestMethod.DELETE },
       )
       .apply(ValidatePedidoEditableMiddleware)
-      .forRoutes(
-        { path: 'pedidos/:id', method: RequestMethod.PUT },
-      )
+      .forRoutes({ path: 'pedidos/:id', method: RequestMethod.PUT })
       .apply(ValidateTransicionEstadoMiddleware)
-      .forRoutes(
-        { path: 'pedidos/:id/estado', method: RequestMethod.PATCH },
-      );
+      .forRoutes({ path: 'pedidos/:id/estado', method: RequestMethod.PATCH });
   }
 }

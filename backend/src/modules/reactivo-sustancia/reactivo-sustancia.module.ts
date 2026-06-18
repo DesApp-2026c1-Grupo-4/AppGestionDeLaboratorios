@@ -1,4 +1,10 @@
-import { Module, NestModule, MiddlewareConsumer, RequestMethod, Injectable } from '@nestjs/common';
+import {
+  Module,
+  NestModule,
+  MiddlewareConsumer,
+  RequestMethod,
+  Injectable,
+} from '@nestjs/common';
 import { TypeOrmModule, InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ReactivoSustancia } from './reactivo-sustancia.entity';
@@ -11,7 +17,8 @@ import { ValidateForeignKeyMiddleware } from '../../common/middlewares/validate-
 @Injectable()
 export class ReactivoSustanciaExistsMiddleware extends ValidateEntityExistsMiddleware {
   constructor(
-    @InjectRepository(ReactivoSustancia) reactivoSustanciaRepository: Repository<ReactivoSustancia>,
+    @InjectRepository(ReactivoSustancia)
+    reactivoSustanciaRepository: Repository<ReactivoSustancia>,
   ) {
     super(reactivoSustanciaRepository, 'ReactivoSustancia');
   }
@@ -56,12 +63,8 @@ export class ReactivoSustanciaModule implements NestModule {
         { path: 'reactivos-sustancias/:id', method: RequestMethod.DELETE },
       )
       .apply(ReactivoSustanciaReactivoFKMiddleware)
-      .forRoutes(
-        { path: 'reactivos-sustancias', method: RequestMethod.POST },
-      )
+      .forRoutes({ path: 'reactivos-sustancias', method: RequestMethod.POST })
       .apply(ReactivoSustanciaSustanciaFKMiddleware)
-      .forRoutes(
-        { path: 'reactivos-sustancias', method: RequestMethod.POST },
-      );
+      .forRoutes({ path: 'reactivos-sustancias', method: RequestMethod.POST });
   }
 }

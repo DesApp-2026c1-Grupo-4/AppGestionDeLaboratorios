@@ -1,4 +1,11 @@
-import { Module, NestModule, MiddlewareConsumer, RequestMethod, Inject, Injectable } from '@nestjs/common';
+import {
+  Module,
+  NestModule,
+  MiddlewareConsumer,
+  RequestMethod,
+  Inject,
+  Injectable,
+} from '@nestjs/common';
 import { TypeOrmModule, InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { PersonalMantenimiento } from './personal-mantenimiento.entity';
@@ -9,7 +16,8 @@ import { ValidateEntityExistsMiddleware } from '../../common/middlewares/validat
 @Injectable()
 export class PersonalMantenimientoExistsMiddleware extends ValidateEntityExistsMiddleware {
   constructor(
-    @InjectRepository(PersonalMantenimiento) personalMantenimientoRepository: Repository<PersonalMantenimiento>,
+    @InjectRepository(PersonalMantenimiento)
+    personalMantenimientoRepository: Repository<PersonalMantenimiento>,
   ) {
     super(personalMantenimientoRepository, 'PersonalMantenimiento');
   }
@@ -17,7 +25,10 @@ export class PersonalMantenimientoExistsMiddleware extends ValidateEntityExistsM
 
 @Module({
   imports: [TypeOrmModule.forFeature([PersonalMantenimiento])],
-  providers: [PersonalMantenimientoService, PersonalMantenimientoExistsMiddleware],
+  providers: [
+    PersonalMantenimientoService,
+    PersonalMantenimientoExistsMiddleware,
+  ],
   controllers: [PersonalMantenimientoController],
   exports: [PersonalMantenimientoService],
 })

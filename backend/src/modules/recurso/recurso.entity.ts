@@ -1,4 +1,12 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, OneToMany, JoinColumn, DeleteDateColumn } from 'typeorm';
+import {
+  Entity,
+  PrimaryGeneratedColumn,
+  Column,
+  ManyToOne,
+  OneToMany,
+  JoinColumn,
+  DeleteDateColumn,
+} from 'typeorm';
 import { ApiProperty } from '@nestjs/swagger';
 import { TipoRecurso } from '../tipo-recurso/tipo-recurso.entity';
 import { Equipo } from '../equipo/equipo.entity';
@@ -19,7 +27,10 @@ export class Recurso {
   @Column()
   tipoId!: number;
 
-  @ApiProperty({ description: 'Indica si requiere preparación previa', required: false })
+  @ApiProperty({
+    description: 'Indica si requiere preparación previa',
+    required: false,
+  })
   @Column({ default: false })
   requierePreparacion!: boolean;
 
@@ -27,7 +38,12 @@ export class Recurso {
   @Column({ length: 20, default: 'unidades' })
   unidad!: string;
 
-  @ApiProperty({ description: 'Indica si el recurso es reutilizable (no se descarta al usarse)', required: false, default: true })
+  @ApiProperty({
+    description:
+      'Indica si el recurso es reutilizable (no se descarta al usarse)',
+    required: false,
+    default: true,
+  })
   @Column({ default: true })
   esReutilizable!: boolean;
 

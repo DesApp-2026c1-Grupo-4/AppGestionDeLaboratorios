@@ -51,6 +51,8 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
 
   const currentUser = getCurrentUser();
   const isMantenimiento = currentUser?.role === "Mantenimiento";
+  const hoy = new Date();
+  const hoyStr = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, "0")}-${String(hoy.getDate()).padStart(2, "0")}`;
 
   const [loading, setLoading] = useState(true);
   const [pedidos, setPedidos] = useState<PedidoResponse[]>([]);
@@ -323,6 +325,7 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
                             sx={{ 
                               backgroundColor: index % 2 === 0 ? "#fff" : "#f5f5f5",
                               "&:hover": { backgroundColor: "#d5d5d5" },
+                              ...(isMantenimiento && pedido.fecha !== hoyStr && { opacity: 0.45 }),
                             }}
                           >
                             <TableCell align="center">
@@ -350,14 +353,17 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
                               />
                             </TableCell>
                             <TableCell align="center">
-                              <Tooltip title="Ver detalle">
-                                <IconButton
-                                  size="small"
-                                  color="primary"
-                                  onClick={() => navigate(`/pedidos/${pedido.id}`)}
-                                >
-                                  <VisibilityIcon fontSize="small" />
-                                </IconButton>
+                              <Tooltip title={isMantenimiento && pedido.fecha !== hoyStr ? "Solo disponible para pedidos de hoy" : "Ver detalle"}>
+                                <span>
+                                  <IconButton
+                                    size="small"
+                                    color={isMantenimiento && pedido.fecha !== hoyStr ? "default" : "primary"}
+                                    onClick={() => navigate(`/pedidos/${pedido.id}`)}
+                                    disabled={isMantenimiento && pedido.fecha !== hoyStr}
+                                  >
+                                    <VisibilityIcon fontSize="small" />
+                                  </IconButton>
+                                </span>
                               </Tooltip>
                               {pedido.estado === "Pendiente" && (
                                 <Tooltip title="Editar pedido">
@@ -389,32 +395,34 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
                                 </Tooltip>
                               )}
                               {pedido.estado === "Aceptado" && !docenteId && (
-                                <Tooltip title="Tareas de Preparación">
-                                  <IconButton
-                                    size="small"
-                                    color="success"
-                                    onClick={() => navigate(`/pedidos/${pedido.id}/tareas`)}
-                                    sx={{ ml: 1 }}
-                                  >
-                                    <AssignmentIcon fontSize="small" />
-                                  </IconButton>
-                                </Tooltip>
-                              )}
-                              {pedido.estado === "Aceptado" && !docenteId && (
-                                <Tooltip title="Reporte post-clase">
-                                  <span
-                                    onClick={() => {
-                                      if (tareasCompletadas[pedido.id]) {
-                                        navigate(`/pedidos/${pedido.id}/post-clase`);
-                                      } else {
-                                        mostrarSnackbar("Debe completar las tareas de preparación primero.", "error");
-                                      }
-                                    }}
-                                  >
+                                <Tooltip title={isMantenimiento && pedido.fecha !== hoyStr ? "Solo disponible para pedidos de hoy" : "Tareas de Preparación"}>
+                                  <span>
                                     <IconButton
                                       size="small"
-                                      color="secondary"
-                                      disabled={!tareasCompletadas[pedido.id]}
+                                      color={isMantenimiento && pedido.fecha !== hoyStr ? "default" : "success"}
+                                      onClick={() => navigate(`/pedidos/${pedido.id}/tareas`)}
+                                      disabled={isMantenimiento && pedido.fecha !== hoyStr}
+                                      sx={{ ml: 1 }}
+                                    >
+                                      <AssignmentIcon fontSize="small" />
+                                    </IconButton>
+                                  </span>
+                                </Tooltip>
+                              )}
+                              {pedido.estado === "Aceptado" && !docenteId && isMantenimiento && (
+                                <Tooltip title={pedido.fecha !== hoyStr ? "Solo disponible para pedidos de hoy" : "Reporte post-clase"}>
+                                  <span>
+                                    <IconButton
+                                      size="small"
+                                      color={pedido.fecha !== hoyStr ? "default" : "secondary"}
+                                      disabled={!tareasCompletadas[pedido.id] || pedido.fecha !== hoyStr}
+                                      onClick={() => {
+                                        if (tareasCompletadas[pedido.id]) {
+                                          navigate(`/pedidos/${pedido.id}/post-clase`);
+                                        } else {
+                                          mostrarSnackbar("Debe completar las tareas de preparación primero.", "error");
+                                        }
+                                      }}
                                       sx={{ ml: 1 }}
                                     >
                                       <AssignmentReturnedIcon fontSize="small" />
@@ -443,21 +451,24 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
                 {pedidosOrdenados.length > 0 ? (
                   <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
                     {pedidosOrdenados.map((pedido) => (
-                      <Paper key={pedido.id} elevation={2} sx={{ p: 2, backgroundColor: "#fff" }}>
+                      <Paper key={pedido.id} elevation={2} sx={{ p: 2, backgroundColor: "#fff", ...(isMantenimiento && pedido.fecha !== hoyStr && { opacity: 0.45 }) }}>
                         <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
                           <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                             <Typography variant="body2" color="text.secondary" sx={{ fontWeight: "bold" }}>
                               {pedido.docente?.nombre ?? "—"}
                             </Typography>
                             <Box sx={{ display: "flex", gap: 0.5 }}>
-                              <Tooltip title="Ver detalle">
-                                <IconButton
-                                  size="small"
-                                  color="primary"
-                                  onClick={() => navigate(`/pedidos/${pedido.id}`)}
-                                >
-                                  <VisibilityIcon fontSize="small" />
-                                </IconButton>
+                              <Tooltip title={isMantenimiento && pedido.fecha !== hoyStr ? "Solo disponible para pedidos de hoy" : "Ver detalle"}>
+                                <span>
+                                  <IconButton
+                                    size="small"
+                                    color={isMantenimiento && pedido.fecha !== hoyStr ? "default" : "primary"}
+                                    onClick={() => navigate(`/pedidos/${pedido.id}`)}
+                                    disabled={isMantenimiento && pedido.fecha !== hoyStr}
+                                  >
+                                    <VisibilityIcon fontSize="small" />
+                                  </IconButton>
+                                </span>
                               </Tooltip>
                               {pedido.estado === "Pendiente" && (
                                 <Tooltip title="Editar pedido">
@@ -487,31 +498,33 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
                                 </Tooltip>
                               )}
                               {pedido.estado === "Aceptado" && !docenteId && (
-                                <Tooltip title="Tareas de Preparación">
-                                  <IconButton
-                                    size="small"
-                                    color="success"
-                                    onClick={() => navigate(`/pedidos/${pedido.id}/tareas`)}
-                                  >
-                                    <AssignmentIcon fontSize="small" />
-                                  </IconButton>
-                                </Tooltip>
-                              )}
-                              {pedido.estado === "Aceptado" && !docenteId && (
-                                <Tooltip title="Reporte post-clase">
-                                  <span
-                                    onClick={() => {
-                                      if (tareasCompletadas[pedido.id]) {
-                                        navigate(`/pedidos/${pedido.id}/post-clase`);
-                                      } else {
-                                        mostrarSnackbar("Debe completar las tareas de preparación primero.", "error");
-                                      }
-                                    }}
-                                  >
+                                <Tooltip title={isMantenimiento && pedido.fecha !== hoyStr ? "Solo disponible para pedidos de hoy" : "Tareas de Preparación"}>
+                                  <span>
                                     <IconButton
                                       size="small"
-                                      color="secondary"
-                                      disabled={!tareasCompletadas[pedido.id]}
+                                      color={isMantenimiento && pedido.fecha !== hoyStr ? "default" : "success"}
+                                      onClick={() => navigate(`/pedidos/${pedido.id}/tareas`)}
+                                      disabled={isMantenimiento && pedido.fecha !== hoyStr}
+                                    >
+                                      <AssignmentIcon fontSize="small" />
+                                    </IconButton>
+                                  </span>
+                                </Tooltip>
+                              )}
+                              {pedido.estado === "Aceptado" && !docenteId && isMantenimiento && (
+                                <Tooltip title={pedido.fecha !== hoyStr ? "Solo disponible para pedidos de hoy" : "Reporte post-clase"}>
+                                  <span>
+                                    <IconButton
+                                      size="small"
+                                      color={pedido.fecha !== hoyStr ? "default" : "secondary"}
+                                      disabled={!tareasCompletadas[pedido.id] || pedido.fecha !== hoyStr}
+                                      onClick={() => {
+                                        if (tareasCompletadas[pedido.id]) {
+                                          navigate(`/pedidos/${pedido.id}/post-clase`);
+                                        } else {
+                                          mostrarSnackbar("Debe completar las tareas de preparación primero.", "error");
+                                        }
+                                      }}
                                     >
                                       <AssignmentReturnedIcon fontSize="small" />
                                     </IconButton>

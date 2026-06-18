@@ -1,4 +1,9 @@
-import { Injectable, NotFoundException, BadRequestException, ConflictException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+  ConflictException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ReactivoSustancia } from './reactivo-sustancia.entity';
@@ -33,16 +38,24 @@ export class ReactivoSustanciaService {
     });
   }
 
-  async create(data: { reactivoId: number; sustanciaId: number; cantidad: number }): Promise<ReactivoSustancia> {
+  async create(data: {
+    reactivoId: number;
+    sustanciaId: number;
+    cantidad: number;
+  }): Promise<ReactivoSustancia> {
     const reactivo = await this.recursoRepository.findOne({
       where: { id: data.reactivoId },
       relations: ['tipo'],
     });
     if (!reactivo) {
-      throw new NotFoundException(`Recurso con ID ${data.reactivoId} no encontrado`);
+      throw new NotFoundException(
+        `Recurso con ID ${data.reactivoId} no encontrado`,
+      );
     }
     if (reactivo.tipo?.nombre !== 'reactivo') {
-      throw new BadRequestException(`El recurso con ID ${data.reactivoId} no es de tipo reactivo`);
+      throw new BadRequestException(
+        `El recurso con ID ${data.reactivoId} no es de tipo reactivo`,
+      );
     }
 
     const sustancia = await this.recursoRepository.findOne({
@@ -50,24 +63,33 @@ export class ReactivoSustanciaService {
       relations: ['tipo'],
     });
     if (!sustancia) {
-      throw new NotFoundException(`Recurso con ID ${data.sustanciaId} no encontrado`);
+      throw new NotFoundException(
+        `Recurso con ID ${data.sustanciaId} no encontrado`,
+      );
     }
     if (sustancia.tipo?.nombre !== 'sustancia_basica') {
-      throw new BadRequestException(`El recurso con ID ${data.sustanciaId} no es de tipo sustancia_basica`);
+      throw new BadRequestException(
+        `El recurso con ID ${data.sustanciaId} no es de tipo sustancia_basica`,
+      );
     }
 
     const existing = await this.reactivoSustanciaRepository.findOne({
       where: { reactivoId: data.reactivoId, sustanciaId: data.sustanciaId },
     });
     if (existing) {
-      throw new ConflictException('Esta sustancia ya está vinculada al reactivo');
+      throw new ConflictException(
+        'Esta sustancia ya está vinculada al reactivo',
+      );
     }
 
     const entity = this.reactivoSustanciaRepository.create(data);
     return this.reactivoSustanciaRepository.save(entity);
   }
 
-  async update(id: number, data: { cantidad: number }): Promise<ReactivoSustancia> {
+  async update(
+    id: number,
+    data: { cantidad: number },
+  ): Promise<ReactivoSustancia> {
     const entity = await this.findOne(id);
     if (!entity) {
       throw new NotFoundException(`Vínculo con ID ${id} no encontrado`);

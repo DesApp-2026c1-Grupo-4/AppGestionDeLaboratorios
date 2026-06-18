@@ -131,10 +131,13 @@ export function PostClase() {
         instancia={mantenimientoConfirm?.instancia ?? null}
         nombreTipo={mantenimientoConfirm?.instancia ? getNombreTipo(mantenimientoConfirm.instancia.recurso_id) : ""}
         modo={mantenimientoConfirm?.modo ?? "completar"}
-        onConfirmar={(equipoId) => { completarMantenimientoEquipo(equipoId); setMantenimientoConfirm(null); }}
-        onEliminar={(equipoId) => {
+        onConfirmar={async (equipoId) => {
+          await completarMantenimientoEquipo(equipoId);
+          setMantenimientoConfirm(null);
+        }}
+        onEliminar={async (equipoId) => {
           const completado = completadosEquiposMap.get(equipoId);
-          if (completado) handleEliminarCompletado(completado.id, equipoId);
+          if (completado) await handleEliminarCompletado(completado.id, equipoId);
           setMantenimientoConfirm(null);
         }}
         onClose={() => setMantenimientoConfirm(null)}

@@ -2,11 +2,18 @@ import { ApiProperty } from '@nestjs/swagger';
 import { IsString, IsNumber, IsOptional } from 'class-validator';
 
 export class CreateLaboratorioDto {
-  @ApiProperty({ description: 'Nombre del laboratorio', example: 'Laboratorio de Química' })
+  @ApiProperty({
+    description: 'Nombre del laboratorio',
+    example: 'Laboratorio de Química',
+  })
   @IsString()
   nombre!: string;
 
-  @ApiProperty({ description: 'Capacidad del laboratorio', required: false, example: 30 })
+  @ApiProperty({
+    description: 'Capacidad del laboratorio',
+    required: false,
+    example: 30,
+  })
   @IsOptional()
   @IsNumber()
   capacidad?: number;
@@ -23,7 +30,11 @@ export class UpdateLaboratorioDto {
   @IsString()
   nombre?: string;
 
-  @ApiProperty({ description: 'Capacidad del laboratorio', required: false, example: 25 })
+  @ApiProperty({
+    description: 'Capacidad del laboratorio',
+    required: false,
+    example: 25,
+  })
   @IsOptional()
   @IsNumber()
   capacidad?: number;

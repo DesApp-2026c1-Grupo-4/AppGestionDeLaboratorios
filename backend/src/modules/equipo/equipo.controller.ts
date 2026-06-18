@@ -1,5 +1,24 @@
-import { Controller, Get, Post, Put, Patch, Delete, Body, Param, Query, HttpCode, HttpStatus } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBody, ApiQuery, ApiParam } from '@nestjs/swagger';
+import {
+  Controller,
+  Get,
+  Post,
+  Put,
+  Patch,
+  Delete,
+  Body,
+  Param,
+  Query,
+  HttpCode,
+  HttpStatus,
+} from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBody,
+  ApiQuery,
+  ApiParam,
+} from '@nestjs/swagger';
 import { EquipoService } from './equipo.service';
 import { CreateEquipoDto, UpdateEquipoDto } from './dto/equipo.dto';
 import { EstadoEquipo } from './equipo.entity';
@@ -11,18 +30,24 @@ export class EquipoController {
 
   @Get()
   @ApiOperation({ summary: 'Obtener todos los equipos' })
-  @ApiResponse({ 
-    status: 200, 
+  @ApiResponse({
+    status: 200,
     description: 'Lista de equipos',
     schema: {
       type: 'array',
-      example: [{
-        id: 1,
-        estado: 'disponible',
-        recurso: { id: 1, nombre: 'Microscopio', tipo: { id: 1, nombre: 'equipo' } },
-        laboratorio: { id: 1, nombre: 'Laboratorio de Química 1' }
-      }]
-    }
+      example: [
+        {
+          id: 1,
+          estado: 'disponible',
+          recurso: {
+            id: 1,
+            nombre: 'Microscopio',
+            tipo: { id: 1, nombre: 'equipo' },
+          },
+          laboratorio: { id: 1, nombre: 'Laboratorio de Química 1' },
+        },
+      ],
+    },
   })
   findAll() {
     return this.equipoService.findAll();
@@ -30,43 +55,74 @@ export class EquipoController {
 
   @Get('detallado')
   @ApiOperation({ summary: 'Obtener todos los equipos con detalle completo' })
-  @ApiResponse({ 
-    status: 200, 
+  @ApiResponse({
+    status: 200,
     description: 'Lista de equipos con detalle',
     schema: {
       type: 'array',
-      example: [{
-        id: 1,
-        estado: 'disponible',
-        esMovible: true,
-        recurso: { id: 1, nombre: 'Microscopio', tipo: { id: 1, nombre: 'equipo' } },
-        laboratorio: { id: 1, nombre: 'Laboratorio de Química', edificio: { id: 1, nombre: 'Edificio A' } }
-      }]
-    }
+      example: [
+        {
+          id: 1,
+          estado: 'disponible',
+          esMovible: true,
+          recurso: {
+            id: 1,
+            nombre: 'Microscopio',
+            tipo: { id: 1, nombre: 'equipo' },
+          },
+          laboratorio: {
+            id: 1,
+            nombre: 'Laboratorio de Química',
+            edificio: { id: 1, nombre: 'Edificio A' },
+          },
+        },
+      ],
+    },
   })
   getDetallado() {
     return this.equipoService.getDetallado();
   }
 
   @Get('edificio/:edificioId')
-  @ApiOperation({ summary: 'Obtener equipos disponibles por edificio del laboratorio' })
-  @ApiParam({ name: 'edificioId', description: 'ID del edificio', type: Number })
-  @ApiQuery({ name: 'incluirMovibles', description: 'Incluir equipos movibles (default: true)', required: false, type: Boolean })
-  @ApiResponse({ 
-    status: 200, 
+  @ApiOperation({
+    summary: 'Obtener equipos disponibles por edificio del laboratorio',
+  })
+  @ApiParam({
+    name: 'edificioId',
+    description: 'ID del edificio',
+    type: Number,
+  })
+  @ApiQuery({
+    name: 'incluirMovibles',
+    description: 'Incluir equipos movibles (default: true)',
+    required: false,
+    type: Boolean,
+  })
+  @ApiResponse({
+    status: 200,
     description: 'Equipos disponibles filtrados por edificio',
     schema: {
       type: 'array',
       example: [
-        { id: 1, recurso: { id: 5, nombre: 'Microscopio' }, laboratorio: { id: 1, edificio: { id: 1, nombre: 'Edificio A' } }, esMovible: false },
-        { id: 2, recurso: { id: 5, nombre: 'Microscopio' }, laboratorio: { id: 3, edificio: { id: 2, nombre: 'Edificio B' } }, esMovible: true }
-      ]
-    }
+        {
+          id: 1,
+          recurso: { id: 5, nombre: 'Microscopio' },
+          laboratorio: { id: 1, edificio: { id: 1, nombre: 'Edificio A' } },
+          esMovible: false,
+        },
+        {
+          id: 2,
+          recurso: { id: 5, nombre: 'Microscopio' },
+          laboratorio: { id: 3, edificio: { id: 2, nombre: 'Edificio B' } },
+          esMovible: true,
+        },
+      ],
+    },
   })
   @ApiResponse({ status: 404, description: 'Edificio no encontrado' })
   findByEdificio(
     @Param('edificioId') edificioId: string,
-    @Query('incluirMovibles') incluirMovibles?: string
+    @Query('incluirMovibles') incluirMovibles?: string,
   ) {
     const incluir = incluirMovibles === undefined || incluirMovibles === 'true';
     return this.equipoService.findByEdificio(+edificioId, incluir);
@@ -74,9 +130,17 @@ export class EquipoController {
 
   @Get('disponibilidad')
   @ApiOperation({ summary: 'Verificar disponibilidad de equipos por edificio' })
-  @ApiQuery({ name: 'laboratorioId', type: Number, description: 'ID del laboratorio' })
+  @ApiQuery({
+    name: 'laboratorioId',
+    type: Number,
+    description: 'ID del laboratorio',
+  })
   @ApiQuery({ name: 'recursoId', type: Number, description: 'ID del recurso' })
-  @ApiQuery({ name: 'cantidad', type: Number, description: 'Cantidad solicitada' })
+  @ApiQuery({
+    name: 'cantidad',
+    type: Number,
+    description: 'Cantidad solicitada',
+  })
   @ApiResponse({
     status: 200,
     description: 'Disponibilidad del equipo',
@@ -85,9 +149,9 @@ export class EquipoController {
       example: {
         disponible: true,
         mensaje: 'Equipos disponibles',
-        edificios: ['Edificio A', 'Edificio B']
-      }
-    }
+        edificios: ['Edificio A', 'Edificio B'],
+      },
+    },
   })
   verificarDisponibilidad(
     @Query('laboratorioId') laboratorioId: string,
@@ -99,20 +163,25 @@ export class EquipoController {
       +recursoId,
       +cantidad,
     );
-  }  @Get(':id')
+  }
+  @Get(':id')
   @ApiOperation({ summary: 'Obtener un equipo por ID' })
-  @ApiResponse({ 
-    status: 200, 
+  @ApiResponse({
+    status: 200,
     description: 'Equipo encontrado',
     schema: {
       type: 'object',
       example: {
         id: 1,
         estado: 'disponible',
-        recurso: { id: 1, nombre: 'Microscopio', tipo: { id: 1, nombre: 'equipo' } },
-        laboratorio: { id: 1, nombre: 'Laboratorio de Química 1' }
-      }
-    }
+        recurso: {
+          id: 1,
+          nombre: 'Microscopio',
+          tipo: { id: 1, nombre: 'equipo' },
+        },
+        laboratorio: { id: 1, nombre: 'Laboratorio de Química 1' },
+      },
+    },
   })
   @ApiResponse({ status: 404, description: 'Equipo no encontrado' })
   findOne(@Param('id') id: string) {
@@ -122,18 +191,22 @@ export class EquipoController {
   @Post()
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Crear un nuevo equipo' })
-  @ApiResponse({ 
-    status: 201, 
+  @ApiResponse({
+    status: 201,
     description: 'Equipo creado',
     schema: {
       type: 'object',
       example: {
         id: 1,
         estado: 'disponible',
-        recurso: { id: 1, nombre: 'Microscopio', tipo: { id: 1, nombre: 'equipo' } },
-        laboratorio: { id: 1, nombre: 'Laboratorio de Química 1' }
-      }
-    }
+        recurso: {
+          id: 1,
+          nombre: 'Microscopio',
+          tipo: { id: 1, nombre: 'equipo' },
+        },
+        laboratorio: { id: 1, nombre: 'Laboratorio de Química 1' },
+      },
+    },
   })
   @ApiResponse({ status: 404, description: 'Recurso no encontrado' })
   @ApiBody({
@@ -142,18 +215,26 @@ export class EquipoController {
       example: {
         recursoId: 1,
         estado: EstadoEquipo.DISPONIBLE,
-        laboratorioId: 1
-      }
-    }
+        laboratorioId: 1,
+      },
+    },
   })
   create(@Body() createDto: CreateEquipoDto) {
     return this.equipoService.create(createDto);
   }
 
   @Patch(':id/completar-mantenimiento')
-  @ApiOperation({ summary: 'Completar mantenimiento de un equipo: pasa a disponible y restablece usos' })
+  @ApiOperation({
+    summary:
+      'Completar mantenimiento de un equipo: pasa a disponible y restablece usos',
+  })
   @ApiParam({ name: 'id', description: 'ID del equipo', type: Number })
-  @ApiQuery({ name: 'pedidoId', description: 'ID del pedido asociado (opcional)', required: false, type: Number })
+  @ApiQuery({
+    name: 'pedidoId',
+    description: 'ID del pedido asociado (opcional)',
+    required: false,
+    type: Number,
+  })
   @ApiResponse({
     status: 200,
     description: 'Mantenimiento completado',
@@ -163,34 +244,48 @@ export class EquipoController {
         id: 1,
         estado: 'disponible',
         usosRestantes: 10,
-        recurso: { id: 1, nombre: 'Microscopio', tipo: { id: 1, nombre: 'equipo' } },
-        laboratorio: { id: 1, nombre: 'Laboratorio de Química 1' }
-      }
-    }
+        recurso: {
+          id: 1,
+          nombre: 'Microscopio',
+          tipo: { id: 1, nombre: 'equipo' },
+        },
+        laboratorio: { id: 1, nombre: 'Laboratorio de Química 1' },
+      },
+    },
   })
   @ApiResponse({ status: 404, description: 'Equipo no encontrado' })
-  @ApiResponse({ status: 400, description: 'El equipo no está en estado mantenimiento' })
+  @ApiResponse({
+    status: 400,
+    description: 'El equipo no está en estado mantenimiento',
+  })
   completarMantenimiento(
     @Param('id') id: string,
     @Query('pedidoId') pedidoId?: string,
   ) {
-    return this.equipoService.completarMantenimiento(+id, pedidoId ? +pedidoId : undefined);
+    return this.equipoService.completarMantenimiento(
+      +id,
+      pedidoId ? +pedidoId : undefined,
+    );
   }
 
   @Put(':id')
   @ApiOperation({ summary: 'Actualizar un equipo' })
-  @ApiResponse({ 
-    status: 200, 
+  @ApiResponse({
+    status: 200,
     description: 'Equipo actualizado',
     schema: {
       type: 'object',
       example: {
         id: 1,
         estado: 'mantenimiento',
-        recurso: { id: 1, nombre: 'Microscopio', tipo: { id: 1, nombre: 'equipo' } },
-        laboratorio: { id: 2, nombre: 'Laboratorio de Física 1' }
-      }
-    }
+        recurso: {
+          id: 1,
+          nombre: 'Microscopio',
+          tipo: { id: 1, nombre: 'equipo' },
+        },
+        laboratorio: { id: 2, nombre: 'Laboratorio de Física 1' },
+      },
+    },
   })
   @ApiResponse({ status: 404, description: 'Equipo no encontrado' })
   @ApiBody({
@@ -198,9 +293,9 @@ export class EquipoController {
       type: 'object',
       example: {
         estado: EstadoEquipo.MANTENIMIENTO,
-        laboratorioId: 2
-      }
-    }
+        laboratorioId: 2,
+      },
+    },
   })
   update(@Param('id') id: string, @Body() updateDto: UpdateEquipoDto) {
     return this.equipoService.update(+id, updateDto);

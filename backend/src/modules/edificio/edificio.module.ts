@@ -1,4 +1,10 @@
-import { Module, NestModule, MiddlewareConsumer, RequestMethod, Injectable } from '@nestjs/common';
+import {
+  Module,
+  NestModule,
+  MiddlewareConsumer,
+  RequestMethod,
+  Injectable,
+} from '@nestjs/common';
 import { TypeOrmModule, InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Edificio } from './edificio.entity';

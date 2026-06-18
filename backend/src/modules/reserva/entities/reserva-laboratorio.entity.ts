@@ -1,4 +1,10 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn } from 'typeorm';
+import {
+  Entity,
+  PrimaryGeneratedColumn,
+  Column,
+  ManyToOne,
+  JoinColumn,
+} from 'typeorm';
 import { ApiProperty } from '@nestjs/swagger';
 import { Pedido } from '../../pedido/pedido.entity';
 import { Laboratorio } from '../../laboratorio/laboratorio.entity';
@@ -29,7 +35,10 @@ export class ReservaLaboratorio {
   @JoinColumn({ name: 'pedidoId' })
   pedido!: Pedido;
 
-  @ManyToOne(() => Laboratorio, (laboratorio) => laboratorio.reservasLaboratorio)
+  @ManyToOne(
+    () => Laboratorio,
+    (laboratorio) => laboratorio.reservasLaboratorio,
+  )
   @JoinColumn({ name: 'laboratorioId' })
   laboratorio!: Laboratorio;
 }

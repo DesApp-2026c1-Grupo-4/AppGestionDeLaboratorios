@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Equipo, EstadoEquipo } from './equipo.entity';
@@ -20,19 +24,26 @@ export class EquipoService {
 
   private excludeKeys(obj: any, keys: string[]): any {
     const result = { ...obj };
-    keys.forEach(key => delete result[key]);
+    keys.forEach((key) => delete result[key]);
     return result;
   }
 
   async findAll(): Promise<Equipo[]> {
-    const equipos = await this.equipoRepository.find({ 
-      relations: ['recurso', 'laboratorio'] 
+    const equipos = await this.equipoRepository.find({
+      relations: ['recurso', 'laboratorio'],
     });
-    equipos.sort((a, b) => (a.recurso?.nombre || '').localeCompare(b.recurso?.nombre || ''));
-    return equipos.map(e => this.excludeKeys(e, ['recursoId', 'laboratorioId']));
+    equipos.sort((a, b) =>
+      (a.recurso?.nombre || '').localeCompare(b.recurso?.nombre || ''),
+    );
+    return equipos.map((e) =>
+      this.excludeKeys(e, ['recursoId', 'laboratorioId']),
+    );
   }
 
-  async findByEdificio(edificioId: number, incluirMovibles: boolean): Promise<any[]> {
+  async findByEdificio(
+    edificioId: number,
+    incluirMovibles: boolean,
+  ): Promise<any[]> {
     const equipos = await this.equipoRepository.find({
       where: { estado: EstadoEquipo.DISPONIBLE },
       relations: ['recurso', 'laboratorio', 'laboratorio.edificio'],
@@ -40,38 +51,49 @@ export class EquipoService {
     // Regla: incluir todos los equipos cuyo laboratorio pertenece al edificio
     // (movibles y no movibles). Además incluir equipos movibles que pertenezcan
     // a otros edificios si `incluirMovibles` es true.
-    const filtered = equipos.filter(eq => {
+    const filtered = equipos.filter((eq) => {
       const eqEdificioId = eq.laboratorio?.edificio?.id;
       if (eqEdificioId === edificioId) return true;
       if (eq.esMovible && incluirMovibles) return true;
       return false;
     });
 
-    filtered.sort((a, b) => (a.recurso?.nombre || '').localeCompare(b.recurso?.nombre || ''));
+    filtered.sort((a, b) =>
+      (a.recurso?.nombre || '').localeCompare(b.recurso?.nombre || ''),
+    );
 
-    return filtered.map(e => ({
+    return filtered.map((e) => ({
       id: e.id,
       estado: e.estado,
       esMovible: e.esMovible,
-      recurso: e.recurso ? {
-        id: e.recurso.id,
-        nombre: e.recurso.nombre,
-      } : undefined,
-      laboratorio: e.laboratorio ? {
-        id: e.laboratorio.id,
-        edificio: e.laboratorio.edificio ? {
-          id: e.laboratorio.edificio.id,
-          nombre: e.laboratorio.edificio.nombre,
-        } : undefined,
-      } : undefined,
+      recurso: e.recurso
+        ? {
+            id: e.recurso.id,
+            nombre: e.recurso.nombre,
+          }
+        : undefined,
+      laboratorio: e.laboratorio
+        ? {
+            id: e.laboratorio.id,
+            edificio: e.laboratorio.edificio
+              ? {
+                  id: e.laboratorio.edificio.id,
+                  nombre: e.laboratorio.edificio.nombre,
+                }
+              : undefined,
+          }
+        : undefined,
     }));
   }
 
-  private async tieneStockEnEdificio(recursoId: number, edificioId: number): Promise<boolean> {
+  private async tieneStockEnEdificio(
+    recursoId: number,
+    edificioId: number,
+  ): Promise<boolean> {
     const stocks = await this.stockRepository.find({
       where: { recursoId, edificioId },
     });
-    return stocks.some(s => s.cantidadActual > 0);
+    return stocks.some((s) => s.cantidadActual > 0);
   }
 
   async findOne(id: number): Promise<Equipo | null> {
@@ -100,7 +122,11 @@ export class EquipoService {
     if (!equipo || equipo.usosRestantes <= 0) return;
     equipo.usosRestantes -= 1;
     await this.equipoRepository.save(equipo);
-    await this.historialEquipoService.createUso(equipoId, equipo.usosRestantes, pedidoId);
+    await this.historialEquipoService.createUso(
+      equipoId,
+      equipo.usosRestantes,
+      pedidoId,
+    );
     if (equipo.usosRestantes === 0) {
       equipo.estado = EstadoEquipo.MANTENIMIENTO;
       await this.historialEquipoService.createAutomatico(equipoId);
@@ -111,13 +137,19 @@ export class EquipoService {
     const equipo = await this.equipoRepository.findOneBy({ id: equipoId });
     if (!equipo || equipo.usosRestantes >= equipo.cantidadUsos) return;
     equipo.usosRestantes += 1;
-    if (equipo.estado === EstadoEquipo.MANTENIMIENTO && equipo.usosRestantes > 0) {
+    if (
+      equipo.estado === EstadoEquipo.MANTENIMIENTO &&
+      equipo.usosRestantes > 0
+    ) {
       equipo.estado = EstadoEquipo.DISPONIBLE;
     }
     await this.equipoRepository.save(equipo);
   }
 
-  async completarMantenimiento(equipoId: number, pedidoId?: number): Promise<Equipo> {
+  async completarMantenimiento(
+    equipoId: number,
+    pedidoId?: number,
+  ): Promise<Equipo> {
     const equipo = await this.equipoRepository.findOne({
       where: { id: equipoId },
       relations: ['recurso', 'laboratorio'],
@@ -126,7 +158,9 @@ export class EquipoService {
       throw new NotFoundException(`Equipo con ID ${equipoId} no encontrado`);
     }
     if (equipo.estado !== EstadoEquipo.MANTENIMIENTO) {
-      throw new BadRequestException('El equipo no está en estado mantenimiento');
+      throw new BadRequestException(
+        'El equipo no está en estado mantenimiento',
+      );
     }
 
     equipo.estado = EstadoEquipo.DISPONIBLE;
@@ -171,7 +205,9 @@ export class EquipoService {
     });
 
     if (!laboratorio) {
-      throw new NotFoundException(`Laboratorio con ID ${laboratorioId} no encontrado`);
+      throw new NotFoundException(
+        `Laboratorio con ID ${laboratorioId} no encontrado`,
+      );
     }
 
     if (!laboratorio.edificioId) {
@@ -194,7 +230,9 @@ export class EquipoService {
       };
     }
 
-    const equiposDisponibles = equipos.filter(e => e.estado === EstadoEquipo.DISPONIBLE);
+    const equiposDisponibles = equipos.filter(
+      (e) => e.estado === EstadoEquipo.DISPONIBLE,
+    );
 
     if (equiposDisponibles.length === 0) {
       return {
@@ -204,10 +242,13 @@ export class EquipoService {
       };
     }
 
-    const tieneStockEnEdificio = await this.tieneStockEnEdificio(recursoId, laboratorio.edificioId);
+    const tieneStockEnEdificio = await this.tieneStockEnEdificio(
+      recursoId,
+      laboratorio.edificioId,
+    );
 
     const equiposEnEdificio = equiposDisponibles.filter(
-      e => tieneStockEnEdificio || e.esMovible
+      (e) => tieneStockEnEdificio || e.esMovible,
     );
 
     if (equiposEnEdificio.length >= cantidadSolicitada) {
@@ -223,32 +264,47 @@ export class EquipoService {
 
   async getDetallado(): Promise<any[]> {
     const equipos = await this.equipoRepository.find({
-      relations: ['recurso', 'recurso.tipo', 'laboratorio', 'laboratorio.edificio'],
+      relations: [
+        'recurso',
+        'recurso.tipo',
+        'laboratorio',
+        'laboratorio.edificio',
+      ],
     });
 
-    equipos.sort((a, b) => (a.recurso?.nombre || '').localeCompare(b.recurso?.nombre || ''));
+    equipos.sort((a, b) =>
+      (a.recurso?.nombre || '').localeCompare(b.recurso?.nombre || ''),
+    );
 
-    return equipos.map(e => ({
+    return equipos.map((e) => ({
       id: e.id,
       estado: e.estado,
       esMovible: e.esMovible,
       usosRestantes: e.usosRestantes,
-      recurso: e.recurso ? {
-        id: e.recurso.id,
-        nombre: e.recurso.nombre,
-        tipo: e.recurso.tipo ? {
-          id: e.recurso.tipo.id,
-          nombre: e.recurso.tipo.nombre,
-        } : undefined,
-      } : undefined,
-      laboratorio: e.laboratorio ? {
-        id: e.laboratorio.id,
-        nombre: e.laboratorio.nombre,
-        edificio: e.laboratorio.edificio ? {
-          id: e.laboratorio.edificio.id,
-          nombre: e.laboratorio.edificio.nombre,
-        } : undefined,
-      } : undefined,
+      recurso: e.recurso
+        ? {
+            id: e.recurso.id,
+            nombre: e.recurso.nombre,
+            tipo: e.recurso.tipo
+              ? {
+                  id: e.recurso.tipo.id,
+                  nombre: e.recurso.tipo.nombre,
+                }
+              : undefined,
+          }
+        : undefined,
+      laboratorio: e.laboratorio
+        ? {
+            id: e.laboratorio.id,
+            nombre: e.laboratorio.nombre,
+            edificio: e.laboratorio.edificio
+              ? {
+                  id: e.laboratorio.edificio.id,
+                  nombre: e.laboratorio.edificio.nombre,
+                }
+              : undefined,
+          }
+        : undefined,
     }));
   }
 }

@@ -7,15 +7,14 @@ import {
   InputAdornment,
   LinearProgress,
   Link,
+  List,
+  ListItem,
+  ListItemText,
   Paper,
   Stack,
   TextField,
   Tooltip,
   Typography,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
   Tabs,
   Tab,
   Fade,
@@ -26,19 +25,20 @@ import {
   CheckCircle,
   CheckCircleOutlined,
   RadioButtonUnchecked,
-  Add,
   AssignmentTurnedIn,
   FilterList,
+  ScienceOutlined,
   Search,
   SaveOutlined,
 } from "@mui/icons-material";
-import { useState, useMemo, useEffect, useRef, useCallback } from "react";
+import { useState, useMemo, useEffect, useCallback } from "react";
 import { useNavigate, useParams } from "react-router";
 import { CircularProgress } from "@mui/material";
 import { getCurrentUser, getRoleHome } from "../utils/auth";
 import { useSnackbar } from "../hooks/useSnackbar";
 import { DetallesGenerales } from "../components/DetallesGenerales";
 import { TareaItem } from "../components/TareaItem";
+import { formatearCantidad } from "../utils/formatearCantidad";
 import { apiPedidos, apiTareas, apiReactivosSustancias, type PedidoResponse } from "../services/api";
 import { type Tarea, type FiltroTarea, type ReactivoSustancia } from "../types";
 
@@ -57,6 +57,7 @@ export function TareasPedido() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const currentUser = getCurrentUser();
+  const esGestor = currentUser?.role === "Gestor";
   const tareasVolverUrl = currentUser?.role === "Docente"
     ? "/docente/mis-pedidos"
     : currentUser?.role === "Mantenimiento"
@@ -71,8 +72,6 @@ export function TareasPedido() {
   const [sustanciasPorTarea, setSustanciasPorTarea] = useState<Record<number, { nombre: string; cantidad: number; unidad: string }[]>>({});
   const [filtro, setFiltro] = useState<FiltroTarea>("todas");
   const [busqueda, setBusqueda] = useState("");
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [nuevaDesc, setNuevaDesc] = useState("");
   const [guardado, setGuardado] = useState(false);
   const { mostrarSnackbar } = useSnackbar();
 
@@ -87,13 +86,8 @@ export function TareasPedido() {
   const totalTareas = tareasConEstados.length;
   const completadas = tareasConEstados.filter(t => t.estado === 'completada').length;
   const pendientes = totalTareas - completadas;
+  const todasCompletadas = totalTareas > 0 && completadas === totalTareas;
   const progresoPorc = totalTareas > 0 ? Math.round((completadas / totalTareas) * 100) : 0;
-
-  const lastActiveRef = useRef<HTMLElement | null>(null);
-
-  useEffect(() => {
-    if (dialogOpen) lastActiveRef.current = document.activeElement as HTMLElement | null;
-  }, [dialogOpen]);
 
   // ── Lista filtrada (useMemo siempre llamado) ──────────────────────────────
   const tareasFiltradas = useMemo(() => {
@@ -266,23 +260,6 @@ export function TareasPedido() {
     }
   };
 
-  const agregarTarea = async () => {
-    if (!nuevaDesc.trim()) return;
-    try {
-      await apiTareas.create({ pedidoId: Number(id), descripcion: nuevaDesc.trim() });
-      mostrarSnackbar("Tarea creada exitosamente.", "success");
-      const tareasData = await apiTareas.getByPedido(Number(id!));
-      setTareas(tareasData);
-      setNuevaDesc("");
-      setDialogOpen(false);
-    } catch (err) {
-      mostrarSnackbar(err instanceof Error ? err.message : "Error al crear la tarea.", "error");
-      console.error("Error al crear tarea:", err);
-    }
-  };
-
-
-
   // ── Helpers visuales ──────────────────────────────────────────────────────
   const estadoPedidoInfo =
     estadoPedidoConfig[pedido.estado] ?? { color: "warning" as const, label: pedido.estado };
@@ -323,17 +300,6 @@ export function TareasPedido() {
             {pedido.actividad}
           </Typography>
         </Box>
-
-        <Button
-          variant="contained"
-          size="small"
-          startIcon={<Add />}
-          onClick={() => setDialogOpen(true)}
-          disabled={guardado}
-          sx={{ flexShrink: 0, mt: 0.5 }}
-        >
-          Nueva tarea
-        </Button>
       </Box>
 
       <Stack spacing={3}>
@@ -341,7 +307,8 @@ export function TareasPedido() {
         {/* ── Información del pedido (componente reutilizable) ──────────── */}
         <DetallesGenerales pedido={pedido} />
 
-        {/* ── Panel de progreso ─────────────────────────────────────────── */}
+        {!esGestor && (
+        /* ── Panel de progreso ─────────────────────────────────────────── */
         <Paper variant="outlined" sx={{ borderRadius: 2, p: 3 }}>
           <Box
             sx={{
@@ -426,135 +393,132 @@ export function TareasPedido() {
             </Fade>
           )}
         </Paper>
+        )}
 
         {/* ── Lista de tareas ───────────────────────────────────────────── */}
         <Paper variant="outlined" sx={{ borderRadius: 2, overflow: "hidden" }}>
-
-          {/* Barra de herramientas */}
-          <Box
-            sx={{
-              px: 3, py: 2,
-              borderBottom: "1px solid",
-              borderColor: "divider",
-              display: "flex",
-              alignItems: "center",
-              gap: 2,
-              flexWrap: "wrap",
-            }}
-          >
-            <Box sx={{ display: "flex", alignItems: "center", gap: 1, flex: 1 }}>
-              <FilterList fontSize="small" color="action" />
-              <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
-                Checklist
-              </Typography>
-              <Chip label={`${totalTareas} tareas`} size="small" variant="outlined" />
-            </Box>
-
-            <TextField
-              size="small"
-              placeholder="Buscar tarea..."
-              value={busqueda}
-              onChange={(e) => setBusqueda(e.target.value)}
-              slotProps={{
-                input: {
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <Search fontSize="small" />
-                    </InputAdornment>
-                  ),
-                },
-              }}
-              sx={{ width: { xs: "100%", sm: 220 } }}
-            />
-          </Box>
-
-          {/* Tabs de filtro */}
-          <Tabs
-            value={filtro}
-            onChange={(_, v: FiltroTarea) => setFiltro(v)}
-            sx={{ borderBottom: "1px solid", borderColor: "divider", px: 2 }}
-          >
-            <Tab value="todas"       label={`Todas (${totalTareas})`}       />
-            <Tab value="pendientes"  label={`Pendientes (${pendientes})`}   />
-            <Tab value="completadas" label={`Completadas (${completadas})`} />
-          </Tabs>
-
-          {/* Lista plana */}
-          {tareasFiltradas.length === 0 ? (
-            <Box sx={{ py: 6, textAlign: "center" }}>
-              <AssignmentTurnedIn sx={{ fontSize: 48, color: "text.disabled", mb: 1 }} />
-              <Typography variant="body1" color="text.secondary">
-                No hay tareas para mostrar
-              </Typography>
-            </Box>
-          ) : (
-            <Stack divider={<Divider sx={{ ml: "56px" }} />}>
-              {tareasFiltradas.map((tarea, index) => (
-                <TareaItem
-                  key={tarea.id}
-                  tarea={tarea}
-                  numero={index + 1}
-                  onToggle={toggleTarea}
-                  onEliminar={eliminarTarea}
-                  sustancias={sustanciasPorTarea[tarea.id]}
-                  deshabilitado={guardado}
+          {esGestor ? (
+            <>
+              <Box sx={{ px: 3, py: 2, borderBottom: "1px solid", borderColor: "divider", display: "flex", alignItems: "center", gap: 2 }}>
+                <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+                  Preparativos
+                </Typography>
+                <Chip
+                  label={todasCompletadas ? "Completado" : "Pendiente"}
+                  color={todasCompletadas ? "success" : "warning"}
+                  size="small"
                 />
-              ))}
-            </Stack>
+                <Chip label={`${totalTareas} tareas`} size="small" variant="outlined" />
+              </Box>
+              {tareasFiltradas.length === 0 ? (
+                <Box sx={{ py: 6, textAlign: "center" }}>
+                  <AssignmentTurnedIn sx={{ fontSize: 48, color: "text.disabled", mb: 1 }} />
+                  <Typography variant="body1" color="text.secondary">
+                    No hay tareas para mostrar
+                  </Typography>
+                </Box>
+              ) : (
+                <Stack divider={<Divider sx={{ ml: 7 }} />}>
+                  {tareasFiltradas.map((tarea, index) => {
+                    const sustancias = sustanciasPorTarea[tarea.id];
+                    return (
+                      <Box key={tarea.id}>
+                        <Box sx={{ px: 2, py: 1.5, display: "flex", alignItems: "center", gap: 1.5 }}>
+                          <Typography variant="caption" sx={{ minWidth: 24, textAlign: "right", color: "text.disabled", userSelect: "none" }}>
+                            {index + 1}
+                          </Typography>
+                          <Typography variant="body2" sx={{ flex: 1 }}>
+                            {tarea.descripcion.replace(/\b(\d+\.\d+)\b/g, (_, num) => Number(num).toString())}
+                          </Typography>
+                        </Box>
+                        {sustancias && sustancias.length > 0 && tarea.estado !== "completada" && (
+                          <Box sx={{ ml: 7, mr: 2, mb: 1 }}>
+                            <Box sx={{ px: 2, py: 1, borderRadius: 1, bgcolor: (theme) => alpha(theme.palette.info.main, 0.04), borderLeft: "3px solid", borderColor: "info.light" }}>
+                              <Typography variant="caption" color="text.secondary" sx={{ display: "flex", alignItems: "center", gap: 0.5, mb: 0.5 }}>
+                                <ScienceOutlined sx={{ fontSize: 14 }} />
+                                Requiere:
+                              </Typography>
+                              <List dense disablePadding>
+                                {sustancias.map((s, i) => (
+                                  <ListItem key={i} sx={{ py: 0, px: 0 }}>
+                                    <ListItemText
+                                      primary={`${s.nombre}: ${formatearCantidad(s.cantidad)} ${s.unidad}`}
+                                      slotProps={{ primary: { variant: "caption", sx: { color: "text.secondary", fontStyle: "italic" } } }}
+                                    />
+                                  </ListItem>
+                                ))}
+                              </List>
+                            </Box>
+                          </Box>
+                        )}
+                      </Box>
+                    );
+                  })}
+                </Stack>
+              )}
+            </>
+          ) : (
+            <>
+              <Box sx={{ px: 3, py: 2, borderBottom: "1px solid", borderColor: "divider", display: "flex", alignItems: "center", gap: 2, flexWrap: "wrap" }}>
+                <Box sx={{ display: "flex", alignItems: "center", gap: 1, flex: 1 }}>
+                  <FilterList fontSize="small" color="action" />
+                  <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+                    Checklist
+                  </Typography>
+                  <Chip label={`${totalTareas} tareas`} size="small" variant="outlined" />
+                </Box>
+                <TextField
+                  size="small"
+                  placeholder="Buscar tarea..."
+                  value={busqueda}
+                  onChange={(e) => setBusqueda(e.target.value)}
+                  slotProps={{
+                    input: {
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <Search fontSize="small" />
+                        </InputAdornment>
+                      ),
+                    },
+                  }}
+                  sx={{ width: { xs: "100%", sm: 220 } }}
+                />
+              </Box>
+              <Tabs
+                value={filtro}
+                onChange={(_, v: FiltroTarea) => setFiltro(v)}
+                sx={{ borderBottom: "1px solid", borderColor: "divider", px: 2 }}
+              >
+                <Tab value="todas"       label={`Todas (${totalTareas})`}       />
+                <Tab value="pendientes"  label={`Pendientes (${pendientes})`}   />
+                <Tab value="completadas" label={`Completadas (${completadas})`} />
+              </Tabs>
+              {tareasFiltradas.length === 0 ? (
+                <Box sx={{ py: 6, textAlign: "center" }}>
+                  <AssignmentTurnedIn sx={{ fontSize: 48, color: "text.disabled", mb: 1 }} />
+                  <Typography variant="body1" color="text.secondary">
+                    No hay tareas para mostrar
+                  </Typography>
+                </Box>
+              ) : (
+                <Stack divider={<Divider sx={{ ml: "56px" }} />}>
+                  {tareasFiltradas.map((tarea, index) => (
+                    <TareaItem
+                      key={tarea.id}
+                      tarea={tarea}
+                      numero={index + 1}
+                      onToggle={toggleTarea}
+                      onEliminar={eliminarTarea}
+                      sustancias={sustanciasPorTarea[tarea.id]}
+                      deshabilitado={guardado}
+                    />
+                  ))}
+                </Stack>
+              )}
+            </>
           )}
         </Paper>
       </Stack>
-
-      {/* ── Dialog: Nueva tarea ──────────────────────────────────────────── */}
-      <Dialog
-        open={dialogOpen}
-        onClose={() => setDialogOpen(false)}
-        fullWidth
-        maxWidth="sm"
-        slotProps={{
-          paper: { sx: { borderRadius: 3 } },
-          transition: { onExited: () => { const lastActive = lastActiveRef.current; if (lastActive && document.contains(lastActive)) lastActive.focus(); } }
-        }}
-      >
-        <DialogTitle sx={{ pb: 1 }}>
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-            <Add color="primary" />
-            <Typography variant="h6" sx={{ fontWeight: 700 }}>
-              Nueva tarea de preparación
-            </Typography>
-          </Box>
-        </DialogTitle>
-        <DialogContent sx={{ pt: 2 }}>
-          <Box sx={{ pt: 1 }}>
-            <TextField
-            label="Descripción"
-            multiline
-            rows={3}
-            fullWidth
-            autoFocus
-            value={nuevaDesc}
-            onChange={(e) => setNuevaDesc(e.target.value)}
-            placeholder="Ej: Preparar solución de NaOH 0.1M (100 mL)"
-            slotProps={{ htmlInput: { maxLength: 300 } }}
-            helperText={`${nuevaDesc.length}/300 caracteres`}
-            />
-          </Box>
-        </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 3 }}>
-          <Button onClick={() => setDialogOpen(false)} color="inherit">
-            Cancelar
-          </Button>
-          <Button
-            variant="contained"
-            onClick={agregarTarea}
-            disabled={!nuevaDesc.trim()}
-            startIcon={<Add />}
-          >
-            Agregar tarea
-          </Button>
-        </DialogActions>
-      </Dialog>
-
 
     </Box>
   );

@@ -1,4 +1,12 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, CreateDateColumn, Unique } from 'typeorm';
+import {
+  Entity,
+  PrimaryGeneratedColumn,
+  Column,
+  ManyToOne,
+  JoinColumn,
+  CreateDateColumn,
+  Unique,
+} from 'typeorm';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Recurso } from '../recurso/recurso.entity';
 import { Edificio } from '../edificio/edificio.entity';
@@ -23,7 +31,9 @@ export class MovimientoStock {
   @Column()
   recursoId!: number;
 
-  @ApiPropertyOptional({ description: 'ID del edificio donde ocurrió el movimiento' })
+  @ApiPropertyOptional({
+    description: 'ID del edificio donde ocurrió el movimiento',
+  })
   @Column({ nullable: true })
   edificioId?: number;
 
@@ -43,7 +53,9 @@ export class MovimientoStock {
   @JoinColumn({ name: 'recursoId' })
   recurso!: Recurso;
 
-  @ApiPropertyOptional({ description: 'ID del pedido asociado (para rotura/expirado)' })
+  @ApiPropertyOptional({
+    description: 'ID del pedido asociado (para rotura/expirado)',
+  })
   @Column({ nullable: true })
   pedidoId?: number;
 

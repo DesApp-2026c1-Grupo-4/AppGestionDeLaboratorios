@@ -92,13 +92,25 @@ describe('TareaService', () => {
     it('should throw NotFoundException if pedido not found', async () => {
       mockPedidoRepository.findOneBy.mockResolvedValue(null);
 
-      await expect(service.findByPedido(999)).rejects.toThrow(NotFoundException);
+      await expect(service.findByPedido(999)).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('should return tareas for a pedido', async () => {
       const mockTareas = [
-        { id: 1, pedidoId: 42, descripcion: 'Tarea 1', estado: EstadoTarea.PENDIENTE },
-        { id: 2, pedidoId: 42, descripcion: 'Tarea 2', estado: EstadoTarea.COMPLETADA },
+        {
+          id: 1,
+          pedidoId: 42,
+          descripcion: 'Tarea 1',
+          estado: EstadoTarea.PENDIENTE,
+        },
+        {
+          id: 2,
+          pedidoId: 42,
+          descripcion: 'Tarea 2',
+          estado: EstadoTarea.COMPLETADA,
+        },
       ];
       mockPedidoRepository.findOneBy.mockResolvedValue({ id: 42 });
       mockTareaRepository.find.mockResolvedValue(mockTareas);
@@ -119,9 +131,9 @@ describe('TareaService', () => {
     it('should throw NotFoundException if pedido not found', async () => {
       mockPedidoRepository.findOneBy.mockResolvedValue(null);
 
-      await expect(service.create({ pedidoId: 999, descripcion: 'Nueva tarea' })).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        service.create({ pedidoId: 999, descripcion: 'Nueva tarea' }),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it('should create a new tarea', async () => {
@@ -155,7 +167,10 @@ describe('TareaService', () => {
       mockPedidoRepository.findOneBy.mockResolvedValue(null);
 
       await expect(
-        service.createBatch({ pedidoId: 999, tareas: [{ descripcion: 'Tarea 1' }] }),
+        service.createBatch({
+          pedidoId: 999,
+          tareas: [{ descripcion: 'Tarea 1' }],
+        }),
       ).rejects.toThrow(NotFoundException);
     });
 
@@ -166,8 +181,18 @@ describe('TareaService', () => {
         tareas: [{ descripcion: 'Tarea 1' }, { descripcion: 'Tarea 2' }],
       };
       const mockTareas = [
-        { id: 1, pedidoId: 42, descripcion: 'Tarea 1', estado: EstadoTarea.PENDIENTE },
-        { id: 2, pedidoId: 42, descripcion: 'Tarea 2', estado: EstadoTarea.PENDIENTE },
+        {
+          id: 1,
+          pedidoId: 42,
+          descripcion: 'Tarea 1',
+          estado: EstadoTarea.PENDIENTE,
+        },
+        {
+          id: 2,
+          pedidoId: 42,
+          descripcion: 'Tarea 2',
+          estado: EstadoTarea.PENDIENTE,
+        },
       ];
 
       mockPedidoRepository.findOneBy.mockResolvedValue(mockPedido);
@@ -225,7 +250,10 @@ describe('TareaService', () => {
       const updateDto = { descripcion: 'Tarea actualizada' };
 
       mockTareaRepository.findOne.mockResolvedValue(mockTarea);
-      mockTareaRepository.save.mockResolvedValue({ ...mockTarea, ...updateDto });
+      mockTareaRepository.save.mockResolvedValue({
+        ...mockTarea,
+        ...updateDto,
+      });
 
       const result = await service.update(1, updateDto);
 
@@ -307,7 +335,9 @@ describe('TareaService', () => {
       mockPedidoRepository.findOneBy.mockResolvedValue({ id: 42 });
       mockTareaRepository.update.mockResolvedValue({ affected: 5 });
 
-      const result = await service.updateBatchEstado(42, { estado: EstadoTarea.COMPLETADA });
+      const result = await service.updateBatchEstado(42, {
+        estado: EstadoTarea.COMPLETADA,
+      });
 
       expect(result).toEqual({ actualizadas: 5 });
     });
@@ -352,7 +382,9 @@ describe('TareaService', () => {
     it('should throw NotFoundException if pedido not found', async () => {
       mockPedidoRepository.findOne.mockResolvedValue(null);
 
-      await expect(service.createFromPedido(999)).rejects.toThrow(NotFoundException);
+      await expect(service.createFromPedido(999)).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('should return empty array when pedido has no recursos', async () => {
@@ -375,12 +407,22 @@ describe('TareaService', () => {
         pedidoRecursos: [
           {
             cantidad: 2,
-            recurso: { id: 1, nombre: 'Microscopio', tipo: { nombre: 'equipo' }, unidad: 'unidades' },
+            recurso: {
+              id: 1,
+              nombre: 'Microscopio',
+              tipo: { nombre: 'equipo' },
+              unidad: 'unidades',
+            },
           },
         ],
       };
       const mockTareasCreadas = [
-        { id: 1, pedidoId: 42, descripcion: 'Preparar 2 Microscopio', estado: EstadoTarea.PENDIENTE },
+        {
+          id: 1,
+          pedidoId: 42,
+          descripcion: 'Preparar 2 Microscopio',
+          estado: EstadoTarea.PENDIENTE,
+        },
       ];
 
       mockPedidoRepository.findOne.mockResolvedValue(mockPedido);
@@ -404,12 +446,22 @@ describe('TareaService', () => {
         pedidoRecursos: [
           {
             cantidad: 20,
-            recurso: { id: 3, nombre: 'Tubos de ensayo', tipo: { nombre: 'material' }, unidad: 'unidades' },
+            recurso: {
+              id: 3,
+              nombre: 'Tubos de ensayo',
+              tipo: { nombre: 'material' },
+              unidad: 'unidades',
+            },
           },
         ],
       };
       const mockTareasCreadas = [
-        { id: 1, pedidoId: 42, descripcion: 'Preparar Tubos de ensayo (20 unidades)', estado: EstadoTarea.PENDIENTE },
+        {
+          id: 1,
+          pedidoId: 42,
+          descripcion: 'Preparar Tubos de ensayo (20 unidades)',
+          estado: EstadoTarea.PENDIENTE,
+        },
       ];
 
       mockPedidoRepository.findOne.mockResolvedValue(mockPedido);
@@ -427,7 +479,9 @@ describe('TareaService', () => {
       expect(mockHistorialService.registrarCambio).toHaveBeenCalledWith(
         42,
         expect.any(String),
-        expect.stringContaining('tareas de preparación generadas automáticamente'),
+        expect.stringContaining(
+          'tareas de preparación generadas automáticamente',
+        ),
       );
     });
 
@@ -437,12 +491,22 @@ describe('TareaService', () => {
         pedidoRecursos: [
           {
             cantidad: 5,
-            recurso: { id: 5, nombre: 'Cloruro de sodio', tipo: { nombre: 'reactivo' }, unidad: 'kg' },
+            recurso: {
+              id: 5,
+              nombre: 'Cloruro de sodio',
+              tipo: { nombre: 'reactivo' },
+              unidad: 'kg',
+            },
           },
         ],
       };
       const mockTareasCreadas = [
-        { id: 1, pedidoId: 42, descripcion: 'Preparar Cloruro de sodio (5 kg)', estado: EstadoTarea.PENDIENTE },
+        {
+          id: 1,
+          pedidoId: 42,
+          descripcion: 'Preparar Cloruro de sodio (5 kg)',
+          estado: EstadoTarea.PENDIENTE,
+        },
       ];
 
       mockPedidoRepository.findOne.mockResolvedValue(mockPedido);
@@ -466,17 +530,37 @@ describe('TareaService', () => {
         pedidoRecursos: [
           {
             cantidad: 20,
-            recurso: { id: 3, nombre: 'Tubos de ensayo', tipo: { nombre: 'material' }, unidad: 'unidades' },
+            recurso: {
+              id: 3,
+              nombre: 'Tubos de ensayo',
+              tipo: { nombre: 'material' },
+              unidad: 'unidades',
+            },
           },
           {
             cantidad: 5,
-            recurso: { id: 5, nombre: 'Cloruro de sodio', tipo: { nombre: 'reactivo' }, unidad: 'kg' },
+            recurso: {
+              id: 5,
+              nombre: 'Cloruro de sodio',
+              tipo: { nombre: 'reactivo' },
+              unidad: 'kg',
+            },
           },
         ],
       };
       const mockTareasCreadas = [
-        { id: 1, pedidoId: 42, descripcion: 'Preparar Tubos de ensayo (20 unidades)', estado: EstadoTarea.PENDIENTE },
-        { id: 2, pedidoId: 42, descripcion: 'Preparar Cloruro de sodio (5 kg)', estado: EstadoTarea.PENDIENTE },
+        {
+          id: 1,
+          pedidoId: 42,
+          descripcion: 'Preparar Tubos de ensayo (20 unidades)',
+          estado: EstadoTarea.PENDIENTE,
+        },
+        {
+          id: 2,
+          pedidoId: 42,
+          descripcion: 'Preparar Cloruro de sodio (5 kg)',
+          estado: EstadoTarea.PENDIENTE,
+        },
       ];
 
       mockPedidoRepository.findOne.mockResolvedValue(mockPedido);

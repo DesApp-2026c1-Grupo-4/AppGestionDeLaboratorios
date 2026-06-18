@@ -34,6 +34,9 @@ export class HistorialEquipoModule {
       .apply(ValidatePedidoExistsMiddleware)
       .forRoutes({ path: 'equipos/historial', method: RequestMethod.GET })
       .apply(EquipoExistsMiddleware)
-      .forRoutes({ path: 'equipos/:equipoId/historial', method: RequestMethod.GET });
+      .forRoutes({
+        path: 'equipos/:equipoId/historial',
+        method: RequestMethod.GET,
+      });
   }
 }
