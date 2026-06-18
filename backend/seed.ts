@@ -451,6 +451,12 @@ async function seed() {
     await queryRunner.query(`INSERT INTO historial_equipos (id, "equipoId", "pedidoId", "estadoNuevo", tipo, comentario, "usosRestantes", "createdAt", "updatedAt") VALUES (116, 15, NULL, 'disponible', 'ingreso', 'Ingreso del equipo', 8, '2026-06-17 16:48:13.822234', '2026-06-17 16:48:13.822234')`);
     await queryRunner.query(`INSERT INTO historial_equipos (id, "equipoId", "pedidoId", "estadoNuevo", tipo, "usosRestantes", "createdAt", "updatedAt") VALUES (119, 13, 15, 'disponible', 'uso', 7, '2026-06-17 18:16:32.994527', '2026-06-17 18:16:32.994527')`);
     await queryRunner.query(`INSERT INTO historial_equipos (id, "equipoId", "pedidoId", "estadoNuevo", tipo, "usosRestantes", "createdAt", "updatedAt") VALUES (120, 12, 18, 'disponible', 'uso', 14, '2026-06-17 18:48:44.256098', '2026-06-17 18:48:44.256098')`);
+    await queryRunner.query(`INSERT INTO historial_equipos (id, "equipoId", "pedidoId", "estadoNuevo", tipo, "usosRestantes", "createdAt", "updatedAt") VALUES (121, 13, 16, 'disponible', 'uso', 6, '2026-06-18 10:00:00.000000', '2026-06-18 10:00:00.000000')`);
+    await queryRunner.query(`INSERT INTO historial_equipos (id, "equipoId", "pedidoId", "estadoNuevo", tipo, "usosRestantes", "createdAt", "updatedAt") VALUES (122, 13, 18, 'disponible', 'uso', 5, '2026-06-18 14:00:00.000000', '2026-06-18 14:00:00.000000')`);
+    await queryRunner.query(`INSERT INTO historial_equipos (id, "equipoId", "pedidoId", "estadoNuevo", tipo, "usosRestantes", "createdAt", "updatedAt") VALUES (123, 13, 19, 'disponible', 'uso', 4, '2026-06-19 09:00:00.000000', '2026-06-19 09:00:00.000000')`);
+    await queryRunner.query(`INSERT INTO historial_equipos (id, "equipoId", "pedidoId", "estadoNuevo", tipo, "usosRestantes", "createdAt", "updatedAt") VALUES (124, 13, 20, 'disponible', 'uso', 3, '2026-06-19 11:00:00.000000', '2026-06-19 11:00:00.000000')`);
+    await queryRunner.query(`INSERT INTO historial_equipos (id, "equipoId", "pedidoId", "estadoNuevo", tipo, "usosRestantes", "createdAt", "updatedAt") VALUES (125, 13, 21, 'disponible', 'uso', 2, '2026-06-19 15:00:00.000000', '2026-06-19 15:00:00.000000')`);
+    await queryRunner.query(`INSERT INTO historial_equipos (id, "equipoId", "pedidoId", "estadoNuevo", tipo, "usosRestantes", "createdAt", "updatedAt") VALUES (126, 13, 17, 'disponible', 'uso', 1, '2026-06-20 10:00:00.000000', '2026-06-20 10:00:00.000000')`);
     console.log('Historial de equipos created');
 
     // ============================================================
