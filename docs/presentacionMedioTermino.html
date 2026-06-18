@@ -210,6 +210,10 @@
         }
         .nav-arrow:hover::after { opacity: 1; }
         .nav-arrow:active { transform: scale(0.95); }
+        .nav-arrow-clicked {
+            transform: scale(0.85) !important;
+            transition: transform 0.1s ease !important;
+        }
 
         /* ── Progress dots ── */
         .progress-dots {
@@ -268,17 +272,17 @@
             position: relative;
             opacity: 0;
             transform: translateY(20px);
-            animation: slideIn 0.6s ease forwards;
+        }
+        .slide.loaded {
+            opacity: 1;
+            transform: translateY(0);
+            transition: opacity 0.6s ease, transform 0.6s ease;
         }
         .slide:nth-child(even) {
             background: linear-gradient(170deg, #ffffff 0%, #f8fafc 100%);
         }
         .slide:nth-child(odd):not(.slide-portada) {
             background: linear-gradient(170deg, #f8fafc 0%, #ffffff 100%);
-        }
-
-        @keyframes slideIn {
-            to { opacity: 1; transform: translateY(0); }
         }
 
         .slide-header {
@@ -367,7 +371,70 @@
             font-size: 0.95rem;
         }
 
-        /* ── Process Flow ── */
+        /* ── Cards de desafío (slide 3) ── */
+        .challenge-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 28px 40px;
+            width: 100%;
+            max-width: 850px;
+            margin: 0 auto;
+        }
+        .challenge-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 10px;
+            position: relative;
+        }
+        .challenge-item::after {
+            content: '';
+            position: absolute;
+            bottom: -14px;
+            left: 20%;
+            right: 20%;
+            height: 2px;
+            border-radius: 1px;
+            opacity: 0.2;
+        }
+        .challenge-item:nth-child(1)::after { background: #ef4444; }
+        .challenge-item:nth-child(2)::after { background: #f59e0b; }
+        .challenge-item:nth-child(3)::after { background: #3b82f6; }
+        .challenge-item:nth-child(4)::after { background: #8b5cf6; }
+        .challenge-item:nth-child(1) .challenge-circle { background: #fef2f2; border-color: #fecaca; }
+        .challenge-item:nth-child(2) .challenge-circle { background: #fffbeb; border-color: #fde68a; }
+        .challenge-item:nth-child(3) .challenge-circle { background: #eff6ff; border-color: #bfdbfe; }
+        .challenge-item:nth-child(4) .challenge-circle { background: #f5f3ff; border-color: #ddd6fe; }
+        .challenge-circle {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            border: 2px solid;
+            transition: all 0.3s ease;
+        }
+        .challenge-item:hover .challenge-circle {
+            transform: scale(1.12);
+        }
+        .challenge-item h3 {
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--primary-dark);
+            margin: 0;
+        }
+        .challenge-item p {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            line-height: 1.6;
+            margin: 0;
+            max-width: 280px;
+        }
+
+        /* ── Process Flow (genérico) ── */
         .process-flow {
             display: flex;
             justify-content: space-between;
@@ -387,7 +454,6 @@
             border-radius: 2px;
             opacity: 0.3;
         }
-
         .process-step {
             flex: 1;
             text-align: center;
@@ -396,7 +462,6 @@
             transition: transform 0.3s ease;
         }
         .process-step:hover { transform: translateY(-4px); }
-
         .step-number {
             width: 44px;
             height: 44px;
@@ -418,11 +483,96 @@
             transform: scale(1.1);
             box-shadow: 0 6px 20px rgba(59, 130, 246, 0.35);
         }
-
         .process-step h3, .process-step h4 {
             color: var(--primary-blue);
             font-size: 1rem;
             margin-bottom: 6px;
+        }
+
+        /* ── Agenda – timeline mejorado ── */
+        .agenda-intro {
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            max-width: 600px;
+            margin: 0 auto 35px auto;
+            line-height: 1.7;
+        }
+        .agenda-flow {
+            display: flex;
+            justify-content: space-between;
+            align-items: stretch;
+            width: 100%;
+            position: relative;
+            padding: 5px 10px 15px 10px;
+            gap: 12px;
+        }
+        .agenda-flow::before {
+            content: '';
+            position: absolute;
+            top: 28px;
+            left: 8%;
+            right: 8%;
+            height: 3px;
+            background: linear-gradient(90deg, var(--secondary-blue), var(--accent-cyan), #8b5cf6);
+            border-radius: 3px;
+            opacity: 0.4;
+        }
+        .agenda-step {
+            flex: 1;
+            text-align: center;
+            padding: 0 12px 12px 12px;
+            position: relative;
+            opacity: 0;
+            transform: translateY(20px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .agenda-step.show {
+            opacity: 1;
+            transform: translateY(0);
+            transition: opacity 0.5s ease, transform 0.5s ease;
+        }
+        .agenda-step:hover { transform: translateY(-6px); }
+        .agenda-step:hover.show { transform: translateY(-6px); }
+        .agenda-dot {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            margin: 0 auto 14px auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            z-index: 2;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+            font-size: 0.85rem;
+            color: white;
+            font-weight: 700;
+        }
+        .agenda-dot.dot1  { background: linear-gradient(135deg, #3b82f6, #1d4ed8); }
+        .agenda-dot.dot2  { background: linear-gradient(135deg, #f59e0b, #d97706); }
+        .agenda-dot.dot3  { background: linear-gradient(135deg, #10b981, #059669); }
+        .agenda-dot.dot4  { background: linear-gradient(135deg, #8b5cf6, #7c3aed); }
+        .agenda-dot.dot5  { background: linear-gradient(135deg, #ec4899, #db2777); }
+        .agenda-step h3 {
+            font-size: 1rem;
+            font-weight: 700;
+            margin-bottom: 6px;
+            letter-spacing: 0.3px;
+        }
+        .agenda-step h3.c1 { color: #2563eb; }
+        .agenda-step h3.c2 { color: #d97706; }
+        .agenda-step h3.c3 { color: #059669; }
+        .agenda-step h3.c4 { color: #7c3aed; }
+        .agenda-step h3.c5 { color: #db2777; }
+        .agenda-step p {
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            line-height: 1.5;
+            margin-top: 3px;
+            max-width: 220px;
         }
 
         /* ── Portada ── */
@@ -584,8 +734,13 @@
             .slide { padding: 60px 30px 60px 30px; }
             .grid-2x2, .grid-3 { grid-template-columns: 1fr; }
             .risk-matrix { grid-template-columns: 1fr; }
+            .challenge-grid { grid-template-columns: 1fr; }
             .process-flow { flex-direction: column; gap: 20px; }
             .process-flow::before { display: none; }
+            .agenda-flow { flex-direction: column; gap: 20px; align-items: center; }
+            .agenda-flow::before { display: none; }
+            .agenda-step { max-width: 320px; opacity: 1; transform: none; }
+            .agenda-step.show { transform: none; }
             .progress-dots { display: none; }
             .slide-portada h1 { font-size: 2rem; }
             .slide-portada { padding-left: 30px; padding-right: 30px; }
@@ -612,19 +767,21 @@
     <nav class="sidebar">
         <div class="sidebar-header">
             <h2>GestionLab</h2>
-            <small>Presentación Ejecutiva</small>
+            <small>Presentación de Medio Término</small>
         </div>
         <div class="sidebar-menu" id="sidebarMenu">
             <a href="#slide1" data-index="0">🏠 Portada</a>
-            <a href="#slide2" data-index="1">📋 Agenda</a>
-            <a href="#slide3" data-index="2">⚠️ El Desafío Actual</a>
-            <a href="#slide4" data-index="3">❌ Problemas Concretos</a>
-            <a href="#slide5" data-index="4">👥 Usuarios y Roles</a>
-            <a href="#slide6" data-index="5">🔄 Mapa de Procesos</a>
-            <a href="#slide7" data-index="6">⚡ Ventajas del Sistema</a>
-            <a href="#slide8" data-index="7">📐 Vistas del Sistema</a>
-            <a href="#slide9" data-index="8">🎯 Conclusiones</a>
-            <a href="#slide10" data-index="9">🚀 Próximos Pasos</a>
+            <a href="#slide-team" data-index="1">👥 Integrantes</a>
+            <a href="#slide2" data-index="2">📋 Agenda de la Sesión</a>
+            <a href="#slide3" data-index="3">⚠️ Problemas Generales</a>
+            <a href="#slide4" data-index="4">❌ Problemas Concretos y Riesgos</a>
+            <a href="#slide5" data-index="5">🔄 Workflow Propuesto</a>
+            <a href="#slide6" data-index="6">👥 Roles Propuestos</a>
+            <a href="#slide7" data-index="7">📐 Vistas propuestas</a>
+            <a href="#slide8" data-index="8">⚡ Ventajas de usar GestionLab</a>
+            <a href="#slide9" data-index="9">🎯 Conclusiones Finales</a>
+            <a href="#slide10" data-index="10">🚀 Próximos Pasos: Enfoque Inmediato</a>
+            <a href="#slide11" data-index="11">▶️ Pasemos a la aplicación</a>
         </div>
     </nav>
 
@@ -638,36 +795,55 @@
             </div>
         </section>
 
+        <section id="slide-team" class="slide">
+            <div class="slide-content" style="flex-direction: column; justify-content: center; align-items: center; text-align: center;">
+                <h2 style="font-size: 2.2rem; font-weight: 800; color: var(--primary-blue); margin-bottom: 60px;">👥 Equipo de desarrollo</h2>
+                <div style="display: flex; gap: 100px; flex-wrap: wrap; justify-content: center;">
+                    <div style="display: flex; flex-direction: column; align-items: center; gap: 8px;">
+                        <div style="width: 90px; height: 90px; border-radius: 50%; background: linear-gradient(135deg, #3b82f6, #1d4ed8); display: flex; align-items: center; justify-content: center; font-size: 2.5rem; box-shadow: 0 6px 20px rgba(59,130,246,0.3);">👩‍💻</div>
+                        <h3 style="margin: 12px 0 4px 0; font-size: 1.3rem; color: var(--primary-blue); font-weight: 700;">Dummit Magalí</h3>
+                    </div>
+                    <div style="display: flex; flex-direction: column; align-items: center; gap: 8px;">
+                        <div style="width: 90px; height: 90px; border-radius: 50%; background: linear-gradient(135deg, #10b981, #059669); display: flex; align-items: center; justify-content: center; font-size: 2.5rem; box-shadow: 0 6px 20px rgba(16,185,129,0.3);">👨‍💻</div>
+                        <h3 style="margin: 12px 0 4px 0; font-size: 1.3rem; color: var(--primary-blue); font-weight: 700;">Jimenez Nahuel</h3>
+                    </div>
+                    <div style="display: flex; flex-direction: column; align-items: center; gap: 8px;">
+                        <div style="width: 90px; height: 90px; border-radius: 50%; background: linear-gradient(135deg, #8b5cf6, #7c3aed); display: flex; align-items: center; justify-content: center; font-size: 2.5rem; box-shadow: 0 6px 20px rgba(139,92,246,0.3);">👨‍💻</div>
+                        <h3 style="margin: 12px 0 4px 0; font-size: 1.3rem; color: var(--primary-blue); font-weight: 700;">Santana Lucas</h3>
+                    </div>
+                </div>
+            </div>
+        </section>
+
         <section id="slide2" class="slide">
             <div class="slide-header">
                 <h1>Agenda de la Sesión</h1>
             </div>
-            <div class="slide-content">
-                <div class="process-flow">
-                    <div class="process-step">
-                        <div class="step-number">1</div>
-                        <h3>Contexto</h3>
-                        <p style="font-size:0.85rem; color:var(--text-muted);">Diagnóstico operativo</p>
+            <div class="slide-content" style="flex-direction: column;">
+                <p class="agenda-intro">
+                    Recorremos el diagnóstico actual, la solución propuesta y los próximos pasos
+                    para transformar la gestión de los laboratorios académicos.
+                </p>
+                <div class="agenda-flow" id="agendaFlow">
+                    <div class="agenda-step">
+                        <div class="agenda-dot dot1">1</div>
+                        <h3 class="c1">⚠️ Problema</h3>
+                        <p>Contexto de la situación actual: falta de unificación, procesos manuales y riesgos operativos.</p>
                     </div>
-                    <div class="process-step">
-                        <div class="step-number">2</div>
-                        <h3>Problema</h3>
-                        <p style="font-size:0.85rem; color:var(--text-muted);">Riesgos e ineficiencias</p>
+                    <div class="agenda-step">
+                        <div class="agenda-dot dot3">2</div>
+                        <h3 class="c3">💡 Solución</h3>
+                        <p>GestionLab como ecosistema unificado para el ciclo completo de reservas.</p>
                     </div>
-                    <div class="process-step">
-                        <div class="step-number">3</div>
-                        <h3>Solución</h3>
-                        <p style="font-size:0.85rem; color:var(--text-muted);">Ecosistema GestionLab</p>
+                    <div class="agenda-step">
+                        <div class="agenda-dot dot4">3</div>
+                        <h3 class="c4">📈 Impacto</h3>
+                        <p>Beneficios tangibles en la gestión diaria de recursos y espacios.</p>
                     </div>
-                    <div class="process-step">
-                        <div class="step-number">4</div>
-                        <h3>Impacto</h3>
-                        <p style="font-size:0.85rem; color:var(--text-muted);">Beneficios en la aplicación</p>
-                    </div>
-                    <div class="process-step">
-                        <div class="step-number">5</div>
-                        <h3>Futuro</h3>
-                        <p style="font-size:0.85rem; color:var(--text-muted);">Próximos hitos esenciales</p>
+                    <div class="agenda-step">
+                        <div class="agenda-dot dot5">4</div>
+                        <h3 class="c5">🚀 Futuro</h3>
+                        <p>Próximos hitos y la evolución planificada del sistema.</p>
                     </div>
                 </div>
             </div>
@@ -675,25 +851,29 @@
 
         <section id="slide3" class="slide">
             <div class="slide-header">
-                <h1>El Desafío: Gestión Tradicional</h1>
+                <h1>Problemas Generales</h1>
             </div>
-            <div class="slide-content">
-                <div class="grid-2x2">
-                    <div class="card" style="border-top: 4px solid var(--accent-red);">
-                        <h3>📧 Comunicación Fragmentada</h3>
-                        <p>Las solicitudes e interacciones se dividen de forma caótica en correos electrónicos, papeles y pizarrones.</p>
+            <div class="slide-content" style="flex-direction: column; justify-content: center;">
+                <div class="challenge-grid">
+                    <div class="challenge-item">
+                        <div class="challenge-circle">📧</div>
+                        <h3>Falta de unificación</h3>
+                        <p>Cada gestión se maneja por separado. No hay un sistema único para pedidos, reservas e inventario.</p>
                     </div>
-                    <div class="card" style="border-top: 4px solid var(--accent-red);">
-                        <h3>🔍 Sin Disponibilidad Real</h3>
-                        <p>No existe visibilidad inmediata en pantalla sobre el estado de un laboratorio o si los insumos están asignados a otra clase.</p>
+                    <div class="challenge-item">
+                        <div class="challenge-circle">🔍</div>
+                        <h3>Sin información en tiempo real</h3>
+                        <p>No se puede consultar al instante si un laboratorio está libre o si hay stock disponible.</p>
                     </div>
-                    <div class="card" style="border-top: 4px solid var(--accent-red);">
-                        <h3>📊 Inventario Desconectado</h3>
-                        <p>El control del stock se maneja en planillas de cálculo aisladas, propensas a errores humanos de transcripción.</p>
+                    <div class="challenge-item">
+                        <div class="challenge-circle">📊</div>
+                        <h3>Procesos manuales</h3>
+                        <p>Las solicitudes, autorizaciones y registros se hacen a mano, lo que genera demoras y errores.</p>
                     </div>
-                    <div class="card" style="border-top: 4px solid var(--accent-red);">
-                        <h3>📜 Vacío de Trazabilidad</h3>
-                        <p>Imposibilidad de auditar y reconstruir el historial de cambios, aprobaciones o novedades posteriores a las prácticas.</p>
+                    <div class="challenge-item">
+                        <div class="challenge-circle">📜</div>
+                        <h3>Falta de trazabilidad</h3>
+                        <p>No queda registro claro de las decisiones tomadas ni del historial de uso de los recursos.</p>
                     </div>
                 </div>
             </div>
@@ -718,16 +898,16 @@
                         <p>Uso continuo de herramientas e instrumental sin alertas visibles de mantenimiento técnico.</p>
                     </div>
                     <div class="card">
-                        <h3>🧪 Reactivos Sin Rotación</h3>
-                        <p>Insumos químicos que vencen en los estantes por falta de alertas visuales en almacén.</p>
+                        <h3>⚗️ Vencimiento de recursos</h3>
+                        <p>Insumos y reactivos que vencen en los estantes por falta de alertas visuales en almacén.</p>
                     </div>
                     <div class="card">
                         <h3>📦 Inconsistencias de Stock</h3>
                         <p>Faltantes imprevistos durante la clase o compras duplicadas por desorganización.</p>
                     </div>
                     <div class="card">
-                        <h3>📋 Decisiones Opacas</h3>
-                        <p>Falta de justificaciones registradas al aprobar o rechazar las solicitudes.</p>
+                        <h3>📋 Rechazos sin justificación</h3>
+                        <p>Falta de justificaciones registradas al rechazar las solicitudes.</p>
                     </div>
                 </div>
             </div>
@@ -735,41 +915,7 @@
 
         <section id="slide5" class="slide">
             <div class="slide-header">
-                <h1>Usuarios y Roles en el Sistema</h1>
-            </div>
-            <div class="slide-content">
-                        <table class="roles-table" style="table-layout: fixed;">
-                    <thead>
-                        <tr>
-                            <th style="width: 220px;">Rol</th>
-                            <th style="width: 40%;">Necesidad Principal</th>
-                            <th>Beneficio Clave</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td><span class="role-tag">👨‍🏫 Docente</span></td>
-                            <td>Cargar solicitudes de laboratorio, materiales y reactivos de manera rápida y sin errores de agenda.</td>
-                            <td>Interfaz intuitiva. Visualiza el estado de sus pedidos y la disponibilidad de recursos antes de enviar.</td>
-                        </tr>
-                        <tr>
-                            <td><span class="role-tag">📋 Gestión</span></td>
-                            <td>Evaluar, ajustar cantidades, documentar aprobaciones y supervisar el calendario global de reservas.</td>
-                            <td>Panel inteligente que advierte visualmente sobre conflictos de espacio o stock antes de autorizar.</td>
-                        </tr>
-                        <tr>
-                            <td><span class="role-tag">🔧 Mantenimiento</span></td>
-                            <td>Recibir tareas de preparación asignadas automáticamente a su nombre y reportar novedades o roturas al finalizar la clase.</td>
-                            <td>Checklist personalizado en pantalla con las tareas que le fueron asignadas, actualización de progreso y formulario ágil para registrar descartes y estado de equipos.</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-        </section>
-
-        <section id="slide6" class="slide">
-            <div class="slide-header">
-                <h1>Mapa de Procesos: Flujo en la Interfaz</h1>
+                <h1>Workflow Propuesto</h1>
             </div>
             <div class="slide-content">
                 <div class="process-flow">
@@ -802,27 +948,80 @@
             </div>
         </section>
 
-        <section id="slide7" class="slide">
+        <section id="slide6" class="slide">
             <div class="slide-header">
-                <h1>Ventajas del Sistema</h1>
+                <h1>Roles Propuestos para el Sistema</h1>
             </div>
             <div class="slide-content">
-                <div class="grid-2x2">
-                    <div class="card" style="border-left: 5px solid var(--secondary-blue);">
-                        <h3>✨ Mejora</h3>
-                        <p>Unifica la comunicación en una plataforma común, logrando una alta precisión en la reserva de laboratorios.</p>
+                        <table class="roles-table" style="table-layout: fixed;">
+                    <thead>
+                        <tr>
+                            <th style="width: 220px;">Rol</th>
+                            <th style="width: 40%;">Necesidad Principal</th>
+                            <th>Beneficio Clave</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><span class="role-tag">👨‍🏫 Docente</span></td>
+                            <td>Cargar solicitudes de laboratorio, materiales y reactivos de manera rápida y sin errores de agenda.</td>
+                            <td>Interfaz intuitiva. Visualiza el estado de sus pedidos y la disponibilidad de recursos antes de enviar.</td>
+                        </tr>
+                        <tr>
+                            <td><span class="role-tag">📋 Gestión</span></td>
+                            <td>Evaluar, ajustar cantidades, documentar aprobaciones y supervisar el calendario global de reservas.</td>
+                            <td>Panel inteligente que advierte visualmente sobre conflictos de espacio o stock antes de autorizar.</td>
+                        </tr>
+                        <tr>
+                            <td><span class="role-tag">🔧 Mantenimiento</span></td>
+                            <td>Recibir tareas de preparación asignadas automáticamente a su nombre y reportar novedades o roturas al finalizar la clase.</td>
+                            <td>Checklist personalizado en pantalla con las tareas que le fueron asignadas, actualización de progreso y formulario ágil para registrar descartes y estado de equipos.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section id="slide7" class="slide">
+            <div class="slide-header">
+                <h1>Vistas propuestas para el sistema</h1>
+            </div>
+            <div class="slide-content" style="flex-direction: column; max-width: 950px; margin: 0 auto;">
+                <div style="display: flex; flex-direction: column; gap: 24px; width: 100%;">
+                    <div style="display: flex; align-items: flex-start; gap: 16px; background: #f8faff; padding: 12px 20px; border-radius: 10px;">
+                        <div style="width: 14px; height: 14px; border-radius: 50%; background: var(--primary-blue); flex-shrink: 0; margin-top: 6px;"></div>
+                        <div style="flex: 1;">
+                            <h3 style="margin: 0 0 6px 0; font-size: 1.2rem; color: var(--primary-blue);">📝 Formulario de Pedidos</h3>
+                            <p style="margin: 0; color: var(--text-muted); line-height: 1.5;">Formulario guiado para que los docentes carguen sus pedidos de laboratorio sin asistencia externa.</p>
+                        </div>
                     </div>
-                    <div class="card" style="border-left: 5px solid var(--secondary-blue);">
-                        <h3>🤖 Automatiza</h3>
-                        <p>Verifica la disponibilidad física, genera los cronogramas de reservas y distribuye los listados de tareas técnicas sin intervención manual.</p>
+                    <div style="display: flex; align-items: flex-start; gap: 16px; background: #fff; padding: 12px 20px; border-radius: 10px;">
+                        <div style="width: 14px; height: 14px; border-radius: 50%; background: var(--secondary-blue); flex-shrink: 0; margin-top: 6px;"></div>
+                        <div style="flex: 1;">
+                            <h3 style="margin: 0 0 6px 0; font-size: 1.2rem; color: var(--primary-blue);">📋 Listado de Pedidos</h3>
+                            <p style="margin: 0; color: var(--text-muted); line-height: 1.5;">Bandeja central con todos los pedidos filtrables por estado, para editar, dar seguimiento, etc.</p>
+                        </div>
                     </div>
-                    <div class="card" style="border-left: 5px solid var(--secondary-blue);">
-                        <h3>🛡️ Controla</h3>
-                        <p>Registra el ciclo de vida de cada solicitud, el estado de uso de los equipos y los movimientos de insumos clasificados por edificio.</p>
+                    <div style="display: flex; align-items: flex-start; gap: 16px; background: #f8faff; padding: 12px 20px; border-radius: 10px;">
+                        <div style="width: 14px; height: 14px; border-radius: 50%; background: var(--accent-green); flex-shrink: 0; margin-top: 6px;"></div>
+                        <div style="flex: 1;">
+                            <h3 style="margin: 0 0 6px 0; font-size: 1.2rem; color: var(--primary-blue);">📊 Reportes</h3>
+                            <p style="margin: 0; color: var(--text-muted); line-height: 1.5;">Reportes de consumo de stock, uso de espacios, movimientos por tipo y por edificio, exportables a PDF.</p>
+                        </div>
                     </div>
-                    <div class="card" style="border-left: 5px solid var(--secondary-blue);">
-                        <h3>🧩 Simplifica</h3>
-                        <p>Ofrece formularios guiados para el cuerpo docente, pantallas ágiles de evaluación para la gestión y reportes listos para la dirección.</p>
+                    <div style="display: flex; align-items: flex-start; gap: 16px; background: #fff; padding: 12px 20px; border-radius: 10px;">
+                        <div style="width: 14px; height: 14px; border-radius: 50%; background: var(--accent-amber); flex-shrink: 0; margin-top: 6px;"></div>
+                        <div style="flex: 1;">
+                            <h3 style="margin: 0 0 6px 0; font-size: 1.2rem; color: var(--primary-blue);">📅 Calendario Integrado</h3>
+                            <p style="margin: 0; color: var(--text-muted); line-height: 1.5;">Visualización interactiva semanal de la ocupación de las aulas de laboratorio para facilitar la planeación.</p>
+                        </div>
+                    </div>
+                    <div style="display: flex; align-items: flex-start; gap: 16px; background: #f8faff; padding: 12px 20px; border-radius: 10px;">
+                        <div style="width: 14px; height: 14px; border-radius: 50%; background: var(--secondary-blue); flex-shrink: 0; margin-top: 6px;"></div>
+                        <div style="flex: 1;">
+                            <h3 style="margin: 0 0 6px 0; font-size: 1.2rem; color: var(--primary-blue);">📋 Tareas Dinámicas</h3>
+                            <p style="margin: 0; color: var(--text-muted); line-height: 1.5;">Vistas de tareas para el personal técnico organizadas por prioridad con barra de progreso.</p>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -830,25 +1029,25 @@
 
         <section id="slide8" class="slide">
             <div class="slide-header">
-                <h1>Vistas del Sistema</h1>
+                <h1>Ventajas de usar GestionLab</h1>
             </div>
             <div class="slide-content">
                 <div class="grid-2x2">
-                    <div class="card">
-                        <h3>🖥️ Panel de Control</h3>
-                        <p>Pantalla unificada para los gestores con alertas de conflicto cromáticas para una toma de decisiones rápida.</p>
+                    <div class="card" style="border-left: 5px solid var(--secondary-blue);">
+                        <h3>✨ Unifica la comunicación</h3>
+                        <p>Toda la comunicación se da en un entorno en común, logrando una alta precisión en la reserva de laboratorios.</p>
                     </div>
-                    <div class="card">
-                        <h3>📋 Listados Dinámicos</h3>
-                        <p>Vistas de tareas para el personal técnico organizadas por prioridad, mostrando barra de progreso de preparación.</p>
+                    <div class="card" style="border-left: 5px solid var(--secondary-blue);">
+                        <h3>🤖 Automatiza</h3>
+                        <p>Verifica la disponibilidad física, genera los cronogramas de reservas y distribuye los listados de tareas técnicas sin intervención manual.</p>
                     </div>
-                    <div class="card">
-                        <h3>📅 Calendario Integrado</h3>
-                        <p>Visualización interactiva semanal de la ocupación de las aulas de laboratorio para facilitar la planeación.</p>
+                    <div class="card" style="border-left: 5px solid var(--secondary-blue);">
+                        <h3>🛡️ Controla todo</h3>
+                        <p>Registra el ciclo de vida de cada solicitud, el estado de uso de los equipos y los movimientos de insumos clasificados por edificio.</p>
                     </div>
-                    <div class="card">
-                        <h3>📊 Reportes</h3>
-                        <p>Reportes de consumo de stock, uso de espacios, movimientos por tipo y por edificio, exportables a PDF.</p>
+                    <div class="card" style="border-left: 5px solid var(--secondary-blue);">
+                        <h3>🧩 Sin complicaciones</h3>
+                        <p>Ofrece formularios guiados para el cuerpo docente, pantallas ágiles de evaluación para la gestión y reportes listos para la dirección.</p>
                     </div>
                 </div>
             </div>
@@ -856,29 +1055,29 @@
 
         <section id="slide9" class="slide">
             <div class="slide-header">
-                <h1>Conclusiones</h1>
+                <h1>Conclusiones Finales</h1>
             </div>
-            <div class="slide-content" style="flex-direction: column; justify-content: center; align-items: center; gap: 30px;">
-                <div style="max-width: 950px; width: 100%;">
-                    <div class="conclusion-item" style="margin-bottom: 30px; background: linear-gradient(135deg, #eff6ff, #fff); border-left: 5px solid var(--secondary-blue);">
-                        <span class="conclusion-icon">📱</span>
+            <div class="slide-content" style="flex-direction: column; justify-content: center; align-items: center;">
+                <div style="display: flex; flex-direction: column; gap: 20px; max-width: 950px; width: 100%;">
+                    <div style="display: flex; align-items: flex-start; gap: 16px; background: linear-gradient(135deg, #eff6ff, #fff); padding: 20px 24px; border-radius: 12px;">
+                        <div style="width: 16px; height: 16px; border-radius: 50%; background: var(--primary-blue); flex-shrink: 0; margin-top: 6px;"></div>
                         <div>
-                            <h2 style="color: var(--primary-blue); font-size: 1.6rem; font-weight: 700;">Solicitudes digitales sin papeles</h2>
-                            <p style="color: var(--text-muted); margin-top: 8px;">Los docentes cargan pedidos desde cualquier dispositivo sin formularios en papel ni correos sueltos.</p>
+                            <h2 style="margin: 0 0 8px 0; color: var(--primary-blue); font-size: 1.4rem; font-weight: 700;">✅ Menos gestión, más enseñanza</h2>
+                            <p style="margin: 0; color: var(--text-muted); line-height: 1.5;">El sistema reduce las idas y vueltas entre docentes, gestores y mantenimiento, liberando tiempo para lo que realmente importa.</p>
                         </div>
                     </div>
-                    <div class="conclusion-item" style="margin-bottom: 30px; background: linear-gradient(135deg, #f0fdf4, #fff); border-left: 5px solid var(--accent-green);">
-                        <span class="conclusion-icon">👁️</span>
+                    <div style="display: flex; align-items: flex-start; gap: 16px; background: linear-gradient(135deg, #f0fdf4, #fff); padding: 20px 24px; border-radius: 12px;">
+                        <div style="width: 16px; height: 16px; border-radius: 50%; background: var(--accent-green); flex-shrink: 0; margin-top: 6px;"></div>
                         <div>
-                            <h2 style="color: var(--primary-blue); font-size: 1.6rem; font-weight: 700;">Seguimiento claro de los pedidos</h2>
-                            <p style="color: var(--text-muted); margin-top: 8px;">Cada solicitud tiene un estado visible: pendiente, en curso, aceptado, rechazado o completado.</p>
+                            <h2 style="margin: 0 0 8px 0; color: var(--primary-blue); font-size: 1.4rem; font-weight: 700;">✅ Conflictos que no llegan a ocurrir</h2>
+                            <p style="margin: 0; color: var(--text-muted); line-height: 1.5;">La disponibilidad de laboratorios, equipos e insumos se verifica antes de aprobar, evitando reservas inviables desde el inicio.</p>
                         </div>
                     </div>
-                    <div class="conclusion-item" style="background: linear-gradient(135deg, #fefce8, #fff); border-left: 5px solid var(--accent-amber);">
-                        <span class="conclusion-icon">🏪</span>
+                    <div style="display: flex; align-items: flex-start; gap: 16px; background: linear-gradient(135deg, #fefce8, #fff); padding: 20px 24px; border-radius: 12px;">
+                        <div style="width: 16px; height: 16px; border-radius: 50%; background: var(--accent-amber); flex-shrink: 0; margin-top: 6px;"></div>
                         <div>
-                            <h2 style="color: var(--primary-blue); font-size: 1.6rem; font-weight: 700;">Stock siempre actualizado</h2>
-                            <p style="color: var(--text-muted); margin-top: 8px;">Cada movimiento de insumos se refleja al instante, sin depender de planillas externas.</p>
+                            <h2 style="margin: 0 0 8px 0; color: var(--primary-blue); font-size: 1.4rem; font-weight: 700;">✅ Cada rol con su lugar</h2>
+                            <p style="margin: 0; color: var(--text-muted); line-height: 1.5;">Docentes cargan pedidos, gestores evalúan, mantenimiento ejecuta tareas. Sin superposición ni comunicación informal.</p>
                         </div>
                     </div>
                 </div>
@@ -905,6 +1104,18 @@
             </div>
         </section>
 
+        <section id="slide11" class="slide">
+            <div class="slide-content" style="flex-direction: column; justify-content: center; align-items: center; gap: 40px; text-align: center;">
+                <div style="height: 1rem;"></div>
+                <h2 style="font-size: 3rem; font-weight: 800; color: var(--primary-blue); margin: 0;">
+                    Pasemos a la aplicación
+                </h2>
+                <p style="font-size: 1.3rem; color: var(--text-muted); max-width: 600px; line-height: 1.6;">
+                    Veamos cómo se traduce todo esto en una herramienta concreta.
+                </p>
+            </div>
+        </section>
+
     </main>
 
     <script>
@@ -912,12 +1123,13 @@
         const slides = document.querySelectorAll('.slide');
         const links = document.querySelectorAll('.sidebar-menu a');
         const dotsContainer = document.getElementById('progressDots');
+        let navigating = false;
 
         // ── Crear dots de progreso ──
         slides.forEach((_, i) => {
             const dot = document.createElement('div');
             dot.className = 'progress-dot' + (i === 0 ? ' active' : '');
-            dot.addEventListener('click', () => setSlideIndex(i));
+            dot.addEventListener('click', () => animateToSlide(i));
             dotsContainer.appendChild(dot);
         });
         const dots = document.querySelectorAll('.progress-dot');
@@ -935,23 +1147,99 @@
             return currentIdx;
         }
 
+        // ── Animación de transición entre slides ──
+        function animateSlides(fromIdx, toIdx, direction) {
+            if (navigating) return;
+            navigating = true;
+
+            const btn = direction > 0 ? document.getElementById('nextBtn') : document.getElementById('prevBtn');
+            btn.classList.add('nav-arrow-clicked');
+            setTimeout(function () { btn.classList.remove('nav-arrow-clicked'); }, 200);
+
+            var from = slides[fromIdx];
+            var to = slides[toIdx];
+            var offset = direction > 0 ? '30px' : '-30px';
+
+            // 1. Ocultar slide actual
+            from.style.transition = 'none';
+            from.style.opacity = '0';
+
+            // 2. Preparar destino invisible
+            to.style.transition = 'none';
+            to.style.opacity = '0';
+            to.style.transform = 'translateY(' + offset + ')';
+            void to.offsetHeight;
+
+            // 3. Scroll al destino (todo invisible)
+            container.scrollTop = to.offsetTop;
+            updateUI(toIdx);
+
+            // 4. Doble rAF: asegura que el browser pintó el scroll con destino oculto
+            requestAnimationFrame(function () {
+                requestAnimationFrame(function () {
+                    // 5. Animar entrada
+                    to.style.transition = 'opacity 0.45s ease, transform 0.45s ease';
+                    to.style.opacity = '1';
+                    to.style.transform = 'translateY(0)';
+
+                    // 6. Limpiar al terminar y activar animaciones del slide destino
+                    setTimeout(function () {
+                        to.style.transition = '';
+                        from.style.transition = '';
+                        from.style.opacity = '';
+                        navigating = false;
+                        triggerSlideAnimations(toIdx);
+                    }, 500);
+                });
+            });
+        }
+
+        // ── Animaciones por slide ──
+        function triggerSlideAnimations(index) {
+            // Slide 2: agenda escalonada
+            if (index === 2) {
+                animateAgendaSteps();
+            } else {
+                // Resetear agenda al salir
+                var steps = document.querySelectorAll('#agendaFlow .agenda-step');
+                for (var i = 0; i < steps.length; i++) {
+                    steps[i].classList.remove('show');
+                }
+            }
+        }
+
+        function animateAgendaSteps() {
+            var steps = document.querySelectorAll('#agendaFlow .agenda-step');
+            for (var i = 0; i < steps.length; i++) {
+                (function (idx) {
+                    setTimeout(function () {
+                        steps[idx].classList.add('show');
+                    }, idx * 120);
+                })(i);
+            }
+        }
+
         // ── Navegar (prev/next) ──
         function navigate(direction) {
             const current = getCurrentSlideIndex();
             const target = current + direction;
             if (target >= 0 && target < slides.length) {
-                slides[target].scrollIntoView({ behavior: 'smooth', block: 'start' });
-                updateUI(target);
+                animateSlides(current, target, direction);
             }
         }
 
         // ── Ir a slide por índice ──
         function setSlideIndex(index) {
             if (index >= 0 && index < slides.length) {
-                slides[index].scrollIntoView({ behavior: 'smooth', block: 'start' });
-                updateUI(index);
+                const current = getCurrentSlideIndex();
+                if (current === index) return;
+                const direction = index > current ? 1 : -1;
+                animateSlides(current, index, direction);
             }
         }
+
+        // alias para dots y sidebar
+        function animateToSlide(index) { setSlideIndex(index); }
 
         // ── Actualizar UI ──
         function updateUI(index) {
@@ -969,10 +1257,15 @@
 
         // ── Detectar scroll y actualizar ──
         let ticking = false;
-        container.addEventListener('scroll', () => {
+        var lastSlideIndex = -1;
+        container.addEventListener('scroll', function () {
             if (!ticking) {
-                window.requestAnimationFrame(() => {
-                    const current = getCurrentSlideIndex();
+                window.requestAnimationFrame(function () {
+                    var current = getCurrentSlideIndex();
+                    if (current !== lastSlideIndex) {
+                        triggerSlideAnimations(current);
+                        lastSlideIndex = current;
+                    }
                     updateUI(current);
                     ticking = false;
                 });
@@ -1002,26 +1295,37 @@
             link.addEventListener('click', (e) => {
                 e.preventDefault();
                 const idx = parseInt(link.getAttribute('data-index'));
-                setSlideIndex(idx);
+                animateToSlide(idx);
             });
         });
 
         // ── Inicializar ──
+        // Cargar slides con animación
+        slides.forEach(function (s) { s.classList.add('loaded'); });
+
+        function initSlide(index) {
+            updateUI(index);
+            setTimeout(function () {
+                triggerSlideAnimations(index);
+                lastSlideIndex = index;
+            }, 200);
+        }
+
         // Detectar slide desde hash
-        const hash = window.location.hash;
+        var hash = window.location.hash;
         if (hash) {
-            const match = hash.match(/slide(\d+)/);
+            var match = hash.match(/slide(\d+)/);
             if (match) {
-                const idx = parseInt(match[1]) - 1;
+                var idx = parseInt(match[1]) - 1;
                 if (idx >= 0 && idx < slides.length) {
-                    setTimeout(() => {
+                    setTimeout(function () {
                         slides[idx].scrollIntoView({ block: 'start' });
-                        updateUI(idx);
+                        initSlide(idx);
                     }, 100);
                 }
             }
         } else {
-            updateUI(0);
+            initSlide(0);
         }
     </script>
 
