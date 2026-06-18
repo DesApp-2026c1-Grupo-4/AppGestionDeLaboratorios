@@ -163,7 +163,7 @@ export function RecursoDialog({ open, tipoId, recurso, onClose, onGuardar, susta
   };
 
   const renderCamposBasicos = () => (
-    <Stack spacing={2.5}>
+    <Stack spacing={2.5} sx={{ mt: 2.5 }}>
       <TextField
         label="Nombre"
         fullWidth
@@ -306,7 +306,7 @@ export function RecursoDialog({ open, tipoId, recurso, onClose, onGuardar, susta
       fullScreen={isMobile}
       slotProps={{ transition: { onExited: () => { const lastActive = lastActiveRef.current; if (lastActive && document.contains(lastActive)) lastActive.focus(); } } }}
     >
-      <DialogTitle sx={{ pb: showTabs ? 0 : undefined }}>
+      <DialogTitle>
         {isEdit ? `Editar ${tipoLabel}` : `Nuevo ${tipoLabel}`}
       </DialogTitle>
       {showTabs && (

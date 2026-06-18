@@ -12,7 +12,7 @@ export interface PerEdificioStats {
 
 export type HistorialStockResumen = Record<TipoMovimientoStock, number>;
 
-export const TIPO_CONFIG: Record<TipoMovimientoStock, { label: string; color: "success" | "info" | "warning" | "error" | "default"; signo: "+" | "-" }> = {
+export const TIPO_CONFIG: Record<TipoMovimientoStock, { label: string; color: "success" | "info" | "warning" | "error" | "default"; signo: "+" | "-" | "" }> = {
   ingreso: { label: "Ingreso", color: "success", signo: "+" },
   en_uso: { label: "En uso", color: "info", signo: "" },
   desecho: { label: "Desecho", color: "warning", signo: "-" },

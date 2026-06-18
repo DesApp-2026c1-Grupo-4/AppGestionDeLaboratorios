@@ -1,10 +1,10 @@
 import { DocumentBuilder } from '@nestjs/swagger';
 
 export const swaggerConfig = new DocumentBuilder()
-  .setTitle('API Gestión de Laboratorios')
+  .setTitle('API GestionLab')
   .setDescription(
     `
-#Sistema de Gestión de Laboratorios
+#GestionLab
 
 ##Descripción
 API REST para gestionar pedidos de uso de laboratorios educativos.

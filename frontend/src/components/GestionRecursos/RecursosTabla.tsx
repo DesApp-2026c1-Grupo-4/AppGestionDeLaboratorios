@@ -186,6 +186,7 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear
                   <TableRow key={r.id} hover>
                     <TableCell>
                       <Typography variant="body2" sx={{ fontWeight: 500 }}>{r.nombre}</Typography>
+                      <Typography variant="caption" color="text.disabled">ID #{r.id}</Typography>
                     </TableCell>
                     {tipoId !== "sustancia_basica" && (
                       <TableCell>
