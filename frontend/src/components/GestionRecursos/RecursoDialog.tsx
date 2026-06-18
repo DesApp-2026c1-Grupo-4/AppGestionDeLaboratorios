@@ -67,7 +67,10 @@ export function RecursoDialog({ open, tipoId, recurso, onClose, onGuardar, susta
   const [sustanciaDrafts, setSustanciaDrafts] = useState<Record<number, string>>({});
 
   useEffect(() => {
-    if (open && !wasOpen.current) lastActiveRef.current = document.activeElement as HTMLElement | null;
+    if (open && !wasOpen.current) {
+      lastActiveRef.current = document.activeElement as HTMLElement | null;
+      lastActiveRef.current?.blur();
+    }
   }, [open]);
 
   useEffect(() => {
