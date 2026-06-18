@@ -110,7 +110,7 @@ async function seed() {
     await queryRunner.query(`INSERT INTO equipo (id, "recursoId", estado, "laboratorioId", "esMovible", "cantidadUsos", "usosRestantes", "deletedAt") VALUES (10, 2, 'disponible', 3, false, 8, 8, NULL)`);
     await queryRunner.query(`INSERT INTO equipo (id, "recursoId", estado, "laboratorioId", "esMovible", "cantidadUsos", "usosRestantes", "deletedAt") VALUES (11, 3, 'disponible', 3, false, 15, 15, NULL)`);
     await queryRunner.query(`INSERT INTO equipo (id, "recursoId", estado, "laboratorioId", "esMovible", "cantidadUsos", "usosRestantes", "deletedAt") VALUES (12, 3, 'disponible', 3, false, 15, 14, NULL)`);
-    await queryRunner.query(`INSERT INTO equipo (id, "recursoId", estado, "laboratorioId", "esMovible", "cantidadUsos", "usosRestantes", "deletedAt") VALUES (13, 4, 'disponible', 3, false, 8, 7, NULL)`);
+    await queryRunner.query(`INSERT INTO equipo (id, "recursoId", estado, "laboratorioId", "esMovible", "cantidadUsos", "usosRestantes", "deletedAt") VALUES (13, 4, 'disponible', 3, false, 8, 1, NULL)`);
     await queryRunner.query(`INSERT INTO equipo (id, "recursoId", estado, "laboratorioId", "esMovible", "cantidadUsos", "usosRestantes", "deletedAt") VALUES (14, 4, 'disponible', 3, false, 8, 8, NULL)`);
     await queryRunner.query(`INSERT INTO equipo (id, "recursoId", estado, "laboratorioId", "esMovible", "cantidadUsos", "usosRestantes", "deletedAt") VALUES (15, 4, 'disponible', 3, false, 8, 8, NULL)`);
     await queryRunner.query(`INSERT INTO equipo (id, "recursoId", estado, "laboratorioId", "esMovible", "cantidadUsos", "usosRestantes", "deletedAt") VALUES (16, 5, 'disponible', 1, true, 10, 10, NULL)`);
@@ -195,8 +195,8 @@ async function seed() {
     // ============================================================
     // REACTIVO_SUSTANCIA
     // ============================================================
-    await queryRunner.query(`INSERT INTO reactivo_sustancia (id, "reactivoId", "sustanciaId", cantidad) VALUES (4, 12, 15, 0.25)`);
-    await queryRunner.query(`INSERT INTO reactivo_sustancia (id, "reactivoId", "sustanciaId", cantidad) VALUES (5, 12, 16, 0.1)`);
+    await queryRunner.query(`INSERT INTO reactivo_sustancia (id, "reactivoId", "sustanciaId", cantidad) VALUES (4, 12, 15, 0.5)`);
+    await queryRunner.query(`INSERT INTO reactivo_sustancia (id, "reactivoId", "sustanciaId", cantidad) VALUES (5, 12, 16, 0.5)`);
     await queryRunner.query(`INSERT INTO reactivo_sustancia (id, "reactivoId", "sustanciaId", cantidad) VALUES (6, 13, 15, 0.5)`);
     console.log('Reactivos vinculados a sustancias básicas');
 

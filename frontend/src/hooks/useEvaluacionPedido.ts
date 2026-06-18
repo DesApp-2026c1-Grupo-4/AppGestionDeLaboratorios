@@ -194,12 +194,13 @@ export function useEvaluacionPedido({ pedidoId }: UseEvaluacionPedidoParams) {
 
       const esUltimoRecursoOblicatorio =
         (section === "equipos" && currentState.equiposEditados.length === 1) ||
-        (section === "materiales" && currentState.materialesEditados.length === 1);
+        (section === "materiales" && currentState.materialesEditados.length === 1) ||
+        (section === "reactivos" && currentState.reactivosEditados.length === 1);
 
       if (esUltimoRecursoOblicatorio) {
         return {
           éxito: false,
-          mensaje: `No se puede eliminar el último ${section === "equipos" ? "equipo" : "material"}. El pedido debe tener al menos uno.`,
+          mensaje: `No se puede eliminar el último ${section === "equipos" ? "equipo" : section === "materiales" ? "material" : "reactivo"}. El pedido debe tener al menos uno.`,
         };
       }
 

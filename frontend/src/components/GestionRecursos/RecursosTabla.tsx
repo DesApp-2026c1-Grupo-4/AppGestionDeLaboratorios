@@ -132,13 +132,13 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear
                 { label: "Sin prep.", value: "sin_prep" },
               ],
             },
-            {
+            ...(tipoId !== "reactivo" ? [{
               titulo: "Reutilizable",
               opciones: [
                 { label: "Reutilizable", value: "reutilizable" },
                 { label: "No reutilizable", value: "no_reutilizable" },
               ],
-            },
+            }] : []),
           ] : []}
           valoresFiltros={[...filtroPrep, ...filtroReutilizable]}
           onFiltroChange={(vals) => {
@@ -167,7 +167,7 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear
             <TableRow sx={{ bgcolor: "grey.50" }}>
               <TableCell sx={{ fontWeight: 600 }}>Nombre</TableCell>
               {tipoId !== "sustancia_basica" && <TableCell sx={{ fontWeight: 600 }}>Prep. previa</TableCell>}
-              {tipoId !== "sustancia_basica" && <TableCell sx={{ fontWeight: 600 }}>Reutilizable</TableCell>}
+              {tipoId !== "sustancia_basica" && tipoId !== "reactivo" && <TableCell sx={{ fontWeight: 600 }}>Reutilizable</TableCell>}
               <TableCell sx={{ fontWeight: 600 }} align="center">Stock</TableCell>
               <TableCell sx={{ fontWeight: 600 }} align="right">Acciones</TableCell>
             </TableRow>
@@ -195,7 +195,7 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear
                           : <Chip label="No" size="small" variant="outlined" />}
                       </TableCell>
                     )}
-                    {tipoId !== "sustancia_basica" && (
+                    {tipoId !== "sustancia_basica" && tipoId !== "reactivo" && (
                       <TableCell>
                         {r.es_reutilizable
                           ? <Chip label="Sí" size="small" color="primary" variant="outlined" />

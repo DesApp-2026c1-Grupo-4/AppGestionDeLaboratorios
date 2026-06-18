@@ -184,32 +184,32 @@ export function RecursoDialog({ open, tipoId, recurso, onClose, onGuardar, susta
         helperText={touched.unidad && errors.unidad ? "Requerido" : ""}
       />
       {tipoId !== "sustancia_basica" && (
-        <>
-          <FormControlLabel
-            control={
-              <Switch
-                checked={form.requiere_preparacion}
-                onChange={e => {
-                  setForm(f => ({ ...f, requiere_preparacion: e.target.checked }));
-                  if (!e.target.checked) setSustanciasVinculadas([]);
-                }}
-                color="warning"
-                disabled={hasStock}
-              />
-            }
-            label={hasStock ? "Requiere preparación previa (no editable, tiene stock asociado)" : "Requiere preparación previa"}
-          />
-          <FormControlLabel
-            control={
-              <Switch
-                checked={form.es_reutilizable}
-                onChange={e => setForm(f => ({ ...f, es_reutilizable: e.target.checked }))}
-                color="primary"
-              />
-            }
-            label="Es reutilizable"
-          />
-        </>
+        <FormControlLabel
+          control={
+            <Switch
+              checked={form.requiere_preparacion}
+              onChange={e => {
+                setForm(f => ({ ...f, requiere_preparacion: e.target.checked }));
+                if (!e.target.checked) setSustanciasVinculadas([]);
+              }}
+              color="warning"
+              disabled={hasStock}
+            />
+          }
+          label={hasStock ? "Requiere preparación previa (no editable, tiene stock asociado)" : "Requiere preparación previa"}
+        />
+      )}
+      {tipoId !== "sustancia_basica" && tipoId !== "reactivo" && (
+        <FormControlLabel
+          control={
+            <Switch
+              checked={form.es_reutilizable}
+              onChange={e => setForm(f => ({ ...f, es_reutilizable: e.target.checked }))}
+              color="primary"
+            />
+          }
+          label="Es reutilizable"
+        />
       )}
     </Stack>
   );
