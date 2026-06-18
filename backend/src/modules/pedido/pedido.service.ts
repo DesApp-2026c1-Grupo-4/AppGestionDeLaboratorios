@@ -1206,6 +1206,8 @@ export class PedidoService {
         'pedidoRecursos',
         'pedidoRecursos.recurso',
         'pedidoRecursos.recurso.tipo',
+        'reservasEquipo',
+        'reservasEquipo.equipo',
       ],
     });
 
@@ -1213,12 +1215,24 @@ export class PedidoService {
       throw new NotFoundException(`Pedido con ID ${pedidoId} no encontrado`);
     }
 
+    const reservasEquipo = (pedido.reservasEquipo || []).reduce(
+      (map, re) => {
+        const recursoId = re.equipo?.recursoId;
+        if (recursoId != null) {
+          if (!map.has(recursoId)) map.set(recursoId, []);
+          map.get(recursoId)!.push(re.equipoId);
+        }
+        return map;
+      },
+      new Map<number, number[]>(),
+    );
+
     const equipos: any[] = [];
     const materiales: any[] = [];
     const reactivos: any[] = [];
 
     for (const pr of pedido.pedidoRecursos || []) {
-      const item = {
+      const item: Record<string, unknown> = {
         recursoId: pr.recursoId,
         nombre: pr.recurso?.nombre || '',
         cantidad: pr.cantidad,
@@ -1226,6 +1240,10 @@ export class PedidoService {
 
       const tipoRecurso = pr.recurso?.tipo?.nombre;
       if (tipoRecurso === 'equipo') {
+        const equipoIds = reservasEquipo.get(pr.recursoId);
+        if (equipoIds?.length) {
+          item.equipoIds = equipoIds;
+        }
         equipos.push(item);
       } else if (tipoRecurso === 'material') {
         materiales.push(item);

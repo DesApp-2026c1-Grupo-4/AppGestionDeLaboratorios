@@ -116,7 +116,7 @@ export function DetallePedido() {
 
   // Recursos agrupados por tipo (desde el backend)
   const equipos = (recursosAgrupados?.equipos ?? []).map(r => ({
-    id: String(r.recursoId),
+    id: r.equipoIds?.length ? r.equipoIds.join(', ') : String(r.recursoId),
     nombre: r.nombre,
     cantidad: Number(r.cantidad),
   }));

@@ -199,11 +199,13 @@ export function DetalleReservaDialog({
                 </Box>
               </Box>
 
-              <Alert severity="info" icon={<WarningRounded />}>
-                <Typography variant="caption">
-                  <strong>Recordatorio:</strong> Esta reserva incluye 1 hora de preparación previa y 30 minutos de limpieza posterior.
-                </Typography>
-              </Alert>
+              {(esReserva(selectedReserva) || selectedReserva.estado?.toLowerCase() === 'aceptado') && (
+                <Alert severity="info" icon={<WarningRounded />}>
+                  <Typography variant="caption">
+                    <strong>Recordatorio:</strong> Esta reserva incluye 1 hora de preparación previa y 30 minutos de limpieza posterior.
+                  </Typography>
+                </Alert>
+              )}
             </Stack>
           </DialogContent>
 

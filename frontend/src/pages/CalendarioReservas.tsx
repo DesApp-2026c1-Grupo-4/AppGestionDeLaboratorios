@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState, useRef, type MouseEvent, type TouchEvent } from "react";
+import { useLayoutEffect, useEffect, useState, useRef, type MouseEvent } from "react";
 import { format, isSameDay } from "date-fns";
 import { useNavigate } from "react-router-dom";
 import { Box, Container, LinearProgress, Stack } from "@mui/material";
@@ -45,7 +45,6 @@ export function CalendarioReservas() {
   const handleMouseDown = (e: MouseEvent<HTMLDivElement>) => {
     const el = scrollRef.current;
     if (!el) return;
-    // only left button
     if (e.button !== 0) return;
     isDown.current = true;
     startX.current = e.pageX - el.offsetLeft;
@@ -70,28 +69,41 @@ export function CalendarioReservas() {
     el.style.cursor = "grab";
   };
 
-  const handleTouchStart = (e: TouchEvent<HTMLDivElement>) => {
-    const touch = e.touches?.[0];
+  useEffect(() => {
     const el = scrollRef.current;
-    if (!el || !touch) return;
-    isDown.current = true;
-    startX.current = touch.pageX - el.offsetLeft;
-    scrollLeft.current = el.scrollLeft;
-  };
+    if (!el) return;
 
-  const handleTouchMove = (e: TouchEvent<HTMLDivElement>) => {
-    const touch = e.touches?.[0];
-    const el = scrollRef.current;
-    if (!el || !touch || !isDown.current) return;
-    e.preventDefault();
-    const x = touch.pageX - el.offsetLeft;
-    const walk = x - startX.current;
-    el.scrollLeft = scrollLeft.current - walk;
-  };
+    const onTouchStart = (e: globalThis.TouchEvent) => {
+      const touch = e.touches?.[0];
+      if (!touch) return;
+      isDown.current = true;
+      startX.current = touch.pageX - el.offsetLeft;
+      scrollLeft.current = el.scrollLeft;
+    };
 
-  const handleTouchEnd = () => {
-    isDown.current = false;
-  };
+    const onTouchMove = (e: globalThis.TouchEvent) => {
+      const touch = e.touches?.[0];
+      if (!touch || !isDown.current) return;
+      e.preventDefault();
+      const x = touch.pageX - el.offsetLeft;
+      const walk = x - startX.current;
+      el.scrollLeft = scrollLeft.current - walk;
+    };
+
+    const onTouchEnd = () => {
+      isDown.current = false;
+    };
+
+    el.addEventListener("touchstart", onTouchStart, { passive: true });
+    el.addEventListener("touchmove", onTouchMove, { passive: false });
+    el.addEventListener("touchend", onTouchEnd, { passive: true });
+
+    return () => {
+      el.removeEventListener("touchstart", onTouchStart);
+      el.removeEventListener("touchmove", onTouchMove);
+      el.removeEventListener("touchend", onTouchEnd);
+    };
+  }, []);
 
   const getDetalleId = (item: CalendarioReservaItem): number => {
     return "pedidoId" in item && !("estado" in item) ? item.pedidoId : item.id;
@@ -212,9 +224,6 @@ export function CalendarioReservas() {
             onMouseMove={handleMouseMove}
             onMouseUp={handleMouseUp}
             onMouseLeave={handleMouseUp}
-            onTouchStart={handleTouchStart}
-            onTouchMove={handleTouchMove}
-            onTouchEnd={handleTouchEnd}
             sx={{ overflowX: "auto", overflowY: "hidden", pb: 2 }}
             style={{ cursor: "grab" }}
           >
