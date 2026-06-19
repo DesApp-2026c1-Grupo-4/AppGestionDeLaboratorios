@@ -12,26 +12,44 @@ Full-stack application with:
 ### Frontend
 ```bash
 cd frontend
-npm install      # instalar dependencias
-npm run dev      # vite dev server (http://localhost:5173)
-npm run build   # tsc -b && vite build
-npm run lint    # eslint
+npm install         # install dependencies
+npm run dev         # vite dev server (http://localhost:5173)
+npm run build       # tsc -b && vite build
+npm run lint        # eslint
+npm run preview     # vite preview
+npm run test        # vitest run --reporter=verbose
+npm run test:watch  # vitest --reporter=verbose
+npm run test:coverage # vitest run --coverage --reporter=verbose
 ```
 
 ### Backend
 ```bash
 cd backend
-npm install     # instalar dependencias
-npm run dev      # nodemon (auto-recarga, http://localhost:3000)
-npm run start    # ts-node normal
-npm run build    # compilar a dist
-npm run start:prod # producción (node dist/main)
-npm run seed    # ejecutar seed de base de datos
-npm run test     # tests unitarios
-npm run test:watch # tests con watch
-npm run test:cov # coverage
-npm run test:e2e # tests e2e
+npm install         # install dependencies
+npm run dev         # nodemon (http://localhost:3000)
+npm run start       # nest start
+npm run start:prod  # node dist/main
+npm run start:debug # nest start --debug --watch
+npm run build       # nest build (output: dist/)
+npm run seed        # run database seed
+npm run lint        # eslint --fix
+npm run format      # prettier --write
+npm run test        # jest (unit tests)
+npm run test:watch  # jest --watch
+npm run test:cov    # jest --coverage
+npm run test:debug  # debug tests
+npm run test:e2e    # jest --config ./test/jest-e2e.json
 ```
+
+---
+
+## Authentication & Roles
+
+- Login via `Login.tsx` using localStorage
+- 3 roles: `Docente`, `Mantenimiento`, `Gestor`
+- `ProtectedRoute` component controls access by role
+- `auth.ts` utils: `getCurrentUser()`, `getRoleHome()`
+- `SnackbarGlobal.tsx` provides app-wide Snackbar via `SnackbarProvider` context
 
 ---
 
@@ -40,114 +58,224 @@ npm run test:e2e # tests e2e
 ### Frontend
 ```
 frontend/src/
-├── components/           # Componentes reutilizables
-│   ├── Navbar.tsx
-│   ├── PanelDisponibilidad.tsx
-│   ├── SeccionRecursos.tsx
-│   ├── SeccionRecursosForm.tsx
-│   ├── FormInformacionGeneral.tsx
-│   ├── DetallesGenerales.tsx
-│   ├── HistorialCambios.tsx
-│   ├── FormPedidoYEditarPedido/   # Componentes compartido entre crear/editar
+├── App.tsx                    # Router + ThemeProvider + SnackbarProvider
+├── main.tsx                   # Entry point
+├── theme.ts                   # MUI theme config (tokens: equipos, materiales, reactivos)
+├── types.ts                   # Shared TypeScript interfaces
+├── css.ts                     # Global styles
+│
+├── components/
+│   ├── CalendarioReservas/
+│   │   ├── AgendaDetalle.tsx
+│   │   ├── CalendarioHeader.tsx
+│   │   ├── DetalleReservaDialog.tsx
+│   │   ├── DiaCalendarioCard.tsx
+│   │   ├── ListaReservasDia.tsx
+│   │   ├── PanelMetricasDia.tsx
+│   │   ├── PedidoResumenChip.tsx
+│   │   ├── SeccionPedidosEstado.tsx
+│   │   └── types.ts
+│   │
+│   ├── EvaluacionPedido/
+│   │   ├── AccionesEvaluacion.tsx
+│   │   ├── AccionesEvaluacionPedido.tsx
+│   │   ├── DetallePedidoEvaluacion.tsx
+│   │   ├── EncabezadoEvaluacionPedido.tsx
+│   │   ├── EvaluacionPedidoContenido.tsx
+│   │   ├── JustificacionEvaluacion.tsx
+│   │   ├── ModalConfirmacionAccion.tsx
+│   │   ├── ModalErrorAprobacion.tsx
+│   │   ├── ModalRestriccionAccion.tsx
+│   │   ├── PanelDisponibilidad.tsx
+│   │   ├── RecursosEditables.tsx
+│   │   ├── SeccionDisponibilidadPedido.tsx
+│   │   ├── SeccionJustificacionEvaluacion.tsx
+│   │   ├── SeccionLaboratorioEvaluacion.tsx
+│   │   ├── SeccionRecursosEvaluacion.tsx
+│   │   └── SelectorLaboratorio.tsx
+│   │
+│   ├── FormPedidoYEditarPedido/
 │   │   ├── InformacionPedido.tsx
+│   │   ├── ModalAgregarRecurso.tsx
 │   │   └── SeccionRecursosForm.tsx
-│   └── EvaluacionPedido/         # Sub-componentes de evaluación
-│       ├── SelectorLaboratorio.tsx
-│       ├── RecursosEditables.tsx
-│       ├── JustificacionEvaluacion.tsx
-│       └── AccionesEvaluacion.tsx
-├── hooks/                # Custom hooks
-│   ├── useRecursosForm.ts     # Manejo de arrays de recursos
-│   └── useDisponibilidad.ts # Verificación de disponibilidad
-├── pages/                # Páginas
+│   │
+│   ├── GestionRecursos/
+│   │   ├── DeleteDialog.tsx
+│   │   ├── EdificioDialog.tsx
+│   │   ├── EdificiosTabla.tsx
+│   │   ├── EquipoDialog.tsx
+│   │   ├── EquiposTabla.tsx
+│   │   ├── FiltrosBuscador.tsx
+│   │   ├── index.ts
+│   │   ├── LaboratorioDialog.tsx
+│   │   ├── LaboratoriosTabla.tsx
+│   │   ├── RecursoDialog.tsx
+│   │   ├── RecursosTabla.tsx
+│   │   ├── StockByEdificioDialog.tsx
+│   │   └── StockDialog.tsx
+│   │
+│   ├── HistorialStock/
+│   │   └── HistorialStockView.tsx
+│   │
+│   ├── PostClase/
+│   │   ├── ConfirmarMantenimientoDialog.tsx
+│   │   ├── DescarteDialog.tsx
+│   │   ├── EquiposEstadoTable.tsx
+│   │   ├── EstadoEquipoDialog.tsx
+│   │   └── MaterialesDescarteTable.tsx
+│   │
+│   ├── DetallesGenerales.tsx
+│   ├── FiltroPedidosDialog.tsx
+│   ├── HistorialCambios.tsx
+│   ├── Navbar.tsx
+│   ├── OrdenarPedidosDialog.tsx
+│   ├── ProtectedRoute.tsx
+│   ├── ResumenTipos.tsx
+│   ├── SeccionRecursos.tsx
+│   ├── SnackbarGlobal.tsx
+│   └── TareaItem.tsx
+│
+├── hooks/
+│   ├── useCalendarioReservas.ts
+│   ├── useDisponibilidad.ts
+│   ├── useEvaluacionPedido.ts
+│   ├── useGestionRecursos.ts
+│   ├── useHistorialStock.ts
+│   ├── useInformacionPedido.ts
+│   ├── usePostClase.ts
+│   ├── useRecursosForm.ts
+│   └── useSnackbar.ts
+│
+├── pages/
+│   ├── EdicionPedido/
+│   │   ├── EdicionPedido.tsx
+│   │   └── index.ts
 │   ├── FormPedido/
 │   │   ├── FormPedido.tsx
 │   │   └── formPedidoConfig.ts
-│   ├── EdicionPedido/
-│   │   └── EdicionPedido.tsx
-│   ├── EvaluacionPedido.tsx
-│   ├── DetallePedido.tsx
-│   ├── ListaPedidos.tsx
+│   ├── Inicio/
+│   │   └── Inicio.tsx
 │   ├── CalendarioReservas.tsx
-│   └── Inicio/
-│       └── Inicio.tsx
-├── mocks/                 # Funciones locales de verificación
-│   └── disponibilidad.ts
+│   ├── DetallePedido.tsx
+│   ├── DetalleRecurso.tsx
+│   ├── DocenteHome.tsx
+│   ├── EvaluacionPedido.tsx
+│   ├── GestionRecursos.tsx
+│   ├── GestorHome.tsx
+│   ├── HistorialEquipo.tsx
+│   ├── HistorialStock.tsx
+│   ├── ListaPedidos.tsx
+│   ├── Login.tsx
+│   ├── MantenimientoHome.tsx
+│   ├── MantenimientoPedidos.tsx
+│   ├── MisPedidos.tsx
+│   ├── PostClase.tsx
+│   └── TareasPedido.tsx
+│
 ├── services/
-│   └── api.ts             # Endpoints del backend
-├── types.ts               # Interfaces compartidas
-├── theme.ts               # Configuración MUI
-└── css.ts                # Estilos globales
+│   └── api.ts                  # API client (fetch-based)
+│
+├── test/                       # Frontend tests (Vitest)
+│   ├── setup.ts
+│   ├── pages/
+│   └── utils/
+│
+└── utils/
+    ├── auth.ts                 # Auth helpers (localStorage)
+    ├── formatearCantidad.ts
+    ├── historialEquipo.ts
+    ├── historialStock.ts
+    ├── jornadaHorario.ts
+    └── transformaciones.ts
 ```
 
 ### Backend
 ```
 backend/src/
-├── main.ts                    # Punto de entrada
-├── database-init.ts          # Inicialización de base de datos
-├── swagger-config.ts         # Configuración Swagger
-├── seed.ts                  # Seed de datos iniciales
+├── main.ts                    # Entry point
+├── app.module.ts              # Root module (16 feature modules)
+├── database-init.ts           # DB initialization
+├── swagger-config.ts          # Swagger / OpenAPI
+├── seed.ts                    # Database seed
+│
+├── common/
+│   ├── middlewares/
+│   │   ├── validate-entity-exists.middleware.ts
+│   │   └── validate-foreign-key.middleware.ts
+│   └── validators/
+│       └── is-multiplo-de-025.validator.ts
+│
 ├── modules/
-│   ├── docente/             # Docentes
-│   ├── edificio/           # Edificios
-│   ├── laboratorio/        # Laboratorios
-│   ├── tipo-recurso/       # Tipos de recurso (equipo, material, reactivo)
-│   ├── recurso/            # Recursos (inventario)
-│   ├── equipo/            # Equipos (instancias de recursos)
-│   ├── pedido/            # Pedidos de reserva
-│   ├── pedido-recurso/    # Relación pedido-recursos
-│   ├── historial/         # Historial de cambios de pedidos
-│   ├── tarea/             # Tareas asociadas a pedidos
-│   ├── stock/             # Gestión de stock
+│   ├── docente/               # Teachers
+│   ├── edificio/              # Buildings
+│   ├── laboratorio/           # Laboratories
+│   ├── tipo-recurso/          # Resource types (equipo, material, reactivo, sustancia_basica)
+│   ├── recurso/               # Inventory items
+│   ├── equipo/                # Equipment instances
+│   ├── pedido/                # Booking requests
+│   ├── pedido-recurso/        # Pedido ↔ Recurso link entity
+│   ├── historial/             # Change history for orders
+│   ├── historial-equipo/      # Equipment state change history
+│   ├── tarea/                 # Tasks attached to orders
+│   ├── stock/                 # Stock management (with middleware)
 │   │   ├── stock.entity.ts
+│   │   ├── movimiento-stock.entity.ts
 │   │   ├── stock.service.ts
 │   │   ├── stock.controller.ts
 │   │   ├── stock.module.ts
-│   │   ├── movimiento-stock.entity.ts
 │   │   ├── dto/stock.dto.ts
 │   │   └── middlewares/stock.middleware.ts
-│   └── reserva/           # Sistema de reservas
-│       ├── entities/
-│       ���   ├── reserva-laboratorio.entity.ts
-│       │   ├── reserva-equipo.entity.ts
-│       │   └── reserva-recurso.entity.ts
-│       ├── reserva.service.ts
-│       ├── reserva.controller.ts
-│       └── reserva.module.ts
-├── common/
-│   └── middlewares/
-│       ├── validate-entity-exists.middleware.ts
-│       └── validate-foreign-key.middleware.ts
+│   ├── reserva/               # Reservation system
+│   │   ├── entities/
+│   │   │   ├── reserva-laboratorio.entity.ts
+│   │   │   ├── reserva-equipo.entity.ts
+│   │   │   └── reserva-recurso.entity.ts
+│   │   ├── reserva.service.ts
+│   │   ├── reserva.controller.ts
+│   │   └── reserva.module.ts
+│   ├── personal-mantenimiento/ # Maintenance staff
+│   └── reactivo-sustancia/    # Reagent ↔ substance binding
+│
+├── test/                      # E2E tests
+│   └── app.e2e-spec.ts
 ```
 
 ---
 
 ## Frontend Patterns
 
+### Routing
+- `BrowserRouter` with `Routes` in `App.tsx`
+- Public: `/`, `/login`
+- Docente: `/docente`, `/docente/nuevo`, `/docente/mis-pedidos`
+- Mantenimiento: `/mantenimiento`, `/mantenimiento/pedidos`, `/mantenimiento/tareas`
+- Gestor: `/gestor`, `/nuevo-pedido`, `/pedidos`, `/pedidos/:id`, `/pedidos/:id/evaluacion`, `/pedidos/:id/editar`, `/pedidos/:id/tareas`, `/pedidos/:id/post-clase`, `/reservas`, `/gestion-recursos`, `/recurso/:id`, `/historial/:id`, `/equipos/:id/historial`
+
 ### Formularios
 - **react-hook-form** con `useForm` y `Controller` para componentes MUI
 - **Estructura**: `FormPedido.tsx` orquesta sub-componentes
 - **Config**: `formPedidoConfig.ts` exporta tipos, valores por defecto y definiciones
-- **Custom hooks**: Lógica separada en hooks (ej. `useRecursosForm`)
+- **Custom hooks**: Lógica separada en hooks (ej. `useRecursosForm`, `useInformacionPedido`)
 - **Reutilización**: `FormPedidoYEditarPedido/` contiene componentes compartidos entre crear y editar pedidos
 
 ### Validación de Formularios
-- Errores de validación se muestran mediante **Snackbar** (no Dialog)
+- Errores de validación se muestran mediante **Snackbar** (no Dialog) via `SnackbarGlobal`
 - Mensajes de error siguen formato: "No se pudo [crear/guardar]. [Motivo]"
 - Validaciones obligatorias en `onSubmit`: docente, jornada, cantidadAlumnos, laboratorioId, recursos obligatorios por sección
 
 ### Botones de Acción en EvaluacionPedido
-- **Aprobar**: Solo habilitado cuando estado = "En Curso", sin conflictos de disponibilidad y sin cambios sin guardar
-- **Rechazar**: Siempre habilitado cuando estado = "En Curso"
+- **Aprobar**: Solo habilitado cuando estado = "En Curso", sin conflictos de disponibilidad y sin cambios sin guardar. Solicita seleccionar personal de mantenimiento.
+- **Rechazar**: Siempre habilitado cuando estado = "En Curso". Solicita justificación.
+- Modal de confirmación y modales de error/restricción para feedback.
 
 ### Botones en ListaPedidos
 - **Ver detalle**: Disponible para todos los pedidos
 - **Editar**: Solo disponible para pedidos en estado "Pendiente"
-- **Evaluar**: Solo disponible para pedidos en estado "Pendiente" o "En Curso"
+- **Evaluar**: Solo disponible para pedidos en estado "Pendiente" o "En Curso" (visible para Gestor)
 - **Ver tareas**: Solo disponible para pedidos en estado "Aceptado"
+- **Post-Clase**: Solo disponible para pedidos en estado "Aceptado" (visible para Mantenimiento/Gestor)
 
 ### Validación de Formularios (useRecursosForm)
-- **Mock**: `mocks/disponibilidad.ts` - funciones de verificación local (en desuso)
 - **Hook**: `useDisponibilidad.ts` - integración con backend
 - **Panel**: `PanelDisponibilidad.tsx` - muestra resultados
 
@@ -163,17 +291,45 @@ backend/src/
 | Laboratorios | /laboratorios | /laboratorios/:id | /laboratorios | /laboratorios/:id | /laboratorios/:id | - |
 | TiposRecurso | /tipos-recurso | /tipos-recurso/:id | /tipos-recurso | /tipos-recurso/:id | /tipos-recurso/:id | - |
 | Recursos | /recursos | /recursos/:id | /recursos | /recursos/:id | /recursos/:id | - |
-| Equipos | /equipos | /equipos/:id | /equipos | /equipos/:id | /equipos/:id | - |
+| | /recursos/agrupados | - | - | - | - | - |
+| Equipos | /equipos | /equipos/:id | /equipos | /equipos/:id | /equipos/:id | /equipos/:id/completar-mantenimiento |
+| | /equipos/edificio/:edificioId | - | - | - | - | - |
+| | /equipos/detallado | - | - | - | - | - |
+| | /equipos/historial | - | /equipos/historial | /equipos/historial/:id | /equipos/historial/:id | - |
+| | /equipos/historial/estadisticas/tipos | - | - | - | - | - |
+| | /equipos/historial/estadisticas/equipos | - | - | - | - | - |
+| | /equipos/:equipoId/historial | - | - | - | - | - |
 | Pedidos | /pedidos | /pedidos/:id | /pedidos | /pedidos/:id | /pedidos/:id | /pedidos/:id/estado |
+| | /pedidos/:id/recursos-agrupados | - | - | - | - | - |
+| | /pedidos/:id/recursos-stock | - | - | - | - | - |
+| | /pedidos/:id/prevista-stock | - | - | - | - | - |
+| | /pedidos/:id/validar-disponibilidad | - | - | - | - | - |
+| | /pedidos/:id/aprobar | - | - | - | - | - |
+| | /pedidos/:id/rechazar | - | - | - | - | - |
 | Historial | /historial | /historial/:id | /historial | - | - | - |
+| | /historial/pedido/:pedidoId | - | - | - | - | - |
 | Tareas | /tareas | /tareas/:id | /tareas | /tareas/:id | /tareas/:id | /tareas/:id/estado |
-| Stock | /stock | /stock/:recursoId | /stock/movimiento | - | - | - |
+| | /tareas/pedido/:pedidoId | - | - | - | - | /tareas/pedido/:pedidoId/batch-estado |
+| | /tareas/pedido/:pedidoId/progreso | - | - | - | - | - |
+| | /tareas/batch | - | /tareas/batch | - | - | - |
+| Stock | /stock | /stock/:recursoId | /stock/movimiento | /stock/movimiento/:id | /stock/movimiento/:id | - |
+| | /stock/agrupados | - | - | - | - | - |
+| | /stock/tipo/:tipo | - | - | - | - | - |
+| | /stock/movimientos | - | - | - | - | - |
 | | /stock/movimientos/estadisticas/tipos | - | - | - | - | - |
 | | /stock/movimientos/estadisticas/recursos | - | - | - | - | - |
 | | /stock/movimientos/estadisticas/recursos-edificio | - | - | - | - | - |
-| Reservas | /reservas/laboratorio | /reservas/laboratorio/:id | /reservas/laboratorio | /reservas/laboratorio/:id | /reservas/laboratorio/:id | - |
-| | /reservas/recurso | - | /reservas/recurso | - | - | - |
-| | /reservas/equipo | - | /reservas/equipo | - | - | - |
+| Reservas | /reservas/fecha/:fecha | - | /reservas/crear | - | /reservas/pedido/:pedidoId | - |
+| | /reservas/rango | - | - | - | - | - |
+| | /reservas/pedido/:pedidoId | - | - | - | - | - |
+| | /reservas/agenda | - | - | - | - | - |
+| | /reservas/estadisticas/ocupacion | - | - | - | - | - |
+| | /reservas/disponibilidad/laboratorios | - | - | - | - | - |
+| | /reservas/disponibilidad/equipos | - | - | - | - | - |
+| | /reservas/disponibilidad/materiales | - | - | - | - | - |
+| | /reservas/disponibilidad/reactivos | - | - | - | - | - |
+| PersonalMantenimiento | /personal-mantenimiento | /personal-mantenimiento/:id | - | - | - | - |
+| ReactivoSustancia | - | /reactivos-sustancias/reactivo/:reactivoId | /reactivos-sustancias | /reactivos-sustancias/:id | /reactivos-sustancias/:id | - |
 
 ### Endpoints de Evaluación de Pedidos
 | Método | Endpoint | Descripción |
@@ -186,21 +342,13 @@ backend/src/
 | DELETE | `/pedidos/:id/evaluacion/materiales/:recursoId` | Eliminar material del pedido |
 | DELETE | `/pedidos/:id/evaluacion/reactivos/:recursoId` | Eliminar reactivo del pedido |
 | PUT | `/pedidos/:id/evaluacion/justificacion` | Guardar justificación |
-| GET | `/stock/:recursoId/historial` | Historial de movimientos |
-
-### Endpoints de Estadísticas de Movimientos
-| Método | Endpoint | Descripción |
-|--------|----------|-------------|
-| GET | `/stock/movimientos/estadisticas/tipos` | Suma total de cantidad por tipo de movimiento |
-| GET | `/stock/movimientos/estadisticas/recursos?tipo=` | Suma por recurso, filtrable por tipo |
-| GET | `/stock/movimientos/estadisticas/recursos-edificio?tipo=` | Suma por recurso + edificio, filtrable por tipo |
 
 ---
 
 ## Build Order
 
 - **Frontend**: `npm run build` → typecheck primero (`tsc -b`)
-- **Backend**: `npm run build` → compilación TypeScript
+- **Backend**: `npm run build` → compilación TypeScript (`nest build`)
 
 ---
 
@@ -226,27 +374,23 @@ El hook `useRecursosForm` valida:
 ## Estados de Pedido
 
 Los estados definidos en el backend son:
-- **Pendiente** - Pedido nuevo awaiting evaluación
+- **Pendiente** - Pedido nuevo, esperando evaluación
 - **En Curso** - Pedido en evaluación
 - **Aceptado** - Pedido aprobado en evaluación
 - **Rechazado** - Pedido rechazado en evaluación
-- **Completado** - Pedido concretado (posterior a la fecha/hora de reserva)
 
 Transiciones válidas:
 - Pendiente → En Curso
 - En Curso → Aceptado
 - En Curso → Rechazado
 - Pendiente → Rechazado (no permitido - debe pasar por En Curso)
-- Aceptado → Completado (al pasar la fecha/hora de reserva)
 
 ---
 
 ## Estados de Tarea
 
 - **pendiente** - Tarea creada
-- **en_progreso** - Tarea en ejecución
 - **completada** - Tarea finalizada
-- **cancelada** - Tarea cancelada
 
 ---
 
@@ -255,10 +399,11 @@ Transiciones válidas:
 - `creacion` - Pedido creado
 - `cambio_estado` - Cambio de estado del pedido
 - `cambio_laboratorio` - Cambio de laboratorio asignado
+- `cambio_recursos` - Cambio en recursos del pedido
+- `edicion` - Edición del pedido
 - `creacion_tarea` - Nueva tarea creada
 - `cambio_estado_tarea` - Cambio de estado de tarea
-- `asignacion_recursos` - Recursos asignados (equipos, materiales, reactivos)
-- `reserva_confirmada` - Reserva confirmada
+- `eliminacion_tarea` - Tarea eliminada
 
 ---
 
@@ -277,28 +422,25 @@ Transiciones válidas:
 ## Tests
 
 ### Backend
-- Tests unitarios en cada módulo (`*.spec.ts`)
-- Tests de servicio (`*.service.spec.ts`)
+- Tests unitarios en módulos (`*.spec.ts`): pedido, historial, tarea, stock, stock.middleware, reserva
 - Coverage disponible con `npm run test:cov`
 - Tests e2e disponibles con `npm run test:e2e`
 
+### Frontend
+- Tests con Vitest + Testing Library + jsdom
+- Archivos en `frontend/src/test/pages/` y `frontend/src/test/utils/`
+- `npm run test` ejecuta todos los tests
+
 ### Ejecución de Tests
 ```bash
+# Backend
 npm run test           # tests unitarios
-npm run test:watch    # tests con watch mode
-npm run test:cov      # coverage
-npm run test:e2e      # tests end-to-end
+npm run test:watch     # tests con watch mode
+npm run test:cov       # coverage
+npm run test:e2e       # tests end-to-end
+
+# Frontend
+npm run test           # tests unitarios (Vitest)
+npm run test:watch     # tests con watch
+npm run test:coverage  # coverage
 ```
-
----
-
-## Pendientes
-
-### Frontend
-- [x] Agregar flecha "Volver al inicio" en `ListaPedidos.tsx` para docente, mantenimiento y gestión
-- [x] Navegación del `ArrowBack` en `EdicionPedido.tsx` según rol (docente → `/docente/mis-pedidos`, gestor → `/pedidos`)
-- [x] Agregar flecha "Volver al inicio" en `CalendarioReservas.tsx` para gestor
-- [x] Reemplazar Breadcrumbs por flecha "Volver al inicio" en `GestionRecursos.tsx` para gestor
-- [x] Eliminar Breadcrumbs redundantes en `DetallePedido.tsx
-- [x] Corregir `tareasVolverUrl` y eliminar Breadcrumbs en `TareasPedido.tsx`
-- [x] Ocultar botón "Evaluar" en `ListaPedidos.tsx` para pedidos Aceptado/Rechazado

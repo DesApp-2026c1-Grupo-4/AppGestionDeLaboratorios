@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Recurso } from './recurso.entity';
@@ -15,16 +19,16 @@ export class RecursoService {
 
   private excludeKeys(obj: any, keys: string[]): any {
     const result = { ...obj };
-    keys.forEach(key => delete result[key]);
+    keys.forEach((key) => delete result[key]);
     return result;
   }
 
   async findAll(): Promise<Recurso[]> {
-    const recursos = await this.recursoRepository.find({ 
+    const recursos = await this.recursoRepository.find({
       relations: ['tipo'],
       order: { nombre: 'ASC' },
     });
-    return recursos.map(r => this.excludeKeys(r, ['tipoId']));
+    return recursos.map((r) => this.excludeKeys(r, ['tipoId']));
   }
 
   async findOne(id: number): Promise<Recurso | null> {

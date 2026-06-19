@@ -50,8 +50,8 @@ const stockDerivado = [
 ];
 
 const edificios = [
-  { id: 1, nombre: "Edificio Central" },
-  { id: 2, nombre: "Edificio Norte" },
+  { id: 1, nombre: "Edificio Central", ubicacion: "Campus Centro" },
+  { id: 2, nombre: "Edificio Norte", ubicacion: "Campus Norte" },
 ];
 
 function renderDialog(props: Partial<Parameters<typeof StockByEdificioDialog>[0]> = {}) {

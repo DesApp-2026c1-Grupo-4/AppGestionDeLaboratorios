@@ -1,4 +1,11 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, CreateDateColumn } from 'typeorm';
+import {
+  Entity,
+  PrimaryGeneratedColumn,
+  Column,
+  ManyToOne,
+  JoinColumn,
+  CreateDateColumn,
+} from 'typeorm';
 import { ApiProperty } from '@nestjs/swagger';
 import { Pedido } from '../pedido/pedido.entity';
 
@@ -28,19 +35,28 @@ export class HistorialPedido {
   @Column()
   pedidoId!: number;
 
-  @ApiProperty({ description: 'Fecha del cambio', example: '2026-05-01T09:00:00Z' })
+  @ApiProperty({
+    description: 'Fecha del cambio',
+    example: '2026-05-01T09:00:00Z',
+  })
   @CreateDateColumn()
   fecha!: Date;
 
   @ApiProperty({
     description: 'Tipo de cambio realizado',
-    enum: [...Object.values(EventoPedido), ...Object.values(EventoTarea)] as const,
+    enum: [
+      ...Object.values(EventoPedido),
+      ...Object.values(EventoTarea),
+    ] as const,
     example: 'creacion',
   })
   @Column({ length: 30 })
   tipoCambio!: string;
 
-  @ApiProperty({ description: 'Descripción del cambio', example: 'Pedido creado por Dr. Carlos Ramírez.' })
+  @ApiProperty({
+    description: 'Descripción del cambio',
+    example: 'Pedido creado por Dr. Carlos Ramírez.',
+  })
   @Column({ length: 500 })
   descripcion!: string;
 

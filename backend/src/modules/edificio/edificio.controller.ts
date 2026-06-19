@@ -1,4 +1,14 @@
-import { Controller, Get, Post, Put, Delete, Body, Param, HttpCode, HttpStatus } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Put,
+  Delete,
+  Body,
+  Param,
+  HttpCode,
+  HttpStatus,
+} from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBody } from '@nestjs/swagger';
 import { EdificioService } from './edificio.service';
 import { CreateEdificioDto, UpdateEdificioDto } from './dto/edificio.dto';
@@ -32,9 +42,9 @@ export class EdificioController {
       type: 'object',
       example: {
         nombre: 'Edificio de Ciencias',
-        ubicacion: 'Campus Principal'
-      }
-    }
+        ubicacion: 'Campus Principal',
+      },
+    },
   })
   create(@Body() createDto: CreateEdificioDto) {
     return this.edificioService.create(createDto);
@@ -49,9 +59,9 @@ export class EdificioController {
       type: 'object',
       example: {
         nombre: 'Edificio de Ciencias Actualizado',
-        ubicacion: 'Campus Norte'
-      }
-    }
+        ubicacion: 'Campus Norte',
+      },
+    },
   })
   update(@Param('id') id: string, @Body() updateDto: UpdateEdificioDto) {
     return this.edificioService.update(+id, updateDto);

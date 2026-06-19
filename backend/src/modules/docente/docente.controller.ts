@@ -1,4 +1,14 @@
-import { Controller, Get, Post, Put, Delete, Body, Param, HttpCode, HttpStatus } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Put,
+  Delete,
+  Body,
+  Param,
+  HttpCode,
+  HttpStatus,
+} from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBody } from '@nestjs/swagger';
 import { DocenteService } from './docente.service';
 import { CreateDocenteDto, UpdateDocenteDto } from './dto/docente.dto';
@@ -11,7 +21,12 @@ export class DocenteController {
 
   @Get()
   @ApiOperation({ summary: 'Obtener todos los docentes' })
-  @ApiResponse({ status: 200, description: 'Lista de docentes', type: [Docente], isArray: true })
+  @ApiResponse({
+    status: 200,
+    description: 'Lista de docentes',
+    type: [Docente],
+    isArray: true,
+  })
   findAll() {
     return this.docenteService.findAll();
   }
@@ -32,9 +47,9 @@ export class DocenteController {
     schema: {
       type: 'object',
       example: {
-        nombre: 'Dr. Juan Pérez'
-      }
-    }
+        nombre: 'Dr. Juan Pérez',
+      },
+    },
   })
   create(@Body() createDto: CreateDocenteDto) {
     return this.docenteService.create(createDto);
@@ -48,9 +63,9 @@ export class DocenteController {
     schema: {
       type: 'object',
       example: {
-        nombre: 'Juan Actualizado'
-      }
-    }
+        nombre: 'Juan Actualizado',
+      },
+    },
   })
   update(@Param('id') id: string, @Body() updateDto: UpdateDocenteDto) {
     return this.docenteService.update(+id, updateDto);

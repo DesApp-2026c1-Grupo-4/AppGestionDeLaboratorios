@@ -37,7 +37,7 @@ export class HistorialService {
       order: { fecha: 'DESC' },
     });
 
-    return historial.map(h => ({
+    return historial.map((h) => ({
       id: h.id,
       pedidoId: h.pedidoId,
       fecha: h.fecha.toISOString(),

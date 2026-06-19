@@ -22,6 +22,7 @@ interface UseDisponibilidadParams {
   reactivos: RecursoItem[];
   laboratorios?: { id: number; nombre: string; capacidad: number }[];
   stockPorRecurso?: Record<string, number>;
+  pedidoId?: number;
 }
 
 export function useDisponibilidad({
@@ -34,6 +35,7 @@ export function useDisponibilidad({
   reactivos,
   laboratorios,
   stockPorRecurso,
+  pedidoId,
 }: UseDisponibilidadParams): VerificacionDisponibilidad {
   const [apiStockPorRecurso, setApiStockPorRecurso] = useState<Record<string, number> | null>(null);
   const [apiLaboratoriosDisponibles, setApiLaboratoriosDisponibles] = useState<{ id: number; nombre: string; disponible: boolean }[] | null>(null);
@@ -51,7 +53,7 @@ export function useDisponibilidad({
         const equiposResp = equipos && equipos.length > 0 ? await apiDisponibilidad.getEquipos(fecha, jornada) : null;
         const materialesResp = materiales && materiales.length > 0 ? await apiDisponibilidad.getMateriales(fecha, jornada) : null;
         const reactivosResp = reactivos && reactivos.length > 0 ? await apiDisponibilidad.getReactivos(fecha, jornada) : null;
-        const laboratoriosResp = await apiDisponibilidad.getLaboratorios(fecha, jornada);
+        const laboratoriosResp = await apiDisponibilidad.getLaboratorios(fecha, jornada, pedidoId);
 
         const map: Record<string, number> = {};
 
@@ -87,7 +89,7 @@ export function useDisponibilidad({
     return () => {
       cancel = true;
     };
-  }, [fecha, jornada, equipos, materiales, reactivos]);
+  }, [fecha, jornada, equipos, materiales, reactivos, pedidoId]);
 
   const verificacion = useMemo(() => {
     const erroresCriticos: string[] = [];
@@ -211,6 +213,7 @@ export function useDisponibilidad({
       esAprobable: erroresCriticos.length === 0,
       erroresCriticos,
       advertencias,
+      laboratoriosCompatiblesIds: apiLaboratoriosDisponibles?.map(l => l.id),
     };
   }, [fecha, jornada, laboratorio, cantidadAlumnos, equipos, materiales, reactivos, laboratorios, stockPorRecurso, apiStockPorRecurso, apiLaboratoriosDisponibles]);
 

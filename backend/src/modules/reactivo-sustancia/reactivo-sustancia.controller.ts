@@ -1,13 +1,28 @@
-import { Controller, Get, Post, Put, Delete, Body, Param, HttpCode, HttpStatus } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Put,
+  Delete,
+  Body,
+  Param,
+  HttpCode,
+  HttpStatus,
+} from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBody } from '@nestjs/swagger';
 import { ReactivoSustanciaService } from './reactivo-sustancia.service';
-import { CreateReactivoSustanciaDto, UpdateReactivoSustanciaDto } from './dto/reactivo-sustancia.dto';
+import {
+  CreateReactivoSustanciaDto,
+  UpdateReactivoSustanciaDto,
+} from './dto/reactivo-sustancia.dto';
 import { ReactivoSustancia } from './reactivo-sustancia.entity';
 
 @ApiTags('Reactivos-Sustancias')
 @Controller('reactivos-sustancias')
 export class ReactivoSustanciaController {
-  constructor(private readonly reactivoSustanciaService: ReactivoSustanciaService) {}
+  constructor(
+    private readonly reactivoSustanciaService: ReactivoSustanciaService,
+  ) {}
 
   @Get()
   @ApiOperation({ summary: 'Obtener todos los vínculos reactivo-sustancia' })
@@ -35,7 +50,10 @@ export class ReactivoSustanciaController {
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Vincular una sustancia básica a un reactivo' })
   @ApiResponse({ status: 201, description: 'Vínculo creado' })
-  @ApiResponse({ status: 400, description: 'El recurso no es del tipo correcto' })
+  @ApiResponse({
+    status: 400,
+    description: 'El recurso no es del tipo correcto',
+  })
   @ApiResponse({ status: 404, description: 'Recurso no encontrado' })
   @ApiBody({
     schema: {
@@ -51,7 +69,10 @@ export class ReactivoSustanciaController {
   @ApiOperation({ summary: 'Actualizar cantidad de un vínculo' })
   @ApiResponse({ status: 200, description: 'Cantidad actualizada' })
   @ApiResponse({ status: 404, description: 'Vínculo no encontrado' })
-  update(@Param('id') id: string, @Body() updateDto: UpdateReactivoSustanciaDto) {
+  update(
+    @Param('id') id: string,
+    @Body() updateDto: UpdateReactivoSustanciaDto,
+  ) {
     return this.reactivoSustanciaService.update(+id, updateDto);
   }
 

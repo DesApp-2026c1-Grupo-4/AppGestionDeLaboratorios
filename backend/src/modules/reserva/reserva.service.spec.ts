@@ -124,14 +124,29 @@ describe('ReservaService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         ReservaService,
-        { provide: getRepositoryToken(ReservaLaboratorio), useValue: mockReservaLaboratorioRepo },
-        { provide: getRepositoryToken(ReservaRecurso), useValue: mockReservaRecursoRepo },
-        { provide: getRepositoryToken(ReservaEquipo), useValue: mockReservaEquipoRepo },
+        {
+          provide: getRepositoryToken(ReservaLaboratorio),
+          useValue: mockReservaLaboratorioRepo,
+        },
+        {
+          provide: getRepositoryToken(ReservaRecurso),
+          useValue: mockReservaRecursoRepo,
+        },
+        {
+          provide: getRepositoryToken(ReservaEquipo),
+          useValue: mockReservaEquipoRepo,
+        },
         { provide: getRepositoryToken(Pedido), useValue: mockPedidoRepository },
         { provide: getRepositoryToken(Equipo), useValue: mockEquipoRepository },
-        { provide: getRepositoryToken(Recurso), useValue: mockRecursoRepository },
+        {
+          provide: getRepositoryToken(Recurso),
+          useValue: mockRecursoRepository,
+        },
         { provide: getRepositoryToken(Stock), useValue: mockStockRepository },
-        { provide: getRepositoryToken(Laboratorio), useValue: mockLaboratorioRepository },
+        {
+          provide: getRepositoryToken(Laboratorio),
+          useValue: mockLaboratorioRepository,
+        },
         { provide: StockService, useValue: mockStockService },
       ],
     }).compile();
@@ -150,8 +165,16 @@ describe('ReservaService', () => {
         pedidoId: 1,
         fecha: '2026-05-15',
         jornada: 'Mañana',
-        laboratorio: { id: 1, nombre: 'Lab Química', edificio: { nombre: 'Edificio A' } },
-        pedido: { actividad: 'Práctica', cantidadAlumnos: 30, docente: { id: 1, nombre: 'Dr. Juan' } },
+        laboratorio: {
+          id: 1,
+          nombre: 'Lab Química',
+          edificio: { nombre: 'Edificio A' },
+        },
+        pedido: {
+          actividad: 'Práctica',
+          cantidadAlumnos: 30,
+          docente: { id: 1, nombre: 'Dr. Juan' },
+        },
       };
 
       mockReservaLaboratorioRepo.find.mockResolvedValue([mockReserva]);
@@ -182,8 +205,16 @@ describe('ReservaService', () => {
         pedidoId: 1,
         fecha: '2026-05-15',
         jornada: 'Mañana',
-        laboratorio: { id: 1, nombre: 'Lab Química', edificio: { nombre: 'Edificio A' } },
-        pedido: { actividad: 'Práctica', cantidadAlumnos: 30, docente: { id: 1, nombre: 'Dr. Juan' } },
+        laboratorio: {
+          id: 1,
+          nombre: 'Lab Química',
+          edificio: { nombre: 'Edificio A' },
+        },
+        pedido: {
+          actividad: 'Práctica',
+          cantidadAlumnos: 30,
+          docente: { id: 1, nombre: 'Dr. Juan' },
+        },
       };
 
       // Crear un mock de queryBuilder específico para findByRango
@@ -198,7 +229,9 @@ describe('ReservaService', () => {
         getManyAndCount: jest.fn().mockResolvedValue([[mockReserva], 1]),
       };
 
-      mockReservaLaboratorioRepo.createQueryBuilder.mockReturnValue(mockQueryBuilder);
+      mockReservaLaboratorioRepo.createQueryBuilder.mockReturnValue(
+        mockQueryBuilder,
+      );
       mockReservaRecursoRepo.find.mockResolvedValue([]);
       mockReservaEquipoRepo.find.mockResolvedValue([]);
 
@@ -220,7 +253,9 @@ describe('ReservaService', () => {
         getManyAndCount: jest.fn().mockResolvedValue([[], 0]),
       };
 
-      mockReservaLaboratorioRepo.createQueryBuilder.mockReturnValue(mockQueryBuilder);
+      mockReservaLaboratorioRepo.createQueryBuilder.mockReturnValue(
+        mockQueryBuilder,
+      );
 
       const result = await service.findByRango('2026-06-01', '2026-06-30');
 
@@ -235,10 +270,17 @@ describe('ReservaService', () => {
         pedidoId: 1,
         laboratorioId: 1,
         fecha: '2026-05-15',
-        laboratorio: { id: 1, nombre: 'Lab Química', capacidad: 30, edificio: { id: 1, nombre: 'Edificio A' } },
+        laboratorio: {
+          id: 1,
+          nombre: 'Lab Química',
+          capacidad: 30,
+          edificio: { id: 1, nombre: 'Edificio A' },
+        },
       };
 
-      mockReservaLaboratorioRepo.findOne.mockResolvedValue(mockReservaLaboratorio);
+      mockReservaLaboratorioRepo.findOne.mockResolvedValue(
+        mockReservaLaboratorio,
+      );
       mockReservaRecursoRepo.find.mockResolvedValue([]);
       mockReservaEquipoRepo.find.mockResolvedValue([]);
 
@@ -271,7 +313,11 @@ describe('ReservaService', () => {
       mockPedidoRepository.findOne.mockResolvedValue(mockPedido);
       mockPedidoRepository.createQueryBuilder().getOne.mockResolvedValue({
         pedidoRecursos: [
-          { recursoId: 1, cantidad: 5, recurso: { tipo: { nombre: 'material' } } },
+          {
+            recursoId: 1,
+            cantidad: 5,
+            recurso: { tipo: { nombre: 'material' } },
+          },
         ],
       });
       mockReservaLaboratorioRepo.create.mockReturnValue(mockReservaLaboratorio);
@@ -295,9 +341,9 @@ describe('ReservaService', () => {
     it('should throw NotFoundException if pedido not found', async () => {
       mockPedidoRepository.findOne.mockResolvedValue(null);
 
-      await expect(service.create({ pedidoId: 999, jornada: 'Mañana' })).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        service.create({ pedidoId: 999, jornada: 'Mañana' }),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it('should throw error if pedido has no laboratorio assigned', async () => {
@@ -309,9 +355,9 @@ describe('ReservaService', () => {
 
       mockPedidoRepository.findOne.mockResolvedValue(mockPedido);
 
-      await expect(service.create({ pedidoId: 1, jornada: 'Mañana' })).rejects.toThrow(
-        'El pedido no tiene laboratorio asignado',
-      );
+      await expect(
+        service.create({ pedidoId: 1, jornada: 'Mañana' }),
+      ).rejects.toThrow('El pedido no tiene laboratorio asignado');
     });
   });
 
@@ -343,7 +389,9 @@ describe('ReservaService', () => {
     it('should throw NotFoundException if pedido not found', async () => {
       mockPedidoRepository.findOne.mockResolvedValue(null);
 
-      await expect(service.createFromPedido(999)).rejects.toThrow(NotFoundException);
+      await expect(service.createFromPedido(999)).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
@@ -361,15 +409,29 @@ describe('ReservaService', () => {
 
       expect(result.success).toBe(true);
       expect(result.mensaje).toBe('Reservas eliminadas correctamente');
-      expect(mockEquipoRepository.update).toHaveBeenCalledWith(1, { laboratorioId: undefined });
+      expect(mockEquipoRepository.update).toHaveBeenCalledWith(1, {
+        laboratorioId: undefined,
+      });
     });
   });
 
   describe('getAgenda', () => {
     it('should return pedidos accepted grouped by fecha', async () => {
       const mockPedidos = [
-        { id: 1, fecha: '2026-05-15', jornada: 'Mañana', actividad: 'Práctica 1', laboratorio: { nombre: 'Lab 1' } },
-        { id: 2, fecha: '2026-05-15', jornada: 'Tarde', actividad: 'Práctica 2', laboratorio: { nombre: 'Lab 2' } },
+        {
+          id: 1,
+          fecha: '2026-05-15',
+          jornada: 'Mañana',
+          actividad: 'Práctica 1',
+          laboratorio: { nombre: 'Lab 1' },
+        },
+        {
+          id: 2,
+          fecha: '2026-05-15',
+          jornada: 'Tarde',
+          actividad: 'Práctica 2',
+          laboratorio: { nombre: 'Lab 2' },
+        },
       ];
 
       const mockQueryBuilder = {
@@ -438,7 +500,10 @@ describe('ReservaService', () => {
         ]),
       });
 
-      const result = await service.getMaterialesDisponibles('2026-05-15', 'Mañana');
+      const result = await service.getMaterialesDisponibles(
+        '2026-05-15',
+        'Mañana',
+      );
 
       expect(result.materiales).toEqual([
         {
@@ -487,7 +552,10 @@ describe('ReservaService', () => {
         ]),
       });
 
-      const result = await service.getReactivosDisponibles('2026-05-15', 'Mañana');
+      const result = await service.getReactivosDisponibles(
+        '2026-05-15',
+        'Mañana',
+      );
 
       expect(result.reactivos).toEqual([
         {

@@ -40,7 +40,10 @@ describe('Stock Middlewares', () => {
 
     it('should throw BadRequestException when tipo is invalid', () => {
       const middleware = new ValidateMovimientoStockMiddleware();
-      const req = { method: 'POST', body: { cantidad: 10, tipo: 'invalid' } } as any;
+      const req = {
+        method: 'POST',
+        body: { cantidad: 10, tipo: 'invalid' },
+      } as any;
       const res = {} as any;
       const next = jest.fn();
 
@@ -68,7 +71,10 @@ describe('Stock Middlewares', () => {
 
     it('should call next() when valid', () => {
       const middleware = new ValidateMovimientoStockMiddleware();
-      const req = { method: 'POST', body: { cantidad: 10, tipo: 'ingreso' } } as any;
+      const req = {
+        method: 'POST',
+        body: { cantidad: 10, tipo: 'ingreso' },
+      } as any;
       const res = {} as any;
       const next = jest.fn();
 
@@ -79,7 +85,10 @@ describe('Stock Middlewares', () => {
 
     it('should call next() for valid en_uso type', () => {
       const middleware = new ValidateMovimientoStockMiddleware();
-      const req = { method: 'POST', body: { cantidad: 5, tipo: 'en_uso' } } as any;
+      const req = {
+        method: 'POST',
+        body: { cantidad: 5, tipo: 'en_uso' },
+      } as any;
       const res = {} as any;
       const next = jest.fn();
 
@@ -90,7 +99,10 @@ describe('Stock Middlewares', () => {
 
     it('should call next() for valid desecho type', () => {
       const middleware = new ValidateMovimientoStockMiddleware();
-      const req = { method: 'POST', body: { cantidad: 3, tipo: 'desecho' } } as any;
+      const req = {
+        method: 'POST',
+        body: { cantidad: 3, tipo: 'desecho' },
+      } as any;
       const res = {} as any;
       const next = jest.fn();
 
@@ -138,25 +150,40 @@ describe('Stock Middlewares', () => {
       const res = {} as any;
       const next = jest.fn();
 
-      await expect(middleware.use(req, res, next)).rejects.toThrow(NotFoundException);
+      await expect(middleware.use(req, res, next)).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('should throw BadRequestException when stock is not configured for en_uso', async () => {
-      mockRecursoRepository.findOne.mockResolvedValue({ id: 1, nombre: 'Test', tipo: { nombre: 'reactivo' } });
+      mockRecursoRepository.findOne.mockResolvedValue({
+        id: 1,
+        nombre: 'Test',
+        tipo: { nombre: 'reactivo' },
+      });
       mockStockRepository.findOneBy.mockResolvedValue(null);
 
       const req = { body: { recursoId: 1, tipo: 'en_uso' }, params: {} } as any;
       const res = {} as any;
       const next = jest.fn();
 
-      await expect(middleware.use(req, res, next)).rejects.toThrow(BadRequestException);
+      await expect(middleware.use(req, res, next)).rejects.toThrow(
+        BadRequestException,
+      );
     });
 
     it('should call next() for ingreso when stock does not exist (creates new stock)', async () => {
-      mockRecursoRepository.findOne.mockResolvedValue({ id: 1, nombre: 'Test', tipo: { nombre: 'reactivo' } });
+      mockRecursoRepository.findOne.mockResolvedValue({
+        id: 1,
+        nombre: 'Test',
+        tipo: { nombre: 'reactivo' },
+      });
       mockStockRepository.findOneBy.mockResolvedValue(null);
 
-      const req = { body: { recursoId: 1, tipo: 'ingreso' }, params: {} } as any;
+      const req = {
+        body: { recursoId: 1, tipo: 'ingreso' },
+        params: {},
+      } as any;
       const res = {} as any;
       const next = jest.fn();
 
@@ -166,8 +193,16 @@ describe('Stock Middlewares', () => {
     });
 
     it('should call next() when recurso exists and has stock', async () => {
-      mockRecursoRepository.findOne.mockResolvedValue({ id: 1, nombre: 'Test', tipo: { nombre: 'material' } });
-      mockStockRepository.findOneBy.mockResolvedValue({ id: 1, recursoId: 1, cantidadActual: 50 });
+      mockRecursoRepository.findOne.mockResolvedValue({
+        id: 1,
+        nombre: 'Test',
+        tipo: { nombre: 'material' },
+      });
+      mockStockRepository.findOneBy.mockResolvedValue({
+        id: 1,
+        recursoId: 1,
+        cantidadActual: 50,
+      });
 
       const req = { body: { recursoId: 1 }, params: {} } as any;
       const res = {} as any;
@@ -202,7 +237,9 @@ describe('Stock Middlewares', () => {
     });
 
     it('should call next() for tipo ingreso (no validation needed)', async () => {
-      const req = { body: { recursoId: 1, cantidad: 10, tipo: 'ingreso' } } as any;
+      const req = {
+        body: { recursoId: 1, cantidad: 10, tipo: 'ingreso' },
+      } as any;
       const res = {} as any;
       const next = jest.fn();
 
@@ -215,7 +252,9 @@ describe('Stock Middlewares', () => {
     it('should call next() for ingreso even when stock does not exist', async () => {
       mockStockRepository.findOneBy.mockResolvedValue(null);
 
-      const req = { body: { recursoId: 1, cantidad: 10, tipo: 'ingreso' } } as any;
+      const req = {
+        body: { recursoId: 1, cantidad: 10, tipo: 'ingreso' },
+      } as any;
       const res = {} as any;
       const next = jest.fn();
 
@@ -225,29 +264,48 @@ describe('Stock Middlewares', () => {
     });
 
     it('should throw BadRequestException when stock is insufficient for en_uso', async () => {
-      mockStockRepository.findOneBy.mockResolvedValue({ recursoId: 1, cantidadActual: 5 });
+      mockStockRepository.findOneBy.mockResolvedValue({
+        recursoId: 1,
+        cantidadActual: 5,
+      });
 
-      const req = { body: { recursoId: 1, cantidad: 10, tipo: 'en_uso' } } as any;
+      const req = {
+        body: { recursoId: 1, cantidad: 10, tipo: 'en_uso' },
+      } as any;
       const res = {} as any;
       const next = jest.fn();
 
-      await expect(middleware.use(req, res, next)).rejects.toThrow(BadRequestException);
+      await expect(middleware.use(req, res, next)).rejects.toThrow(
+        BadRequestException,
+      );
     });
 
     it('should throw BadRequestException when stock is insufficient for desecho', async () => {
-      mockStockRepository.findOneBy.mockResolvedValue({ recursoId: 1, cantidadActual: 3 });
+      mockStockRepository.findOneBy.mockResolvedValue({
+        recursoId: 1,
+        cantidadActual: 3,
+      });
 
-      const req = { body: { recursoId: 1, cantidad: 10, tipo: 'desecho' } } as any;
+      const req = {
+        body: { recursoId: 1, cantidad: 10, tipo: 'desecho' },
+      } as any;
       const res = {} as any;
       const next = jest.fn();
 
-      await expect(middleware.use(req, res, next)).rejects.toThrow(BadRequestException);
+      await expect(middleware.use(req, res, next)).rejects.toThrow(
+        BadRequestException,
+      );
     });
 
     it('should call next() when stock is sufficient for en_uso', async () => {
-      mockStockRepository.findOneBy.mockResolvedValue({ recursoId: 1, cantidadActual: 50 });
+      mockStockRepository.findOneBy.mockResolvedValue({
+        recursoId: 1,
+        cantidadActual: 50,
+      });
 
-      const req = { body: { recursoId: 1, cantidad: 10, tipo: 'en_uso' } } as any;
+      const req = {
+        body: { recursoId: 1, cantidad: 10, tipo: 'en_uso' },
+      } as any;
       const res = {} as any;
       const next = jest.fn();
 
@@ -259,11 +317,15 @@ describe('Stock Middlewares', () => {
     it('should throw BadRequestException when stock record not found for en_uso', async () => {
       mockStockRepository.findOneBy.mockResolvedValue(null);
 
-      const req = { body: { recursoId: 1, cantidad: 10, tipo: 'en_uso' } } as any;
+      const req = {
+        body: { recursoId: 1, cantidad: 10, tipo: 'en_uso' },
+      } as any;
       const res = {} as any;
       const next = jest.fn();
 
-      await expect(middleware.use(req, res, next)).rejects.toThrow(BadRequestException);
+      await expect(middleware.use(req, res, next)).rejects.toThrow(
+        BadRequestException,
+      );
     });
   });
 
@@ -280,7 +342,10 @@ describe('Stock Middlewares', () => {
         findOne: jest.fn(),
       };
 
-      middleware = new ValidateStockExistsMiddleware(mockStockRepository, mockRecursoRepository);
+      middleware = new ValidateStockExistsMiddleware(
+        mockStockRepository,
+        mockRecursoRepository,
+      );
     });
 
     it('should call next() when recursoId is not present in params', async () => {
@@ -295,17 +360,25 @@ describe('Stock Middlewares', () => {
 
     it('should throw NotFoundException when stock does not exist', async () => {
       mockStockRepository.findBy.mockResolvedValue([]);
-      mockRecursoRepository.findOne.mockResolvedValue({ id: 999, nombre: 'Test', tipo: { nombre: 'reactivo' } });
+      mockRecursoRepository.findOne.mockResolvedValue({
+        id: 999,
+        nombre: 'Test',
+        tipo: { nombre: 'reactivo' },
+      });
 
       const req = { params: { recursoId: '999' } } as any;
       const res = {} as any;
       const next = jest.fn();
 
-      await expect(middleware.use(req, res, next)).rejects.toThrow(NotFoundException);
+      await expect(middleware.use(req, res, next)).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('should call next() when stock exists', async () => {
-      mockStockRepository.findBy.mockResolvedValue([{ id: 1, recursoId: 1, cantidadActual: 50 }]);
+      mockStockRepository.findBy.mockResolvedValue([
+        { id: 1, recursoId: 1, cantidadActual: 50 },
+      ]);
 
       const req = { params: { recursoId: '1' } } as any;
       const res = {} as any;
@@ -346,11 +419,16 @@ describe('Stock Middlewares', () => {
       const res = {} as any;
       const next = jest.fn();
 
-      await expect(middleware.use(req, res, next)).rejects.toThrow(NotFoundException);
+      await expect(middleware.use(req, res, next)).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('should call next() when recurso exists', async () => {
-      mockRecursoRepository.findOneBy.mockResolvedValue({ id: 1, nombre: 'Microscopio' });
+      mockRecursoRepository.findOneBy.mockResolvedValue({
+        id: 1,
+        nombre: 'Microscopio',
+      });
 
       const req = { params: { recursoId: '1' } } as any;
       const res = {} as any;

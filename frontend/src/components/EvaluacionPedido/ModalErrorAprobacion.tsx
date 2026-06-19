@@ -29,7 +29,7 @@ export function ModalErrorAprobacion({ open, errores, lastActiveRef, onClose }: 
       <DialogTitle color="error">Error al aprobar el pedido</DialogTitle>
       <DialogContent>
         <DialogContentText sx={{ mb: 2 }}>
-          El backend devolvió los siguientes conflictos:
+          El pedido no ha podido aprobarse por los siguientes motivos:
         </DialogContentText>
         <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
           {errores.map((error, index) => (
@@ -38,6 +38,9 @@ export function ModalErrorAprobacion({ open, errores, lastActiveRef, onClose }: 
             </Alert>
           ))}
         </Box>
+        <Alert severity="warning" sx={{ mt: 2 }}>
+          La página debe refrescarse debido a cambios en la disponibilidad de los recursos.
+        </Alert>
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose} variant="contained" color="error">

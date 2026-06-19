@@ -1,4 +1,13 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, OneToMany, JoinColumn, CreateDateColumn, DeleteDateColumn } from 'typeorm';
+import {
+  Entity,
+  PrimaryGeneratedColumn,
+  Column,
+  ManyToOne,
+  OneToMany,
+  JoinColumn,
+  CreateDateColumn,
+  DeleteDateColumn,
+} from 'typeorm';
 import { ApiProperty } from '@nestjs/swagger';
 import { Docente } from '../docente/docente.entity';
 import { Laboratorio } from '../laboratorio/laboratorio.entity';
@@ -33,15 +42,26 @@ export class Pedido {
   @Column({ type: 'date' })
   fecha!: string;
 
-  @ApiProperty({ description: 'Jornada del pedido', enum: JornadaPedido, example: 'Mañana' })
+  @ApiProperty({
+    description: 'Jornada del pedido',
+    enum: JornadaPedido,
+    example: 'Mañana',
+  })
   @Column({ length: 20 })
   jornada!: string;
 
-  @ApiProperty({ description: 'Estado del pedido', enum: EstadoPedido, example: 'Pendiente' })
+  @ApiProperty({
+    description: 'Estado del pedido',
+    enum: EstadoPedido,
+    example: 'Pendiente',
+  })
   @Column({ length: 20, default: EstadoPedido.PENDIENTE })
   estado!: string;
 
-  @ApiProperty({ description: 'Descripción de la actividad', example: 'Práctica de Química' })
+  @ApiProperty({
+    description: 'Descripción de la actividad',
+    example: 'Práctica de Química',
+  })
   @Column({ type: 'text' })
   actividad!: string;
 
@@ -53,7 +73,10 @@ export class Pedido {
   @Column({ type: 'text', nullable: true })
   comentarios?: string;
 
-  @ApiProperty({ description: 'Justificación del evaluador (para aprobar/rechazar)', required: false })
+  @ApiProperty({
+    description: 'Justificación del evaluador (para aprobar/rechazar)',
+    required: false,
+  })
   @Column({ type: 'text', nullable: true })
   justificacion?: string;
 
@@ -65,7 +88,10 @@ export class Pedido {
   @Column({ nullable: true })
   laboratorioId?: number;
 
-  @ApiProperty({ description: 'ID del personal de mantenimiento asignado', required: false })
+  @ApiProperty({
+    description: 'ID del personal de mantenimiento asignado',
+    required: false,
+  })
   @Column({ nullable: true })
   personalMantenimientoId?: number;
 

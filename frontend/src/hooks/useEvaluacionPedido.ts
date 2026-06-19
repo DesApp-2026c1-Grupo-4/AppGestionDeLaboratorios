@@ -194,12 +194,13 @@ export function useEvaluacionPedido({ pedidoId }: UseEvaluacionPedidoParams) {
 
       const esUltimoRecursoOblicatorio =
         (section === "equipos" && currentState.equiposEditados.length === 1) ||
-        (section === "materiales" && currentState.materialesEditados.length === 1);
+        (section === "materiales" && currentState.materialesEditados.length === 1) ||
+        (section === "reactivos" && currentState.reactivosEditados.length === 1);
 
       if (esUltimoRecursoOblicatorio) {
         return {
           éxito: false,
-          mensaje: `No se puede eliminar el último ${section === "equipos" ? "equipo" : "material"}. El pedido debe tener al menos uno.`,
+          mensaje: `No se puede eliminar el último ${section === "equipos" ? "equipo" : section === "materiales" ? "material" : "reactivo"}. El pedido debe tener al menos uno.`,
         };
       }
 
@@ -337,9 +338,10 @@ const aceptarPedido = useCallback(async (personalMantenimientoId?: number) => {
     return { éxito: true, mensaje: 'Pedido aprobado exitosamente.' };
   } catch (err) {
     console.error('Error al aprobar el pedido:', err);
+    const mensajeError = err instanceof Error ? err.message : 'Error desconocido al aprobar el pedido.';
     return {
       éxito: false,
-      mensaje: 'Error al aprobar pedido, ya existe una reserva asociada a ese laboratorio en la jornada y fecha correspondiente.',
+      mensaje: mensajeError,
     };
   } finally {
     setState(prev => ({ ...prev, saving: false }));

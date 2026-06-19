@@ -1,4 +1,13 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, CreateDateColumn, UpdateDateColumn, Unique } from 'typeorm';
+import {
+  Entity,
+  PrimaryGeneratedColumn,
+  Column,
+  ManyToOne,
+  JoinColumn,
+  CreateDateColumn,
+  UpdateDateColumn,
+  Unique,
+} from 'typeorm';
 import { ApiProperty } from '@nestjs/swagger';
 import { Equipo, EstadoEquipo } from '../equipo/equipo.entity';
 import { Pedido } from '../pedido/pedido.entity';
@@ -14,7 +23,10 @@ export class EquipoHistorial {
   @Column()
   equipoId!: number;
 
-  @ApiProperty({ description: 'ID del pedido (nullable para cambios automáticos)', required: false })
+  @ApiProperty({
+    description: 'ID del pedido (nullable para cambios automáticos)',
+    required: false,
+  })
   @Column({ nullable: true })
   pedidoId?: number;
 
@@ -22,15 +34,24 @@ export class EquipoHistorial {
   @Column({ length: 20 })
   estadoNuevo!: string;
 
-  @ApiProperty({ description: 'Tipo de cambio', enum: ['uso', 'desperfecto', 'mantenimiento', 'arreglo', 'ingreso'] })
-  @Column({ length: 20 })
-  tipo!: 'uso' | 'desperfecto' | 'mantenimiento' | 'arreglo' | 'ingreso';
+  @ApiProperty({
+    description: 'Tipo de cambio',
+    enum: ['uso', 'desperfecto', 'mantenimiento', 'arreglo', 'ingreso'],
+  })
+  @Column({ length: 20, nullable: true })
+  tipo?: 'uso' | 'desperfecto' | 'mantenimiento' | 'arreglo' | 'ingreso';
 
-  @ApiProperty({ description: 'Comentario opcional sobre el cambio de estado', required: false })
+  @ApiProperty({
+    description: 'Comentario opcional sobre el cambio de estado',
+    required: false,
+  })
   @Column({ type: 'text', nullable: true })
   comentario?: string | null;
 
-  @ApiProperty({ description: 'Usos restantes del equipo al momento del cambio', required: false })
+  @ApiProperty({
+    description: 'Usos restantes del equipo al momento del cambio',
+    required: false,
+  })
   @Column({ nullable: true })
   usosRestantes?: number;
 

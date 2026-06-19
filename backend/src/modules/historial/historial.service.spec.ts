@@ -1,7 +1,12 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { HistorialService } from './historial.service';
-import { HistorialPedido, EventoPedido, EventoTarea, TipoCambio } from './historial-pedido.entity';
+import {
+  HistorialPedido,
+  EventoPedido,
+  EventoTarea,
+  TipoCambio,
+} from './historial-pedido.entity';
 
 describe('HistorialService', () => {
   let service: HistorialService;
@@ -16,7 +21,10 @@ describe('HistorialService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         HistorialService,
-        { provide: getRepositoryToken(HistorialPedido), useValue: mockHistorialRepository },
+        {
+          provide: getRepositoryToken(HistorialPedido),
+          useValue: mockHistorialRepository,
+        },
       ],
     }).compile();
 
@@ -105,7 +113,8 @@ describe('HistorialService', () => {
         id: 4,
         pedidoId: 42,
         tipoCambio: EventoPedido.CAMBIO_RECURSOS,
-        descripcion: 'Recursos actualizados: se agregaron 2 microscopios ópticos y 25 portaobjetos.',
+        descripcion:
+          'Recursos actualizados: se agregaron 2 microscopios ópticos y 25 portaobjetos.',
         fecha: new Date(),
       };
 

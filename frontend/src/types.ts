@@ -175,6 +175,7 @@ export interface VerificacionDisponibilidad {
   esAprobable: boolean;
   erroresCriticos: string[];
   advertencias: string[];
+  laboratoriosCompatiblesIds?: number[];
 }
 
 // --- Interfaces para Stock ---
@@ -513,7 +514,7 @@ export interface DisponibilidadLaboratorio {
   id: number;
   nombre: string;
   capacidad: number;
-  edificio: string;
+  edificio: { id: number; nombre: string };
   disponible: boolean;
 }
 
@@ -548,6 +549,7 @@ export interface RecursoAgrupadoItem {
   recursoId: number;
   nombre: string;
   cantidad: number;
+  equipoIds?: number[];
 }
 
 export interface PedidoRecursosAgrupados {

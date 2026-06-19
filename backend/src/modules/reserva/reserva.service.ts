@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Repository, In } from 'typeorm';
 import { ReservaLaboratorio } from './entities/reserva-laboratorio.entity';
 import { ReservaRecurso } from './entities/reserva-recurso.entity';
 import { ReservaEquipo } from './entities/reserva-equipo.entity';
@@ -58,10 +58,10 @@ export class ReservaService {
   async verificarDisponibilidadLaboratorio(
     laboratorioId: number,
     fecha: string,
-    jornada: string
+    jornada: string,
   ): Promise<boolean> {
     const existente = await this.reservaLaboratorioRepo.findOne({
-      where: { laboratorioId, fecha, jornada }
+      where: { laboratorioId, fecha, jornada },
     });
     return !!existente;
   }
@@ -149,7 +149,10 @@ export class ReservaService {
         relations: ['equipo', 'equipo.recurso', 'equipo.laboratorio'],
       });
 
-      const equiposAgrupados = new Map<string, { nombre: string; cantidad: number; estado: string }>();
+      const equiposAgrupados = new Map<
+        string,
+        { nombre: string; cantidad: number; estado: string }
+      >();
       for (const e of equipos) {
         const nombre = e.equipo?.recurso?.nombre || '';
         const estado = e.equipo?.estado || '';
@@ -189,7 +192,10 @@ export class ReservaService {
     return result;
   }
 
-  async findByRango(fechaInicio: string, fechaFin: string): Promise<ReservaResponseDto[]> {
+  async findByRango(
+    fechaInicio: string,
+    fechaFin: string,
+  ): Promise<ReservaResponseDto[]> {
     const reservas = await this.reservaLaboratorioRepo
       .createQueryBuilder('reserva')
       .innerJoinAndSelect('reserva.laboratorio', 'laboratorio')
@@ -248,7 +254,9 @@ export class ReservaService {
     return result;
   }
 
-  async findByPedido(pedidoId: number): Promise<ReservaPorPedidoResponseDto | null> {
+  async findByPedido(
+    pedidoId: number,
+  ): Promise<ReservaPorPedidoResponseDto | null> {
     const reservaLaboratorio = await this.reservaLaboratorioRepo.findOne({
       where: { pedidoId },
       relations: ['laboratorio', 'laboratorio.edificio'],
@@ -327,7 +335,9 @@ export class ReservaService {
     });
 
     if (!pedido) {
-      throw new NotFoundException(`Pedido con ID ${dto.pedidoId} no encontrado`);
+      throw new NotFoundException(
+        `Pedido con ID ${dto.pedidoId} no encontrado`,
+      );
     }
 
     if (!pedido.laboratorioId) {
@@ -356,7 +366,10 @@ export class ReservaService {
     if (pedidoRecursos?.pedidoRecursos) {
       for (const pr of pedidoRecursos.pedidoRecursos) {
         const tipoNombreReserva = pr.recurso?.tipo?.nombre?.toLowerCase();
-        if (tipoNombreReserva === 'material' || tipoNombreReserva === 'reactivo') {
+        if (
+          tipoNombreReserva === 'material' ||
+          tipoNombreReserva === 'reactivo'
+        ) {
           const reservaRecurso = this.reservaRecursoRepo.create({
             pedidoId: dto.pedidoId,
             recursoId: pr.recursoId,
@@ -381,7 +394,10 @@ export class ReservaService {
     });
 
     for (const equipo of equipos) {
-      if (equipo.laboratorioId === pedido.laboratorioId || !equipo.laboratorioId) {
+      if (
+        equipo.laboratorioId === pedido.laboratorioId ||
+        !equipo.laboratorioId
+      ) {
         const reservaEquipo = this.reservaEquipoRepo.create({
           pedidoId: dto.pedidoId,
           equipoId: equipo.id,
@@ -432,13 +448,20 @@ export class ReservaService {
 
     const pedidoCompleto = await this.pedidoRepository.findOne({
       where: { id: pedidoId },
-      relations: ['pedidoRecursos', 'pedidoRecursos.recurso', 'pedidoRecursos.recurso.tipo'],
+      relations: [
+        'pedidoRecursos',
+        'pedidoRecursos.recurso',
+        'pedidoRecursos.recurso.tipo',
+      ],
     });
 
     if (pedidoCompleto?.pedidoRecursos) {
       for (const pr of pedidoCompleto.pedidoRecursos) {
         const tipoNombreReserva = pr.recurso?.tipo?.nombre?.toLowerCase();
-        if (tipoNombreReserva === 'material' || tipoNombreReserva === 'reactivo') {
+        if (
+          tipoNombreReserva === 'material' ||
+          tipoNombreReserva === 'reactivo'
+        ) {
           const reservaRecurso = this.reservaRecursoRepo.create({
             pedidoId,
             recursoId: pr.recursoId,
@@ -453,7 +476,11 @@ export class ReservaService {
 
     const pedidoRecursos = await this.pedidoRepository.findOne({
       where: { id: pedidoId },
-      relations: ['pedidoRecursos', 'pedidoRecursos.recurso', 'pedidoRecursos.recurso.tipo'],
+      relations: [
+        'pedidoRecursos',
+        'pedidoRecursos.recurso',
+        'pedidoRecursos.recurso.tipo',
+      ],
     });
 
     if (pedidoRecursos?.pedidoRecursos) {
@@ -493,7 +520,9 @@ export class ReservaService {
     });
 
     for (const re of reservasEquipo) {
-      await this.equipoRepository.update(re.equipoId, { laboratorioId: undefined });
+      await this.equipoRepository.update(re.equipoId, {
+        laboratorioId: undefined,
+      });
     }
 
     await this.reservaRecursoRepo.delete({ pedidoId });
@@ -537,7 +566,9 @@ export class ReservaService {
   async getEquiposDisponibles(fecha: string, jornada: string) {
     const jornadasValidas = ['Mañana', 'Tarde', 'Noche'];
     if (!jornadasValidas.includes(jornada)) {
-      throw new Error(`Jornada inválida: ${jornada}. Debe ser Mañana, Tarde o Noche`);
+      throw new Error(
+        `Jornada inválida: ${jornada}. Debe ser Mañana, Tarde o Noche`,
+      );
     }
 
     const equiposComprometidos = await this.reservaEquipoRepo
@@ -553,7 +584,7 @@ export class ReservaService {
       if (recursoId) {
         comprometidosPorRecurso.set(
           recursoId,
-          (comprometidosPorRecurso.get(recursoId) || 0) + 1
+          (comprometidosPorRecurso.get(recursoId) || 0) + 1,
         );
       }
     }
@@ -568,9 +599,10 @@ export class ReservaService {
 
     const equiposPorRecurso = new Map<number, number>();
     for (const recurso of recursosConEquipos) {
-      const disponibles = recurso.equipos?.filter(
-        (e: any) => e.estado === EstadoEquipo.DISPONIBLE
-      ).length || 0;
+      const disponibles =
+        recurso.equipos?.filter(
+          (e: any) => e.estado === EstadoEquipo.DISPONIBLE,
+        ).length || 0;
       equiposPorRecurso.set(recurso.id, disponibles);
     }
 
@@ -607,7 +639,9 @@ export class ReservaService {
   async getMaterialesDisponibles(fecha: string, jornada: string) {
     const jornadasValidas = ['Mañana', 'Tarde', 'Noche'];
     if (!jornadasValidas.includes(jornada)) {
-      throw new Error(`Jornada inválida: ${jornada}. Debe ser Mañana, Tarde o Noche`);
+      throw new Error(
+        `Jornada inválida: ${jornada}. Debe ser Mañana, Tarde o Noche`,
+      );
     }
 
     const recursosComprometidos = await this.reservaRecursoRepo
@@ -625,7 +659,7 @@ export class ReservaService {
       if (recursoId) {
         comprometidosPorRecurso.set(
           recursoId,
-          (comprometidosPorRecurso.get(recursoId) || 0) + rc.cantidad
+          (comprometidosPorRecurso.get(recursoId) || 0) + rc.cantidad,
         );
       }
     }
@@ -641,7 +675,10 @@ export class ReservaService {
 
     const stockPorRecurso = new Map<number, number>();
     for (const s of stocks) {
-      stockPorRecurso.set(s.recursoId, (stockPorRecurso.get(s.recursoId) || 0) + Number(s.cantidadActual));
+      stockPorRecurso.set(
+        s.recursoId,
+        (stockPorRecurso.get(s.recursoId) || 0) + Number(s.cantidadActual),
+      );
     }
 
     const result: {
@@ -680,7 +717,9 @@ export class ReservaService {
   async getReactivosDisponibles(fecha: string, jornada: string) {
     const jornadasValidas = ['Mañana', 'Tarde', 'Noche'];
     if (!jornadasValidas.includes(jornada)) {
-      throw new Error(`Jornada inválida: ${jornada}. Debe ser Mañana, Tarde o Noche`);
+      throw new Error(
+        `Jornada inválida: ${jornada}. Debe ser Mañana, Tarde o Noche`,
+      );
     }
 
     const recursosComprometidos = await this.reservaRecursoRepo
@@ -698,7 +737,7 @@ export class ReservaService {
       if (recursoId) {
         comprometidosPorRecurso.set(
           recursoId,
-          (comprometidosPorRecurso.get(recursoId) || 0) + rc.cantidad
+          (comprometidosPorRecurso.get(recursoId) || 0) + rc.cantidad,
         );
       }
     }
@@ -715,7 +754,10 @@ export class ReservaService {
 
     const stockPorRecurso = new Map<number, number>();
     for (const s of stocks) {
-      stockPorRecurso.set(s.recursoId, (stockPorRecurso.get(s.recursoId) || 0) + Number(s.cantidadActual));
+      stockPorRecurso.set(
+        s.recursoId,
+        (stockPorRecurso.get(s.recursoId) || 0) + Number(s.cantidadActual),
+      );
     }
 
     const result: {
@@ -754,52 +796,63 @@ export class ReservaService {
   }
 
   async getOcupacion(fecha: string): Promise<OcupacionFechaDto> {
-    const totalLaboratorios = await this.laboratorioRepository.count();
+    const totalLabs = await this.laboratorioRepository.count();
+    const jornadas = ['Mañana', 'Tarde', 'Noche'];
+    const numJornadas = jornadas.length;
+    const totalCapacidad = totalLabs * numJornadas;
 
     const reservas = await this.reservaLaboratorioRepo.find({
       where: { fecha },
       relations: ['pedido'],
     });
 
-    const jornadas = ['Mañana', 'Tarde', 'Noche'];
     const detallePorJornada: OcupacionJornadaDto[] = [];
-    const laboratoriosOcupadosEnDia = new Set<number>();
+    let totalOcupados = 0;
 
     for (const jornada of jornadas) {
       const reservasJornada = reservas.filter(
-        (r) => r.jornada === jornada && r.pedido?.estado === 'Aceptado'
+        (r) => r.jornada === jornada && r.pedido?.estado === 'Aceptado',
       );
-      const ocupadosJornada = new Set(reservasJornada.map((r) => r.laboratorioId));
-      ocupadosJornada.forEach((id) => laboratoriosOcupadosEnDia.add(id));
+      const ocupadosJornada = new Set(
+        reservasJornada.map((r) => r.laboratorioId),
+      );
+      totalOcupados += ocupadosJornada.size;
 
       detallePorJornada.push({
         jornada,
         laboratoriosOcupados: ocupadosJornada.size,
-        ocupacion: totalLaboratorios > 0
-          ? Math.round((ocupadosJornada.size / totalLaboratorios) * 100 * 100) / 100
-          : 0,
+        ocupacion:
+          totalLabs > 0
+            ? Math.round((ocupadosJornada.size / totalLabs) * 100 * 100) / 100
+            : 0,
       });
     }
 
-    const laboratoriosOcupados = laboratoriosOcupadosEnDia.size;
-    const laboratoriosLibres = totalLaboratorios - laboratoriosOcupados;
+    const laboratoriosLibres = totalCapacidad - totalOcupados;
 
     return {
       fecha,
-      totalLaboratorios,
-      laboratoriosOcupados,
+      totalLaboratorios: totalCapacidad,
+      laboratoriosOcupados: totalOcupados,
       laboratoriosLibres,
-      ocupacion: totalLaboratorios > 0
-        ? Math.round((laboratoriosOcupados / totalLaboratorios) * 100 * 100) / 100
-        : 0,
+      ocupacion:
+        totalCapacidad > 0
+          ? Math.round((totalOcupados / totalCapacidad) * 100 * 100) / 100
+          : 0,
       detallePorJornada,
     };
   }
 
-  async getLaboratoriosDisponibles(fecha: string, jornada: string) {
+  async getLaboratoriosDisponibles(
+    fecha: string,
+    jornada: string,
+    pedidoId?: number,
+  ) {
     const jornadasValidas = ['Mañana', 'Tarde', 'Noche'];
     if (!jornadasValidas.includes(jornada)) {
-      throw new Error(`Jornada inválida: ${jornada}. Debe ser Mañana, Tarde o Noche`);
+      throw new Error(
+        `Jornada inválida: ${jornada}. Debe ser Mañana, Tarde o Noche`,
+      );
     }
 
     const laboratorios = await this.laboratorioRepository.find({
@@ -816,9 +869,11 @@ export class ReservaService {
       .select('rl.laboratorioId')
       .getMany();
 
-    const laboratoriosOcupados = new Set(reservasOcupadas.map(r => r.laboratorioId));
+    const laboratoriosOcupados = new Set(
+      reservasOcupadas.map((r) => r.laboratorioId),
+    );
 
-    const result = laboratorios.map(lab => ({
+    let result = laboratorios.map((lab) => ({
       id: lab.id,
       nombre: lab.nombre,
       capacidad: lab.capacidad,
@@ -828,6 +883,54 @@ export class ReservaService {
       },
       disponible: !laboratoriosOcupados.has(lab.id),
     }));
+
+    if (pedidoId) {
+      const pedido = await this.pedidoRepository.findOne({
+        where: { id: pedidoId },
+        relations: [
+          'pedidoRecursos',
+          'pedidoRecursos.recurso',
+          'pedidoRecursos.recurso.tipo',
+        ],
+      });
+
+      if (pedido) {
+        const equipoRecursos = (pedido.pedidoRecursos || []).filter(
+          (pr) => pr.recurso?.tipo?.nombre === 'equipo',
+        );
+
+        if (equipoRecursos.length > 0) {
+          const recursoIds = equipoRecursos.map((pr) => pr.recursoId);
+
+          const allEquipos = await this.equipoRepository.find({
+            where: {
+              recursoId: In(recursoIds),
+              estado: EstadoEquipo.DISPONIBLE,
+            },
+            relations: ['laboratorio', 'laboratorio.edificio'],
+          });
+
+          const equiposPorRecurso = new Map<number, typeof allEquipos>();
+          for (const eq of allEquipos) {
+            const list = equiposPorRecurso.get(eq.recursoId) || [];
+            list.push(eq);
+            equiposPorRecurso.set(eq.recursoId, list);
+          }
+
+          result = result.filter((lab) =>
+            equipoRecursos.every((pr) => {
+              const equipos = equiposPorRecurso.get(pr.recursoId) || [];
+              const compatibles = equipos.filter(
+                (eq) =>
+                  eq.esMovible ||
+                  eq.laboratorio?.edificio?.id === lab.edificio.id,
+              );
+              return compatibles.length >= pr.cantidad;
+            }),
+          );
+        }
+      }
+    }
 
     return {
       fecha,

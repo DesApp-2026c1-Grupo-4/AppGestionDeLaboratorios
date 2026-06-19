@@ -449,9 +449,9 @@ export const apiReservas = {
 // --- Disponibilidad ---
 
 export const apiDisponibilidad = {
-  getLaboratorios: (fecha: string, jornada: string) =>
+  getLaboratorios: (fecha: string, jornada: string, pedidoId?: number) =>
     fetchJson<{ fecha: string; jornada: string; laboratorios: DisponibilidadLaboratorio[] }>(
-      `/reservas/disponibilidad/laboratorios?fecha=${fecha}&jornada=${jornada}`
+      `/reservas/disponibilidad/laboratorios?fecha=${fecha}&jornada=${jornada}${pedidoId ? `&pedidoId=${pedidoId}` : ''}`
     ),
   getEquipos: (fecha: string, jornada: string) =>
     fetchJson<{ fecha: string; jornada: string; equipos: DisponibilidadEquipo[] }>(`/reservas/disponibilidad/equipos?fecha=${fecha}&jornada=${jornada}`),

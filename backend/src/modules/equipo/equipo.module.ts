@@ -1,4 +1,9 @@
-import { Module, MiddlewareConsumer, RequestMethod, Injectable } from '@nestjs/common';
+import {
+  Module,
+  MiddlewareConsumer,
+  RequestMethod,
+  Injectable,
+} from '@nestjs/common';
 import { TypeOrmModule, InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Equipo } from './equipo.entity';
@@ -13,9 +18,7 @@ import { ValidateForeignKeyMiddleware } from '../../common/middlewares/validate-
 
 @Injectable()
 export class EquiposExistsMiddleware extends ValidateEntityExistsMiddleware {
-  constructor(
-    @InjectRepository(Equipo) equipoRepository: Repository<Equipo>,
-  ) {
+  constructor(@InjectRepository(Equipo) equipoRepository: Repository<Equipo>) {
     super(equipoRepository, 'Equipo');
   }
 }
@@ -32,14 +35,18 @@ export class EquipoRecursoIdMiddleware extends ValidateForeignKeyMiddleware {
 @Injectable()
 export class EquipoLaboratorioIdMiddleware extends ValidateForeignKeyMiddleware {
   constructor(
-    @InjectRepository(Laboratorio) laboratorioRepository: Repository<Laboratorio>,
+    @InjectRepository(Laboratorio)
+    laboratorioRepository: Repository<Laboratorio>,
   ) {
     super(laboratorioRepository, 'laboratorioId', 'Laboratorio');
   }
 }
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Equipo, Recurso, Laboratorio, Stock]), HistorialEquipoModule],
+  imports: [
+    TypeOrmModule.forFeature([Equipo, Recurso, Laboratorio, Stock]),
+    HistorialEquipoModule,
+  ],
   providers: [
     EquipoService,
     EquiposExistsMiddleware,

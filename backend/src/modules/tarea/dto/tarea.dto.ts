@@ -1,4 +1,13 @@
-import { IsNumber, IsString, IsOptional, IsArray, ValidateNested, IsEnum, MaxLength, MinLength } from 'class-validator';
+import {
+  IsNumber,
+  IsString,
+  IsOptional,
+  IsArray,
+  ValidateNested,
+  IsEnum,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsNotEmpty } from 'class-validator';
 import { Type } from 'class-transformer';
@@ -14,7 +23,10 @@ export class CreateTareaDto {
   @IsNotEmpty()
   pedidoId!: number;
 
-  @ApiProperty({ description: 'Descripción de la tarea', example: 'Preparar solución de ácido salicílico (50 mL)' })
+  @ApiProperty({
+    description: 'Descripción de la tarea',
+    example: 'Preparar solución de ácido salicílico (50 mL)',
+  })
   @IsString()
   @IsNotEmpty()
   @MinLength(1)
@@ -33,13 +45,13 @@ export class CreateTareaBatchDto {
   @IsNotEmpty()
   pedidoId!: number;
 
-  @ApiProperty({ 
+  @ApiProperty({
     description: 'Lista de tareas a crear',
     example: [
       { descripcion: 'Tarea 1' },
       { descripcion: 'Tarea 2' },
-      { descripcion: 'Tarea 3' }
-    ]
+      { descripcion: 'Tarea 3' },
+    ],
   })
   @IsArray()
   @ValidateNested({ each: true })
@@ -69,7 +81,11 @@ export class UpdateTareaDto {
   @MaxLength(300)
   descripcion?: string;
 
-  @ApiPropertyOptional({ description: 'Estado de la tarea', enum: EstadoTarea, example: 'completada' })
+  @ApiPropertyOptional({
+    description: 'Estado de la tarea',
+    enum: EstadoTarea,
+    example: 'completada',
+  })
   @IsOptional()
   @IsString()
   @IsEnum(EstadoTarea)
@@ -77,14 +93,22 @@ export class UpdateTareaDto {
 }
 
 export class UpdateEstadoTareaDto {
-  @ApiProperty({ description: 'Nuevo estado de la tarea', enum: EstadoTarea, example: 'completada' })
+  @ApiProperty({
+    description: 'Nuevo estado de la tarea',
+    enum: EstadoTarea,
+    example: 'completada',
+  })
   @IsString()
   @IsEnum(EstadoTarea)
   estado!: string;
 }
 
 export class UpdateTareasBatchEstadoDto {
-  @ApiProperty({ description: 'Nuevo estado para todas las tareas', enum: EstadoTarea, example: 'completada' })
+  @ApiProperty({
+    description: 'Nuevo estado para todas las tareas',
+    enum: EstadoTarea,
+    example: 'completada',
+  })
   @IsString()
   @IsEnum(EstadoTarea)
   estado!: string;

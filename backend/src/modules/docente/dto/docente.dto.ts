@@ -9,7 +9,11 @@ export class CreateDocenteDto {
 }
 
 export class UpdateDocenteDto {
-  @ApiProperty({ description: 'Nombre del docente', required: false, example: 'Juan Pérez' })
+  @ApiProperty({
+    description: 'Nombre del docente',
+    required: false,
+    example: 'Juan Pérez',
+  })
   @IsString()
   nombre?: string;
 }

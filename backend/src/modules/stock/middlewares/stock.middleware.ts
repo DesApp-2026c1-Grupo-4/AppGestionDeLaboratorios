@@ -1,4 +1,9 @@
-import { Injectable, NestMiddleware, BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  NestMiddleware,
+  BadRequestException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Request, Response, NextFunction } from 'express';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -9,9 +14,11 @@ import { Pedido } from '../../pedido/pedido.entity';
 
 const ERROR_MESSAGES = {
   RECURSO_NO_EXISTE: 'El recurso no existe en el sistema',
-  STOCK_NO_CONFIGURADO: 'El recurso no tiene stock configurado en este edificio',
+  STOCK_NO_CONFIGURADO:
+    'El recurso no tiene stock configurado en este edificio',
   CANTIDAD_INVALIDA: 'La cantidad debe ser mayor a 0',
-  TIPO_INVALIDO: 'El tipo de movimiento debe ser: ingreso, en_uso, desecho, rotura o expirado',
+  TIPO_INVALIDO:
+    'El tipo de movimiento debe ser: ingreso, en_uso, desecho, rotura o expirado',
   STOCK_INSUFICIENTE: 'Stock insuficiente para realizar el movimiento',
   PEDIDO_NO_EXISTE: 'El pedido no existe en el sistema',
 };
@@ -28,7 +35,9 @@ export class RecursoExistsMiddleware implements NestMiddleware {
     const recursoId = req.params.recursoId;
     if (!recursoId) return next();
 
-    const recurso = await this.recursoRepository.findOneBy({ id: Number(recursoId) });
+    const recurso = await this.recursoRepository.findOneBy({
+      id: Number(recursoId),
+    });
     if (!recurso) {
       throw new NotFoundException(ERROR_MESSAGES.RECURSO_NO_EXISTE);
     }
@@ -59,7 +68,11 @@ export class ValidateStockRecursoMiddleware implements NestMiddleware {
       throw new NotFoundException(ERROR_MESSAGES.RECURSO_NO_EXISTE);
     }
 
-    if (tipo === 'ingreso' && recurso.tipo?.nombre?.toLowerCase() === 'reactivo' && recurso.requierePreparacion) {
+    if (
+      tipo === 'ingreso' &&
+      recurso.tipo?.nombre?.toLowerCase() === 'reactivo' &&
+      recurso.requierePreparacion
+    ) {
       throw new BadRequestException(
         `No se puede ingresar stock de "${recurso.nombre}" porque requiere preparación. Su stock se deriva de las sustancias básicas vinculadas.`,
       );
@@ -103,7 +116,8 @@ export class ValidateMovimientoStockMiddleware implements NestMiddleware {
 @Injectable()
 export class MovimientoStockExistsMiddleware implements NestMiddleware {
   constructor(
-    @InjectRepository(MovimientoStock) private movimientoRepository: Repository<MovimientoStock>,
+    @InjectRepository(MovimientoStock)
+    private movimientoRepository: Repository<MovimientoStock>,
   ) {}
 
   async use(req: Request, res: Response, next: NextFunction) {
@@ -132,7 +146,9 @@ export class ValidatePedidoIdMiddleware implements NestMiddleware {
     const pedidoId = req.body.pedidoId;
     if (pedidoId == null) return next();
 
-    const pedido = await this.pedidoRepository.findOneBy({ id: Number(pedidoId) });
+    const pedido = await this.pedidoRepository.findOneBy({
+      id: Number(pedidoId),
+    });
     if (!pedido) {
       throw new NotFoundException(ERROR_MESSAGES.PEDIDO_NO_EXISTE);
     }
@@ -159,7 +175,11 @@ export class ValidateStockSuficienteMiddleware implements NestMiddleware {
     const esIngreso = tipo === 'ingreso';
     if (esIngreso) return next();
 
-    const esConsumo = tipo === 'en_uso' || tipo === 'desecho' || tipo === 'rotura' || tipo === 'expirado';
+    const esConsumo =
+      tipo === 'en_uso' ||
+      tipo === 'desecho' ||
+      tipo === 'rotura' ||
+      tipo === 'expirado';
     if (!esConsumo) return next();
 
     const esRoturaOExpirado = tipo === 'rotura' || tipo === 'expirado';
@@ -198,7 +218,10 @@ export class ValidateStockExistsMiddleware implements NestMiddleware {
         where: { id: numericId },
         relations: ['tipo'],
       });
-      if (recurso?.tipo?.nombre?.toLowerCase() === 'reactivo' && recurso.requierePreparacion) {
+      if (
+        recurso?.tipo?.nombre?.toLowerCase() === 'reactivo' &&
+        recurso.requierePreparacion
+      ) {
         return next();
       }
       throw new NotFoundException('Stock no encontrado para este recurso');

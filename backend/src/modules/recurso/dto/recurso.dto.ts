@@ -15,19 +15,28 @@ export class CreateRecursoDto {
   @IsString()
   unidad?: string;
 
-  @ApiPropertyOptional({ description: 'Indica si requiere preparación previa', example: false })
+  @ApiPropertyOptional({
+    description: 'Indica si requiere preparación previa',
+    example: false,
+  })
   @IsOptional()
   @IsBoolean()
   requierePreparacion?: boolean;
 
-  @ApiPropertyOptional({ description: 'Indica si el recurso es reutilizable', example: true })
+  @ApiPropertyOptional({
+    description: 'Indica si el recurso es reutilizable',
+    example: true,
+  })
   @IsOptional()
   @IsBoolean()
   esReutilizable?: boolean;
 }
 
 export class UpdateRecursoDto {
-  @ApiPropertyOptional({ description: 'Nombre del recurso', example: 'Microscopio' })
+  @ApiPropertyOptional({
+    description: 'Nombre del recurso',
+    example: 'Microscopio',
+  })
   @IsOptional()
   @IsString()
   nombre?: string;
@@ -42,12 +51,18 @@ export class UpdateRecursoDto {
   @IsString()
   unidad?: string;
 
-  @ApiPropertyOptional({ description: 'Indica si requiere preparación previa', example: false })
+  @ApiPropertyOptional({
+    description: 'Indica si requiere preparación previa',
+    example: false,
+  })
   @IsOptional()
   @IsBoolean()
   requierePreparacion?: boolean;
 
-  @ApiPropertyOptional({ description: 'Indica si el recurso es reutilizable', example: true })
+  @ApiPropertyOptional({
+    description: 'Indica si el recurso es reutilizable',
+    example: true,
+  })
   @IsOptional()
   @IsBoolean()
   esReutilizable?: boolean;

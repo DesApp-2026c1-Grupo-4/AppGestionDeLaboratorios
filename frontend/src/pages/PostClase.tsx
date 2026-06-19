@@ -89,13 +89,13 @@ export function PostClase() {
   return (
     <Container maxWidth="lg" sx={{ py: 4 }}>
       <Box sx={{ mb: 3, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1 }}>
-        <Tooltip title="Volver al pedido">
+        <Tooltip title="Volver al listado">
           <IconButton onClick={handleVolver} size="small">
             <ArrowBack />
           </IconButton>
         </Tooltip>
         <Typography variant="h5" component="h1" sx={{ fontWeight: 700, flex: "1 1 auto", minWidth: 150 }}>
-          Post-clase — Pedido #{pedido.id}
+          Reporte post-clase — Pedido #{pedido.id}
         </Typography>
         <Chip label={pedido.estado} color="success" size="small" sx={{ fontWeight: 600 }} />
       </Box>
@@ -131,10 +131,13 @@ export function PostClase() {
         instancia={mantenimientoConfirm?.instancia ?? null}
         nombreTipo={mantenimientoConfirm?.instancia ? getNombreTipo(mantenimientoConfirm.instancia.recurso_id) : ""}
         modo={mantenimientoConfirm?.modo ?? "completar"}
-        onConfirmar={(equipoId) => { completarMantenimientoEquipo(equipoId); setMantenimientoConfirm(null); }}
-        onEliminar={(equipoId) => {
+        onConfirmar={async (equipoId) => {
+          await completarMantenimientoEquipo(equipoId);
+          setMantenimientoConfirm(null);
+        }}
+        onEliminar={async (equipoId) => {
           const completado = completadosEquiposMap.get(equipoId);
-          if (completado) handleEliminarCompletado(completado.id, equipoId);
+          if (completado) await handleEliminarCompletado(completado.id, equipoId);
           setMantenimientoConfirm(null);
         }}
         onClose={() => setMantenimientoConfirm(null)}

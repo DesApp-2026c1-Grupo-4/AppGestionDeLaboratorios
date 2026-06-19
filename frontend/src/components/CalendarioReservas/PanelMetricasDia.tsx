@@ -67,7 +67,7 @@ export function PanelMetricasDia({ ocupacion, vista, cargando }: PanelMetricasDi
   }
 
   const resumen = [
-    { label: "TOTAL LABORATORIOS", color: "primary.main", bg: "primary.lighter", border: "primary.light", value: ocupacion.totalLaboratorios },
+    { label: "CAPACIDAD TOTAL", color: "primary.main", bg: "primary.lighter", border: "primary.light", value: ocupacion.totalLaboratorios },
     { label: "OCUPADOS", color: "success.main", bg: "success.lighter", border: "success.light", value: ocupacion.laboratoriosOcupados },
     { label: "LIBRES", color: "info.main", bg: "info.lighter", border: "info.main", value: ocupacion.laboratoriosLibres },
     { label: "% OCUPACIÓN", color: "warning.main", bg: "warning.lighter", border: "warning.main", value: `${ocupacion.ocupacion.toFixed(2)}%` },
