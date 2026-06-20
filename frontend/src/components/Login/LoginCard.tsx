@@ -57,9 +57,9 @@ export function LoginCard({ onForgotPassword }: LoginCardProps) {
       <Box
         component="form"
         onSubmit={handleSubmit(onSubmit)}
-        sx={{ display: "flex", flexDirection: "column", gap: 3 }}
+        sx={{ display: "flex", flexDirection: "column", gap: 2.5 }}
       >
-        <Typography variant="h6" sx={{ fontWeight: 600, textAlign: "center" }}>
+        <Typography variant="h6" sx={{ fontWeight: 600, textAlign: "center", fontSize: "1.125rem" }}>
           Iniciar sesión
         </Typography>
         <Controller
@@ -74,6 +74,7 @@ export function LoginCard({ onForgotPassword }: LoginCardProps) {
               {...field}
               label="Email"
               type="email"
+              size="small"
               fullWidth
               required
               autoFocus
@@ -100,6 +101,7 @@ export function LoginCard({ onForgotPassword }: LoginCardProps) {
               {...field}
               label="Contraseña"
               type={passwordVisible ? "text" : "password"}
+              size="small"
               fullWidth
               required
               error={!!errors.password}
@@ -137,13 +139,14 @@ export function LoginCard({ onForgotPassword }: LoginCardProps) {
           <FormControlLabel
             control={<Checkbox size="small" />}
             label="Recordarme"
+            slotProps={{ typography: { sx: { fontSize: "0.9rem" } } }}
           />
           <Link
             component="button"
             type="button"
             variant="body2"
             onClick={onForgotPassword}
-            sx={{ color: "primary.main", textDecoration: "none", cursor: "pointer", background: "none", border: "none", fontFamily: "inherit", fontSize: "inherit" }}
+            sx={{ color: "primary.main", textDecoration: "none", cursor: "pointer", background: "none", border: "none", fontFamily: "inherit", fontSize: "0.8rem" }}
           >
             ¿Olvidaste tu contraseña?
           </Link>
@@ -155,10 +158,10 @@ export function LoginCard({ onForgotPassword }: LoginCardProps) {
           fullWidth
           disabled={loading}
           sx={{
-            height: 56,
+            height: 50,
             borderRadius: 3,
             textTransform: "none",
-            fontSize: "1rem",
+            fontSize: "0.9rem",
             fontWeight: 600,
           }}
         >
