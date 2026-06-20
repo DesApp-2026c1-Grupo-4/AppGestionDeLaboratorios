@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Box,
@@ -6,221 +6,94 @@ import {
   Card,
   CardContent,
   Container,
-  FormControl,
-  InputLabel,
-  MenuItem,
-  Select,
+  TextField,
   Typography,
   Alert,
-  type SelectChangeEvent,
+  CircularProgress,
 } from "@mui/material";
-import { apiDocentes, apiPersonalMantenimiento, type Docente, type PersonalMantenimiento } from "../services/api";
-import type { AppUserRole } from "../utils/auth";
-import { getCurrentUser } from "../utils/auth";
-
-const roles: AppUserRole[] = ["Docente", "Mantenimiento", "Gestor"];
+import { login, getCurrentUser, getRoleHome, isAuthenticated } from "../utils/auth";
 
 export function Login() {
   const navigate = useNavigate();
-  const currentUser = getCurrentUser();
-  const [selectedRole, setSelectedRole] = useState<AppUserRole>("Docente");
-  const [docentes, setDocentes] = useState<Docente[]>([]);
-  const [personalMantenimiento, setPersonalMantenimiento] = useState<PersonalMantenimiento[]>([]);
-  const [selectedDocenteId, setSelectedDocenteId] = useState<number | "">("");
-  const [selectedPersonalMantenimientoId, setSelectedPersonalMantenimientoId] = useState<number | "">("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const fetchDocentes = async () => {
-      try {
-        const docentesData = await apiDocentes.getAll();
-        setDocentes(docentesData);
-      } catch (err) {
-        console.error(err);
-      }
-    };
-
-    const fetchPersonalMantenimiento = async () => {
-      try {
-        const personalData = await apiPersonalMantenimiento.getAll();
-        setPersonalMantenimiento(personalData);
-      } catch (err) {
-        console.error(err);
-      }
-    };
-
-    fetchDocentes();
-    fetchPersonalMantenimiento();
-  }, []);
-
-  const handleRoleSelect = (role: AppUserRole) => {
-    setSelectedRole(role);
-    setError(null);
-  };
-
-  const handleDocenteChange = (event: SelectChangeEvent<number | "">) => {
-    setSelectedDocenteId(Number(event.target.value));
-    setError(null);
-  };
-
-  const handlePersonalMantenimientoChange = (event: SelectChangeEvent<number | "">) => {
-    setSelectedPersonalMantenimientoId(Number(event.target.value));
-    setError(null);
-  };
-
-  const handleLogin = () => {
-    if (selectedRole === "Docente") {
-      if (!selectedDocenteId) {
-        setError("Debe seleccionar un docente para iniciar sesión.");
-        return;
-      }
-      const docente = docentes.find((d) => d.id === Number(selectedDocenteId));
-      if (!docente) {
-        setError("Docente inválido.");
-        return;
-      }
-      localStorage.setItem(
-        "user",
-        JSON.stringify({ role: "Docente", docenteId: docente.id, docenteNombre: docente.nombre })
-      );
-      navigate("/docente");
-      return;
+    if (getCurrentUser() && isAuthenticated()) {
+      navigate(getRoleHome(), { replace: true });
     }
+  }, [navigate]);
 
-    if (selectedRole === "Mantenimiento") {
-      if (!selectedPersonalMantenimientoId) {
-        setError("Debe seleccionar un perfil de personal de mantenimiento para iniciar sesión.");
-        return;
-      }
-      const personal = personalMantenimiento.find((p) => p.id === Number(selectedPersonalMantenimientoId));
-      if (!personal) {
-        setError("Personal de mantenimiento inválido.");
-        return;
-      }
-      localStorage.setItem(
-        "user",
-        JSON.stringify({
-          role: "Mantenimiento",
-          personalMantenimientoId: personal.id,
-          personalMantenimientoNombre: personal.nombre,
-        })
-      );
-      navigate("/mantenimiento");
-      return;
-    }
-
-    localStorage.setItem("user", JSON.stringify({ role: selectedRole }));
-    navigate("/gestor");
-  };
-
-  const roleHome = currentUser
-    ? currentUser.role === "Docente"
-      ? "/docente"
-      : currentUser.role === "Mantenimiento"
-      ? "/mantenimiento"
-      : "/gestor"
-    : "/";
-
-  useEffect(() => {
-    if (currentUser) {
-      navigate(roleHome, { replace: true });
-    }
-  }, [currentUser, navigate, roleHome]);
-
-  if (currentUser) {
+  if (getCurrentUser() && isAuthenticated()) {
     return null;
   }
 
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+
+    if (!email) {
+      setError("El email es obligatorio");
+      return;
+    }
+    if (!password) {
+      setError("La contraseña es obligatoria");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      await login(email, password);
+      navigate(getRoleHome(), { replace: true });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Error al iniciar sesión");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
-    <Container maxWidth="md" sx={{ py: 6 }}>
+    <Container maxWidth="sm" sx={{ py: 8 }}>
       <Box sx={{ textAlign: "center", mb: 4 }}>
         <Typography variant="h4" gutterBottom>
           GestionLab
         </Typography>
         <Typography variant="body1" color="text.secondary">
-          Seleccione su rol para continuar.
+          Inicie sesión para continuar
         </Typography>
       </Box>
 
-      <Box
-        sx={{
-          display: "grid",
-          gap: 3,
-          gridTemplateColumns: { xs: "1fr", md: "repeat(3, 1fr)" },
-          mb: 4,
-        }}
-      >
-        {roles.map((role) => (
-          <Card
-            key={role}
-            onClick={() => handleRoleSelect(role)}
-            sx={{
-              p: 3,
-              cursor: "pointer",
-              border: selectedRole === role ? (theme) => `2px solid ${theme.palette.primary.main}` : "1px solid",
-              borderColor: selectedRole === role ? "primary.main" : "divider",
-              boxShadow: selectedRole === role ? 3 : 1,
-              transition: "transform 0.2s, box-shadow 0.2s",
-              "&:hover": { transform: "translateY(-4px)", boxShadow: 4 },
-            }}
-          >
-            <CardContent>
-              <Typography variant="h5" gutterBottom>
-                {role}
-              </Typography>
-              <Typography variant="body2" color="text.secondary">
-                Acceda al panel de {role.toLowerCase()}.
-              </Typography>
-            </CardContent>
-          </Card>
-        ))}
-      </Box>
+      <Card>
+        <CardContent sx={{ p: 4 }}>
+          <Box component="form" onSubmit={handleSubmit} sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
+            <TextField
+              label="Email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              fullWidth
+              required
+              autoFocus
+            />
+            <TextField
+              label="Contraseña"
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              fullWidth
+              required
+            />
 
-      {selectedRole === "Docente" && (
-        <FormControl fullWidth sx={{ mb: 3 }}>
-          <InputLabel id="select-docente-label">Docente</InputLabel>
-          <Select
-            labelId="select-docente-label"
-            label="Docente"
-            value={selectedDocenteId}
-            onChange={handleDocenteChange}
-          >
-            {docentes.map((docente) => (
-              <MenuItem key={docente.id} value={docente.id}>
-                {docente.nombre}
-              </MenuItem>
-            ))}
-          </Select>
-        </FormControl>
-      )}
+            {error ? <Alert severity="error">{error}</Alert> : null}
 
-      {selectedRole === "Mantenimiento" && (
-        <FormControl fullWidth sx={{ mb: 3 }}>
-          <InputLabel id="select-personal-mantenimiento-label">Personal de mantenimiento</InputLabel>
-          <Select
-            labelId="select-personal-mantenimiento-label"
-            label="Personal de mantenimiento"
-            value={selectedPersonalMantenimientoId}
-            onChange={handlePersonalMantenimientoChange}
-          >
-            {personalMantenimiento.map((personal) => (
-              <MenuItem key={personal.id} value={personal.id}>
-                {personal.nombre}
-              </MenuItem>
-            ))}
-          </Select>
-        </FormControl>
-      )}
-
-      {error ? (
-        <Alert severity="error" sx={{ mb: 3 }}>
-          {error}
-        </Alert>
-      ) : null}
-
-      <Button variant="contained" size="large" fullWidth onClick={handleLogin}>
-        Iniciar como {selectedRole}
-      </Button>
+            <Button type="submit" variant="contained" size="large" fullWidth disabled={loading}>
+              {loading ? <CircularProgress size={24} /> : "Iniciar sesión"}
+            </Button>
+          </Box>
+        </CardContent>
+      </Card>
     </Container>
   );
 }
