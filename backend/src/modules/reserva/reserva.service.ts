@@ -406,10 +406,6 @@ export class ReservaService {
         });
         await this.reservaEquipoRepo.save(reservaEquipo);
         equiposIds.push(reservaEquipo.id);
-
-        await this.equipoRepository.update(equipo.id, {
-          laboratorioId: pedido.laboratorioId,
-        });
       }
     }
 
@@ -505,10 +501,6 @@ export class ReservaService {
             jornada: pedido.jornada,
           });
           await this.reservaEquipoRepo.save(reservaEquipo);
-
-          await this.equipoRepository.update(equipo.id, {
-            laboratorioId: pedido.laboratorioId,
-          });
         }
       }
     }

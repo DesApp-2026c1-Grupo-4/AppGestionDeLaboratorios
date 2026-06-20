@@ -373,11 +373,15 @@ export const apiHistorial = {
 // --- Tareas ---
 
 export const apiTareas = {
-  getByPedido: (pedidoId: number) =>
-    fetchJson<Tarea[]>(`/tareas/pedido/${pedidoId}`),
+  getByPedido: (pedidoId: number, tipo?: 'pre-clase' | 'post-clase') => {
+    const query = tipo ? `?tipo=${tipo}` : '';
+    return fetchJson<Tarea[]>(`/tareas/pedido/${pedidoId}${query}`);
+  },
 
-  getProgreso: (pedidoId: number) =>
-    fetchJson<ProgresoTareas>(`/tareas/pedido/${pedidoId}/progreso`),
+  getProgreso: (pedidoId: number, tipo?: 'pre-clase' | 'post-clase') => {
+    const query = tipo ? `?tipo=${tipo}` : '';
+    return fetchJson<ProgresoTareas>(`/tareas/pedido/${pedidoId}/progreso${query}`);
+  },
 
   getById: (id: number) =>
     fetchJson<Tarea>(`/tareas/${id}`),
@@ -406,11 +410,13 @@ export const apiTareas = {
       body: JSON.stringify({ estado }),
     }),
 
-  updateBatchEstado: (pedidoId: number, estado: 'pendiente' | 'completada') =>
-    fetchJson<{ actualizadas: number }>(`/tareas/pedido/${pedidoId}/batch-estado`, {
+  updateBatchEstado: (pedidoId: number, estado: 'pendiente' | 'completada', tipo?: 'pre-clase' | 'post-clase') => {
+    const query = tipo ? `?tipo=${tipo}` : '';
+    return fetchJson<{ actualizadas: number }>(`/tareas/pedido/${pedidoId}/batch-estado${query}`, {
       method: 'PATCH',
       body: JSON.stringify({ estado }),
-    }),
+    });
+  },
 
   delete: (id: number) =>
     fetchJson<void>(`/tareas/${id}`, { method: 'DELETE' }),

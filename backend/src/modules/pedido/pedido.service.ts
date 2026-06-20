@@ -1215,17 +1215,14 @@ export class PedidoService {
       throw new NotFoundException(`Pedido con ID ${pedidoId} no encontrado`);
     }
 
-    const reservasEquipo = (pedido.reservasEquipo || []).reduce(
-      (map, re) => {
-        const recursoId = re.equipo?.recursoId;
-        if (recursoId != null) {
-          if (!map.has(recursoId)) map.set(recursoId, []);
-          map.get(recursoId)!.push(re.equipoId);
-        }
-        return map;
-      },
-      new Map<number, number[]>(),
-    );
+    const reservasEquipo = (pedido.reservasEquipo || []).reduce((map, re) => {
+      const recursoId = re.equipo?.recursoId;
+      if (recursoId != null) {
+        if (!map.has(recursoId)) map.set(recursoId, []);
+        map.get(recursoId)!.push(re.equipoId);
+      }
+      return map;
+    }, new Map<number, number[]>());
 
     const equipos: any[] = [];
     const materiales: any[] = [];

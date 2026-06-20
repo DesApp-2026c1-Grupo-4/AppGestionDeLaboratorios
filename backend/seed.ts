@@ -101,7 +101,7 @@ async function seed() {
     await queryRunner.query(`INSERT INTO equipo (id, "recursoId", estado, "laboratorioId", "esMovible", "cantidadUsos", "usosRestantes", "deletedAt") VALUES (1, 1, 'disponible', 1, true, 10, 10, NULL)`);
     await queryRunner.query(`INSERT INTO equipo (id, "recursoId", estado, "laboratorioId", "esMovible", "cantidadUsos", "usosRestantes", "deletedAt") VALUES (2, 1, 'disponible', 1, true, 10, 10, NULL)`);
     await queryRunner.query(`INSERT INTO equipo (id, "recursoId", estado, "laboratorioId", "esMovible", "cantidadUsos", "usosRestantes", "deletedAt") VALUES (3, 1, 'disponible', 3, true, 10, 10, NULL)`);
-    await queryRunner.query(`INSERT INTO equipo (id, "recursoId", estado, "laboratorioId", "esMovible", "cantidadUsos", "usosRestantes", "deletedAt") VALUES (4, 1, 'disponible', 3, true, 10, 10, NULL)`);
+    await queryRunner.query(`INSERT INTO equipo (id, "recursoId", estado, "laboratorioId", "esMovible", "cantidadUsos", "usosRestantes", "deletedAt") VALUES (4, 1, 'disponible', 2, true, 10, 10, NULL)`);
     await queryRunner.query(`INSERT INTO equipo (id, "recursoId", estado, "laboratorioId", "esMovible", "cantidadUsos", "usosRestantes", "deletedAt") VALUES (5, 1, 'disponible', 3, true, 10, 10, NULL)`);
     await queryRunner.query(`INSERT INTO equipo (id, "recursoId", estado, "laboratorioId", "esMovible", "cantidadUsos", "usosRestantes", "deletedAt") VALUES (6, 1, 'disponible', 3, true, 10, 10, NULL)`);
     await queryRunner.query(`INSERT INTO equipo (id, "recursoId", estado, "laboratorioId", "esMovible", "cantidadUsos", "usosRestantes", "deletedAt") VALUES (7, 2, 'disponible', 2, false, 8, 8, NULL)`);
@@ -190,6 +190,8 @@ async function seed() {
     await queryRunner.query(`INSERT INTO pedido_recurso (id, "pedidoId", "recursoId", "tipoId", cantidad) VALUES (76, 21, 2, 1, 2)`);
     await queryRunner.query(`INSERT INTO pedido_recurso (id, "pedidoId", "recursoId", "tipoId", cantidad) VALUES (77, 21, 7, 2, 41)`);
     await queryRunner.query(`INSERT INTO pedido_recurso (id, "pedidoId", "recursoId", "tipoId", cantidad) VALUES (78, 21, 14, 3, 3)`);
+    await queryRunner.query(`INSERT INTO pedido_recurso (id, "pedidoId", "recursoId", "tipoId", cantidad) VALUES (79, 20, 9, 2, 10)`);
+    await queryRunner.query(`INSERT INTO pedido_recurso (id, "pedidoId", "recursoId", "tipoId", cantidad) VALUES (80, 21, 6, 2, 16)`);
     console.log('PedidoRecursos created');
 
     // ============================================================
@@ -276,6 +278,8 @@ async function seed() {
     await queryRunner.query(`INSERT INTO movimiento_stock (id, "recursoId", "edificioId", tipo, cantidad, fecha, "pedidoId") VALUES (76, 7, 1, 'desecho', 18, '2026-06-17 19:56:16.291932', 20)`);
     await queryRunner.query(`INSERT INTO movimiento_stock (id, "recursoId", "edificioId", tipo, cantidad, fecha, "pedidoId") VALUES (77, 14, 1, 'desecho', 4, '2026-06-17 19:56:16.298258', 20)`);
     await queryRunner.query(`INSERT INTO movimiento_stock (id, "recursoId", "edificioId", tipo, cantidad, fecha, "pedidoId") VALUES (78, 11, 1, 'desecho', 1, '2026-06-17 19:56:16.304507', 20)`);
+    await queryRunner.query(`INSERT INTO movimiento_stock (id, "recursoId", "edificioId", tipo, cantidad, fecha, "pedidoId") VALUES (79, 9, 1, 'en_uso', 10, '2026-06-19 07:00:00.000000', 20)`);
+    await queryRunner.query(`INSERT INTO movimiento_stock (id, "recursoId", "edificioId", tipo, cantidad, fecha, "pedidoId") VALUES (80, 6, 1, 'en_uso', 16, '2026-06-19 07:00:00.000000', 21)`);
     console.log('Movimientos de stock created');
 
     // ============================================================
@@ -300,8 +304,8 @@ async function seed() {
     await queryRunner.query(`INSERT INTO historial_pedido (id, "pedidoId", fecha, "tipoCambio", descripcion) VALUES (49, 16, '2026-06-17 17:13:25.127574', 'cambio_estado', 'Estado cambiado de Pendiente → En Curso.')`);
     await queryRunner.query(`INSERT INTO historial_pedido (id, "pedidoId", fecha, "tipoCambio", descripcion) VALUES (50, 16, '2026-06-17 17:15:26.135044', 'cambio_estado', 'Estado cambiado de En Curso → Aceptado.')`);
     await queryRunner.query(`INSERT INTO historial_pedido (id, "pedidoId", fecha, "tipoCambio", descripcion) VALUES (51, 16, '2026-06-17 17:15:26.138521', 'cambio_estado', 'Pedido aprobado. Stock actualizado automáticamente.')`);
-    await queryRunner.query(`INSERT INTO historial_pedido (id, "pedidoId", fecha, "tipoCambio", descripcion) VALUES (52, 16, '2026-06-17 17:15:26.183967', 'creacion_tarea', '3 tareas de preparación generadas automáticamente.')`);
-    await queryRunner.query(`INSERT INTO historial_pedido (id, "pedidoId", fecha, "tipoCambio", descripcion) VALUES (53, 16, '2026-06-17 17:42:02.437856', 'cambio_estado_tarea', '3 tareas actualizadas a estado pendiente.')`);
+    await queryRunner.query(`INSERT INTO historial_pedido (id, "pedidoId", fecha, "tipoCambio", descripcion) VALUES (52, 16, '2026-06-17 17:15:26.183967', 'creacion_tarea', '2 tareas de preparación generadas automáticamente.')`);
+    await queryRunner.query(`INSERT INTO historial_pedido (id, "pedidoId", fecha, "tipoCambio", descripcion) VALUES (53, 16, '2026-06-17 17:42:02.437856', 'cambio_estado_tarea', '2 tareas actualizadas a estado pendiente.')`);
     await queryRunner.query(`INSERT INTO historial_pedido (id, "pedidoId", fecha, "tipoCambio", descripcion) VALUES (54, 15, '2026-06-17 17:42:48.712076', 'cambio_estado', 'Estado cambiado de Pendiente → En Curso.')`);
     await queryRunner.query(`INSERT INTO historial_pedido (id, "pedidoId", fecha, "tipoCambio", descripcion) VALUES (55, 15, '2026-06-17 17:42:59.676481', 'cambio_estado', 'Estado cambiado de En Curso → Aceptado.')`);
     await queryRunner.query(`INSERT INTO historial_pedido (id, "pedidoId", fecha, "tipoCambio", descripcion) VALUES (56, 15, '2026-06-17 17:42:59.679766', 'cambio_estado', 'Pedido aprobado. Stock actualizado automáticamente.')`);
@@ -356,27 +360,40 @@ async function seed() {
     // ============================================================
     // TAREA
     // ============================================================
-    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn", "recursoId") VALUES (14, 16, 'Preparar 2.000 Microscopio', 'pendiente', '2026-06-17 17:15:26.176586', '2026-06-17 17:15:26.176586', 1)`);
-    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn") VALUES (15, 16, 'Preparar Tubos de ensayo (10.000 unidades)', 'pendiente', '2026-06-17 17:15:26.176586', '2026-06-17 17:15:26.176586')`);
-    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn", "recursoId") VALUES (16, 16, 'Preparar Hidróxido de sodio (1.000 kg)', 'pendiente', '2026-06-17 17:15:26.176586', '2026-06-17 17:15:26.176586', 13)`);
-    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn", "recursoId") VALUES (17, 15, 'Preparar 1.000 Centrífuga', 'completada', '2026-06-17 17:42:59.709055', '2026-06-17 18:16:33.022002', 4)`);
-    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn") VALUES (18, 15, 'Preparar Pipetas (16.000 unidades)', 'completada', '2026-06-17 17:42:59.709055', '2026-06-17 18:16:33.022002')`);
-    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn", "recursoId") VALUES (19, 15, 'Preparar Ácido sulfúrico (2.500 litros)', 'completada', '2026-06-17 17:42:59.709055', '2026-06-17 18:16:33.022002', 12)`);
-    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn", "recursoId") VALUES (20, 18, 'Preparar 1.000 Espectrofotómetro', 'completada', '2026-06-17 18:42:31.654864', '2026-06-17 18:48:44.260195', 3)`);
-    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn") VALUES (21, 18, 'Preparar Placas de Petri (4.000 unidades)', 'completada', '2026-06-17 18:42:31.654864', '2026-06-17 18:48:44.260195')`);
-    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn") VALUES (22, 18, 'Preparar Vasos de precipitado (9.000 unidades)', 'completada', '2026-06-17 18:42:31.654864', '2026-06-17 18:48:44.260195')`);
-    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn", "recursoId") VALUES (23, 18, 'Preparar Ácido sulfúrico (2.000 litros)', 'completada', '2026-06-17 18:42:31.654864', '2026-06-17 18:48:44.260195', 12)`);
-    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn", "recursoId") VALUES (24, 19, 'Preparar 2.000 Microscopio', 'pendiente', '2026-06-17 19:40:05.237008', '2026-06-17 19:40:05.237008', 1)`);
-    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn") VALUES (25, 19, 'Preparar Matraces Erlenmeyer (20.000 unidades)', 'pendiente', '2026-06-17 19:40:05.237008', '2026-06-17 19:40:05.237008')`);
-    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn", "recursoId") VALUES (26, 19, 'Preparar Cloruro de sodio (6.000 kg)', 'pendiente', '2026-06-17 19:40:05.237008', '2026-06-17 19:40:05.237008', 11)`);
-    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn", "recursoId") VALUES (27, 21, 'Preparar 2.000 Balanza analítica', 'pendiente', '2026-06-17 19:56:06.00816', '2026-06-17 19:56:06.00816', 2)`);
-    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn") VALUES (28, 21, 'Preparar Tubos de ensayo (41.000 unidades)', 'pendiente', '2026-06-17 19:56:06.00816', '2026-06-17 19:56:06.00816')`);
-    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn", "recursoId") VALUES (29, 21, 'Preparar Etanol (3.000 litros)', 'pendiente', '2026-06-17 19:56:06.00816', '2026-06-17 19:56:06.00816', 14)`);
-    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn", "recursoId") VALUES (30, 20, 'Preparar 2.000 Espectrofotómetro', 'pendiente', '2026-06-17 19:56:16.334599', '2026-06-17 19:56:16.334599', 3)`);
-    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn", "recursoId") VALUES (31, 20, 'Preparar 3.000 Microscopio', 'pendiente', '2026-06-17 19:56:16.334599', '2026-06-17 19:56:16.334599', 1)`);
-    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn") VALUES (32, 20, 'Preparar Tubos de ensayo (18.000 unidades)', 'pendiente', '2026-06-17 19:56:16.334599', '2026-06-17 19:56:16.334599')`);
-    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn", "recursoId") VALUES (33, 20, 'Preparar Etanol (4.000 litros)', 'pendiente', '2026-06-17 19:56:16.334599', '2026-06-17 19:56:16.334599', 14)`);
-    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn", "recursoId") VALUES (34, 20, 'Preparar Cloruro de sodio (1.000 kg)', 'pendiente', '2026-06-17 19:56:16.334599', '2026-06-17 19:56:16.334599', 11)`);
+    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn", "recursoId", tipo) VALUES (14, 16, 'Recoger de Laboratorio de Biología Celular (Edificio B) Microscopio (2 unidades)', 'pendiente', '2026-06-17 17:15:26.176586', '2026-06-17 17:15:26.176586', 1, 'pre-clase')`);
+    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn", "recursoId", tipo) VALUES (15, 16, 'Preparar Hidróxido de sodio (1 kg)', 'pendiente', '2026-06-17 17:15:26.176586', '2026-06-17 17:15:26.176586', 13, 'pre-clase')`);
+    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn", "recursoId", tipo) VALUES (16, 16, 'Devolver Microscopio (2 unidades) a Laboratorio de Biología Celular (Edificio B)', 'pendiente', '2026-06-17 17:15:26.176586', '2026-06-17 17:15:26.176586', 1, 'post-clase')`);
+    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn", "recursoId", tipo) VALUES (17, 15, 'Recoger de Laboratorio de Biología Celular (Edificio B) Centrífuga (1 unidades)', 'completada', '2026-06-17 17:42:59.709055', '2026-06-17 18:16:33.022002', 4, 'pre-clase')`);
+    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn", "recursoId", tipo) VALUES (18, 15, 'Recoger Pipetas (16 unidades) del deposito de Edificio A', 'completada', '2026-06-17 17:42:59.709055', '2026-06-17 18:16:33.022002', 6, 'pre-clase')`);
+    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn", "recursoId", tipo) VALUES (19, 15, 'Preparar Ácido sulfúrico (2.5 litros)', 'completada', '2026-06-17 17:42:59.709055', '2026-06-17 18:16:33.022002', 12, 'pre-clase')`);
+    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn", "recursoId", tipo) VALUES (20, 15, 'Devolver Centrífuga (1 unidades) a Laboratorio de Biología Celular (Edificio B)', 'completada', '2026-06-17 17:42:59.709055', '2026-06-17 18:16:33.022002', 4, 'post-clase')`);
+    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn", "recursoId", tipo) VALUES (21, 15, 'Devolver Pipetas (16 unidades) del deposito de Edificio A', 'completada', '2026-06-17 17:42:59.709055', '2026-06-17 18:16:33.022002', 6, 'post-clase')`);
+    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn", "recursoId", tipo) VALUES (22, 18, 'Recoger de Laboratorio de Biología Celular (Edificio B) Espectrofotómetro (1 unidades)', 'completada', '2026-06-17 18:42:31.654864', '2026-06-17 18:48:44.260195', 3, 'pre-clase')`);
+    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn", tipo) VALUES (23, 18, 'Recoger Placas de Petri (4 unidades) del deposito de Edificio B', 'completada', '2026-06-17 18:42:31.654864', '2026-06-17 18:48:44.260195', 'pre-clase')`);
+    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn", "recursoId", tipo) VALUES (24, 18, 'Recoger Vasos de precipitado (9 unidades) del deposito de Edificio A', 'completada', '2026-06-17 18:42:31.654864', '2026-06-17 18:48:44.260195', 9, 'pre-clase')`);
+    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn", "recursoId", tipo) VALUES (25, 18, 'Preparar Ácido sulfúrico (2 litros)', 'completada', '2026-06-17 18:42:31.654864', '2026-06-17 18:48:44.260195', 12, 'pre-clase')`);
+    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn", "recursoId", tipo) VALUES (26, 18, 'Devolver Espectrofotómetro (1 unidades) a Laboratorio de Biología Celular (Edificio B)', 'completada', '2026-06-17 18:42:31.654864', '2026-06-17 18:48:44.260195', 3, 'post-clase')`);
+    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn", "recursoId", tipo) VALUES (27, 18, 'Devolver Vasos de precipitado (9 unidades) del deposito de Edificio A', 'completada', '2026-06-17 18:42:31.654864', '2026-06-17 18:48:44.260195', 9, 'post-clase')`);
+    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn", "recursoId", tipo) VALUES (28, 19, 'Recoger de Laboratorio de Química General (Edificio A) Microscopio (2 unidades)', 'pendiente', '2026-06-17 19:40:05.237008', '2026-06-17 19:40:05.237008', 1, 'pre-clase')`);
+    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn", "recursoId", tipo) VALUES (29, 19, 'Recoger Matraces Erlenmeyer (20 unidades) del deposito de Edificio A', 'pendiente', '2026-06-17 19:40:05.237008', '2026-06-17 19:40:05.237008', 10, 'pre-clase')`);
+    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn", "recursoId", tipo) VALUES (30, 19, 'Recoger Cloruro de sodio (6 kg) del deposito de Edificio A', 'pendiente', '2026-06-17 19:40:05.237008', '2026-06-17 19:40:05.237008', 11, 'pre-clase')`);
+    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn", "recursoId", tipo) VALUES (31, 19, 'Devolver Microscopio (2 unidades) a Laboratorio de Química General (Edificio A)', 'pendiente', '2026-06-17 19:40:05.237008', '2026-06-17 19:40:05.237008', 1, 'post-clase')`);
+    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn", "recursoId", tipo) VALUES (32, 19, 'Devolver Matraces Erlenmeyer (20 unidades) del deposito de Edificio A', 'pendiente', '2026-06-17 19:40:05.237008', '2026-06-17 19:40:05.237008', 10, 'post-clase')`);
+    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn", "recursoId", tipo) VALUES (33, 21, 'Recoger de Laboratorio de Química Orgánica (Edificio A) Balanza analítica (2 unidades)', 'pendiente', '2026-06-17 19:56:06.00816', '2026-06-17 19:56:06.00816', 2, 'pre-clase')`);
+    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn", tipo) VALUES (34, 21, 'Recoger Tubos de ensayo (41 unidades) del deposito de Edificio A', 'pendiente', '2026-06-17 19:56:06.00816', '2026-06-17 19:56:06.00816', 'pre-clase')`);
+    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn", "recursoId", tipo) VALUES (35, 21, 'Recoger Etanol (3 litros) del deposito de Edificio A', 'pendiente', '2026-06-17 19:56:06.00816', '2026-06-17 19:56:06.00816', 14, 'pre-clase')`);
+    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn", "recursoId", tipo) VALUES (36, 21, 'Devolver Balanza analítica (2 unidades) a Laboratorio de Química Orgánica (Edificio A)', 'pendiente', '2026-06-17 19:56:06.00816', '2026-06-17 19:56:06.00816', 2, 'post-clase')`);
+    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn", "recursoId", tipo) VALUES (37, 20, 'Recoger de Laboratorio de Biología Celular (Edificio B) Espectrofotómetro (2 unidades)', 'pendiente', '2026-06-17 19:56:16.334599', '2026-06-17 19:56:16.334599', 3, 'pre-clase')`);
+    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn", "recursoId", tipo) VALUES (38, 20, 'Recoger de Laboratorio de Biología Celular (Edificio B) Microscopio (3 unidades)', 'pendiente', '2026-06-17 19:56:16.334599', '2026-06-17 19:56:16.334599', 1, 'pre-clase')`);
+    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn", tipo) VALUES (39, 20, 'Recoger Tubos de ensayo (18 unidades) del deposito de Edificio A', 'pendiente', '2026-06-17 19:56:16.334599', '2026-06-17 19:56:16.334599', 'pre-clase')`);
+    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn", "recursoId", tipo) VALUES (40, 20, 'Recoger Etanol (4 litros) del deposito de Edificio A', 'pendiente', '2026-06-17 19:56:16.334599', '2026-06-17 19:56:16.334599', 14, 'pre-clase')`);
+    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn", "recursoId", tipo) VALUES (41, 20, 'Recoger Cloruro de sodio (1 kg) del deposito de Edificio A', 'pendiente', '2026-06-17 19:56:16.334599', '2026-06-17 19:56:16.334599', 11, 'pre-clase')`);
+    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn", "recursoId", tipo) VALUES (42, 20, 'Devolver Espectrofotómetro (2 unidades) a Laboratorio de Biología Celular (Edificio B)', 'pendiente', '2026-06-17 19:56:16.334599', '2026-06-17 19:56:16.334599', 3, 'post-clase')`);
+    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn", "recursoId", tipo) VALUES (43, 20, 'Devolver Microscopio (3 unidades) a Laboratorio de Biología Celular (Edificio B)', 'pendiente', '2026-06-17 19:56:16.334599', '2026-06-17 19:56:16.334599', 1, 'post-clase')`);
+    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn", "recursoId", tipo) VALUES (44, 20, 'Recoger Vasos de precipitado (10 unidades) del deposito de Edificio A', 'pendiente', '2026-06-19 07:00:00.000000', '2026-06-19 07:00:00.000000', 9, 'pre-clase')`);
+    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn", "recursoId", tipo) VALUES (45, 20, 'Devolver Vasos de precipitado (10 unidades) del deposito de Edificio A', 'pendiente', '2026-06-19 07:00:00.000000', '2026-06-19 07:00:00.000000', 9, 'post-clase')`);
+    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn", "recursoId", tipo) VALUES (46, 21, 'Recoger Pipetas (16 unidades) del deposito de Edificio A', 'pendiente', '2026-06-19 07:00:00.000000', '2026-06-19 07:00:00.000000', 6, 'pre-clase')`);
+    await queryRunner.query(`INSERT INTO tarea (id, "pedidoId", descripcion, estado, "creadoEn", "actualizadoEn", "recursoId", tipo) VALUES (47, 21, 'Devolver Pipetas (16 unidades) del deposito de Edificio A', 'pendiente', '2026-06-19 07:00:00.000000', '2026-06-19 07:00:00.000000', 6, 'post-clase')`);
     console.log('Tareas created');
 
     // ============================================================
@@ -407,6 +424,8 @@ async function seed() {
     await queryRunner.query(`INSERT INTO reserva_recurso (id, "pedidoId", "recursoId", cantidad, fecha, jornada) VALUES (20, 20, 7, 18, '2026-06-19', 'Mañana')`);
     await queryRunner.query(`INSERT INTO reserva_recurso (id, "pedidoId", "recursoId", cantidad, fecha, jornada) VALUES (21, 20, 14, 4, '2026-06-19', 'Mañana')`);
     await queryRunner.query(`INSERT INTO reserva_recurso (id, "pedidoId", "recursoId", cantidad, fecha, jornada) VALUES (22, 20, 11, 1, '2026-06-19', 'Mañana')`);
+    await queryRunner.query(`INSERT INTO reserva_recurso (id, "pedidoId", "recursoId", cantidad, fecha, jornada) VALUES (23, 20, 9, 10, '2026-06-19', 'Mañana')`);
+    await queryRunner.query(`INSERT INTO reserva_recurso (id, "pedidoId", "recursoId", cantidad, fecha, jornada) VALUES (24, 21, 6, 16, '2026-06-19', 'Tarde')`);
     console.log('Reservas recurso created');
 
     // ============================================================
@@ -420,11 +439,11 @@ async function seed() {
     await queryRunner.query(`INSERT INTO reserva_equipo (id, "pedidoId", "equipoId", fecha, jornada) VALUES (19, 19, 2, '2026-06-18', 'Tarde')`);
     await queryRunner.query(`INSERT INTO reserva_equipo (id, "pedidoId", "equipoId", fecha, jornada) VALUES (20, 21, 7, '2026-06-19', 'Tarde')`);
     await queryRunner.query(`INSERT INTO reserva_equipo (id, "pedidoId", "equipoId", fecha, jornada) VALUES (21, 21, 8, '2026-06-19', 'Tarde')`);
-    await queryRunner.query(`INSERT INTO reserva_equipo (id, "pedidoId", "equipoId", fecha, jornada) VALUES (22, 20, 11, '2026-06-19', 'Mañana')`);
-    await queryRunner.query(`INSERT INTO reserva_equipo (id, "pedidoId", "equipoId", fecha, jornada) VALUES (23, 20, 12, '2026-06-19', 'Mañana')`);
-    await queryRunner.query(`INSERT INTO reserva_equipo (id, "pedidoId", "equipoId", fecha, jornada) VALUES (24, 20, 3, '2026-06-19', 'Mañana')`);
-    await queryRunner.query(`INSERT INTO reserva_equipo (id, "pedidoId", "equipoId", fecha, jornada) VALUES (25, 20, 4, '2026-06-19', 'Mañana')`);
-    await queryRunner.query(`INSERT INTO reserva_equipo (id, "pedidoId", "equipoId", fecha, jornada) VALUES (26, 20, 5, '2026-06-19', 'Mañana')`);
+    await queryRunner.query(`INSERT INTO reserva_equipo (id, "pedidoId", "equipoId", fecha, jornada) VALUES (22, 20, 3, '2026-06-19', 'Mañana')`);
+    await queryRunner.query(`INSERT INTO reserva_equipo (id, "pedidoId", "equipoId", fecha, jornada) VALUES (23, 20, 4, '2026-06-19', 'Mañana')`);
+    await queryRunner.query(`INSERT INTO reserva_equipo (id, "pedidoId", "equipoId", fecha, jornada) VALUES (24, 20, 5, '2026-06-19', 'Mañana')`);
+    await queryRunner.query(`INSERT INTO reserva_equipo (id, "pedidoId", "equipoId", fecha, jornada) VALUES (25, 20, 11, '2026-06-19', 'Mañana')`);
+    await queryRunner.query(`INSERT INTO reserva_equipo (id, "pedidoId", "equipoId", fecha, jornada) VALUES (26, 20, 12, '2026-06-19', 'Mañana')`);
     console.log('Reservas equipo created');
 
     // ============================================================
@@ -468,17 +487,17 @@ async function seed() {
     await queryRunner.query(`SELECT pg_catalog.setval('public.historial_equipos_id_seq', 132, true)`);
     await queryRunner.query(`SELECT pg_catalog.setval('public.historial_pedido_id_seq', 87, true)`);
     await queryRunner.query(`SELECT pg_catalog.setval('public.laboratorio_id_seq', 3, true)`);
-    await queryRunner.query(`SELECT pg_catalog.setval('public.movimiento_stock_id_seq', 78, true)`);
+    await queryRunner.query(`SELECT pg_catalog.setval('public.movimiento_stock_id_seq', 80, true)`);
     await queryRunner.query(`SELECT pg_catalog.setval('public.pedido_id_seq', 21, true)`);
-    await queryRunner.query(`SELECT pg_catalog.setval('public.pedido_recurso_id_seq', 78, true)`);
+    await queryRunner.query(`SELECT pg_catalog.setval('public.pedido_recurso_id_seq', 80, true)`);
     await queryRunner.query(`SELECT pg_catalog.setval('public.personal_mantenimiento_id_seq', 5, true)`);
     await queryRunner.query(`SELECT pg_catalog.setval('public.reactivo_sustancia_id_seq', 6, true)`);
     await queryRunner.query(`SELECT pg_catalog.setval('public.recurso_id_seq', 18, true)`);
     await queryRunner.query(`SELECT pg_catalog.setval('public.reserva_equipo_id_seq', 26, true)`);
     await queryRunner.query(`SELECT pg_catalog.setval('public.reserva_laboratorio_id_seq', 10, true)`);
-    await queryRunner.query(`SELECT pg_catalog.setval('public.reserva_recurso_id_seq', 22, true)`);
+    await queryRunner.query(`SELECT pg_catalog.setval('public.reserva_recurso_id_seq', 24, true)`);
     await queryRunner.query(`SELECT pg_catalog.setval('public.stock_id_seq', 19, true)`);
-    await queryRunner.query(`SELECT pg_catalog.setval('public.tarea_id_seq', 34, true)`);
+    await queryRunner.query(`SELECT pg_catalog.setval('public.tarea_id_seq', 47, true)`);
     await queryRunner.query(`SELECT pg_catalog.setval('public.tipo_recurso_id_seq', 4, true)`);
 
     console.log('Seed completed!');

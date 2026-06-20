@@ -415,7 +415,7 @@ export class StockService {
         case TipoMovimiento.ROTURA:
         case TipoMovimiento.EXPIRADO:
           stock.cantidadActual =
-            Number(stock.cantidadActual) + movimiento.cantidad;
+            Number(stock.cantidadActual) + Number(movimiento.cantidad);
           break;
       }
       await this.stockRepository.save(stock);

@@ -10,6 +10,8 @@ import { HistorialModule } from '../historial/historial.module';
 import { HistorialService } from '../historial/historial.service';
 import { EquipoModule } from '../equipo/equipo.module';
 import { ReservaEquipo } from '../reserva/entities/reserva-equipo.entity';
+import { MovimientoStock } from '../stock/movimiento-stock.entity';
+import { ReactivoSustancia } from '../reactivo-sustancia/reactivo-sustancia.entity';
 
 @Module({
   imports: [
@@ -19,6 +21,8 @@ import { ReservaEquipo } from '../reserva/entities/reserva-equipo.entity';
       Recurso,
       TipoRecurso,
       ReservaEquipo,
+      MovimientoStock,
+      ReactivoSustancia,
     ]),
     forwardRef(() => HistorialModule),
     forwardRef(() => EquipoModule),

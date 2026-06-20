@@ -37,6 +37,14 @@ export class CreateTareaDto {
   @IsOptional()
   @IsNumber()
   recursoId?: number;
+
+  @ApiPropertyOptional({
+    description: 'Tipo de tarea: pre-clase o post-clase',
+    enum: ['pre-clase', 'post-clase'],
+  })
+  @IsOptional()
+  @IsString()
+  tipo?: 'pre-clase' | 'post-clase';
 }
 
 export class CreateTareaBatchDto {
@@ -71,6 +79,14 @@ export class TareaDescripcionDto {
   @IsOptional()
   @IsNumber()
   recursoId?: number;
+
+  @ApiPropertyOptional({
+    description: 'Tipo de tarea: pre-clase o post-clase',
+    enum: ['pre-clase', 'post-clase'],
+  })
+  @IsOptional()
+  @IsString()
+  tipo?: 'pre-clase' | 'post-clase';
 }
 
 export class UpdateTareaDto {
@@ -90,6 +106,14 @@ export class UpdateTareaDto {
   @IsString()
   @IsEnum(EstadoTarea)
   estado?: string;
+
+  @ApiPropertyOptional({
+    description: 'Tipo de tarea: pre-clase o post-clase',
+    enum: ['pre-clase', 'post-clase'],
+  })
+  @IsOptional()
+  @IsString()
+  tipo?: 'pre-clase' | 'post-clase';
 }
 
 export class UpdateEstadoTareaDto {
@@ -112,4 +136,12 @@ export class UpdateTareasBatchEstadoDto {
   @IsString()
   @IsEnum(EstadoTarea)
   estado!: string;
+
+  @ApiPropertyOptional({
+    description: 'Tipo de tarea a filtrar: pre-clase o post-clase',
+    enum: ['pre-clase', 'post-clase'],
+  })
+  @IsOptional()
+  @IsString()
+  tipo?: 'pre-clase' | 'post-clase';
 }

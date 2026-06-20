@@ -132,6 +132,14 @@ export class HistorialEquipoService {
     return this.historialRepository.save(record);
   }
 
+  async deleteUso(equipoId: number, pedidoId: number): Promise<void> {
+    await this.historialRepository.delete({
+      equipoId,
+      pedidoId,
+      tipo: 'uso',
+    });
+  }
+
   async update(
     id: number,
     dto: UpdateEquipoHistorialDto,

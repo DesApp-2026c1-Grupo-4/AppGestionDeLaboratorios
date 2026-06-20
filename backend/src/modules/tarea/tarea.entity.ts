@@ -57,6 +57,18 @@ export class Tarea {
   actualizadoEn!: Date;
 
   @ApiProperty({
+    description: 'Tipo de tarea: pre-clase o post-clase',
+    enum: ['pre-clase', 'post-clase'],
+    example: 'pre-clase',
+  })
+  @Column({
+    type: 'enum',
+    enum: ['pre-clase', 'post-clase'],
+    default: 'pre-clase',
+  })
+  tipo!: string;
+
+  @ApiProperty({
     description: 'ID del recurso asociado (solo para tareas de equipo)',
     required: false,
   })

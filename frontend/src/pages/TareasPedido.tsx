@@ -72,7 +72,8 @@ export function TareasPedido() {
   const [sustanciasPorTarea, setSustanciasPorTarea] = useState<Record<number, { nombre: string; cantidad: number; unidad: string }[]>>({});
   const [filtro, setFiltro] = useState<FiltroTarea>("todas");
   const [busqueda, setBusqueda] = useState("");
-  const [guardado, setGuardado] = useState(false);
+  const [guardado, setGuardado] = useState<Record<string, boolean>>({});
+  const [tipoActivo, setTipoActivo] = useState<"pre-clase" | "post-clase">("pre-clase");
   const { mostrarSnackbar } = useSnackbar();
 
   const tareasConEstados = useMemo(() =>
@@ -83,15 +84,27 @@ export function TareasPedido() {
     [tareas, localEstados]
   );
 
-  const totalTareas = tareasConEstados.length;
-  const completadas = tareasConEstados.filter(t => t.estado === 'completada').length;
+  const tareasDelTipoActivo = useMemo(() =>
+    tareasConEstados.filter(t => t.tipo === tipoActivo),
+    [tareasConEstados, tipoActivo]
+  );
+
+  const tareasPreClase = useMemo(() =>
+    tareas.filter(t => t.tipo === "pre-clase"),
+    [tareas]
+  );
+
+  const totalTareas = tareasDelTipoActivo.length;
+  const completadas = tareasDelTipoActivo.filter(t => t.estado === 'completada').length;
   const pendientes = totalTareas - completadas;
   const todasCompletadas = totalTareas > 0 && completadas === totalTareas;
   const progresoPorc = totalTareas > 0 ? Math.round((completadas / totalTareas) * 100) : 0;
 
+  const todasPreClaseCompletadas = tareasPreClase.length > 0 && tareasPreClase.every(t => t.estado === "completada");
+
   // ── Lista filtrada (useMemo siempre llamado) ──────────────────────────────
   const tareasFiltradas = useMemo(() => {
-    let lista = [...tareasConEstados];
+    let lista = [...tareasDelTipoActivo];
     if (filtro === "pendientes")  lista = lista.filter((t) => t.estado === "pendiente");
     if (filtro === "completadas") lista = lista.filter((t) => t.estado === "completada");
     if (busqueda.trim()) {
@@ -100,7 +113,7 @@ export function TareasPedido() {
     }
     lista.sort((a, b) => (a.id ?? 0) - (b.id ?? 0));
     return lista;
-  }, [tareasConEstados, filtro, busqueda]);
+  }, [tareasDelTipoActivo, filtro, busqueda]);
 
   const cargarSustancias = async (tareasList: Tarea[], pedidoData: PedidoResponse) => {
     const map: Record<number, { nombre: string; cantidad: number; unidad: string }[]> = {};
@@ -153,9 +166,9 @@ export function TareasPedido() {
         } else {
           setTareas(tareasData);
           await cargarSustancias(tareasData, pedidoData);
-          if (tareasData.length > 0 && tareasData.every(t => t.estado === "completada")) {
-            setGuardado(true);
-          }
+          const preClaseCompletadas = tareasData.filter(t => t.tipo === "pre-clase").every(t => t.estado === "completada");
+          const postClaseCompletadas = tareasData.filter(t => t.tipo === "post-clase").every(t => t.estado === "completada");
+          setGuardado({ "pre-clase": preClaseCompletadas, "post-clase": postClaseCompletadas });
         }
       } catch (err) {
         setError("Error al cargar los datos");
@@ -169,18 +182,19 @@ export function TareasPedido() {
   }, [id]);
 
   const guardarCambios = useCallback(async () => {
-    const todasCompletadas = tareas.every(t => {
+    const tareasTipo = tareasConEstados.filter(t => t.tipo === tipoActivo);
+    const todasCompletadasLocal = tareasTipo.every(t => {
       const estado = localEstados[t.id] ?? t.estado;
       return estado === "completada";
     });
-    if (!todasCompletadas) {
+    if (!todasCompletadasLocal) {
       mostrarSnackbar("Debe completar todas las tareas antes de guardar.", "error");
       return;
     }
     try {
-      await apiTareas.updateBatchEstado(Number(id), "completada");
+      await apiTareas.updateBatchEstado(Number(id), "completada", tipoActivo);
       mostrarSnackbar("Cambios guardados exitosamente.", "success");
-      setGuardado(true);
+      setGuardado(prev => ({ ...prev, [tipoActivo]: true }));
       setLocalEstados({});
       const tareasData = await apiTareas.getByPedido(Number(id));
       setTareas(tareasData);
@@ -188,7 +202,7 @@ export function TareasPedido() {
     } catch {
       mostrarSnackbar("Error al guardar los cambios.", "error");
     }
-  }, [tareas, localEstados, id, pedido, mostrarSnackbar]);
+  }, [tareasConEstados, localEstados, id, pedido, mostrarSnackbar, tipoActivo]);
 
   // ── Manejo de estados de carga (renderizado condicional) ─────────────────
   if (loading) {
@@ -286,7 +300,7 @@ export function TareasPedido() {
           <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, flexWrap: "wrap" }}>
             <AssignmentTurnedIn color="action" />
             <Typography variant="h5" sx={{ fontWeight: 700 }}>
-              Tareas de Preparación
+              {tipoActivo === "pre-clase" ? "Tareas de Pre-Clase" : "Tareas de Post-Clase"}
             </Typography>
             <Chip label={`Pedido #${pedido.id}`} size="small" variant="outlined" sx={{ fontWeight: 600 }} />
             <Chip
@@ -322,7 +336,7 @@ export function TareasPedido() {
           >
             <Box>
               <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
-                Progreso de preparación
+                Progreso {tipoActivo === "pre-clase" ? "de Pre-Clase" : "de Post-Clase"}
               </Typography>
               <Typography variant="body2" color="text.secondary">
                 {completadas} de {totalTareas} tareas completadas
@@ -349,7 +363,7 @@ export function TareasPedido() {
                 size="small"
                 startIcon={<SaveOutlined />}
                 onClick={guardarCambios}
-                disabled={!hayCambiosLocales || guardado}
+                disabled={!hayCambiosLocales || guardado[tipoActivo]}
                 sx={{ ml: 1 }}
               >
                 Guardar cambios
@@ -387,7 +401,7 @@ export function TareasPedido() {
               >
                 <CheckCircle color="success" fontSize="small" />
                 <Typography variant="body2" color="success.dark" sx={{ fontWeight: 600 }}>
-                  ¡Todas las tareas completadas! El pedido está listo para su ejecución.
+                  ¡Todas las tareas de {tipoActivo === "pre-clase" ? "pre-clase" : "post-clase"} completadas!
                 </Typography>
               </Box>
             </Fade>
@@ -401,7 +415,7 @@ export function TareasPedido() {
             <>
               <Box sx={{ px: 3, py: 2, borderBottom: "1px solid", borderColor: "divider", display: "flex", alignItems: "center", gap: 2 }}>
                 <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
-                  Preparativos
+                  {tipoActivo === "pre-clase" ? "Preparativos Pre-Clase" : "Preparativos Post-Clase"}
                 </Typography>
                 <Chip
                   label={todasCompletadas ? "Completado" : "Pendiente"}
@@ -410,6 +424,14 @@ export function TareasPedido() {
                 />
                 <Chip label={`${totalTareas} tareas`} size="small" variant="outlined" />
               </Box>
+              <Tabs
+                value={tipoActivo}
+                onChange={(_, v: "pre-clase" | "post-clase") => setTipoActivo(v)}
+                sx={{ borderBottom: "1px solid", borderColor: "divider", px: 2 }}
+              >
+                <Tab value="pre-clase" label={`Pre-Clase`} />
+                <Tab value="post-clase" label={`Post-Clase`} disabled={!todasPreClaseCompletadas} />
+              </Tabs>
               {tareasFiltradas.length === 0 ? (
                 <Box sx={{ py: 6, textAlign: "center" }}>
                   <AssignmentTurnedIn sx={{ fontSize: 48, color: "text.disabled", mb: 1 }} />
@@ -463,7 +485,7 @@ export function TareasPedido() {
                 <Box sx={{ display: "flex", alignItems: "center", gap: 1, flex: 1 }}>
                   <FilterList fontSize="small" color="action" />
                   <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
-                    Checklist
+                    {tipoActivo === "pre-clase" ? "Checklist Pre-Clase" : "Checklist Post-Clase"}
                   </Typography>
                   <Chip label={`${totalTareas} tareas`} size="small" variant="outlined" />
                 </Box>
@@ -484,6 +506,14 @@ export function TareasPedido() {
                   sx={{ width: { xs: "100%", sm: 220 } }}
                 />
               </Box>
+              <Tabs
+                value={tipoActivo}
+                onChange={(_, v: "pre-clase" | "post-clase") => setTipoActivo(v)}
+                sx={{ borderBottom: "1px solid", borderColor: "divider", px: 2 }}
+              >
+                <Tab value="pre-clase" label={`Pre-Clase`} />
+                <Tab value="post-clase" label={`Post-Clase`} disabled={!todasPreClaseCompletadas} />
+              </Tabs>
               <Tabs
                 value={filtro}
                 onChange={(_, v: FiltroTarea) => setFiltro(v)}
@@ -510,7 +540,7 @@ export function TareasPedido() {
                       onToggle={toggleTarea}
                       onEliminar={eliminarTarea}
                       sustancias={sustanciasPorTarea[tarea.id]}
-                      deshabilitado={guardado}
+                      deshabilitado={guardado[tipoActivo]}
                     />
                   ))}
                 </Stack>

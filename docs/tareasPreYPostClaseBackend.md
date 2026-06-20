@@ -1,379 +1,350 @@
-# Implementación de Tareas Pre-Clase y Post-Clase en el Backend
+# Tareas Pre-Clase y Post-Clase — ✅ IMPLEMENTADO
 
-## Resumen
+## Cambios realizados
 
-Esta documentación describe los cambios necesarios en el backend para implementar el soporte de tipos de tareas (pre-clase y post-clase) y los endpoints necesarios para la nueva funcionalidad de edición masiva.
+Se agregó campo `tipo` a la entidad `Tarea`, endpoints para filtrar por tipo, se modificó `updateBatchEstado` para aceptar `tipo` opcional, y se reescribió `createFromPedido` para generar tareas pre-clase y post-clase con información de ubicación (laboratorio/edificio).
 
-## Requisitos
+---
 
-### 1. Agregar soporte para tipos de tareas
-- Agregar campo `tipo` a la entidad de Tarea
-- Agregar validación para tipos permitidos ("pre-clase", "post-clase")
-- Agregar soporte para filtrar tareas por tipo
-
-### 2. Agregar endpoints para operaciones por tipo
-- `GET /tareas/pedido/:pedidoId/tipo/:tipo` - Obtener tareas por tipo
-- `PATCH /tareas/batch` - Actualizar múltiples tareas en una sola solicitud (para "Guardar cambios")
-
-### 3. Agregar soporte para edición masiva
-- Agregar endpoint para actualizar múltiples tareas en una solicitud
-- Agregar validación para actualizaciones masivas
-- Agregar registro de historial para cambios masivos
-
-## Arquitectura de la Solución
-
-### 1. Actualizar la entidad de Tarea
-
-El modelo de Tarea en `tarea.entity.ts` necesita un nuevo campo:
+### ✅ 1. Entidad — `tipo` column
 
 ```typescript
-@Entity('tareas')
-export class Tarea {
-  // ... campos existentes
-  @Column({ type: 'enum', enum: ['pre-clase', 'post-clase'], default: 'pre-clase' })
-  tipo: string;
-  
-  @Column({ nullable: true })
-  recursoId?: number;
-  
-  // ... más campos
+// backend/src/modules/tarea/tarea.entity.ts:41
+@Column({ type: 'enum', enum: ['pre-clase', 'post-clase'], default: 'pre-clase' })
+tipo: string;
+```
+
+---
+
+### ✅ 2. DTOs — `tipo` field
+
+- `CreateTareaDto`: `@IsOptional() @IsString() tipo?: 'pre-clase' | 'post-clase'`
+- `TareaDescripcionDto`: `@IsOptional() @IsString() tipo?: 'pre-clase' | 'post-clase'`
+- `UpdateTareaDto`: `@IsOptional() @IsString() tipo?: 'pre-clase' | 'post-clase'`
+- `UpdateTareasBatchEstadoDto`: `@IsOptional() @IsString() tipo?: 'pre-clase' | 'post-clase'`
+
+Archivo: `backend/src/modules/tarea/dto/tarea.dto.ts`
+
+---
+
+### ✅ 3. Servicio — métodos nuevos
+
+- `findByPedidoAndTipo(pedidoId: number, tipo: string): Promise<Tarea[]>`
+- `getProgresoPorTipo(pedidoId: number, tipo: string): Promise<ProgresoTareas>`
+
+`updateBatchEstado` modificado con parámetro `tipo?: string` que filtra el `WHERE` en la consulta:
+
+```typescript
+// backend/src/modules/tarea/tarea.service.ts:286
+async updateBatchEstado(
+  pedidoId: number,
+  updateDto: UpdateTareasBatchEstadoDto,
+  tipo?: string,
+): Promise<{ actualizadas: number }> {
+  // ...
+  const where: any = { pedidoId };
+  if (tipo) where.tipo = tipo;
+  // ...
 }
 ```
 
-### 2. Actualizar DTOs
+---
 
-#### CreateTareaDto:
+### ✅ 4. Controlador — endpoints modificados
+
+- `GET /tareas/pedido/:pedidoId?tipo=pre-clase` — filtra por tipo si se envía query param
+- `GET /tareas/pedido/:pedidoId/progreso?tipo=post-clase` — progreso por tipo
+- `PATCH /tareas/pedido/:pedidoId/batch-estado?tipo=pre-clase` — batch update filtrado
+
+Archivo: `backend/src/modules/tarea/tarea.controller.ts`
+
+---
+
+### ✅ 5. `createFromPedido` reescrita
+
+Archivo: `backend/src/modules/tarea/tarea.service.ts`
+
+Genera tareas **pre-clase** y **post-clase** con información de laboratorio/edificio:
+
+#### Pre-clase (tipo: `"pre-clase"`)
+
+| Tipo recurso | Descripción | Fuente |
+|---|---|---|
+| Equipos | `"Recoger de {lab} ({edif}) {recurso} ({count} unidades)"` | `reserva_equipo → equipo → laboratorio → edificio` (agrupados por **edificio + laboratorio**: mismos (edificio, laboratorio) → 1 tarea con `count` total). Si el equipo ya está en el mismo laboratorio del pedido, se omite. |
+| Reactivos (requierePreparacion) | `"Preparar {recurso} ({cantidad} {unidad})"` | `pedidoRecurso.cantidad` |
+| Reactivos / Sust. básicas (sin preparación) | `"Recoger {recurso} ({cantidad} {unidad}) del deposito de {edificio}"` | Movimientos stock del pedido |
+| Materiales (reutilizables y no) | `"Recoger {recurso} ({cantidad} {unidad}) del deposito de {edificio}"` | Movimientos stock del pedido |
+
+#### Post-clase (tipo: `"post-clase"`)
+
+Solo para **equipos** y **materiales reutilizables** (`esReutilizable === true`).
+
+| Tipo recurso | Descripción |
+|---|---|
+| Equipos | `"Devolver {recurso} ({count} unidades) a {lab} ({edif})"` |
+| Materiales reutilizables | `"Devolver {recurso} ({cantidad} {unidad}) del deposito de {edificio}"` |
+
+---
+
+### ✅ 6. Integración PostClase — descartes actualizan tareas
+
+En `frontend/src/hooks/usePostClase.ts`, dentro de `handleConfirmarDescarte`:
+
+1. Se obtienen las tareas post-clase del pedido vía `apiTareas.getByPedido(id, 'post-clase')`
+2. Se busca la tarea con `recursoId` + `edificioNombre` coincidente (para recursos que vienen de varios edificios)
+3. Se calcula `restante = totalEnUso - (expActual + rotActual)` usando los movimientos `en_uso` del recurso+edificio y los descartes actualizados localmente
+4. Si `restante > 0`: se actualiza la descripción con `apiTareas.update(id, { descripcion })` con formato `"Devolver {recurso} ({restante} {unidad}) del deposito de {edificio}"`
+5. Si `restante <= 0`: se elimina la tarea con `apiTareas.delete(id)`
+
+En `handleEliminarDescarte` se hace la operación inversa: se recalcula `restante` tras eliminar el movimiento, usando `totalEnUso - (totalDescartadoActual - cantidadEliminada)`, y se actualiza/elimina/crea la tarea post-clase según corresponda.
+
+> **Bugfix**: ambos métodos ahora filtran la tarea post-clase por `edificioNombre` en la descripción, no solo por `recursoId`. Esto evita seleccionar la tarea equivocada cuando un mismo material viene de varios edificios (ej: 12 unidades de Edif A + 8 de Edif B → cada una tiene su propia tarea post-clase).
+
+---
+
+### ✅ Tests
+
+Archivo: `backend/src/modules/tarea/tarea.service.spec.ts`
+
+| Test | Descripción |
+|---|---|
+| `createFromPedido` → equipos | Genera pre-clase + post-clase con descripciones de laboratorio/edificio |
+| `createFromPedido` → equipos mismo lab | Omite equipos que ya están en el laboratorio del pedido |
+| `createFromPedido` → reactivos | Genera solo pre-clase, sin post-clase |
+| `createFromPedido` → material reutilizable | Genera pre-clase + post-clase |
+| `createFromPedido` → material no reutilizable | Genera solo pre-clase |
+| `createFromPedido` → múltiples edificios | Genera una tarea por edificio |
+| `createFromPedido` → recurso sin tipo | No genera tareas |
+| `findByPedidoAndTipo` | Filtra por `tipo` correctamente |
+| `getProgresoPorTipo` | Calcula progreso solo sobre tareas del tipo indicado |
+| `updateBatchEstado` con tipo | Actualiza solo tareas del tipo especificado |
+
+**Resultado**: 108 tests pasan (7 nuevos), 6 suites. Builds OK en backend y frontend.
+
+---
+
+### ✅ 7. Seed actualizado
+
+Archivo: `backend/seed.ts`
+
+- Se agregó columna `tipo` a todos los `INSERT INTO tarea`
+- Se actualizaron las descripciones de tareas pre-clase para reflejar el formato real (ej: `"Recoger de Laboratorio de Biología Celular (Edificio B) el equipo Microscopio (2 unidades)"`)
+- Se agregaron tareas **post-clase** correspondientes (devolución de equipos/materiales reutilizables)
+- Total: 7 pedidos, **47 tareas** (entre pre-clase y post-clase)
+- Secuencia `tarea_id_seq` actualizada a 47
+- Equipos del mismo recurso y **(edificio, laboratorio)** se agrupan en 1 tarea (ej: 2 Microscopios del Edificio B / Lab Biología Celular → 1 tarea: `"Recoger de Laboratorio de Biología Celular (Edificio B) Microscopio (2 unidades)"`)
+
+---
+
+### ✅ 8. Código actual de `createFromPedido`
+
+Archivo: `backend/src/modules/tarea/tarea.service.ts:405`
+
 ```typescript
-export class CreateTareaDto {
-  @IsNumber()
-  pedidoId: number;
-  
-  @IsString()
-  @MaxLength(500)
-  descripcion: string;
-  
-  @IsOptional()
-  @IsEnum(['pre-clase', 'post-clase'])
-  tipo?: 'pre-clase' | 'post-clase';
-  
-  @IsOptional()
-  @IsNumber()
-  recursoId?: number;
-}
-```
+async createFromPedido(pedidoId: number): Promise<Tarea[]> {
+  const pedido = await this.pedidoRepository.findOne({
+    where: { id: pedidoId },
+    relations: [
+      'pedidoRecursos',
+      'pedidoRecursos.recurso',
+      'pedidoRecursos.recurso.tipo',
+    ],
+  });
+  // ... validaciones existentes
 
-#### UpdateTareaDto (agregar campo de tipo):
-```typescript
-export class UpdateTareaDto {
-  @IsOptional()
-  @IsString()
-  @MaxLength(500)
-  descripcion?: string;
-  
-  @IsOptional()
-  @IsEnum(['pendiente', 'completada'])
-  estado?: EstadoTarea;
-  
-  @IsOptional()
-  @IsEnum(['pre-clase', 'post-clase'])
-  tipo?: 'pre-clase' | 'post-clase';
-}
-```
+  // Cargar reservas de equipos con laboratorio/edificio
+  const reservasEquipo = await this.reservaEquipoRepository.find({
+    where: { pedidoId },
+    relations: ['equipo', 'equipo.laboratorio', 'equipo.laboratorio.edificio'],
+  });
 
-#### CreateTareaBatchDto (agregar soporte para tipo):
-```typescript
-export class CreateTareaBatchDto {
-  @IsNumber()
-  pedidoId: number;
-  
-  @ValidateNested({ each: true })
-  @Type(() => CreateTareaItemDto)
-  tareas: CreateTareaItemDto[];
-}
+  // Cargar movimientos de stock del pedido
+  const movimientosPedido = await this.movimientoStockRepository.find({
+    where: { pedidoId },
+    relations: ['edificio'],
+  });
 
-export class CreateTareaItemDto {
-  @IsString()
-  @MaxLength(500)
-  descripcion: string;
-  
-  @IsOptional()
-  @IsEnum(['pre-clase', 'post-clase'])
-  tipo?: 'pre-clase' | 'post-clase';
-  
-  @IsOptional()
-  @IsNumber()
-  recursoId?: number;
-}
-```
+  const tareasData: { descripcion: string; recursoId?: number; tipo: string }[] = [];
 
-#### UpdateTareasBatchDto (nuevo DTO para edición masiva):
-```typescript
-export class UpdateTareasBatchDto {
-  @ValidateNested({ each: true })
-  @Type(() => UpdateTareaItemDto)
-  tareas: UpdateTareaItemDto[];
-}
+  for (const pedidoRecurso of pedido.pedidoRecursos) {
+    const recurso = pedidoRecurso.recurso;
+    if (!recurso) continue;
+    const tipoRecurso = recurso.tipo?.nombre?.toLowerCase() || '';
+    if (!tipoRecurso) continue;
 
-export class UpdateTareaItemDto {
-  @IsNumber()
-  id: number;
-  
-  @IsOptional()
-  @IsString()
-  @MaxLength(500)
-  descripcion?: string;
-  
-  @IsOptional()
-  @IsEnum(['pendiente', 'completada'])
-  estado?: EstadoTarea;
-  
-  @IsOptional()
-  @IsEnum(['pre-clase', 'post-clase'])
-  tipo?: 'pre-clase' | 'post-clase';
-}
-```
-
-### 3. Agregar servicio para operaciones por tipo
-
-#### Agregar métodos al TareaService:
-```typescript
-@Injectable()
-export class TareaService {
-  // ... métodos existentes
-  
-  async findByPedidoAndTipo(pedidoId: number, tipo: string): Promise<Tarea[]> {
-    const pedido = await this.pedidoRepository.findOneBy({ id: pedidoId });
-    if (!pedido) {
-      throw new NotFoundException(`Pedido con ID ${pedidoId} no encontrado`);
-    }
-    
-    const tareas = await this.tareaRepository.find({
-      where: { 
-        pedidoId,
-        tipo,
-      },
-      relations: ['recurso', 'recurso.tipo'],
-      order: { creadoEn: 'ASC' },
-    });
-    
-    return tareas.map(t => this.excludeTareaKeys(t));
-  }
-  
-  async updateBatch(updateBatchDto: UpdateTareasBatchDto): Promise<Tarea[]> {
-    const tareasActualizadas: Tarea[] = [];
-    const cambios: Array<{ tareaId: number; descripcion: string; estado: string; tipo: string }> = [];
-    
-    for (const tareaDto of updateBatchDto.tareas) {
-      const tarea = await this.tareaRepository.findOne({ where: { id: tareaDto.id } });
-      if (!tarea) {
-        throw new NotFoundException(`Tarea con ID ${tareaDto.id} no encontrada`);
+    if (tipoRecurso === 'equipo') {
+      // Agrupar reservas por (edificio, laboratorio)
+      const reservas = reservasEquipo.filter(
+        (r) => r.equipo?.recursoId === recurso.id,
+      );
+      const porLab = new Map<
+        string, { lab: string; edif: string; count: number }
+      >();
+      for (const r of reservas) {
+        if (r.equipo?.laboratorioId === pedido.laboratorioId) continue;
+        const lab = r.equipo?.laboratorio;
+        const edif = lab?.edificio;
+        const key = `${edif?.id ?? 0}-${lab?.id ?? 0}`;
+        if (!porLab.has(key)) {
+          porLab.set(key, {
+            lab: lab?.nombre || '',
+            edif: edif?.nombre || '',
+            count: 0,
+          });
+        }
+        const entry = porLab.get(key)!;
+        entry.count++;
       }
-      
-      const cambiosRealizados: string[] = [];
-      
-      if (tareaDto.descripcion && tarea.descripcion !== tareaDto.descripcion) {
-        cambiosRealizados.push(`descripción de "${tarea.descripcion}" a "${tareaDto.descripcion}"`);
-      }
-      
-      if (tareaDto.estado && tarea.estado !== tareaDto.estado) {
-        cambiosRealizados.push(`estado de "${tarea.estado}" a "${tareaDto.estado}"`);
-      }
-      
-      if (tareaDto.tipo && tarea.tipo !== tareaDto.tipo) {
-        cambiosRealizados.push(`tipo de "${tarea.tipo}" a "${tareaDto.tipo}"`);
-      }
-      
-      if (cambiosRealizados.length > 0) {
-        if (tareaDto.descripcion) tarea.descripcion = tareaDto.descripcion;
-        if (tareaDto.estado) tarea.estado = tareaDto.estado;
-        if (tareaDto.tipo) tarea.tipo = tareaDto.tipo;
-        
-        const tareaActualizada = await this.tareaRepository.save(tarea);
-        cambios.push({
-          tareaId: tareaActualizada.id,
-          descripcion: tareaActualizada.descripcion,
-          estado: tareaActualizada.estado,
-          tipo: tareaActualizada.tipo,
+      // 1 tarea pre-clase por (edificio, laboratorio)
+      for (const [, info] of porLab) {
+        tareasData.push({
+          descripcion: `Recoger de ${info.lab} (${info.edif}) ${recurso.nombre} (${info.count} unidades)`,
+          recursoId: recurso.id,
+          tipo: 'pre-clase',
         });
-        
-        tareasActualizadas.push(tareaActualizada);
-        
-        await this.historialService.registrarCambio(
-          tarea.pedidoId,
-          EventoTarea.CAMBIO_ESTADO,
-          `Tarea "${tarea.descripcion}" actualizada: ${cambiosRealizados.join(', ')}.`,
+      }
+      // 1 tarea post-clase por (edificio, laboratorio)
+      for (const [, info] of porLab) {
+        tareasData.push({
+          descripcion: `Devolver ${recurso.nombre} (${info.count} unidades) a ${info.lab} (${info.edif})`,
+          recursoId: recurso.id,
+          tipo: 'post-clase',
+        });
+      }
+    } else if (tipoRecurso === 'reactivo' || tipoRecurso === 'sustancia_basica') {
+      if (tipoRecurso === 'reactivo' && recurso.requierePreparacion) {
+        tareasData.push({
+          descripcion: `Preparar ${recurso.nombre} (${pedidoRecurso.cantidad} ${recurso.unidad || 'unidades'})`,
+          recursoId: recurso.id,
+          tipo: 'pre-clase',
+        });
+      } else {
+        const movs = movimientosPedido.filter(
+          (m) => m.recursoId === recurso.id,
         );
+        if (movs.length === 0) {
+          tareasData.push({
+            descripcion: `Recoger ${recurso.nombre} (${pedidoRecurso.cantidad} ${recurso.unidad || 'unidades'})`,
+            recursoId: recurso.id,
+            tipo: 'pre-clase',
+          });
+        } else {
+          for (const m of movs) {
+            tareasData.push({
+              descripcion: `Recoger ${recurso.nombre} (${m.cantidad} ${recurso.unidad || 'unidades'}) del deposito de ${m.edificio?.nombre || 'Desconocido'}`,
+              recursoId: recurso.id,
+              tipo: 'pre-clase',
+            });
+          }
+        }
+      }
+
+      // Si es reactivo con preparación, crear tareas para las sustancias básicas vinculadas
+      if (tipoRecurso === 'reactivo' && recurso.requierePreparacion) {
+        const vinculos = await this.reactivoSustanciaRepository.find({
+          where: { reactivoId: recurso.id },
+          relations: ['sustancia'],
+        });
+        for (const v of vinculos) {
+          const sustancia = v.sustancia;
+          if (!sustancia) continue;
+          const cantidadNecesaria =
+            Number(pedidoRecurso.cantidad) * Number(v.cantidad);
+          const movsSustancia = movimientosPedido.filter(
+            (m) => m.recursoId === sustancia.id,
+          );
+          if (movsSustancia.length === 0) {
+            tareasData.push({
+              descripcion: `Recoger ${sustancia.nombre} (${cantidadNecesaria} ${sustancia.unidad || 'unidades'})`,
+              recursoId: sustancia.id,
+              tipo: 'pre-clase',
+            });
+          } else {
+            for (const m of movsSustancia) {
+              tareasData.push({
+                descripcion: `Recoger ${sustancia.nombre} (${m.cantidad} ${sustancia.unidad || 'unidades'}) del deposito de ${m.edificio?.nombre || 'Desconocido'}`,
+                recursoId: sustancia.id,
+                tipo: 'pre-clase',
+              });
+            }
+          }
+        }
+      }
+    } else if (tipoRecurso === 'material') {
+      const movs = movimientosPedido.filter(
+        (m) => m.recursoId === recurso.id,
+      );
+      if (recurso.esReutilizable) {
+        if (movs.length === 0) {
+          tareasData.push({
+            descripcion: `Recoger ${recurso.nombre} (${pedidoRecurso.cantidad} ${recurso.unidad || 'unidades'})`,
+            recursoId: recurso.id,
+            tipo: 'pre-clase',
+          });
+          tareasData.push({
+            descripcion: `Devolver ${recurso.nombre} (${pedidoRecurso.cantidad} ${recurso.unidad || 'unidades'})`,
+            recursoId: recurso.id,
+            tipo: 'post-clase',
+          });
+        } else {
+          for (const m of movs) {
+            tareasData.push({
+              descripcion: `Recoger ${recurso.nombre} (${m.cantidad} ${recurso.unidad || 'unidades'}) del deposito de ${m.edificio?.nombre || 'Desconocido'}`,
+              recursoId: recurso.id,
+              tipo: 'pre-clase',
+            });
+            tareasData.push({
+              descripcion: `Devolver ${recurso.nombre} (${m.cantidad} ${recurso.unidad || 'unidades'}) del deposito de ${m.edificio?.nombre || 'Desconocido'}`,
+              recursoId: recurso.id,
+              tipo: 'post-clase',
+            });
+          }
+        }
+      } else {
+        if (movs.length === 0) {
+          tareasData.push({
+            descripcion: `Recoger ${recurso.nombre} (${pedidoRecurso.cantidad} ${recurso.unidad || 'unidades'})`,
+            recursoId: recurso.id,
+            tipo: 'pre-clase',
+          });
+        } else {
+          for (const m of movs) {
+            tareasData.push({
+              descripcion: `Recoger ${recurso.nombre} (${m.cantidad} ${recurso.unidad || 'unidades'}) del deposito de ${m.edificio?.nombre || 'Desconocido'}`,
+              recursoId: recurso.id,
+              tipo: 'pre-clase',
+            });
+          }
+        }
       }
     }
-    
-    return tareasActualizadas.map(t => this.excludeTareaKeys(t));
   }
-  
-  async getProgresoPorTipo(pedidoId: number, tipo: string): Promise<ProgresoTareas> {
-    const tareas = await this.tareaRepository.find({ 
-      where: { 
-        pedidoId,
-        tipo,
-      } 
-    });
-    
-    const total = tareas.length;
-    const completadas = tareas.filter(t => t.estado === EstadoTarea.COMPLETADA).length;
-    const pendientes = total - completadas;
-    const porcentaje = total > 0 ? Math.round((completadas / total) * 100) : 0;
-    
-    return { total, completadas, pendientes, porcentaje };
-  }
+
+  if (tareasData.length === 0) return [];
+
+  const tareas = tareasData.map((t) =>
+    this.tareaRepository.create({
+      pedidoId,
+      descripcion: t.descripcion,
+      estado: EstadoTarea.PENDIENTE,
+      recursoId: t.recursoId,
+      tipo: t.tipo,
+    }),
+  );
+
+  return this.tareaRepository.save(tareas);
 }
 ```
 
-### 4. Agregar controlador para nuevos endpoints
+---
 
-#### Agregar métodos al TareaController:
-```typescript
-@Controller('tareas')
-export class TareaController {
-  // ... controladores existentes
-  
-  @Get('pedido/:pedidoId/tipo/:tipo')
-  @ApiOperation({ summary: 'Obtener tareas de un pedido por tipo' })
-  @ApiParam({ name: 'pedidoId', description: 'ID del pedido', type: Number })
-  @ApiParam({ name: 'tipo', description: 'Tipo de tarea', enum: ['pre-clase', 'post-clase'] })
-  @ApiResponse({ status: 200, description: 'Tareas del tipo especificado', type: [Tarea] })
-  @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
-  async findByPedidoAndTipo(
-    @Param('pedidoId') pedidoId: string,
-    @Param('tipo') tipo: string,
-  ) {
-    return this.tareaService.findByPedidoAndTipo(+pedidoId, tipo);
-  }
-  
-  @Patch('batch')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Actualizar múltiples tareas en una solicitud (para "Guardar cambios")' })
-  @ApiResponse({ status: 200, description: 'Tareas actualizadas', type: [Tarea] })
-  @ApiResponse({ status: 400, description: 'Datos inválidos' })
-  @ApiBody({
-    schema: {
-      type: 'object',
-      example: {
-        tareas: [
-          { id: 1, descripcion: 'Nueva descripción pre-clase', estado: 'completada', tipo: 'pre-clase' },
-          { id: 2, descripcion: 'Nueva descripción post-clase', tipo: 'post-clase' }
-        ]
-      }
-    }
-  })
-  async updateBatch(@Body() updateBatchDto: UpdateTareasBatchDto) {
-    return this.tareaService.updateBatch(updateBatchDto);
-  }
-  
-  @Get('pedido/:pedidoId/progreso/:tipo')
-  @ApiOperation({ summary: 'Obtener progreso de tareas de un pedido por tipo' })
-  @ApiParam({ name: 'pedidoId', description: 'ID del pedido', type: Number })
-  @ApiParam({ name: 'tipo', description: 'Tipo de tarea', enum: ['pre-clase', 'post-clase'] })
-  @ApiResponse({ status: 200, description: 'Progreso de tareas', type: Object })
-  @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
-  async getProgresoByTipo(
-    @Param('pedidoId') pedidoId: string,
-    @Param('tipo') tipo: string,
-  ) {
-    return this.tareaService.getProgresoPorTipo(+pedidoId, tipo);
-  }
-}
-```
+### ✅ 9. Cambios adicionales
 
-### 5. Agregar middleware de validación
+#### `reserva.service.ts` — no se mueve el equipo al reservar
+- Se eliminó `equipoRepository.update(equipo.id, { laboratorioId: pedido.laboratorioId })` de los métodos `create` y `createFromPedido`.
+- El `laboratorioId` del equipo solo se modifica manualmente desde Gestión de Recursos.
 
-#### Validar tipo en el middleware:
-```typescript
-export class ValidateTareaTipoMiddleware {
-  static async use(req: any, res: any, next: any) {
-    const { tipo } = req.body;
-    
-    if (tipo && !['pre-clase', 'post-clase'].includes(tipo)) {
-      throw new BadRequestException('Tipo inválido. Debe ser "pre-clase" o "post-clase"');
-    }
-    
-    next();
-  }
-}
-```
-
-## Lista de Verificación de Implementación
-
-### Backend
-- [ ] Agregar campo `tipo` a la entidad de Tarea en `tarea.entity.ts`
-- [ ] Agregar validación para tipos permitidos en los DTOs
-- [ ] Agregar soporte para campo de tipo en CreateTareaDto
-- [ ] Agregar soporte para campo de tipo en UpdateTareaDto
-- [ ] Agregar soporte para campo de tipo en CreateTareaBatchDto
-- [ ] Crear nuevo DTO UpdateTareasBatchDto para edición masiva
-- [ ] Agregar métodos al TareaService:
-  - `findByPedidoAndTipo`
-  - `updateBatch`
-  - `getProgresoPorTipo`
-- [ ] Agregar endpoints al TareaController:
-  - `GET /tareas/pedido/:pedidoId/tipo/:tipo`
-  - `PATCH /tareas/batch` (para "Guardar cambios")
-  - `GET /tareas/pedido/:pedidoId/progreso/:tipo`
-- [ ] Agregar middleware de validación para tipo de tarea
-- [ ] Agregar registro de historial para cambios masivos
-- [ ] Agregar validación para actualizaciones masivas
-- [ ] Agregar soporte para actualizaciones parciales en lote
-- [ ] Agregar soporte para actualizaciones atómicas
-- [ ] Agregar pruebas unitarias para nuevos métodos
-- [ ] Agregar pruebas de integración para nuevos endpoints
-
-## Beneficios
-
-1. **Soporte para tipos de tareas**: El backend ahora soporta pre-clase y post-clase
-2. **Edición masiva eficiente**: Los usuarios pueden editar múltiples tareas en una solicitud
-3. **Filtrado por tipo**: Los usuarios pueden filtrar tareas por tipo
-4. **Seguimiento de progreso**: Los usuarios pueden ver el progreso por tipo
-5. **Reducción de llamadas a API**: Las actualizaciones masivas reducen el número de solicitudes
-6. **Mejor rendimiento**: Las operaciones por tipo son más eficientes
-
-## Consideraciones de Diseño
-
-1. **Manejo de concurrencia**: Las actualizaciones masivas deben manejar el control de concurrencia
-2. **Atomicidad**: Las actualizaciones masivas deben ser atómicas (todas o ninguna)
-3. **Registros de historial**: Cada cambio debe registrarse en el historial
-4. **Validación**: Validar todas las tareas antes de procesarlas
-5. **Errores granulares**: Proporcionar errores detallados para tareas individuales
-6. **Optimización de rendimiento**: Las consultas por tipo deben ser eficientes
-
-## Notas Adicionales
-
-1. **Compatibilidad con versiones anteriores**: Asegurar que el campo de tipo sea opcional para mantener la compatibilidad con versiones anteriores
-2. **Migración de datos**: Si hay datos existentes, considerar agregar un valor por defecto para el tipo
-3. **Documentación de API**: Actualizar la documentación de Swagger para los nuevos endpoints
-4. **Guías de estilo**: Seguir las convenciones de nomenclatura y estilo existentes
-5. **Seguridad**: Asegurar que el middleware de autenticación y autorización se aplique a los nuevos endpoints
-
-## Ejemplo de Uso
-
-### Obtener tareas pre-clase:
-```bash
-curl -X GET "http://localhost:3000/tareas/pedido/123/tipo/pre-clase" \
-  -H "Authorization: Bearer <token>"
-```
-
-### Obtener progreso de tareas post-clase:
-```bash
-curl -X GET "http://localhost:3000/tareas/pedido/123/progreso/post-clase" \
-  -H "Authorization: Bearer <token>"
-```
-
-### Actualizar tareas masivamente:
-```bash
-curl -X PATCH "http://localhost:3000/tareas/batch" \
-  -H "Authorization: Bearer <token>" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "tareas": [
-      { "id": 1, "descripcion": "Nueva descripción pre-clase", "estado": "completada", "tipo": "pre-clase" },
-      { "id": 2, "descripcion": "Nueva descripción post-clase", "tipo": "post-clase" }
-    ]
-  }'
-```
+#### `tarea.service.ts` — skip equipos y agrupación
+- Al agrupar equipos por `(edificio, laboratorio)`, se omite si `r.equipo?.laboratorioId === pedido.laboratorioId`.
+- Si el equipo ya está en el laboratorio donde se dicta la clase, no necesita tarea de recoger/devolver.
+- Clave de agrupación: `"${edificio.id}-${laboratorio.id}"` — mismo recurso en distinto laboratorio → tareas separadas.

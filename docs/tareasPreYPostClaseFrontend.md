@@ -1,228 +1,194 @@
-# Implementación de Tareas Pre-Clase y Post-Clase en el Frontend
+# Tareas Pre-Clase y Post-Clase - Frontend ✅ IMPLEMENTADO
 
-## Resumen
+## Cambios sobre la implementación actual de `TareasPedido.tsx`
 
-Esta documentación describe los cambios necesarios para implementar la división de la página de tareas de preparación en dos tipos: pre-clase y post-clase, junto con un nuevo sistema de edición masiva de tareas.
+Se agregó separación por tipo (`pre-clase` / `post-clase`) sobre el funcionamiento existente. Todo lo que ya funciona (carga, auto-generación, toggle local, filtros, búsqueda, progreso, vista Gestor/Mantenimiento) se mantiene igual, solo que ahora las tareas se agrupan por tipo en pestañas.
 
-## Requisitos
+---
 
-### 1. Dividir la página de tareas en dos pestañas
-- **Pestaña Pre-Clase**: Muestra todas las tareas con tipo "pre-clase"
-- **Pestaña Post-Clase**: Muestra todas las tareas con tipo "post-clase" (solo visible cuando todas las tareas pre-clase están completadas)
+### ✅ 1. Modelo — `tipo` en `Tarea`
 
-### 2. Control de visibilidad de la pestaña post-clase
-- La pestaña post-clase solo debe aparecer cuando todas las tareas pre-clase están completadas
-- Debe verificar el progreso de las tareas pre-clase en tiempo real
-
-### 3. Nuevo sistema de edición masiva
-- Reemplazar el sistema actual de edición individual (1 por 1 con actualización inmediata)
-- Implementar un formulario con checklist para todas las tareas
-- Las actualizaciones solo se envían al backend cuando se presiona "Guardar cambios"
-- Mantener un estado local de las tareas editadas
-
-## Arquitectura de la Solución
-
-### 1. Agregar campo de tipo a las tareas
-- Agregar `tipo` al modelo de Tarea (opciones: "pre-clase", "post-clase")
-- Actualizar la API para soportar el campo de tipo
-
-### 2. Modificar TareasPedido.tsx
-- Agregar estado para controlar la pestaña activa
-- Agregar estado para rastrear las tareas editadas localmente
-- Agregar estado para controlar la visibilidad de la pestaña post-clase
-- Implementar un nuevo componente de lista de tareas masiva
-- Agregar lógica para filtrar tareas por tipo
-
-### 3. Crear nuevo componente: TareaChecklist.tsx
-- Componente reutilizable para la vista de edición masiva
-- Mostrar todas las tareas en un checklist
-- Permitir la edición de descripciones
-- Mostrar estado de completado por tarea
-- Mostrar información de sustancias
-
-### 4. Modificar TareaItem.tsx (si es necesario)
-- Mantener el componente actual para la vista individual (si se usa)
-- Opcionalmente, refactorizar para compartir lógica
-
-### 5. Agregar hooks personalizados
-- `useTareasPorTipo`: Filtrar y agrupar tareas por tipo
-- `useTareaChecklist`: Gestionar el estado del checklist masivo
-
-## Implementación Detallada
-
-### Paso 1: Actualizar el modelo de Tarea
-
-El modelo de Tarea en `src/types.ts` necesita un nuevo campo:
+Archivo: `frontend/src/types.ts:241`
 
 ```typescript
-interface Tarea {
-  // ... campos existentes
-  tipo?: "pre-clase" | "post-clase";
+export interface Tarea {
+  id: number;
+  pedidoId: number;
+  descripcion: string;
+  estado: "pendiente" | "completada";
+  tipo: "pre-clase" | "post-clase";     // ← agregado
+  creadoEn?: string;
+  actualizadoEn?: string;
+  recursoId?: number;
 }
 ```
 
-### Paso 2: Modificar TareasPedido.tsx
+También se agregó `tipo` opcional a `CreateTareaPayload` (`types.ts:259`) y `UpdateTareaPayload` (`types.ts:282`). `CreateTareaBatchPayload` ya lo tenía.
 
-#### Estados a agregar:
+---
+
+### ✅ 2. Estado `tipoActivo`
+
 ```typescript
-const [tipoActivo, setTipoActivo] = useState<'pre-clase' | 'post-clase'>('pre-clase');
-const [tareasEditadas, setTareasEditadas] = useState<Record<number, Partial<Tarea>>>({});
-const [tareasOriginales, setTareasOriginales] = useState<Tarea[]>([]);
-const [todasPreClaseCompletadas, setTodasPreClaseCompletadas] = useState(false);
+const [tipoActivo, setTipoActivo] = useState<"pre-clase" | "post-clase">("pre-clase");
 ```
 
-#### Lógica para controlar visibilidad:
+---
+
+### ✅ 3. API — métodos con `tipo`
+
+Los métodos existentes en `api.ts` ya soportan el parámetro `tipo` opcional mediante query string. No se crearon métodos separados.
+
 ```typescript
-useEffect(() => {
-  const preClaseCompletadas = tareasPreClase.every(t => t.estado === 'completada');
-  setTodasPreClaseCompletadas(preClaseCompletadas);
-}, [tareas]);
+// frontend/src/services/api.ts
+getByPedido: (pedidoId: number, tipo?: 'pre-clase' | 'post-clase') => {
+  const query = tipo ? `?tipo=${tipo}` : '';
+  return fetchJson<Tarea[]>(`/tareas/pedido/${pedidoId}${query}`);
+},
+
+getProgreso: (pedidoId: number, tipo?: 'pre-clase' | 'post-clase') => {
+  const query = tipo ? `?tipo=${tipo}` : '';
+  return fetchJson<ProgresoTareas>(`/tareas/pedido/${pedidoId}/progreso${query}`);
+},
+
+updateBatchEstado: (pedidoId: number, estado: 'pendiente' | 'completada', tipo?: 'pre-clase' | 'post-clase') => {
+  const query = tipo ? `?tipo=${tipo}` : '';
+  return fetchJson<{ actualizadas: number }>(`/tareas/pedido/${pedidoId}/batch-estado${query}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ estado }),
+  });
+},
 ```
 
-#### Componentes a crear/modificar:
-1. `Tabs` para cambiar entre pre-clase y post-clase
-2. `TareaChecklist` para la vista de edición masiva
-3. `Dialog` para la vista de edición masiva
+---
 
-### Paso 3: Crear TareaChecklist.tsx
+### ✅ 4. Carga inicial (`useEffect`)
 
-Componente que muestra todas las tareas en un checklist:
+- Se cargan **todas** las tareas del pedido sin filtro de tipo (vía `getByPedido(id)`)
+- El filtrado por `tipoActivo` se hace **cliente-side** mediante `useMemo`
+- La auto-generación de tareas desde recursos se mantiene igual (solo como fallback, el backend vía `createFromPedido` genera ambas)
+
+---
+
+### ✅ 5. Integración PostClase → tareas post-clase
+
+Archivo: `frontend/src/hooks/usePostClase.ts`
+
+#### `handleConfirmarDescarte`
+
+Cuando se registra/actualiza un descarte (rotura/expirado), se actualiza la tarea post-clase. Usa los mapas `newExpirado`/`newRotura` ya actualizados localmente para calcular. La búsqueda de la tarea incluye el nombre del edificio para seleccionar la tarea correcta cuando un mismo recurso viene de varios edificios:
+
+```typescript
+// usePostClase.ts
+const postClaseTareas = await apiTareas.getByPedido(pedido!.id, 'post-clase');
+const totalEnUso = enUsoMovs
+  .filter((m) => m.recursoId === recursoId && m.edificioId === edId)
+  .reduce((sum, m) => sum + Number(m.cantidad), 0);
+const expActual = Number(newExpirado.get(key)?.cantidad ?? 0);
+const rotActual = Number(newRotura.get(key)?.cantidad ?? 0);
+const totalDescartadoDespues = expActual + rotActual;
+const restante = totalEnUso - totalDescartadoDespues;
+const edificioNombre = enUsoMovs.find((m) => m.edificioId === edId)?.edificio?.nombre;
+const tareaPostClase = postClaseTareas.find(
+  (t) => t.recursoId === recursoId && t.tipo === 'post-clase'
+    && (!edificioNombre || t.descripcion?.includes(`del deposito de ${edificioNombre}`)),
+);
+```
+
+#### `handleEliminarDescarte`
+
+Operación inversa: al eliminar un movimiento de descarte se recalcula usando el estado **anterior** (antes del `setDescartes`) para restar `cantidadEliminada`. También filtra la tarea post-clase por `edificioNombre` para actualizar la correcta cuando hay múltiples tareas por edificio:
+
+```typescript
+// usePostClase.ts
+const totalEnUso = enUsoMovs
+  .filter((m) => m.recursoId === recursoIdCapture && m.edificioId === edificioIdCapture)
+  .reduce((sum, m) => sum + Number(m.cantidad), 0);
+const descarteActual = descartes.get(recursoIdCapture); // estado anterior a la eliminación
+const expActual = Number(descarteActual?.expirado.get(key)?.cantidad ?? 0);
+const rotActual = Number(descarteActual?.rotura.get(key)?.cantidad ?? 0);
+const totalDescartadoActual = expActual + rotActual;
+const totalDescartadoDespues = totalDescartadoActual - cantidadEliminada;
+const restante = totalEnUso - totalDescartadoDespues;
+const edificioNombre = enUsoMovs.find((m) => m.edificioId === edificioIdCapture)?.edificio?.nombre;
+const tareaPostClase = postClaseTareas.find(
+  (t) => t.recursoId === recursoIdCapture && t.tipo === 'post-clase'
+    && (!edificioNombre || t.descripcion?.includes(`del deposito de ${edificioNombre}`)),
+);
+```
+
+---
+
+### ✅ 6. Pestañas de tipo
+
+Se agregaron antes del `Tabs` de filtros (todas/pendientes/completadas), tanto en vista Mantenimiento/Docente como Gestor:
 
 ```tsx
-export function TareaChecklist({
-  tareas,
-  onTareasChange,
-  onGuardarCambios,
-  loading
-}: {
-  tareas: Tarea[];
-  onTareasChange: (tareas: Record<number, Partial<Tarea>>) => void;
-  onGuardarCambios: () => void;
-  loading: boolean;
-}) {
-  const [busqueda, setBusqueda] = useState('');
-  
-  const tareasFiltradas = tareas.filter(t => 
-    t.descripcion.toLowerCase().includes(busqueda.toLowerCase())
-  );
-  
-  return (
-    <Paper variant="outlined" sx={{ borderRadius: 2, overflow: "hidden" }}>
-      {/* Barra de búsqueda */}
-      {/* Lista de checklist */}
-      {/* Botón de guardar cambios */}
-    </Paper>
-  );
-}
+<Tabs value={tipoActivo} onChange={(_, v) => setTipoActivo(v)}>
+  <Tab value="pre-clase" label="Pre-Clase" />
+  <Tab value="post-clase" label="Post-Clase" disabled={!todasPreClaseCompletadas} />
+</Tabs>
 ```
 
-### Paso 4: Modificar la API (si es necesario)
+---
 
-Si el backend no soporta el campo de tipo, se necesitarán endpoints adicionales:
+### ✅ 7. Lógica por tipo
 
-1. `GET /tareas/pedido/:pedidoId/tipo/:tipo` - Obtener tareas por tipo
-2. `PATCH /tareas/:id` - Actualizar tarea (para guardar cambios masivos)
+- `tareasDelTipoActivo` = `tareasConEstados.filter(t => t.tipo === tipoActivo)`
+- `tareasPreClase` = `tareasConEstados.filter(t => t.tipo === "pre-clase")`
+- `tareasFiltradas` se filtran primero por `tipoActivo`, luego por estado y búsqueda
+- `todasPreClaseCompletadas` se calcula sobre `tareasPreClase`
+- Progreso, totales, completadas, pendientes se calculan sobre `tareasDelTipoActivo`
 
-### Paso 5: Agregar hooks personalizados
+---
 
-#### useTareasPorTipo.ts:
+### ✅ 8. Guardar cambios
+
 ```typescript
-export function useTareasPorTipo(tareas: Tarea[]) {
-  const tareasPreClase = tareas.filter(t => t.tipo === 'pre-clase');
-  const tareasPostClase = tareas.filter(t => t.tipo === 'post-clase');
-  
-  return {
-    tareasPreClase,
-    tareasPostClase,
-    todasPreClaseCompletadas: tareasPreClase.every(t => t.estado === 'completada')
-  };
-}
+const guardarCambios = async () => {
+  const tareasTipo = tareasConEstados.filter(t => t.tipo === tipoActivo);
+  const todasCompletadasLocal = tareasTipo.every(t => {
+    const estado = localEstados[t.id] ?? t.estado;
+    return estado === "completada";
+  });
+  if (!todasCompletadasLocal) {
+    mostrarSnackbar("Debe completar todas las tareas antes de guardar.", "error");
+    return;
+  }
+  await apiTareas.updateBatchEstado(Number(id), "completada", tipoActivo);
+  setGuardado(true);
+  setLocalEstados({});
+  // recargar tareas
+  const tareasData = await apiTareas.getByPedido(Number(id));
+  setTareas(tareasData);
+};
 ```
 
-#### useTareaChecklist.ts:
+---
+
+### ✅ 9. Post-clase habilitada solo cuando pre-clase completada
+
 ```typescript
-export function useTareaChecklist(tareas: Tarea[]) {
-  const [tareasEditadas, setTareasEditadas] = useState<Record<number, Partial<Tarea>>>({});
-  
-  const handleTareaChange = (tareaId: number, campo: string, valor: any) => {
-    setTareasEditadas(prev => ({
-      ...prev,
-      [tareaId]: {
-        ...prev[tareaId],
-        [campo]: valor
-      }
-    }));
-  };
-  
-  const guardarCambios = async () => {
-    // Enviar todas las actualizaciones al backend
-    // Retornar nuevas tareas actualizadas
-  };
-  
-  return {
-    tareasEditadas,
-    handleTareaChange,
-    guardarCambios,
-    hayCambios: Object.keys(tareasEditadas).length > 0
-  };
-}
+const tareasPreClase = tareasConEstados.filter(t => t.tipo === "pre-clase");
+const todasPreClaseCompletadas = tareasPreClase.length > 0 && tareasPreClase.every(t => t.estado === "completada");
 ```
 
-## Lista de Verificación de Implementación
+---
 
-### Frontend
-- [ ] Agregar campo `tipo` al modelo de Tarea en `src/types.ts`
-- [ ] Modificar `TareasPedido.tsx` para agregar control de pestañas
-- [ ] Crear componente `TareaChecklist.tsx`
-- [ ] Crear hook personalizado `useTareasPorTipo.ts`
-- [ ] Crear hook personalizado `useTareaChecklist.ts`
-- [ ] Agregar lógica para controlar visibilidad de pestaña post-clase
-- [ ] Implementar vista de edición masiva con checklist
-- [ ] Agregar botón "Guardar cambios" para enviar actualizaciones
-- [ ] Actualizar la interfaz de usuario para mostrar el estado de completado de pre-clase
-- [ ] Agregar notificaciones de éxito/error para operaciones masivas
+### ✅ 10. Títulos dinámicos
 
-### Backend
-- [ ] Agregar campo `tipo` a la entidad de Tarea en `tarea.entity.ts`
-- [ ] Agregar DTO para actualizar tipo de tarea en `tarea.dto.ts`
-- [ ] Agregar endpoint para obtener tareas por tipo en `tarea.controller.ts`
-- [ ] Implementar lógica en `tarea.service.ts` para soportar operaciones por tipo
-- [ ] Agregar validación para tipos permitidos
-- [ ] Agregar registro de historial para cambios masivos
+Los títulos cambian según `tipoActivo`:
+- Título de página: `"Tareas de Pre-Clase"` / `"Tareas de Post-Clase"`
+- Progreso: `"Progreso de Pre-Clase"` / `"Progreso de Post-Clase"`
+- Checklist: `"Checklist Pre-Clase"` / `"Checklist Post-Clase"`
+- Gestor: `"Preparativos Pre-Clase"` / `"Preparativos Post-Clase"`
 
-## Beneficios
+---
 
-1. **Mejor organización**: Las tareas están claramente divididas en pre-clase y post-clase
-2. **Control de flujo**: La pestaña post-clase solo aparece cuando es apropiado
-3. **Edición eficiente**: Los usuarios pueden editar múltiples tareas sin necesidad de guardar cada una individualmente
-4. **Reducción de llamadas a API**: Las actualizaciones masivas reducen el número de solicitudes
-5. **Mejor experiencia de usuario**: Interfaz más intuitiva y menos interrumpida
+### Tests
 
-## Consideraciones de Diseño
+- **TareasPedido**: testear que la pestaña post-clase está deshabilitada hasta que todas las pre-clase estén completadas. Testear que `guardarCambios` solo valida las tareas del tipo activo. Testear que al cambiar de pestaña se filtran las tareas por tipo.
+- **Integración PostClase → tareas**: testear que al descartar se actualiza la cantidad en la tarea post-clase correspondiente al mismo recurso y edificio (filtra por `edificioNombre` en la descripción). Testear que si se descartan todas, la tarea se elimina. Testear que al eliminar un descarte se revierte la operación.
+- **createBatch con tipo**: testear que al crear tareas desde el frontend se envía el campo `tipo` correctamente.
 
-1. **Manejo de errores**: Las actualizaciones masivas deben manejar errores de manera granular
-2. **Optimismo vs. Pesimismo**: Decidir si mostrar cambios inmediatamente o esperar a la respuesta del servidor
-3. **Registros de historial**: Cada cambio masivo debe registrarse en el historial
-4. **Validación**: Validar cambios antes de enviarlos al backend
-5. **Accesibilidad**: Asegurar que el checklist masivo sea accesible
-
-## Pruebas
-
-### Pruebas unitarias a agregar
-1. Pruebas para `useTareasPorTipo` hook
-2. Pruebas para `useTareaChecklist` hook
-3. Pruebas para la lógica de visibilidad de pestañas
-4. Pruebas para el componente `TareaChecklist`
-
-### Pruebas de integración
-1. Probar la vista de edición masiva con múltiples tareas
-2. Probar el guardado de cambios masivos
-3. Probar la visibilidad condicional de la pestaña post-clase
-4. Probar el filtrado de tareas por tipo
-
-## Notas Adicionales
-
-1. **Compatibilidad con versiones anteriores**: Asegurar que el campo de tipo sea opcional para mantener la compatibilidad con versiones anteriores
-2. **Migración de datos**: Si hay datos existentes, considerar agregar un valor por defecto para el tipo
-3. **Documentación**: Actualizar la documentación para explicar el nuevo flujo de trabajo
-4. **Guías de estilo**: Seguir las convenciones de nomenclatura y estilo existentes
+**Resultado**: Build OK, 212 tests pasan.

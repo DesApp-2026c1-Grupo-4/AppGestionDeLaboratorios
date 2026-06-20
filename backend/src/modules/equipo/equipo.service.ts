@@ -122,11 +122,9 @@ export class EquipoService {
     if (!equipo || equipo.usosRestantes <= 0) return;
     equipo.usosRestantes -= 1;
     await this.equipoRepository.save(equipo);
-    await this.historialEquipoService.createUso(
-      equipoId,
-      equipo.usosRestantes,
-      pedidoId,
-    );
+    if (pedidoId) {
+      await this.historialEquipoService.deleteUso(equipoId, pedidoId);
+    }
     if (equipo.usosRestantes === 0) {
       equipo.estado = EstadoEquipo.MANTENIMIENTO;
       await this.historialEquipoService.createAutomatico(equipoId);
