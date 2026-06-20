@@ -1,0 +1,43 @@
+import {
+  Entity,
+  PrimaryGeneratedColumn,
+  Column,
+  CreateDateColumn,
+} from 'typeorm';
+import { ApiProperty } from '@nestjs/swagger';
+
+export type UsuarioRol = 'Docente' | 'Mantenimiento' | 'Gestor';
+
+@Entity('usuarios')
+export class Usuario {
+  @ApiProperty({ description: 'ID del usuario' })
+  @PrimaryGeneratedColumn()
+  id!: number;
+
+  @ApiProperty({ description: 'Email del usuario' })
+  @Column({ length: 255, unique: true })
+  email!: string;
+
+  @Column({ length: 255, select: false })
+  password!: string;
+
+  @ApiProperty({ description: 'Rol del usuario' })
+  @Column({ type: 'varchar', length: 50 })
+  rol!: UsuarioRol;
+
+  @ApiProperty({ description: 'ID del docente asociado (solo rol Docente)' })
+  @Column({ type: 'int', nullable: true })
+  docenteId?: number;
+
+  @ApiProperty({ description: 'ID del personal de mantenimiento (solo rol Mantenimiento)' })
+  @Column({ type: 'int', nullable: true })
+  personalMantenimientoId?: number;
+
+  @ApiProperty({ description: 'Nombre del gestor (solo rol Gestor)' })
+  @Column({ length: 255, nullable: true })
+  gestorNombre?: string;
+
+  @ApiProperty({ description: 'Fecha de creación' })
+  @CreateDateColumn()
+  creadoEn!: Date;
+}
