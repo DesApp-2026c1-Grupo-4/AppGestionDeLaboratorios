@@ -10,19 +10,15 @@ export function LoginLayout({ children }: LoginLayoutProps) {
   const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
   const isTablet = useMediaQuery(theme.breakpoints.between("sm", "md"));
 
-  const imageWidth = isTablet ? "35%" : "40%";
-  const formWidth = isTablet ? "65%" : "60%";
-
   if (isMobile) {
     return (
       <Box
         sx={{
-          height: "100vh",
+          minHeight: "100vh",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
           position: "relative",
-          overflow: "hidden",
           backgroundImage: "url(/imagen-fondo-login.png)",
           backgroundSize: "cover",
           backgroundPosition: "center",
@@ -42,8 +38,8 @@ export function LoginLayout({ children }: LoginLayoutProps) {
             zIndex: 1,
             width: "100%",
             maxWidth: 400,
-            px: 2,
-            py: 3.5,
+            px: 3,
+            py: 6,
           }}
         >
           {children}
@@ -52,13 +48,14 @@ export function LoginLayout({ children }: LoginLayoutProps) {
     );
   }
 
+  const imageWidth = isTablet ? "35%" : "40%";
+  const formWidth = isTablet ? "65%" : "60%";
+
   return (
     <Box
       sx={{
         display: "flex",
-        height: "100vh",
-        overflow: "hidden",
-        position: "relative",
+        minHeight: "100vh",
       }}
     >
       <Box
@@ -70,7 +67,20 @@ export function LoginLayout({ children }: LoginLayoutProps) {
           backgroundPosition: "center",
           backgroundRepeat: "no-repeat",
         }}
-      />
+      >
+        <Box
+          sx={{
+            position: "absolute",
+            inset: 0,
+            background: `linear-gradient(90deg,
+              rgba(244,246,248,0) 0%,
+              rgba(244,246,248,0.1) 35%,
+              rgba(244,246,248,0.6) 60%,
+              rgba(244,246,248,1) 80%
+            )`,
+          }}
+        />
+      </Box>
       <Box
         sx={{
           width: formWidth,
@@ -79,30 +89,14 @@ export function LoginLayout({ children }: LoginLayoutProps) {
           flexDirection: "column",
           alignItems: "center",
           justifyContent: "center",
-          px: isTablet ? 4 : { xs: 3, md: 8 },
-          py: 3.5,
+          px: isTablet ? 4 : 6,
+          py: 4,
         }}
       >
-        <Box sx={{ width: "100%", maxWidth: 400 }}>
+        <Box sx={{ width: "100%", maxWidth: 440 }}>
           {children}
         </Box>
       </Box>
-      <Box
-        sx={{
-          position: "absolute",
-          inset: 0,
-          background: `linear-gradient(90deg,
-            rgba(244,246,248,0) 0%,
-            rgba(244,246,248,0) 50%,
-            rgba(244,246,248,0.2) 55%,
-            rgba(244,246,248,0.5) 65%,
-            rgba(244,246,248,0.85) 78%,
-            rgba(244,246,248,1) 90%
-          )`,
-          pointerEvents: "none",
-          zIndex: 1,
-        }}
-      />
     </Box>
   );
 }

@@ -3,7 +3,7 @@ import ScienceIcon from "@mui/icons-material/Science";
 
 export function LoginHeader() {
   return (
-    <Box sx={{ textAlign: "center", mb: 3.5 }}>
+    <Box sx={{ textAlign: "center", mb: 4 }}>
       <ScienceIcon
         sx={{
           fontSize: 48,

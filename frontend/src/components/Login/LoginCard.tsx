@@ -48,7 +48,7 @@ export function LoginCard({ onForgotPassword }: LoginCardProps) {
       elevation={0}
       sx={{
         borderRadius: 4,
-        p: { xs: 2.5, sm: 3.5 },
+        p: { xs: 3, sm: 4 },
         backgroundColor: "rgba(255,255,255,0.92)",
         backdropFilter: "blur(10px)",
         boxShadow: "0 10px 40px rgba(0,0,0,0.08)",
@@ -57,7 +57,7 @@ export function LoginCard({ onForgotPassword }: LoginCardProps) {
       <Box
         component="form"
         onSubmit={handleSubmit(onSubmit)}
-        sx={{ display: "flex", flexDirection: "column", gap: 2.5 }}
+        sx={{ display: "flex", flexDirection: "column", gap: 3 }}
       >
         <Typography variant="h6" sx={{ fontWeight: 600, textAlign: "center" }}>
           Iniciar sesión
@@ -155,7 +155,7 @@ export function LoginCard({ onForgotPassword }: LoginCardProps) {
           fullWidth
           disabled={loading}
           sx={{
-            height: 50,
+            height: 56,
             borderRadius: 3,
             textTransform: "none",
             fontSize: "1rem",
