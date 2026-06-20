@@ -297,10 +297,7 @@ export const apiTareas = {
 
   updateBatchEstado: (pedidoId: number, estado: 'pendiente' | 'completada', tipo?: 'pre-clase' | 'post-clase') => {
     const query = tipo ? `?tipo=${tipo}` : '';
-    return fetchJson<{ actualizadas: number }>(`/tareas/pedido/${pedidoId}/batch-estado${query}`, {
-      method: 'PATCH',
-      body: JSON.stringify({ estado }),
-    });
+    return api.patch<{ actualizadas: number }>(`/tareas/pedido/${pedidoId}/batch-estado${query}`, { estado }).then(r => r.data);
   },
 
   delete: (id: number) =>
