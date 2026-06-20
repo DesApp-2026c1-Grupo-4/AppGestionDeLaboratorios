@@ -1,273 +1,143 @@
-Especificación de la pantalla de Login - GestionLab
-Objetivo
-
-Diseñar una pantalla de login moderna para GestionLab, manteniendo la identidad visual de la Universidad Nacional de Hurlingham y una estética relacionada con laboratorios de biología y química.
-
-La interfaz debe conservar la misma apariencia tanto en escritorio como en dispositivos móviles mediante un diseño responsive.
-
-Estructura General
-
-La pantalla se divide en dos zonas principales:
-
-Imagen del laboratorio ubicada a la izquierda.
-Sección del login ubicada a la derecha.
-
-La imagen debe difuminarse gradualmente hacia la derecha para permitir una correcta lectura del formulario.
-
-Diseño Desktop
-Distribución
-Sección izquierda (40%)
-
-Contiene una imagen relacionada con laboratorios.
-
-Elementos visibles:
-
-Microscopio.
-Tubos de ensayo.
-Material de laboratorio.
-Reactivos.
-Elementos científicos.
-
-La imagen debe desvanecerse progresivamente hacia la derecha mediante un gradiente blanco.
-
-Sección derecha (60%)
-
-Contiene:
-
-Logo oficial de la Universidad Nacional de Hurlingham.
-Título principal.
-Subtítulo.
-Tarjeta del formulario de login.
-Mensaje institucional inferior.
-Encabezado
-Logo
-
-Debe mostrarse por encima del título principal.
-
-Imagen:
-
-unahur-logo.png
-Título
-GestionLab
-
-Color principal:
-
-#00843D
-
-Tipografía:
-
-Inter
-Roboto
-Poppins
-
-Peso:
-
-font-weight: 700;
-Subtítulo
-Gestión de Laboratorios de Docencia
-
-Color:
-
-#4B5563
-Tarjeta del Login
-
-La tarjeta debe tener apariencia flotante.
-
-Estilos
-background: rgba(255,255,255,.92);
-backdrop-filter: blur(10px);
-
-border-radius: 20px;
-
-box-shadow:
-0 10px 40px rgba(0,0,0,.08);
-
-padding: 40px;
-Campos del formulario
-Email
-
-Placeholder:
-
-Email
-
-Icono:
-
-Usuario.
-Contraseña
-
-Placeholder:
-
-Contraseña
-
-Iconos:
-
-Candado.
-Mostrar/Ocultar contraseña.
-Opciones adicionales
-
-Checkbox:
-
-Recordarme
-
-Enlace:
-
-¿Olvidaste tu contraseña?
-Botón principal
-
-Texto:
-
-Ingresar
-
-Color:
-
-background: #00843D;
-
-Hover:
-
-background: #006A31;
-
-Radio:
-
-border-radius: 12px;
-
-Altura aproximada:
-
-56px
-Mensaje inferior
-
-Texto:
-
-Organizamos recursos, potenciamos la ciencia y la enseñanza
-
-Acompañado por un ícono de laboratorio.
-
-Fondo
-
-La imagen del laboratorio ocupa toda la pantalla.
-
-Debe utilizarse un gradiente para producir una transición suave.
-
-Ejemplo:
-
-background:
-linear-gradient(
-90deg,
-rgba(255,255,255,0) 0%,
-rgba(255,255,255,.25) 35%,
-rgba(255,255,255,.85) 55%,
-rgba(255,255,255,1) 70%
-),
-url("/images/laboratorio-login.jpg");
-
-background-size: cover;
-background-position: center;
-Responsive
-Desktop
-
-Resolución:
-
-1200px en adelante
-
-Distribución:
-
-Imagen | Login
-Laptop
-
-Resolución:
-
-992px - 1199px
-
-La distribución se mantiene.
-
-Se reducen:
-
-Tamaños de fuente.
-Ancho de la tarjeta.
-Tablet
-
-Resolución:
-
-768px - 991px
-
-La imagen continúa visible.
-
-Distribución:
-
-Imagen 35% | Formulario 65%
-Mobile
-
-Resolución:
-
-Menor a 768px
-
-La imagen pasa a ser el fondo completo.
-
-Se agrega una capa blanca semitransparente.
-
-El contenido queda centrado vertical y horizontalmente.
-
-Distribución:
-
-Logo UNAHUR
-
-GestionLab
-
-Gestión de Laboratorios de Docencia
-
-Card Login
-
-Organizamos recursos, potenciamos la ciencia y la enseñanza
-Paleta de colores
-Verde institucional
-#00843D
-Azul institucional
-#00A7E1
-Gris oscuro
-#3E4651
-Fondo
-#F7F9FB
-Componentes React
-LoginPage
-│
-├── BackgroundLab
-│
-├── LoginContent
-│
-│     ├── UnahurLogo
-│     ├── LoginHeader
-│     │
-│     ├── LoginCard
-│     │     ├── EmailField
-│     │     ├── PasswordField
-│     │     ├── RememberMe
-│     │     └── LoginButton
-│     │
-│     └── FooterMessage
-Estructura recomendada
-src
-│
-├── assets
-│     ├── unahur-logo.png
-│     └── laboratorio-login.jpg
-│
-├── pages
-│     └── LoginPage.jsx
-│
-├── components
-│     ├── LoginHeader.jsx
-│     ├── LoginCard.jsx
-│     ├── LoginFooter.jsx
-│     └── BackgroundLab.jsx
-│
-├── styles
-│     ├── login.css
-│     └── loginResponsive.css
-│
-└── App.jsx
-Requisitos
-Mantener la identidad visual de la UNAHUR.
-Utilizar colores institucionales.
-Mantener la imagen del laboratorio con transición difuminada.
-Diseño limpio y moderno.
-Apariencia consistente entre desktop, tablet y dispositivos móviles.
-Mantener una experiencia visual similar a la maqueta de referencia.
+# Plan: Pantalla de Login responsive con imagen difuminada
+
+## Objetivo
+
+Rediseñar la pantalla de Login de GestionLab con un layout moderno de dos zonas (imagen + formulario), imagen de fondo difuminada con gradiente hacia la derecha, diseño responsive para todos los breakpoints, y colores acordes a la app actual (`#1976d2` primary, `#f4f6f8` fondo).
+
+## Paleta de colores
+
+| Elemento | Color |
+|----------|-------|
+| Primary (botón, título) | `#1976d2` |
+| Fondo sección formulario | `#f4f6f8` |
+| Texto subtítulo | `#4B5563` |
+| Fondo tarjeta | `rgba(255,255,255,.92)` |
+
+## Assets
+
+| Archivo | Ruta |
+|---------|------|
+| Imagen fondo laboratorio | `frontend/public/imagen-fondo-login.png` |
+
+## Archivos a crear
+
+| Archivo | Propósito |
+|---------|-----------|
+| `frontend/src/components/Login/LoginLayout.tsx` | Layout con imagen de fondo + gradiente difuminado + diseño responsive |
+| `frontend/src/components/Login/LoginHeader.tsx` | Logo + título "GestionLab" + subtítulo |
+| `frontend/src/components/Login/LoginCard.tsx` | Tarjeta flotante con formulario completo |
+| `frontend/src/components/Login/LoginFooter.tsx` | Mensaje institucional inferior |
+
+## Archivos a modificar
+
+| Archivo | Cambio |
+|---------|--------|
+| `frontend/src/pages/Login.tsx` | Reescribir como orquestador de componentes |
+| `frontend/src/theme.ts` | Agregar fuentes Inter / Poppins |
+| `frontend/src/App.tsx` | Ocultar Navbar en rutas `/` y `/login` |
+
+---
+
+## Diseño responsive
+
+### Desktop (>=900px)
+- Flex horizontal: imagen 40% izquierda + formulario 60% derecha
+- Imagen con `background-size: cover` y gradiente:
+  ```
+  linear-gradient(90deg,
+    rgba(244,246,248,0) 0%,
+    rgba(244,246,248,0.1) 35%,
+    rgba(244,246,248,0.6) 60%,
+    rgba(244,246,248,1) 80%
+  )
+  ```
+- Formulario centrado verticalmente en zona derecha
+
+### Tablet (600px - 899px)
+- Misma estructura pero imagen 35% | formulario 65%
+- Padding y tamaños de fuente reducidos
+
+### Mobile (<600px)
+- Imagen como fondo de pantalla completa
+- Capa blanca semitransparente `rgba(255,255,255,0.88)` overlay
+- Contenido centrado vertical y horizontalmente
+- Sin columna izquierda
+
+---
+
+## Estructura de componentes
+
+```
+Login.tsx (orquestador)
+├── LoginLayout.tsx
+│   ├── Box imagen + gradiente (desktop) / overlay (mobile)
+│   ├── Box contenido derecho
+│   │   ├── LoginHeader.tsx
+│   │   │   └── Typography "GestionLab" + subtítulo
+│   │   ├── LoginCard.tsx (Paper flotante)
+│   │   │   ├── TextField email (con icono Person)
+│   │   │   ├── TextField password (con toggle visibilidad)
+│   │   │   ├── Checkbox "Recordarme" + Link "¿Olvidaste tu contraseña?"
+│   │   │   └── Button "Ingresar" (con loading state)
+│   │   └── LoginFooter.tsx
+```
+
+---
+
+## Secuencia de commits
+
+| # | Commit | Archivos |
+|---|--------|----------|
+| 1 | `feat(login): agregar imagen de fondo laboratorio-login.png` | `public/imagen-fondo-login.png` |
+| 2 | `feat(login): actualizar theme con tipografía Inter y Poppins` | `src/theme.ts` |
+| 3 | `feat(login): crear LoginLayout con fondo, gradiente difuminado y responsive` | `src/components/Login/LoginLayout.tsx` |
+| 4 | `feat(login): crear LoginHeader con logo UNAHUR y título` | `src/components/Login/LoginHeader.tsx` |
+| 5 | `feat(login): crear LoginFooter con mensaje institucional` | `src/components/Login/LoginFooter.tsx` |
+| 6 | `feat(login): crear LoginCard con estructura de Paper flotante` | `src/components/Login/LoginCard.tsx` |
+| 7 | `feat(login): agregar campo email con icono a LoginCard` | `src/components/Login/LoginCard.tsx` |
+| 8 | `feat(login): agregar campo password con toggle de visibilidad` | `src/components/Login/LoginCard.tsx` |
+| 9 | `feat(login): agregar checkbox Recordarme y enlace ¿Olvidaste contraseña?` | `src/components/Login/LoginCard.tsx` |
+| 10 | `feat(login): agregar botón Ingresar con estado de loading` | `src/components/Login/LoginCard.tsx` |
+| 11 | `feat(login): integrar react-hook-form con Controller y validación` | `src/components/Login/LoginCard.tsx` |
+| 12 | `feat(login): integrar SnackbarGlobal para errores y éxito` | `src/components/Login/LoginCard.tsx` |
+| 13 | `feat(login): reescribir Login.tsx como orquestador de subcomponentes` | `src/pages/Login.tsx` |
+| 14 | `fix(navbar): ocultar Navbar en rutas de login` | `src/App.tsx` |
+| 15 | `fix(login): ajustes responsive para tablet y mobile` | `src/components/Login/LoginLayout.tsx` |
+| 16 | `fix(login): corregir errores de tipo y build detectados` | Varios |
+
+---
+
+## Detalle del gradiente difuminado
+
+El efecto de difuminado se logra con un pseudo-elemento (`Box` absoluto) sobre la imagen:
+
+```tsx
+<Box
+  sx={{
+    position: 'absolute',
+    inset: 0,
+    background: 'linear-gradient(90deg, ...)',
+  }}
+/>
+```
+
+En mobile el gradiente se reemplaza por un overlay blanco uniforme:
+
+```tsx
+<Box
+  sx={{
+    position: 'absolute',
+    inset: 0,
+    bgcolor: 'rgba(255,255,255,0.88)',
+  }}
+/>
+```
+
+## Consideraciones
+
+- No se requiere logo UNAHUR externo; se omite si no hay asset disponible.
+- La tarjeta usa Paper de MUI con estilos `borderRadius: 20px` y `boxShadow`.
+- Los iconos de los campos se implementan con MUI `InputProps.startAdornment`.
+- El toggle de password usa `IconButton` con `Visibility` / `VisibilityOff`.
+- Los errores se muestran mediante `SnackbarGlobal` (ya existente en la app).
+- El estado de carga del botón usa `CircularProgress` de 24px dentro del Button.
