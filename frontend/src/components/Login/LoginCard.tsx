@@ -5,6 +5,9 @@ import PersonIcon from "@mui/icons-material/Person";
 import LockIcon from "@mui/icons-material/Lock";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
+import { useSnackbar } from "../../hooks/useSnackbar";
+import { login, getRoleHome } from "../../utils/auth";
+import { useNavigate } from "react-router-dom";
 
 interface LoginFormValues {
   email: string;
@@ -12,15 +15,28 @@ interface LoginFormValues {
 }
 
 export function LoginCard() {
+  const navigate = useNavigate();
+  const { mostrarSnackbar } = useSnackbar();
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [loading, setLoading] = useState(false);
   const { control, handleSubmit, formState: { errors } } = useForm<LoginFormValues>({
     defaultValues: { email: "", password: "" },
   });
 
-  const onSubmit = async (_data: LoginFormValues) => {
+  const onSubmit = async (data: LoginFormValues) => {
     setLoading(true);
-    setTimeout(() => setLoading(false), 1000);
+    try {
+      await login(data.email, data.password);
+      mostrarSnackbar("Inicio de sesión exitoso", "success");
+      navigate(getRoleHome(), { replace: true });
+    } catch (err) {
+      mostrarSnackbar(
+        err instanceof Error ? err.message : "Error al iniciar sesión",
+        "error"
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
