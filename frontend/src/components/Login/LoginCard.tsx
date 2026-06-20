@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { Paper, TextField, Box, Typography, InputAdornment, IconButton, FormControlLabel, Checkbox, Link, Button, CircularProgress } from "@mui/material";
 import PersonIcon from "@mui/icons-material/Person";
@@ -23,14 +23,28 @@ export function LoginCard({ onForgotPassword }: LoginCardProps) {
   const { mostrarSnackbar } = useSnackbar();
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [loading, setLoading] = useState(false);
-  const { control, handleSubmit, formState: { errors } } = useForm<LoginFormValues>({
+  const [rememberEmail, setRememberEmail] = useState(false);
+  const { control, handleSubmit, setValue, formState: { errors } } = useForm<LoginFormValues>({
     defaultValues: { email: "", password: "" },
   });
+
+  useEffect(() => {
+    const saved = localStorage.getItem("remembered_email");
+    if (saved) {
+      setValue("email", saved);
+      setRememberEmail(true);
+    }
+  }, [setValue]);
 
   const onSubmit = async (data: LoginFormValues) => {
     setLoading(true);
     try {
       await login(data.email, data.password);
+      if (rememberEmail) {
+        localStorage.setItem("remembered_email", data.email);
+      } else {
+        localStorage.removeItem("remembered_email");
+      }
       mostrarSnackbar("Inicio de sesión exitoso", "success");
       navigate(getRoleHome(), { replace: true });
     } catch (err) {
@@ -137,7 +151,13 @@ export function LoginCard({ onForgotPassword }: LoginCardProps) {
           }}
         >
           <FormControlLabel
-            control={<Checkbox size="small" />}
+            control={
+              <Checkbox
+                size="small"
+                checked={rememberEmail}
+                onChange={(e) => setRememberEmail(e.target.checked)}
+              />
+            }
             label="Recordarme"
             slotProps={{ typography: { sx: { fontSize: "0.9rem" } } }}
           />
