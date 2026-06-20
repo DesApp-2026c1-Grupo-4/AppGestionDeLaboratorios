@@ -6,6 +6,21 @@ export interface AppUser {
   docenteNombre?: string;
   personalMantenimientoId?: number;
   personalMantenimientoNombre?: string;
+  id?: number;
+  email?: string;
+  gestorNombre?: string;
+}
+
+export interface AuthResponse {
+  access_token: string;
+  user: {
+    id: number;
+    email: string;
+    rol: string;
+    docenteId?: number;
+    personalMantenimientoId?: number;
+    gestorNombre?: string;
+  };
 }
 
 export function getCurrentUser(): AppUser | null {
@@ -23,4 +38,63 @@ export function getRoleHome(): string {
   if (user.role === "Docente") return "/docente";
   if (user.role === "Mantenimiento") return "/mantenimiento";
   return "/gestor";
+}
+
+function mapBackendUser(backendUser: AuthResponse['user']): AppUser {
+  return {
+    role: backendUser.rol as AppUserRole,
+    id: backendUser.id,
+    email: backendUser.email,
+    docenteId: backendUser.docenteId,
+    personalMantenimientoId: backendUser.personalMantenimientoId,
+    gestorNombre: backendUser.gestorNombre,
+  };
+}
+
+export async function login(email: string, password: string): Promise<AuthResponse> {
+  const response = await fetch('http://localhost:3000/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password }),
+  });
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({ message: 'Credenciales inválidas' }));
+    throw new Error(error.message || 'Credenciales inválidas');
+  }
+  const data: AuthResponse = await response.json();
+  localStorage.setItem('access_token', data.access_token);
+  const appUser = mapBackendUser(data.user);
+  localStorage.setItem('user', JSON.stringify(appUser));
+  return data;
+}
+
+export function logout(): void {
+  localStorage.removeItem('access_token');
+  localStorage.removeItem('user');
+  window.location.href = '/login';
+}
+
+export function getToken(): string | null {
+  return localStorage.getItem('access_token');
+}
+
+export function getTokenPayload(): Record<string, unknown> | null {
+  try {
+    const token = getToken();
+    if (!token) return null;
+    const payload = JSON.parse(atob(token.split('.')[1]));
+    return payload;
+  } catch {
+    return null;
+  }
+}
+
+export function isAuthenticated(): boolean {
+  const token = getToken();
+  if (!token) return false;
+  const payload = getTokenPayload();
+  if (!payload) return false;
+  const exp = payload.exp as number;
+  if (exp * 1000 < Date.now()) return false;
+  return true;
 }
