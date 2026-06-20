@@ -1,4 +1,4 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { Injectable, UnauthorizedException, NotFoundException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { UsuarioService } from '../usuario/usuario.service';
@@ -37,5 +37,22 @@ export class AuthService {
       access_token: this.jwtService.sign(payload),
       user,
     };
+  }
+
+  async forgotPassword(email: string): Promise<{ message: string }> {
+    const user = await this.usuarioService.findByEmail(email);
+    if (!user) {
+      return { message: 'Si el email existe, recibirás instrucciones' };
+    }
+    return { message: 'Si el email existe, recibirás instrucciones' };
+  }
+
+  async resetPassword(email: string, newPassword: string): Promise<{ message: string }> {
+    const user = await this.usuarioService.findByEmail(email);
+    if (!user) {
+      throw new NotFoundException('Usuario no encontrado');
+    }
+    await this.usuarioService.update(user.id, { password: newPassword } as Partial<Usuario>);
+    return { message: 'Contraseña actualizada correctamente' };
   }
 }
