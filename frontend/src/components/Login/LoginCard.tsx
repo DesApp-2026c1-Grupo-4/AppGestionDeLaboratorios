@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Paper, TextField, Box, Typography, InputAdornment, IconButton, FormControlLabel, Checkbox, Link } from "@mui/material";
+import { Paper, TextField, Box, Typography, InputAdornment, IconButton, FormControlLabel, Checkbox, Link, Button, CircularProgress } from "@mui/material";
 import PersonIcon from "@mui/icons-material/Person";
 import LockIcon from "@mui/icons-material/Lock";
 import VisibilityIcon from "@mui/icons-material/Visibility";
@@ -9,6 +9,14 @@ export function LoginCard() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [passwordVisible, setPasswordVisible] = useState(false);
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email || !password) return;
+    setLoading(true);
+    setTimeout(() => setLoading(false), 1000);
+  };
 
   return (
     <Paper
@@ -22,6 +30,8 @@ export function LoginCard() {
       }}
     >
       <Box
+        component="form"
+        onSubmit={handleSubmit}
         sx={{ display: "flex", flexDirection: "column", gap: 3 }}
       >
         <Typography variant="h6" sx={{ fontWeight: 600, textAlign: "center" }}>
@@ -92,6 +102,22 @@ export function LoginCard() {
             ¿Olvidaste tu contraseña?
           </Link>
         </Box>
+        <Button
+          type="submit"
+          variant="contained"
+          size="large"
+          fullWidth
+          disabled={loading}
+          sx={{
+            height: 56,
+            borderRadius: 3,
+            textTransform: "none",
+            fontSize: "1rem",
+            fontWeight: 600,
+          }}
+        >
+          {loading ? <CircularProgress size={24} color="inherit" /> : "Ingresar"}
+        </Button>
       </Box>
     </Paper>
   );
