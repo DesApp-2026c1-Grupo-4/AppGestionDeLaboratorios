@@ -41,9 +41,9 @@ export function LoginLayout({ children }: LoginLayoutProps) {
             position: "relative",
             zIndex: 1,
             width: "100%",
-            maxWidth: 380,
+            maxWidth: 400,
             px: 2,
-            py: 2,
+            py: 3.5,
           }}
         >
           {children}
@@ -80,7 +80,7 @@ export function LoginLayout({ children }: LoginLayoutProps) {
           alignItems: "center",
           justifyContent: "center",
           px: isTablet ? 4 : { xs: 3, md: 8 },
-          py: 2,
+          py: 3.5,
         }}
       >
         <Box sx={{ width: "100%", maxWidth: 400 }}>
