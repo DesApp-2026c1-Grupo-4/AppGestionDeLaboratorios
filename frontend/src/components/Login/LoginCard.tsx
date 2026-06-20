@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Paper, TextField, Box, Typography, InputAdornment, IconButton } from "@mui/material";
+import { Paper, TextField, Box, Typography, InputAdornment, IconButton, FormControlLabel, Checkbox, Link } from "@mui/material";
 import PersonIcon from "@mui/icons-material/Person";
 import LockIcon from "@mui/icons-material/Lock";
 import VisibilityIcon from "@mui/icons-material/Visibility";
@@ -73,6 +73,25 @@ export function LoginCard() {
             },
           }}
         />
+        <Box
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+          }}
+        >
+          <FormControlLabel
+            control={<Checkbox size="small" />}
+            label="Recordarme"
+          />
+          <Link
+            href="#"
+            variant="body2"
+            sx={{ color: "primary.main", textDecoration: "none" }}
+          >
+            ¿Olvidaste tu contraseña?
+          </Link>
+        </Box>
       </Box>
     </Paper>
   );
