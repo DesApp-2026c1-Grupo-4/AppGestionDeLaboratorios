@@ -89,6 +89,30 @@ export function getTokenPayload(): Record<string, unknown> | null {
   }
 }
 
+export async function forgotPassword(email: string): Promise<{ message: string }> {
+  const response = await fetch('http://localhost:3000/auth/forgot-password', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email }),
+  });
+  if (!response.ok) {
+    throw new Error('Error al solicitar restablecimiento');
+  }
+  return response.json();
+}
+
+export async function resetPassword(email: string, newPassword: string): Promise<{ message: string }> {
+  const response = await fetch('http://localhost:3000/auth/reset-password', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, newPassword }),
+  });
+  if (!response.ok) {
+    throw new Error('Error al restablecer la contraseña');
+  }
+  return response.json();
+}
+
 export function isAuthenticated(): boolean {
   const token = getToken();
   if (!token) return false;
