@@ -1,8 +1,9 @@
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { ThemeProvider, CssBaseline } from "@mui/material";
 import { theme } from "./theme";
 import { Navbar } from "./components/Navbar";
 import { SnackbarProvider } from "./components/SnackbarGlobal";
+import type { ReactNode } from "react";
 import { FormPedido } from "./pages/FormPedido/FormPedido";
 import { ListaPedidos } from "./pages/ListaPedidos";
 import { DetallePedido } from "./pages/DetallePedido";
@@ -23,13 +24,25 @@ import { GestorHome } from "./pages/GestorHome";
 import { MisPedidos } from "./pages/MisPedidos";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 
+function Layout({ children }: { children: ReactNode }) {
+  const location = useLocation();
+  const isLoginPage = location.pathname === "/" || location.pathname === "/login";
+
+  return (
+    <>
+      {!isLoginPage && <Navbar />}
+      {children}
+    </>
+  );
+}
+
 function App() {
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
       <SnackbarProvider>
       <BrowserRouter>
-        <Navbar />
+        <Layout>
         <Routes>
           <Route path="/" element={<Login />} />
           <Route path="/login" element={<Login />} />
@@ -187,6 +200,7 @@ function App() {
           />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </Layout>
       </BrowserRouter>
       </SnackbarProvider>
     </ThemeProvider>
