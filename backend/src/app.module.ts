@@ -12,6 +12,7 @@ import { HistorialModule } from './modules/historial/historial.module';
 import { TareaModule } from './modules/tarea/tarea.module';
 import { ReservaModule } from './modules/reserva/reserva.module';
 import { PersonalMantenimientoModule } from './modules/personal-mantenimiento/personal-mantenimiento.module';
+import { UsuarioModule } from './modules/usuario/usuario.module';
 import { HistorialEquipoModule } from './modules/historial-equipo/historial-equipo.module';
 import { ReactivoSustanciaModule } from './modules/reactivo-sustancia/reactivo-sustancia.module';
 
@@ -28,6 +29,7 @@ import { ReactivoSustanciaModule } from './modules/reactivo-sustancia/reactivo-s
       synchronize: true,
     }),
     HistorialEquipoModule,
+    UsuarioModule,
     DocenteModule,
     EdificioModule,
     LaboratorioModule,
