@@ -272,7 +272,7 @@ export const apiHistorial = {
 export const apiTareas = {
   getByPedido: (pedidoId: number, tipo?: 'pre-clase' | 'post-clase') => {
     const query = tipo ? `?tipo=${tipo}` : '';
-    return fetchJson<Tarea[]>(`/tareas/pedido/${pedidoId}${query}`);
+    return api.get<Tarea[]>(`/tareas/pedido/${pedidoId}${query}`).then(r => r.data);
   },
 
   getProgreso: (pedidoId: number, tipo?: 'pre-clase' | 'post-clase') => {
