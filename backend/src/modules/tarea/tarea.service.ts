@@ -21,6 +21,8 @@ import {
 } from './dto/tarea.dto';
 import { EquipoService } from '../equipo/equipo.service';
 import { ReservaEquipo } from '../reserva/entities/reserva-equipo.entity';
+import { MovimientoStock } from '../stock/movimiento-stock.entity';
+import { ReactivoSustancia } from '../reactivo-sustancia/reactivo-sustancia.entity';
 
 export interface ProgresoTareas {
   total: number;
@@ -40,6 +42,10 @@ export class TareaService {
     private readonly recursoRepository: Repository<Recurso>,
     @InjectRepository(ReservaEquipo)
     private readonly reservaEquipoRepository: Repository<ReservaEquipo>,
+    @InjectRepository(MovimientoStock)
+    private readonly movimientoStockRepository: Repository<MovimientoStock>,
+    @InjectRepository(ReactivoSustancia)
+    private readonly reactivoSustanciaRepository: Repository<ReactivoSustancia>,
     @Inject(forwardRef(() => HistorialService))
     private readonly historialService: HistorialService,
     private readonly equipoService: EquipoService,
@@ -75,6 +81,25 @@ export class TareaService {
     return tareas.map((t) => this.excludeTareaKeys(t));
   }
 
+  async findByPedidoAndTipo(pedidoId: number, tipo: string): Promise<Tarea[]> {
+    const pedido = await this.pedidoRepository.findOneBy({ id: pedidoId });
+    if (!pedido) {
+      throw new NotFoundException({
+        statusCode: 404,
+        message: `Pedido con ID ${pedidoId} no encontrado`,
+        error: 'Not Found',
+      });
+    }
+
+    const tareas = await this.tareaRepository.find({
+      where: { pedidoId, tipo },
+      relations: ['recurso', 'recurso.tipo'],
+      order: { creadoEn: 'ASC' },
+    });
+
+    return tareas.map((t) => this.excludeTareaKeys(t));
+  }
+
   async create(createDto: CreateTareaDto): Promise<Tarea> {
     const pedido = await this.pedidoRepository.findOneBy({
       id: createDto.pedidoId,
@@ -92,6 +117,7 @@ export class TareaService {
       descripcion: createDto.descripcion,
       estado: EstadoTarea.PENDIENTE,
       recursoId: createDto.recursoId,
+      tipo: createDto.tipo || 'pre-clase',
     });
 
     const savedTarea = await this.tareaRepository.save(tarea);
@@ -123,6 +149,7 @@ export class TareaService {
         descripcion: t.descripcion,
         estado: EstadoTarea.PENDIENTE,
         recursoId: t.recursoId,
+        tipo: t.tipo || 'pre-clase',
       }),
     );
 
@@ -169,6 +196,9 @@ export class TareaService {
     }
     if (updateDto.estado) {
       tarea.estado = updateDto.estado;
+    }
+    if (updateDto.tipo) {
+      tarea.tipo = updateDto.tipo;
     }
 
     const updatedTarea = await this.tareaRepository.save(tarea);
@@ -285,6 +315,7 @@ export class TareaService {
   async updateBatchEstado(
     pedidoId: number,
     updateDto: UpdateTareasBatchEstadoDto,
+    tipo?: string,
   ): Promise<{ actualizadas: number }> {
     const pedido = await this.pedidoRepository.findOneBy({ id: pedidoId });
     if (!pedido) {
@@ -302,7 +333,11 @@ export class TareaService {
 
     const nuevoEstado = updateDto.estado;
 
-    for (const tarea of tareas) {
+    const tareasFiltradas = tipo
+      ? tareas.filter((t) => t.tipo === tipo)
+      : tareas;
+
+    for (const tarea of tareasFiltradas) {
       if (!tarea.recursoId) continue;
       const recurso = tarea.recurso;
       if (recurso?.tipo?.nombre?.toLowerCase() !== 'equipo') continue;
@@ -320,15 +355,17 @@ export class TareaService {
       }
     }
 
-    const result = await this.tareaRepository.update(
-      { pedidoId },
-      { estado: nuevoEstado },
-    );
+    const where: any = { pedidoId };
+    if (tipo) where.tipo = tipo;
+
+    const result = await this.tareaRepository.update(where, {
+      estado: nuevoEstado,
+    });
 
     await this.historialService.registrarCambio(
       pedidoId,
       EventoTarea.CAMBIO_ESTADO,
-      `${result.affected} tareas actualizadas a estado ${nuevoEstado}.`,
+      `${result.affected} tareas actualizadas a estado ${nuevoEstado}${tipo ? ` (tipo: ${tipo})` : ''}.`,
     );
 
     return { actualizadas: result.affected || 0 };
@@ -336,6 +373,24 @@ export class TareaService {
 
   async getProgreso(pedidoId: number): Promise<ProgresoTareas> {
     const tareas = await this.tareaRepository.find({ where: { pedidoId } });
+
+    const total = tareas.length;
+    const completadas = tareas.filter(
+      (t) => t.estado === EstadoTarea.COMPLETADA,
+    ).length;
+    const pendientes = total - completadas;
+    const porcentaje = total > 0 ? Math.round((completadas / total) * 100) : 0;
+
+    return { total, completadas, pendientes, porcentaje };
+  }
+
+  async getProgresoPorTipo(
+    pedidoId: number,
+    tipo: string,
+  ): Promise<ProgresoTareas> {
+    const tareas = await this.tareaRepository.find({
+      where: { pedidoId, tipo },
+    });
 
     const total = tareas.length;
     const completadas = tareas.filter(
@@ -369,27 +424,178 @@ export class TareaService {
       return [];
     }
 
-    const tareasData: { descripcion: string; recursoId?: number }[] = [];
+    const reservasEquipo = await this.reservaEquipoRepository.find({
+      where: { pedidoId },
+      relations: [
+        'equipo',
+        'equipo.laboratorio',
+        'equipo.laboratorio.edificio',
+      ],
+    });
+
+    const movimientosPedido = await this.movimientoStockRepository.find({
+      where: { pedidoId },
+      relations: ['edificio'],
+    });
+
+    const tareasData: {
+      descripcion: string;
+      recursoId?: number;
+      tipo: string;
+    }[] = [];
 
     for (const pedidoRecurso of pedido.pedidoRecursos) {
       const recurso = pedidoRecurso.recurso;
       if (!recurso) continue;
 
       const tipoRecurso = recurso.tipo?.nombre?.toLowerCase() || '';
-
-      if (tipoRecurso === 'reactivo') {
-        const unidad = recurso.unidad || 'unidades';
-        const descripcion = `Preparar ${recurso.nombre} (${pedidoRecurso.cantidad} ${unidad})`;
-        tareasData.push({ descripcion, recursoId: recurso.id });
-      } else if (tipoRecurso === 'material') {
-        const unidad = recurso.unidad || 'unidades';
-        const descripcion = `Preparar ${recurso.nombre} (${pedidoRecurso.cantidad} ${unidad})`;
-        tareasData.push({ descripcion });
-      }
+      if (!tipoRecurso) continue;
 
       if (tipoRecurso === 'equipo') {
-        const descripcion = `Preparar ${pedidoRecurso.cantidad} ${recurso.nombre}`;
-        tareasData.push({ descripcion, recursoId: recurso.id });
+        const reservas = reservasEquipo.filter(
+          (r) => r.equipo?.recursoId === recurso.id,
+        );
+        const porLab = new Map<
+          string,
+          { lab: string; edif: string; count: number }
+        >();
+        for (const r of reservas) {
+          if (r.equipo?.laboratorioId === pedido.laboratorioId) continue;
+          const lab = r.equipo?.laboratorio;
+          const edif = lab?.edificio;
+          const key = `${edif?.id ?? 0}-${lab?.id ?? 0}`;
+          if (!porLab.has(key)) {
+            porLab.set(key, {
+              lab: lab?.nombre || '',
+              edif: edif?.nombre || '',
+              count: 0,
+            });
+          }
+          const entry = porLab.get(key)!;
+          entry.count++;
+        }
+        for (const [, info] of porLab) {
+          tareasData.push({
+            descripcion: `Recoger de ${info.lab} (${info.edif}) ${recurso.nombre} (${info.count} unidades)`,
+            recursoId: recurso.id,
+            tipo: 'pre-clase',
+          });
+        }
+        for (const [, info] of porLab) {
+          tareasData.push({
+            descripcion: `Devolver ${recurso.nombre} (${info.count} unidades) a ${info.lab} (${info.edif})`,
+            recursoId: recurso.id,
+            tipo: 'post-clase',
+          });
+        }
+      } else if (
+        tipoRecurso === 'reactivo' ||
+        tipoRecurso === 'sustancia_basica'
+      ) {
+        if (tipoRecurso === 'reactivo' && recurso.requierePreparacion) {
+          tareasData.push({
+            descripcion: `Preparar ${recurso.nombre} (${pedidoRecurso.cantidad} ${recurso.unidad || 'unidades'})`,
+            recursoId: recurso.id,
+            tipo: 'pre-clase',
+          });
+        } else {
+          const movs = movimientosPedido.filter(
+            (m) => m.recursoId === recurso.id,
+          );
+          if (movs.length === 0) {
+            tareasData.push({
+              descripcion: `Recoger ${recurso.nombre} (${pedidoRecurso.cantidad} ${recurso.unidad || 'unidades'})`,
+              recursoId: recurso.id,
+              tipo: 'pre-clase',
+            });
+          } else {
+            for (const m of movs) {
+              tareasData.push({
+                descripcion: `Recoger ${recurso.nombre} (${m.cantidad} ${recurso.unidad || 'unidades'}) del deposito de ${m.edificio?.nombre || 'Desconocido'}`,
+                recursoId: recurso.id,
+                tipo: 'pre-clase',
+              });
+            }
+          }
+        }
+
+        if (tipoRecurso === 'reactivo' && recurso.requierePreparacion) {
+          const vinculos = await this.reactivoSustanciaRepository.find({
+            where: { reactivoId: recurso.id },
+            relations: ['sustancia'],
+          });
+          for (const v of vinculos) {
+            const sustancia = v.sustancia;
+            if (!sustancia) continue;
+            const cantidadNecesaria =
+              Number(pedidoRecurso.cantidad) * Number(v.cantidad);
+            const movsSustancia = movimientosPedido.filter(
+              (m) => m.recursoId === sustancia.id,
+            );
+            if (movsSustancia.length === 0) {
+              tareasData.push({
+                descripcion: `Recoger ${sustancia.nombre} (${cantidadNecesaria} ${sustancia.unidad || 'unidades'})`,
+                recursoId: sustancia.id,
+                tipo: 'pre-clase',
+              });
+            } else {
+              for (const m of movsSustancia) {
+                tareasData.push({
+                  descripcion: `Recoger ${sustancia.nombre} (${m.cantidad} ${sustancia.unidad || 'unidades'}) del deposito de ${m.edificio?.nombre || 'Desconocido'}`,
+                  recursoId: sustancia.id,
+                  tipo: 'pre-clase',
+                });
+              }
+            }
+          }
+        }
+      } else if (tipoRecurso === 'material') {
+        const movs = movimientosPedido.filter(
+          (m) => m.recursoId === recurso.id,
+        );
+        if (recurso.esReutilizable) {
+          if (movs.length === 0) {
+            tareasData.push({
+              descripcion: `Recoger ${recurso.nombre} (${pedidoRecurso.cantidad} ${recurso.unidad || 'unidades'})`,
+              recursoId: recurso.id,
+              tipo: 'pre-clase',
+            });
+            tareasData.push({
+              descripcion: `Devolver ${recurso.nombre} (${pedidoRecurso.cantidad} ${recurso.unidad || 'unidades'})`,
+              recursoId: recurso.id,
+              tipo: 'post-clase',
+            });
+          } else {
+            for (const m of movs) {
+              tareasData.push({
+                descripcion: `Recoger ${recurso.nombre} (${m.cantidad} ${recurso.unidad || 'unidades'}) del deposito de ${m.edificio?.nombre || 'Desconocido'}`,
+                recursoId: recurso.id,
+                tipo: 'pre-clase',
+              });
+              tareasData.push({
+                descripcion: `Devolver ${recurso.nombre} (${m.cantidad} ${recurso.unidad || 'unidades'}) del deposito de ${m.edificio?.nombre || 'Desconocido'}`,
+                recursoId: recurso.id,
+                tipo: 'post-clase',
+              });
+            }
+          }
+        } else {
+          if (movs.length === 0) {
+            tareasData.push({
+              descripcion: `Recoger ${recurso.nombre} (${pedidoRecurso.cantidad} ${recurso.unidad || 'unidades'})`,
+              recursoId: recurso.id,
+              tipo: 'pre-clase',
+            });
+          } else {
+            for (const m of movs) {
+              tareasData.push({
+                descripcion: `Recoger ${recurso.nombre} (${m.cantidad} ${recurso.unidad || 'unidades'}) del deposito de ${m.edificio?.nombre || 'Desconocido'}`,
+                recursoId: recurso.id,
+                tipo: 'pre-clase',
+              });
+            }
+          }
+        }
       }
     }
 
@@ -403,6 +609,7 @@ export class TareaService {
         descripcion: t.descripcion,
         estado: EstadoTarea.PENDIENTE,
         recursoId: t.recursoId,
+        tipo: t.tipo,
       }),
     );
 

@@ -6,6 +6,7 @@ import {
   Delete,
   Body,
   Param,
+  Query,
   HttpCode,
   HttpStatus,
   Patch,
@@ -33,7 +34,10 @@ export class TareaController {
   constructor(private readonly tareaService: TareaService) {}
 
   @Get('pedido/:pedidoId')
-  @ApiOperation({ summary: 'Obtener todas las tareas de un pedido' })
+  @ApiOperation({
+    summary:
+      'Obtener todas las tareas de un pedido (opcionalmente filtrado por tipo)',
+  })
   @ApiParam({ name: 'pedidoId', description: 'ID del pedido', type: Number })
   @ApiResponse({
     status: 200,
@@ -44,24 +48,29 @@ export class TareaController {
       example: [
         {
           id: 1,
-          descripcion: 'Preparar solución de ácido salicílico (50 mL)',
+          descripcion: 'Ir a Lab 1 (Edificio A) para usar 2x Microscopio',
           estado: 'pendiente',
-        },
-        {
-          id: 2,
-          descripcion: 'Verificar stock de anhídrido acético',
-          estado: 'completada',
+          tipo: 'pre-clase',
         },
       ],
     },
   })
   @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
-  async findByPedido(@Param('pedidoId') pedidoId: string) {
+  async findByPedido(
+    @Param('pedidoId') pedidoId: string,
+    @Query('tipo') tipo: string | undefined,
+  ) {
+    if (tipo) {
+      return this.tareaService.findByPedidoAndTipo(+pedidoId, tipo);
+    }
     return this.tareaService.findByPedido(+pedidoId);
   }
 
   @Get('pedido/:pedidoId/progreso')
-  @ApiOperation({ summary: 'Obtener el progreso de tareas de un pedido' })
+  @ApiOperation({
+    summary:
+      'Obtener el progreso de tareas de un pedido (opcionalmente filtrado por tipo)',
+  })
   @ApiParam({ name: 'pedidoId', description: 'ID del pedido', type: Number })
   @ApiResponse({
     status: 200,
@@ -78,7 +87,13 @@ export class TareaController {
     },
   })
   @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
-  async getProgreso(@Param('pedidoId') pedidoId: string) {
+  async getProgreso(
+    @Param('pedidoId') pedidoId: string,
+    @Query('tipo') tipo: string | undefined,
+  ) {
+    if (tipo) {
+      return this.tareaService.getProgresoPorTipo(+pedidoId, tipo);
+    }
     return this.tareaService.getProgreso(+pedidoId);
   }
 
@@ -239,7 +254,8 @@ export class TareaController {
 
   @Patch('pedido/:pedidoId/batch-estado')
   @ApiOperation({
-    summary: 'Cambiar el estado de todas las tareas de un pedido',
+    summary:
+      'Cambiar el estado de todas las tareas de un pedido (opcionalmente filtrado por tipo)',
   })
   @ApiParam({ name: 'pedidoId', description: 'ID del pedido', type: Number })
   @ApiResponse({
@@ -263,8 +279,9 @@ export class TareaController {
   })
   updateBatchEstado(
     @Param('pedidoId') pedidoId: string,
+    @Query('tipo') tipo: string | undefined,
     @Body() updateDto: UpdateTareasBatchEstadoDto,
   ) {
-    return this.tareaService.updateBatchEstado(+pedidoId, updateDto);
+    return this.tareaService.updateBatchEstado(+pedidoId, updateDto, tipo);
   }
 }

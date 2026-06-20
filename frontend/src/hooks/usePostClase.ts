@@ -8,6 +8,7 @@ import {
   apiStock,
   apiRecursos,
   apiReservas,
+  apiTareas,
   type PedidoResponse,
   type EquipoInstancia,
   type EstadoEquipo,
@@ -198,21 +199,56 @@ export function usePostClase(id: string | undefined) {
       return;
     }
 
-    setDescartes((prev) => {
-      const next = new Map(prev);
-      const actual = next.get(recursoId);
-      const expirado = new Map(actual?.expirado ?? new Map());
-      const rotura = new Map(actual?.rotura ?? new Map());
-      (tipo === "expirado" ? expirado : rotura).set(key, { movimientoId, cantidad, edificioId: edId });
-      next.set(recursoId, { expirado, rotura });
-      return next;
-    });
+    const newDescartes = new Map(descartes);
+    const actualPrev = newDescartes.get(recursoId) ?? { expirado: new Map(), rotura: new Map() };
+    const newExpirado = new Map(actualPrev.expirado);
+    const newRotura = new Map(actualPrev.rotura);
+    (tipo === "expirado" ? newExpirado : newRotura).set(key, { movimientoId, cantidad, edificioId: edId });
+    newDescartes.set(recursoId, { expirado: newExpirado, rotura: newRotura });
+    setDescartes(newDescartes);
+
+    try {
+      const postClaseTareas = await apiTareas.getByPedido(pedido!.id, 'post-clase');
+      const totalEnUso = enUsoMovs
+        .filter((m) => m.recursoId === recursoId && m.edificioId === edId)
+        .reduce((sum, m) => sum + Number(m.cantidad), 0);
+      const expActual = Number(newExpirado.get(key)?.cantidad ?? 0);
+      const rotActual = Number(newRotura.get(key)?.cantidad ?? 0);
+      const totalDescartadoDespues = expActual + rotActual;
+      const restante = totalEnUso - totalDescartadoDespues;
+      const edificioNombre = enUsoMovs.find((m) => m.edificioId === edId)?.edificio?.nombre;
+      const tareaPostClase = postClaseTareas.find(
+        (t) => t.recursoId === recursoId && t.tipo === 'post-clase'
+          && (!edificioNombre || t.descripcion?.includes(`del deposito de ${edificioNombre}`)),
+      );
+      const unidad = recursos.find((r) => r.id === recursoId)?.unidad ?? "uds.";
+      const recursoNombre = recurso.nombre;
+      if (tareaPostClase) {
+        if (restante <= 0) {
+          await apiTareas.delete(tareaPostClase.id);
+        } else if (edificioNombre) {
+          const nuevaDesc = `Devolver ${recursoNombre} (${restante} ${unidad}) del deposito de ${edificioNombre}`;
+          await apiTareas.update(tareaPostClase.id, { descripcion: nuevaDesc });
+        }
+      } else if (restante > 0 && edificioNombre) {
+        await apiTareas.createBatch({
+          pedidoId: pedido!.id,
+          tareas: [{
+            descripcion: `Devolver ${recursoNombre} (${restante} ${unidad}) del deposito de ${edificioNombre}`,
+            recursoId,
+            tipo: 'post-clase',
+          }],
+        });
+      }
+    } catch (err) {
+      console.error("Error al actualizar tarea post-clase", err);
+    }
 
     const accion = existente ? "actualizado" : "registrado";
     const label  = tipo === "expirado" ? "Expirado" : "Rotura";
     const unidad = recursos.find((r) => r.id === recursoId)?.unidad ?? "uds.";
     mostrarSnackbar(`Descarte ${accion}: ${label} — ${cantidad} ${unidad} de ${recurso.nombre}`, "success");
-  }, [descarteTarget, recursos, getExistente, pedido, mostrarSnackbar]);
+  }, [descarteTarget, recursos, getExistente, pedido, mostrarSnackbar, enUsoMovs, descartes]);
 
   const handleConfirmarCambioEstado = useCallback(async (estado: EstadoEquipo, comentario?: string | null) => {
     if (!equipoTarget || !pedido) return;
@@ -333,14 +369,29 @@ export function usePostClase(id: string | undefined) {
   }, [pedido, refreshInstancias, mostrarSnackbar]);
 
   const handleEliminarDescarte = useCallback(async (movimientoId: number) => {
+    let recursoIdCapture: number | undefined;
+    let edificioIdCapture: number | undefined;
+    let cantidadEliminada = 0;
     try {
+      for (const [rid, porTipo] of descartes) {
+        for (const tipo of ["expirado", "rotura"] as const) {
+          const map = porTipo[tipo];
+          for (const [, entry] of map) {
+            if (entry.movimientoId === movimientoId) {
+              recursoIdCapture = rid;
+              edificioIdCapture = entry.edificioId;
+              cantidadEliminada = entry.cantidad;
+            }
+          }
+        }
+      }
       await apiStock.deleteMovimiento(movimientoId);
       setDescartes((prev) => {
         const next = new Map(prev);
         for (const [recursoId, porTipo] of next) {
           for (const tipo of ["expirado", "rotura"] as const) {
             const map = porTipo[tipo];
-            for (const [key, entry] of map) {
+          for (const [key, entry] of map) {
               if (entry.movimientoId === movimientoId) {
                 const newMap = new Map(map);
                 newMap.delete(key);
@@ -361,10 +412,48 @@ export function usePostClase(id: string | undefined) {
         return next;
       });
       mostrarSnackbar("Descarte eliminado", "success");
+      if (recursoIdCapture !== undefined && pedido) {
+        const edId = edificioIdCapture ?? 0;
+        const postClaseTareas = await apiTareas.getByPedido(pedido.id, 'post-clase');
+        const totalEnUso = enUsoMovs
+          .filter((m) => m.recursoId === recursoIdCapture && m.edificioId === edificioIdCapture)
+          .reduce((sum, m) => sum + Number(m.cantidad), 0);
+        const descarteActual = descartes.get(recursoIdCapture);
+        const key = edId;
+        const expActual = Number(descarteActual?.expirado.get(key)?.cantidad ?? 0);
+        const rotActual = Number(descarteActual?.rotura.get(key)?.cantidad ?? 0);
+        const totalDescartadoActual = expActual + rotActual;
+        const totalDescartadoDespues = totalDescartadoActual - cantidadEliminada;
+        const restante = totalEnUso - totalDescartadoDespues;
+        const recurso = recursos.find((r) => r.id === recursoIdCapture);
+        const edificioNombre = enUsoMovs.find((m) => m.edificioId === edificioIdCapture)?.edificio?.nombre;
+        const tareaPostClase = postClaseTareas.find(
+          (t) => t.recursoId === recursoIdCapture && t.tipo === 'post-clase'
+            && (!edificioNombre || t.descripcion?.includes(`del deposito de ${edificioNombre}`)),
+        );
+        const unidad = recurso?.unidad ?? "uds.";
+        if (restante > 0 && tareaPostClase) {
+          if (edificioNombre) {
+            const nuevaDesc = `Devolver ${recurso?.nombre ?? ''} (${restante} ${unidad}) del deposito de ${edificioNombre}`;
+            await apiTareas.update(tareaPostClase.id, { descripcion: nuevaDesc });
+          }
+        } else if (restante > 0 && !tareaPostClase && recurso && edificioNombre) {
+          await apiTareas.createBatch({
+            pedidoId: pedido.id,
+            tareas: [{
+              descripcion: `Devolver ${recurso.nombre} (${restante} ${unidad}) del deposito de ${edificioNombre}`,
+              recursoId: recurso.id,
+              tipo: 'post-clase',
+            }],
+          });
+        } else if (restante <= 0 && tareaPostClase) {
+          await apiTareas.delete(tareaPostClase.id);
+        }
+      }
     } catch (err) {
       console.error("Error al eliminar descarte", err);
     }
-  }, [mostrarSnackbar]);
+  }, [mostrarSnackbar, descartes, pedido, enUsoMovs, recursos]);
 
   const handleVolver = () => {
     const currentUser = getCurrentUser();

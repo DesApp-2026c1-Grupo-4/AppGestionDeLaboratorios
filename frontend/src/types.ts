@@ -243,6 +243,7 @@ export interface Tarea {
   pedidoId: number;
   descripcion: string;
   estado: "pendiente" | "completada";
+  tipo: "pre-clase" | "post-clase";
   creadoEn?: string;
   actualizadoEn?: string;
   recursoId?: number;
@@ -258,11 +259,12 @@ export interface ProgresoTareas {
 export interface CreateTareaPayload {
   pedidoId: number;
   descripcion: string;
+  tipo?: 'pre-clase' | 'post-clase';
 }
 
 export interface CreateTareaBatchPayload {
   pedidoId: number;
-  tareas: Array<{ descripcion: string; recursoId?: number }>;
+  tareas: Array<{ descripcion: string; recursoId?: number; tipo?: 'pre-clase' | 'post-clase' }>;
 }
 
 export interface ReactivoSustancia {
@@ -281,6 +283,7 @@ export interface ReactivoSustancia {
 export interface UpdateTareaPayload {
   descripcion?: string;
   estado?: "pendiente" | "completada";
+  tipo?: 'pre-clase' | 'post-clase';
 }
 
 export type FiltroTarea = "todas" | "pendientes" | "completadas";

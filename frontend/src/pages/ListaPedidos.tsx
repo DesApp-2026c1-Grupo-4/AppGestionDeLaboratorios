@@ -130,7 +130,7 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
         const aceptados = response.data.filter((p) => p.estado === "Aceptado");
         if (aceptados.length > 0) {
           const resultados = await Promise.allSettled(
-            aceptados.map((p) => apiTareas.getProgreso(p.id))
+            aceptados.map((p) => apiTareas.getProgreso(p.id, 'pre-clase'))
           );
           if (!mounted) return;
           const map: Record<number, boolean> = {};
