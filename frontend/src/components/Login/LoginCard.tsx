@@ -1,19 +1,24 @@
 import { useState } from "react";
+import { useForm, Controller } from "react-hook-form";
 import { Paper, TextField, Box, Typography, InputAdornment, IconButton, FormControlLabel, Checkbox, Link, Button, CircularProgress } from "@mui/material";
 import PersonIcon from "@mui/icons-material/Person";
 import LockIcon from "@mui/icons-material/Lock";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
 
+interface LoginFormValues {
+  email: string;
+  password: string;
+}
+
 export function LoginCard() {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [loading, setLoading] = useState(false);
+  const { control, handleSubmit, formState: { errors } } = useForm<LoginFormValues>({
+    defaultValues: { email: "", password: "" },
+  });
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!email || !password) return;
+  const onSubmit = async (_data: LoginFormValues) => {
     setLoading(true);
     setTimeout(() => setLoading(false), 1000);
   };
@@ -31,57 +36,76 @@ export function LoginCard() {
     >
       <Box
         component="form"
-        onSubmit={handleSubmit}
+        onSubmit={handleSubmit(onSubmit)}
         sx={{ display: "flex", flexDirection: "column", gap: 3 }}
       >
         <Typography variant="h6" sx={{ fontWeight: 600, textAlign: "center" }}>
           Iniciar sesión
         </Typography>
-        <TextField
-          label="Email"
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          fullWidth
-          required
-          autoFocus
-          slotProps={{
-            input: {
-              startAdornment: (
-                <InputAdornment position="start">
-                  <PersonIcon color="action" />
-                </InputAdornment>
-              ),
-            },
+        <Controller
+          name="email"
+          control={control}
+          rules={{
+            required: "El email es obligatorio",
+            pattern: { value: /^\S+@\S+$/i, message: "Email inválido" },
           }}
+          render={({ field }) => (
+            <TextField
+              {...field}
+              label="Email"
+              type="email"
+              fullWidth
+              required
+              autoFocus
+              error={!!errors.email}
+              helperText={errors.email?.message}
+              slotProps={{
+                input: {
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <PersonIcon color="action" />
+                    </InputAdornment>
+                  ),
+                },
+              }}
+            />
+          )}
         />
-        <TextField
-          label="Contraseña"
-          type={passwordVisible ? "text" : "password"}
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          fullWidth
-          required
-          slotProps={{
-            input: {
-              startAdornment: (
-                <InputAdornment position="start">
-                  <LockIcon color="action" />
-                </InputAdornment>
-              ),
-              endAdornment: (
-                <InputAdornment position="end">
-                  <IconButton
-                    onClick={() => setPasswordVisible(!passwordVisible)}
-                    edge="end"
-                    size="small"
-                  >
-                    {passwordVisible ? <VisibilityOffIcon /> : <VisibilityIcon />}
-                  </IconButton>
-                </InputAdornment>
-              ),
-            },
-          }}
+        <Controller
+          name="password"
+          control={control}
+          rules={{ required: "La contraseña es obligatoria" }}
+          render={({ field }) => (
+            <TextField
+              {...field}
+              label="Contraseña"
+              type={passwordVisible ? "text" : "password"}
+              fullWidth
+              required
+              error={!!errors.password}
+              helperText={errors.password?.message}
+              slotProps={{
+                input: {
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <LockIcon color="action" />
+                    </InputAdornment>
+                  ),
+                  endAdornment: (
+                    <InputAdornment position="end">
+                      <IconButton
+                        onClick={() => setPasswordVisible(!passwordVisible)}
+                        edge="end"
+                        size="small"
+                      >
+                        {passwordVisible ? <VisibilityOffIcon /> : <VisibilityIcon />}
+                      </IconButton>
+                    </InputAdornment>
+                  ),
+                },
+              }}
+            />
+          )}
         />
         <Box
           sx={{
