@@ -17,6 +17,8 @@ import { ReservaEquipo } from './src/modules/reserva/entities/reserva-equipo.ent
 import { PersonalMantenimiento } from './src/modules/personal-mantenimiento/personal-mantenimiento.entity';
 import { EquipoHistorial } from './src/modules/historial-equipo/historial-equipo.entity';
 import { ReactivoSustancia } from './src/modules/reactivo-sustancia/reactivo-sustancia.entity';
+import { Usuario } from './src/modules/usuario/usuario.entity';
+import * as bcrypt from 'bcrypt';
 
 async function seed() {
   const dataSource = new DataSource({
@@ -26,7 +28,7 @@ async function seed() {
     username: 'postgres',
     password: 'root',
     database: 'gestionlabs',
-    entities: [Docente, Edificio, Laboratorio, TipoRecurso, Recurso, Equipo, Pedido, PedidoRecurso, Stock, MovimientoStock, HistorialPedido, Tarea, ReservaLaboratorio, ReservaRecurso, ReservaEquipo, PersonalMantenimiento, EquipoHistorial, ReactivoSustancia],
+    entities: [Docente, Edificio, Laboratorio, TipoRecurso, Recurso, Equipo, Pedido, PedidoRecurso, Stock, MovimientoStock, HistorialPedido, Tarea, ReservaLaboratorio, ReservaRecurso, ReservaEquipo, PersonalMantenimiento, EquipoHistorial, ReactivoSustancia, Usuario],
     dropSchema: true,
     synchronize: true,
   });
@@ -130,7 +132,21 @@ async function seed() {
     console.log('Personal de mantenimiento created');
 
     // ============================================================
-    // PEDIDO
+    // USUARIO
+    // ============================================================
+    const passwordHash = bcrypt.hashSync('123456', 10);
+    await queryRunner.query(`INSERT INTO usuarios (id, email, password, rol, "docenteId", "personalMantenimientoId", "gestorNombre") VALUES (1, 'juan.perez@unahur.edu.ar', '${passwordHash}', 'Docente', 1, NULL, NULL)`);
+    await queryRunner.query(`INSERT INTO usuarios (id, email, password, rol, "docenteId", "personalMantenimientoId", "gestorNombre") VALUES (2, 'maria.garcia@unahur.edu.ar', '${passwordHash}', 'Docente', 2, NULL, NULL)`);
+    await queryRunner.query(`INSERT INTO usuarios (id, email, password, rol, "docenteId", "personalMantenimientoId", "gestorNombre") VALUES (3, 'carlos.lopez@unahur.edu.ar', '${passwordHash}', 'Docente', 3, NULL, NULL)`);
+    await queryRunner.query(`INSERT INTO usuarios (id, email, password, rol, "docenteId", "personalMantenimientoId", "gestorNombre") VALUES (4, 'ana.martinez@unahur.edu.ar', '${passwordHash}', 'Docente', 4, NULL, NULL)`);
+    await queryRunner.query(`INSERT INTO usuarios (id, email, password, rol, "docenteId", "personalMantenimientoId", "gestorNombre") VALUES (5, 'roberto.sanchez@unahur.edu.ar', '${passwordHash}', 'Docente', 5, NULL, NULL)`);
+    await queryRunner.query(`INSERT INTO usuarios (id, email, password, rol, "docenteId", "personalMantenimientoId", "gestorNombre") VALUES (6, 'carlos.gomez@unahur.edu.ar', '${passwordHash}', 'Mantenimiento', NULL, 1, NULL)`);
+    await queryRunner.query(`INSERT INTO usuarios (id, email, password, rol, "docenteId", "personalMantenimientoId", "gestorNombre") VALUES (7, 'laura.rodriguez@unahur.edu.ar', '${passwordHash}', 'Mantenimiento', NULL, 2, NULL)`);
+    await queryRunner.query(`INSERT INTO usuarios (id, email, password, rol, "docenteId", "personalMantenimientoId", "gestorNombre") VALUES (8, 'pedro.fernandez@unahur.edu.ar', '${passwordHash}', 'Mantenimiento', NULL, 3, NULL)`);
+    await queryRunner.query(`INSERT INTO usuarios (id, email, password, rol, "docenteId", "personalMantenimientoId", "gestorNombre") VALUES (9, 'maria.lopez@unahur.edu.ar', '${passwordHash}', 'Mantenimiento', NULL, 4, NULL)`);
+    await queryRunner.query(`INSERT INTO usuarios (id, email, password, rol, "docenteId", "personalMantenimientoId", "gestorNombre") VALUES (10, 'jorge.martinez@unahur.edu.ar', '${passwordHash}', 'Mantenimiento', NULL, 5, NULL)`);
+    await queryRunner.query(`INSERT INTO usuarios (id, email, password, rol, "docenteId", "personalMantenimientoId", "gestorNombre") VALUES (11, 'gestor@unahur.edu.ar', '${passwordHash}', 'Gestor', NULL, NULL, 'Gestor Principal')`);
+    console.log('Usuarios created');
     // ============================================================
     await queryRunner.query(`
       INSERT INTO pedido (id, fecha, jornada, estado, actividad, "cantidadAlumnos", "docenteId", "laboratorioId", "personalMantenimientoId", "creadoEn")

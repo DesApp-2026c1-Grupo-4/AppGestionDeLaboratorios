@@ -1,7 +1,7 @@
 import { Navigate } from "react-router-dom";
 import type { ReactNode } from "react";
 import type { AppUserRole } from "../utils/auth";
-import { getCurrentUser } from "../utils/auth";
+import { getCurrentUser, getTokenPayload, logout } from "../utils/auth";
 
 interface ProtectedRouteProps {
   children: ReactNode;
@@ -12,6 +12,12 @@ export function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) 
   const user = getCurrentUser();
 
   if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+
+  const payload = getTokenPayload();
+  if (!payload || (payload.exp as number) * 1000 < Date.now()) {
+    logout();
     return <Navigate to="/login" replace />;
   }
 
