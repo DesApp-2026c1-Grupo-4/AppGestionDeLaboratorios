@@ -48,7 +48,7 @@ export function LoginCard({ onForgotPassword }: LoginCardProps) {
       elevation={0}
       sx={{
         borderRadius: 4,
-        p: { xs: 2.5, sm: 3 },
+        p: { xs: 2.5, sm: 3.5 },
         backgroundColor: "rgba(255,255,255,0.92)",
         backdropFilter: "blur(10px)",
         boxShadow: "0 10px 40px rgba(0,0,0,0.08)",
@@ -155,7 +155,7 @@ export function LoginCard({ onForgotPassword }: LoginCardProps) {
           fullWidth
           disabled={loading}
           sx={{
-            height: 52,
+            height: 50,
             borderRadius: 3,
             textTransform: "none",
             fontSize: "1rem",
