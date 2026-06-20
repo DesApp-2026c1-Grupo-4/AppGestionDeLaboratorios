@@ -277,7 +277,7 @@ export const apiTareas = {
 
   getProgreso: (pedidoId: number, tipo?: 'pre-clase' | 'post-clase') => {
     const query = tipo ? `?tipo=${tipo}` : '';
-    return fetchJson<ProgresoTareas>(`/tareas/pedido/${pedidoId}/progreso${query}`);
+    return api.get<ProgresoTareas>(`/tareas/pedido/${pedidoId}/progreso${query}`).then(r => r.data);
   },
 
   getById: (id: number) =>
