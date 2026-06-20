@@ -1,9 +1,14 @@
 import { useState } from "react";
-import { Paper, TextField, Box, Typography, InputAdornment } from "@mui/material";
+import { Paper, TextField, Box, Typography, InputAdornment, IconButton } from "@mui/material";
 import PersonIcon from "@mui/icons-material/Person";
+import LockIcon from "@mui/icons-material/Lock";
+import VisibilityIcon from "@mui/icons-material/Visibility";
+import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
 
 export function LoginCard() {
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [passwordVisible, setPasswordVisible] = useState(false);
 
   return (
     <Paper
@@ -35,6 +40,34 @@ export function LoginCard() {
               startAdornment: (
                 <InputAdornment position="start">
                   <PersonIcon color="action" />
+                </InputAdornment>
+              ),
+            },
+          }}
+        />
+        <TextField
+          label="Contraseña"
+          type={passwordVisible ? "text" : "password"}
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          fullWidth
+          required
+          slotProps={{
+            input: {
+              startAdornment: (
+                <InputAdornment position="start">
+                  <LockIcon color="action" />
+                </InputAdornment>
+              ),
+              endAdornment: (
+                <InputAdornment position="end">
+                  <IconButton
+                    onClick={() => setPasswordVisible(!passwordVisible)}
+                    edge="end"
+                    size="small"
+                  >
+                    {passwordVisible ? <VisibilityOffIcon /> : <VisibilityIcon />}
+                  </IconButton>
                 </InputAdornment>
               ),
             },
