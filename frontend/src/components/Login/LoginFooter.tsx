@@ -9,7 +9,7 @@ export function LoginFooter() {
         alignItems: "center",
         justifyContent: "center",
         gap: 1,
-        mt: 4,
+        mt: 2.5,
       }}
     >
       <BiotechIcon sx={{ color: "primary.main", fontSize: 20 }} />

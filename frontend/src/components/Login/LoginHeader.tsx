@@ -3,12 +3,12 @@ import ScienceIcon from "@mui/icons-material/Science";
 
 export function LoginHeader() {
   return (
-    <Box sx={{ textAlign: "center", mb: 4 }}>
+    <Box sx={{ textAlign: "center", mb: 2.5 }}>
       <ScienceIcon
         sx={{
-          fontSize: 48,
+          fontSize: 40,
           color: "primary.main",
-          mb: 1,
+          mb: 0.5,
         }}
       />
       <Typography
@@ -17,6 +17,7 @@ export function LoginHeader() {
           color: "primary.main",
           fontWeight: 700,
           letterSpacing: "-0.5px",
+          lineHeight: 1.2,
         }}
       >
         GestionLab
@@ -25,7 +26,7 @@ export function LoginHeader() {
         variant="body1"
         sx={{
           color: "#4B5563",
-          mt: 0.5,
+          mt: 0.25,
         }}
       >
         Gestión de Laboratorios de Docencia

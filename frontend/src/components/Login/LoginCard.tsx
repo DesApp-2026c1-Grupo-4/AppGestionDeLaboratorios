@@ -14,7 +14,11 @@ interface LoginFormValues {
   password: string;
 }
 
-export function LoginCard() {
+interface LoginCardProps {
+  onForgotPassword?: () => void;
+}
+
+export function LoginCard({ onForgotPassword }: LoginCardProps) {
   const navigate = useNavigate();
   const { mostrarSnackbar } = useSnackbar();
   const [passwordVisible, setPasswordVisible] = useState(false);
@@ -44,7 +48,7 @@ export function LoginCard() {
       elevation={0}
       sx={{
         borderRadius: 4,
-        p: { xs: 3, sm: 4 },
+        p: { xs: 2.5, sm: 3 },
         backgroundColor: "rgba(255,255,255,0.92)",
         backdropFilter: "blur(10px)",
         boxShadow: "0 10px 40px rgba(0,0,0,0.08)",
@@ -53,7 +57,7 @@ export function LoginCard() {
       <Box
         component="form"
         onSubmit={handleSubmit(onSubmit)}
-        sx={{ display: "flex", flexDirection: "column", gap: 3 }}
+        sx={{ display: "flex", flexDirection: "column", gap: 2.5 }}
       >
         <Typography variant="h6" sx={{ fontWeight: 600, textAlign: "center" }}>
           Iniciar sesión
@@ -135,9 +139,11 @@ export function LoginCard() {
             label="Recordarme"
           />
           <Link
-            href="#"
+            component="button"
+            type="button"
             variant="body2"
-            sx={{ color: "primary.main", textDecoration: "none" }}
+            onClick={onForgotPassword}
+            sx={{ color: "primary.main", textDecoration: "none", cursor: "pointer", background: "none", border: "none", fontFamily: "inherit", fontSize: "inherit" }}
           >
             ¿Olvidaste tu contraseña?
           </Link>
@@ -149,7 +155,7 @@ export function LoginCard() {
           fullWidth
           disabled={loading}
           sx={{
-            height: 56,
+            height: 52,
             borderRadius: 3,
             textTransform: "none",
             fontSize: "1rem",
