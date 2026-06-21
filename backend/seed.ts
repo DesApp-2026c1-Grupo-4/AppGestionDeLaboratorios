@@ -18,6 +18,8 @@ import { PersonalMantenimiento } from './src/modules/personal-mantenimiento/pers
 import { EquipoHistorial } from './src/modules/historial-equipo/historial-equipo.entity';
 import { ReactivoSustancia } from './src/modules/reactivo-sustancia/reactivo-sustancia.entity';
 import { Usuario } from './src/modules/usuario/usuario.entity';
+import { Actividad } from './src/modules/actividad/actividad.entity';
+import { ActividadRecurso } from './src/modules/actividad/actividad-recurso.entity';
 import * as bcrypt from 'bcrypt';
 
 async function seed() {
@@ -28,7 +30,7 @@ async function seed() {
     username: 'postgres',
     password: 'root',
     database: 'gestionlabs',
-    entities: [Docente, Edificio, Laboratorio, TipoRecurso, Recurso, Equipo, Pedido, PedidoRecurso, Stock, MovimientoStock, HistorialPedido, Tarea, ReservaLaboratorio, ReservaRecurso, ReservaEquipo, PersonalMantenimiento, EquipoHistorial, ReactivoSustancia, Usuario],
+    entities: [Docente, Edificio, Laboratorio, TipoRecurso, Recurso, Equipo, Pedido, PedidoRecurso, Stock, MovimientoStock, HistorialPedido, Tarea, ReservaLaboratorio, ReservaRecurso, ReservaEquipo, PersonalMantenimiento, EquipoHistorial, ReactivoSustancia, Usuario, Actividad, ActividadRecurso],
     dropSchema: true,
     synchronize: true,
   });
@@ -96,6 +98,84 @@ async function seed() {
     await queryRunner.query(`INSERT INTO recurso (id, nombre, "tipoId", "requierePreparacion", unidad, "esReutilizable", "deletedAt") VALUES (17, 'Solución salina', 4, false, 'litros', false, NULL)`);
     await queryRunner.query(`INSERT INTO recurso (id, nombre, "tipoId", "requierePreparacion", unidad, "esReutilizable", "deletedAt") VALUES (18, 'Alcohol 70%', 4, false, 'litros', false, NULL)`);
     console.log('Recursos created');
+
+    // ============================================================
+    // ACTIVIDAD
+    // ============================================================
+    await queryRunner.query(`INSERT INTO actividad (id, nombre, descripcion, "laboratorioId", "deletedAt") VALUES (1, 'Microscopía de Células', 'Observación de células vegetales y animales al microscopio', 3, NULL)`);
+    await queryRunner.query(`INSERT INTO actividad (id, nombre, descripcion, "laboratorioId", "deletedAt") VALUES (2, 'Síntesis de Ácido Acetilsalicílico', 'Síntesis y purificación de aspirina', 2, NULL)`);
+    await queryRunner.query(`INSERT INTO actividad (id, nombre, descripcion, "laboratorioId", "deletedAt") VALUES (3, 'Electroforesis en Gel', 'Separación de moléculas por electroforesis', 3, NULL)`);
+    await queryRunner.query(`INSERT INTO actividad (id, nombre, descripcion, "laboratorioId", "deletedAt") VALUES (4, 'Titulación Ácido-Base', 'Valoración de soluciones ácidas y básicas', 1, NULL)`);
+    await queryRunner.query(`INSERT INTO actividad (id, nombre, descripcion, "laboratorioId", "deletedAt") VALUES (5, 'Cromatografía en Papel', 'Separación de pigmentos por cromatografía', 1, NULL)`);
+    await queryRunner.query(`INSERT INTO actividad (id, nombre, descripcion, "laboratorioId", "deletedAt") VALUES (6, 'Preparación de Soluciones Buffer', 'Elaboración de soluciones tampón de pH conocido', 2, NULL)`);
+    await queryRunner.query(`INSERT INTO actividad (id, nombre, descripcion, "laboratorioId", "deletedAt") VALUES (7, 'Cultivo de Microorganismos', 'Siembra y cultivo de bacterias en medio sólido', 3, NULL)`);
+    await queryRunner.query(`INSERT INTO actividad (id, nombre, descripcion, "laboratorioId", "deletedAt") VALUES (8, 'Espectrofotometría UV-Vis', 'Medición de absorbancia de muestras', 3, NULL)`);
+    await queryRunner.query(`INSERT INTO actividad (id, nombre, descripcion, "laboratorioId", "deletedAt") VALUES (9, 'Destilación Simple', 'Separación de líquidos por punto de ebullición', 1, NULL)`);
+    await queryRunner.query(`INSERT INTO actividad (id, nombre, descripcion, "laboratorioId", "deletedAt") VALUES (10, 'Determinación de pH en Muestras', 'Medición de pH de distintas soluciones problema', 1, NULL)`);
+    console.log('Actividades created');
+
+    // Actividad 1: Microscopía de Células
+    await queryRunner.query(`INSERT INTO actividad_recurso ("actividadId", "recursoId", "tipoId", cantidad) VALUES (1, 1, 1, 1)`);
+    await queryRunner.query(`INSERT INTO actividad_recurso ("actividadId", "recursoId", "tipoId", cantidad) VALUES (1, 8, 2, 4)`);
+    await queryRunner.query(`INSERT INTO actividad_recurso ("actividadId", "recursoId", "tipoId", cantidad) VALUES (1, 6, 2, 2)`);
+    await queryRunner.query(`INSERT INTO actividad_recurso ("actividadId", "recursoId", "tipoId", cantidad) VALUES (1, 14, 3, 0.25)`);
+
+    // Actividad 2: Síntesis de Ácido Acetilsalicílico
+    await queryRunner.query(`INSERT INTO actividad_recurso ("actividadId", "recursoId", "tipoId", cantidad) VALUES (2, 2, 1, 1)`);
+    await queryRunner.query(`INSERT INTO actividad_recurso ("actividadId", "recursoId", "tipoId", cantidad) VALUES (2, 5, 1, 1)`);
+    await queryRunner.query(`INSERT INTO actividad_recurso ("actividadId", "recursoId", "tipoId", cantidad) VALUES (2, 9, 2, 5)`);
+    await queryRunner.query(`INSERT INTO actividad_recurso ("actividadId", "recursoId", "tipoId", cantidad) VALUES (2, 10, 2, 3)`);
+    await queryRunner.query(`INSERT INTO actividad_recurso ("actividadId", "recursoId", "tipoId", cantidad) VALUES (2, 12, 3, 0.5)`);
+    await queryRunner.query(`INSERT INTO actividad_recurso ("actividadId", "recursoId", "tipoId", cantidad) VALUES (2, 14, 3, 0.5)`);
+
+    // Actividad 3: Electroforesis en Gel
+    await queryRunner.query(`INSERT INTO actividad_recurso ("actividadId", "recursoId", "tipoId", cantidad) VALUES (3, 4, 1, 1)`);
+    await queryRunner.query(`INSERT INTO actividad_recurso ("actividadId", "recursoId", "tipoId", cantidad) VALUES (3, 7, 2, 10)`);
+    await queryRunner.query(`INSERT INTO actividad_recurso ("actividadId", "recursoId", "tipoId", cantidad) VALUES (3, 6, 2, 4)`);
+    await queryRunner.query(`INSERT INTO actividad_recurso ("actividadId", "recursoId", "tipoId", cantidad) VALUES (3, 11, 3, 0.25)`);
+
+    // Actividad 4: Titulación Ácido-Base
+    await queryRunner.query(`INSERT INTO actividad_recurso ("actividadId", "recursoId", "tipoId", cantidad) VALUES (4, 5, 1, 2)`);
+    await queryRunner.query(`INSERT INTO actividad_recurso ("actividadId", "recursoId", "tipoId", cantidad) VALUES (4, 2, 1, 1)`);
+    await queryRunner.query(`INSERT INTO actividad_recurso ("actividadId", "recursoId", "tipoId", cantidad) VALUES (4, 6, 2, 3)`);
+    await queryRunner.query(`INSERT INTO actividad_recurso ("actividadId", "recursoId", "tipoId", cantidad) VALUES (4, 9, 2, 4)`);
+    await queryRunner.query(`INSERT INTO actividad_recurso ("actividadId", "recursoId", "tipoId", cantidad) VALUES (4, 12, 3, 0.25)`);
+    await queryRunner.query(`INSERT INTO actividad_recurso ("actividadId", "recursoId", "tipoId", cantidad) VALUES (4, 13, 3, 0.25)`);
+
+    // Actividad 5: Cromatografía en Papel
+    await queryRunner.query(`INSERT INTO actividad_recurso ("actividadId", "recursoId", "tipoId", cantidad) VALUES (5, 9, 2, 3)`);
+    await queryRunner.query(`INSERT INTO actividad_recurso ("actividadId", "recursoId", "tipoId", cantidad) VALUES (5, 6, 2, 2)`);
+    await queryRunner.query(`INSERT INTO actividad_recurso ("actividadId", "recursoId", "tipoId", cantidad) VALUES (5, 14, 3, 0.25)`);
+
+    // Actividad 6: Preparación de Soluciones Buffer
+    await queryRunner.query(`INSERT INTO actividad_recurso ("actividadId", "recursoId", "tipoId", cantidad) VALUES (6, 2, 1, 1)`);
+    await queryRunner.query(`INSERT INTO actividad_recurso ("actividadId", "recursoId", "tipoId", cantidad) VALUES (6, 5, 1, 1)`);
+    await queryRunner.query(`INSERT INTO actividad_recurso ("actividadId", "recursoId", "tipoId", cantidad) VALUES (6, 10, 2, 2)`);
+    await queryRunner.query(`INSERT INTO actividad_recurso ("actividadId", "recursoId", "tipoId", cantidad) VALUES (6, 9, 2, 3)`);
+    await queryRunner.query(`INSERT INTO actividad_recurso ("actividadId", "recursoId", "tipoId", cantidad) VALUES (6, 11, 3, 0.25)`);
+
+    // Actividad 7: Cultivo de Microorganismos
+    await queryRunner.query(`INSERT INTO actividad_recurso ("actividadId", "recursoId", "tipoId", cantidad) VALUES (7, 1, 1, 1)`);
+    await queryRunner.query(`INSERT INTO actividad_recurso ("actividadId", "recursoId", "tipoId", cantidad) VALUES (7, 8, 2, 6)`);
+    await queryRunner.query(`INSERT INTO actividad_recurso ("actividadId", "recursoId", "tipoId", cantidad) VALUES (7, 7, 2, 5)`);
+    await queryRunner.query(`INSERT INTO actividad_recurso ("actividadId", "recursoId", "tipoId", cantidad) VALUES (7, 14, 3, 0.25)`);
+
+    // Actividad 8: Espectrofotometría UV-Vis
+    await queryRunner.query(`INSERT INTO actividad_recurso ("actividadId", "recursoId", "tipoId", cantidad) VALUES (8, 3, 1, 1)`);
+    await queryRunner.query(`INSERT INTO actividad_recurso ("actividadId", "recursoId", "tipoId", cantidad) VALUES (8, 4, 1, 1)`);
+    await queryRunner.query(`INSERT INTO actividad_recurso ("actividadId", "recursoId", "tipoId", cantidad) VALUES (8, 6, 2, 4)`);
+
+    // Actividad 9: Destilación Simple
+    await queryRunner.query(`INSERT INTO actividad_recurso ("actividadId", "recursoId", "tipoId", cantidad) VALUES (9, 10, 2, 2)`);
+    await queryRunner.query(`INSERT INTO actividad_recurso ("actividadId", "recursoId", "tipoId", cantidad) VALUES (9, 9, 2, 2)`);
+    await queryRunner.query(`INSERT INTO actividad_recurso ("actividadId", "recursoId", "tipoId", cantidad) VALUES (9, 14, 3, 0.5)`);
+
+    // Actividad 10: Determinación de pH en Muestras
+    await queryRunner.query(`INSERT INTO actividad_recurso ("actividadId", "recursoId", "tipoId", cantidad) VALUES (10, 5, 1, 2)`);
+    await queryRunner.query(`INSERT INTO actividad_recurso ("actividadId", "recursoId", "tipoId", cantidad) VALUES (10, 6, 2, 3)`);
+    await queryRunner.query(`INSERT INTO actividad_recurso ("actividadId", "recursoId", "tipoId", cantidad) VALUES (10, 9, 2, 5)`);
+    await queryRunner.query(`INSERT INTO actividad_recurso ("actividadId", "recursoId", "tipoId", cantidad) VALUES (10, 12, 3, 0.25)`);
+    console.log('ActividadRecursos created');
 
     // ============================================================
     // EQUIPO
