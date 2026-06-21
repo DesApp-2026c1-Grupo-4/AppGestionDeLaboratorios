@@ -25,6 +25,18 @@ export class Usuario {
   @Column({ type: 'varchar', length: 50 })
   rol!: UsuarioRol;
 
+  @ApiProperty({ description: 'Nombre del usuario' })
+  @Column({ length: 255 })
+  nombre!: string;
+
+  @ApiProperty({ description: 'Apellido del usuario' })
+  @Column({ length: 255 })
+  apellido!: string;
+
+  @ApiProperty({ description: 'Estado del usuario' })
+  @Column({ default: true })
+  activo!: boolean;
+
   @ApiProperty({ description: 'ID del docente asociado (solo rol Docente)' })
   @Column({ type: 'int', nullable: true })
   docenteId?: number;
