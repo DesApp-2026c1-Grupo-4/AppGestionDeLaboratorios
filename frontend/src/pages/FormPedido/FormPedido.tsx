@@ -180,7 +180,9 @@ export function FormPedido() {
   }, [setValue]);
 
   useEffect(() => {
-    apiActividades.getAll().then(setActividades).catch(() => {});
+    apiActividades.getAll().then((data) => {
+      setActividades(data.sort((a, b) => a.nombre.localeCompare(b.nombre)));
+    }).catch(() => {});
   }, []);
 
   const handleActividadChange = (actividadId: number) => {
