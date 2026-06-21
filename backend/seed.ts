@@ -215,17 +215,17 @@ async function seed() {
     // USUARIO
     // ============================================================
     const passwordHash = bcrypt.hashSync('123456', 10);
-    await queryRunner.query(`INSERT INTO usuarios (id, email, password, rol, "docenteId", "personalMantenimientoId", "gestorNombre") VALUES (1, 'juan.perez@unahur.edu.ar', '${passwordHash}', 'Docente', 1, NULL, NULL)`);
-    await queryRunner.query(`INSERT INTO usuarios (id, email, password, rol, "docenteId", "personalMantenimientoId", "gestorNombre") VALUES (2, 'maria.garcia@unahur.edu.ar', '${passwordHash}', 'Docente', 2, NULL, NULL)`);
-    await queryRunner.query(`INSERT INTO usuarios (id, email, password, rol, "docenteId", "personalMantenimientoId", "gestorNombre") VALUES (3, 'carlos.lopez@unahur.edu.ar', '${passwordHash}', 'Docente', 3, NULL, NULL)`);
-    await queryRunner.query(`INSERT INTO usuarios (id, email, password, rol, "docenteId", "personalMantenimientoId", "gestorNombre") VALUES (4, 'ana.martinez@unahur.edu.ar', '${passwordHash}', 'Docente', 4, NULL, NULL)`);
-    await queryRunner.query(`INSERT INTO usuarios (id, email, password, rol, "docenteId", "personalMantenimientoId", "gestorNombre") VALUES (5, 'roberto.sanchez@unahur.edu.ar', '${passwordHash}', 'Docente', 5, NULL, NULL)`);
-    await queryRunner.query(`INSERT INTO usuarios (id, email, password, rol, "docenteId", "personalMantenimientoId", "gestorNombre") VALUES (6, 'carlos.gomez@unahur.edu.ar', '${passwordHash}', 'Mantenimiento', NULL, 1, NULL)`);
-    await queryRunner.query(`INSERT INTO usuarios (id, email, password, rol, "docenteId", "personalMantenimientoId", "gestorNombre") VALUES (7, 'laura.rodriguez@unahur.edu.ar', '${passwordHash}', 'Mantenimiento', NULL, 2, NULL)`);
-    await queryRunner.query(`INSERT INTO usuarios (id, email, password, rol, "docenteId", "personalMantenimientoId", "gestorNombre") VALUES (8, 'pedro.fernandez@unahur.edu.ar', '${passwordHash}', 'Mantenimiento', NULL, 3, NULL)`);
-    await queryRunner.query(`INSERT INTO usuarios (id, email, password, rol, "docenteId", "personalMantenimientoId", "gestorNombre") VALUES (9, 'maria.lopez@unahur.edu.ar', '${passwordHash}', 'Mantenimiento', NULL, 4, NULL)`);
-    await queryRunner.query(`INSERT INTO usuarios (id, email, password, rol, "docenteId", "personalMantenimientoId", "gestorNombre") VALUES (10, 'jorge.martinez@unahur.edu.ar', '${passwordHash}', 'Mantenimiento', NULL, 5, NULL)`);
-    await queryRunner.query(`INSERT INTO usuarios (id, email, password, rol, "docenteId", "personalMantenimientoId", "gestorNombre") VALUES (11, 'gestor@unahur.edu.ar', '${passwordHash}', 'Gestor', NULL, NULL, 'Gestor Principal')`);
+    await queryRunner.query(`INSERT INTO usuarios (id, email, password, rol, nombre, apellido, "docenteId", "personalMantenimientoId", "gestorNombre") VALUES (1, 'juan.perez@unahur.edu.ar', '${passwordHash}', 'Docente', 'Juan', 'Pérez', 1, NULL, NULL)`);
+    await queryRunner.query(`INSERT INTO usuarios (id, email, password, rol, nombre, apellido, "docenteId", "personalMantenimientoId", "gestorNombre") VALUES (2, 'maria.garcia@unahur.edu.ar', '${passwordHash}', 'Docente', 'María', 'García', 2, NULL, NULL)`);
+    await queryRunner.query(`INSERT INTO usuarios (id, email, password, rol, nombre, apellido, "docenteId", "personalMantenimientoId", "gestorNombre") VALUES (3, 'carlos.lopez@unahur.edu.ar', '${passwordHash}', 'Docente', 'Carlos', 'López', 3, NULL, NULL)`);
+    await queryRunner.query(`INSERT INTO usuarios (id, email, password, rol, nombre, apellido, "docenteId", "personalMantenimientoId", "gestorNombre") VALUES (4, 'ana.martinez@unahur.edu.ar', '${passwordHash}', 'Docente', 'Ana', 'Martínez', 4, NULL, NULL)`);
+    await queryRunner.query(`INSERT INTO usuarios (id, email, password, rol, nombre, apellido, "docenteId", "personalMantenimientoId", "gestorNombre") VALUES (5, 'roberto.sanchez@unahur.edu.ar', '${passwordHash}', 'Docente', 'Roberto', 'Sánchez', 5, NULL, NULL)`);
+    await queryRunner.query(`INSERT INTO usuarios (id, email, password, rol, nombre, apellido, "docenteId", "personalMantenimientoId", "gestorNombre") VALUES (6, 'carlos.gomez@unahur.edu.ar', '${passwordHash}', 'Mantenimiento', 'Carlos', 'Gómez', NULL, 1, NULL)`);
+    await queryRunner.query(`INSERT INTO usuarios (id, email, password, rol, nombre, apellido, "docenteId", "personalMantenimientoId", "gestorNombre") VALUES (7, 'laura.rodriguez@unahur.edu.ar', '${passwordHash}', 'Mantenimiento', 'Laura', 'Rodríguez', NULL, 2, NULL)`);
+    await queryRunner.query(`INSERT INTO usuarios (id, email, password, rol, nombre, apellido, "docenteId", "personalMantenimientoId", "gestorNombre") VALUES (8, 'pedro.fernandez@unahur.edu.ar', '${passwordHash}', 'Mantenimiento', 'Pedro', 'Fernández', NULL, 3, NULL)`);
+    await queryRunner.query(`INSERT INTO usuarios (id, email, password, rol, nombre, apellido, "docenteId", "personalMantenimientoId", "gestorNombre") VALUES (9, 'maria.lopez@unahur.edu.ar', '${passwordHash}', 'Mantenimiento', 'María', 'López', NULL, 4, NULL)`);
+    await queryRunner.query(`INSERT INTO usuarios (id, email, password, rol, nombre, apellido, "docenteId", "personalMantenimientoId", "gestorNombre") VALUES (10, 'jorge.martinez@unahur.edu.ar', '${passwordHash}', 'Mantenimiento', 'Jorge', 'Martínez', NULL, 5, NULL)`);
+    await queryRunner.query(`INSERT INTO usuarios (id, email, password, rol, nombre, apellido, "docenteId", "personalMantenimientoId", "gestorNombre") VALUES (11, 'gestor@unahur.edu.ar', '${passwordHash}', 'Gestor', 'Gestor', 'Principal', NULL, NULL, 'Gestor Principal')`);
     console.log('Usuarios created');
     // ============================================================
     await queryRunner.query(`
