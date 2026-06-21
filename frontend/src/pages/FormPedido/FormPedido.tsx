@@ -7,13 +7,20 @@ import {
   Container,
   Paper,
   Typography,
+  RadioGroup,
+  Radio,
+  FormControlLabel,
+  FormControl,
+  FormLabel,
+  Select,
+  MenuItem,
   useTheme,
 } from "@mui/material";
 import { ArrowBack, Save } from "@mui/icons-material";
 import { useForm, useWatch } from "react-hook-form";
 import { getRoleHome, getCurrentUser } from "../../utils/auth";
-import { apiDocentes, apiLaboratorios, apiRecursos, apiStock, apiPedidos, type Recurso, type RecursosAgrupados } from "../../services/api";
-import type { Docente, StockRecurso } from "../../types";
+import { apiDocentes, apiLaboratorios, apiRecursos, apiStock, apiPedidos, apiActividades, type Recurso, type RecursosAgrupados, type Actividad } from "../../services/api";
+import type { Docente, StockRecurso, RecursoItemForm } from "../../types";
 import { useRecursosForm } from "../../hooks/useRecursosForm";
 import { useInformacionPedido } from "../../hooks/useInformacionPedido";
 import { SECCIONES_RECURSOS, type FormPedidoFormValues } from "./formPedidoConfig";
@@ -50,6 +57,10 @@ export function FormPedido() {
   const [stockPorRecurso, setStockPorRecurso] = useState<Record<number, number>>({});
   const [error, setError] = useState<string | null>(null);
   const { mostrarSnackbar } = useSnackbar();
+
+  const [modoActividad, setModoActividad] = useState<"desde_cero" | "predefinida">("desde_cero");
+  const [actividades, setActividades] = useState<Actividad[]>([]);
+  const [selectedActividadId, setSelectedActividadId] = useState<number>(0);
 
   const [modalAbierto, setModalAbierto] = useState<{ equipos: boolean; materiales: boolean; reactivos: boolean }>({
     equipos: false,
@@ -175,7 +186,36 @@ export function FormPedido() {
     fetchData();
   }, [setValue]);
 
+  useEffect(() => {
+    apiActividades.getAll().then(setActividades).catch(() => {});
+  }, []);
 
+  const handleActividadChange = (actividadId: number) => {
+    setSelectedActividadId(actividadId);
+    const actividad = actividades.find((a) => a.id === actividadId);
+    if (!actividad) return;
+
+    setValue("actividad", actividad.nombre);
+
+    if (actividad.laboratorioId) {
+      setValue("laboratorioId", actividad.laboratorioId);
+    }
+
+    const equipos: RecursoItemForm[] = [];
+    const materiales: RecursoItemForm[] = [];
+    const reactivos: RecursoItemForm[] = [];
+
+    for (const r of actividad.recursos) {
+      const item: RecursoItemForm = { recursoId: r.recursoId, nombre: "", cantidad: Number(r.cantidad) };
+      if (r.tipoId === 1) equipos.push(item);
+      else if (r.tipoId === 2) materiales.push(item);
+      else if (r.tipoId === 3) reactivos.push(item);
+    }
+
+    setValue("equipos", equipos);
+    setValue("materiales", materiales);
+    setValue("reactivos", reactivos);
+  };
 
   const handleOpenModal = (tipo: "equipos" | "materiales" | "reactivos") => {
     setModalAbierto({ ...modalAbierto, [tipo]: true });
@@ -280,6 +320,48 @@ export function FormPedido() {
         </Typography>
 
         <form onSubmit={(e) => { e.preventDefault(); void handleSubmit(onSubmit, onInvalidSubmit)(e); }}>
+          <Paper sx={{ p: 2, mb: 3, bgcolor: "grey.50" }}>
+            <FormControl component="fieldset">
+              <FormLabel component="legend" sx={{ fontWeight: 600, mb: 1 }}>
+                Modo de creación
+              </FormLabel>
+              <RadioGroup
+                value={modoActividad}
+                onChange={(e) => {
+                  const val = e.target.value as "desde_cero" | "predefinida";
+                  setModoActividad(val);
+                  if (val === "desde_cero") {
+                    setSelectedActividadId(0);
+                    setValue("actividad", "");
+                    setValue("equipos", []);
+                    setValue("materiales", []);
+                    setValue("reactivos", []);
+                  }
+                }}
+                row
+              >
+                <FormControlLabel value="desde_cero" control={<Radio size="small" />} label="Crear desde cero" />
+                <FormControlLabel value="predefinida" control={<Radio size="small" />} label="Usar actividad predefinida" />
+              </RadioGroup>
+            </FormControl>
+
+            {modoActividad === "predefinida" && (
+              <FormControl fullWidth sx={{ mt: 1.5 }}>
+                <Select
+                  value={selectedActividadId}
+                  onChange={(e) => handleActividadChange(e.target.value as number)}
+                  displayEmpty
+                  size="small"
+                >
+                  <MenuItem value={0} disabled>Seleccionar actividad...</MenuItem>
+                  {actividades.map((a) => (
+                    <MenuItem key={a.id} value={a.id}>{a.nombre}</MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+            )}
+          </Paper>
+
           <InformacionPedido
             control={control}
             errors={errors}
