@@ -1,8 +1,18 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsString, IsNotEmpty, IsEmail, IsIn, IsOptional, IsInt } from 'class-validator';
+import { IsString, IsNotEmpty, IsEmail, IsIn, MinLength } from 'class-validator';
 import type { UsuarioRol } from '../usuario.entity';
 
 export class CreateUsuarioDto {
+  @ApiProperty({ description: 'Nombre del usuario', example: 'Juan' })
+  @IsString()
+  @IsNotEmpty()
+  nombre!: string;
+
+  @ApiProperty({ description: 'Apellido del usuario', example: 'Pérez' })
+  @IsString()
+  @IsNotEmpty()
+  apellido!: string;
+
   @ApiProperty({ description: 'Email del usuario', example: 'juan.perez@unahur.edu.ar' })
   @IsEmail()
   @IsNotEmpty()
@@ -10,6 +20,7 @@ export class CreateUsuarioDto {
 
   @ApiProperty({ description: 'Contraseña del usuario', example: '123456' })
   @IsString()
+  @MinLength(6)
   @IsNotEmpty()
   password!: string;
 
@@ -18,19 +29,4 @@ export class CreateUsuarioDto {
   @IsIn(['Docente', 'Mantenimiento', 'Gestor'])
   @IsNotEmpty()
   rol!: UsuarioRol;
-
-  @ApiProperty({ description: 'ID del docente asociado', required: false })
-  @IsInt()
-  @IsOptional()
-  docenteId?: number;
-
-  @ApiProperty({ description: 'ID del personal de mantenimiento asociado', required: false })
-  @IsInt()
-  @IsOptional()
-  personalMantenimientoId?: number;
-
-  @ApiProperty({ description: 'Nombre del gestor', required: false })
-  @IsString()
-  @IsOptional()
-  gestorNombre?: string;
 }
