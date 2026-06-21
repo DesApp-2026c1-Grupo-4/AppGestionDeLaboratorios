@@ -107,7 +107,7 @@ export function GestionUsuarios() {
       let cmp = 0;
       switch (sortField) {
         case "nombre":
-          cmp = `${a.apellido} ${a.nombre}`.localeCompare(`${b.apellido} ${b.nombre}`);
+          cmp = `${a.nombre} ${a.apellido}`.localeCompare(`${b.nombre} ${b.apellido}`);
           break;
         case "apellido":
           cmp = a.apellido.localeCompare(b.apellido);
