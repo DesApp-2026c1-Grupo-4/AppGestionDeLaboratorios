@@ -7,13 +7,6 @@ import {
   Container,
   Paper,
   Typography,
-  RadioGroup,
-  Radio,
-  FormControlLabel,
-  FormControl,
-  FormLabel,
-  Select,
-  MenuItem,
   useTheme,
 } from "@mui/material";
 import { ArrowBack, Save } from "@mui/icons-material";
@@ -195,6 +188,13 @@ export function FormPedido() {
     const actividad = actividades.find((a) => a.id === actividadId);
     if (!actividad) return;
 
+    const recursoMap = new Map<number, string>();
+    if (recursosAgrupados) {
+      for (const r of recursosAgrupados.equipos) recursoMap.set(r.id, r.nombre);
+      for (const r of recursosAgrupados.materiales) recursoMap.set(r.id, r.nombre);
+      for (const r of recursosAgrupados.reactivos) recursoMap.set(r.id, r.nombre);
+    }
+
     setValue("actividad", actividad.nombre);
 
     if (actividad.laboratorioId) {
@@ -206,7 +206,7 @@ export function FormPedido() {
     const reactivos: RecursoItemForm[] = [];
 
     for (const r of actividad.recursos) {
-      const item: RecursoItemForm = { recursoId: r.recursoId, nombre: "", cantidad: Number(r.cantidad) };
+      const item: RecursoItemForm = { recursoId: r.recursoId, nombre: recursoMap.get(r.recursoId) ?? "", cantidad: Number(r.cantidad) };
       if (r.tipoId === 1) equipos.push(item);
       else if (r.tipoId === 2) materiales.push(item);
       else if (r.tipoId === 3) reactivos.push(item);
@@ -320,54 +320,26 @@ export function FormPedido() {
         </Typography>
 
         <form onSubmit={(e) => { e.preventDefault(); void handleSubmit(onSubmit, onInvalidSubmit)(e); }}>
-          <Paper sx={{ p: 2, mb: 3, bgcolor: "grey.50" }}>
-            <FormControl component="fieldset">
-              <FormLabel component="legend" sx={{ fontWeight: 600, mb: 1 }}>
-                Modo de creación
-              </FormLabel>
-              <RadioGroup
-                value={modoActividad}
-                onChange={(e) => {
-                  const val = e.target.value as "desde_cero" | "predefinida";
-                  setModoActividad(val);
-                  if (val === "desde_cero") {
-                    setSelectedActividadId(0);
-                    setValue("actividad", "");
-                    setValue("equipos", []);
-                    setValue("materiales", []);
-                    setValue("reactivos", []);
-                  }
-                }}
-                row
-              >
-                <FormControlLabel value="desde_cero" control={<Radio size="small" />} label="Crear desde cero" />
-                <FormControlLabel value="predefinida" control={<Radio size="small" />} label="Usar actividad predefinida" />
-              </RadioGroup>
-            </FormControl>
-
-            {modoActividad === "predefinida" && (
-              <FormControl fullWidth sx={{ mt: 1.5 }}>
-                <Select
-                  value={selectedActividadId}
-                  onChange={(e) => handleActividadChange(e.target.value as number)}
-                  displayEmpty
-                  size="small"
-                >
-                  <MenuItem value={0} disabled>Seleccionar actividad...</MenuItem>
-                  {actividades.map((a) => (
-                    <MenuItem key={a.id} value={a.id}>{a.nombre}</MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-            )}
-          </Paper>
-
           <InformacionPedido
             control={control}
             errors={errors}
             laboratorios={laboratoriosDisponibles}
             docentes={docentes}
             modo="crear"
+            modoActividad={modoActividad}
+            onModoActividadChange={(val) => {
+              setModoActividad(val);
+              if (val === "desde_cero") {
+                setSelectedActividadId(0);
+                setValue("actividad", "");
+                setValue("equipos", []);
+                setValue("materiales", []);
+                setValue("reactivos", []);
+              }
+            }}
+            actividades={actividades}
+            selectedActividadId={selectedActividadId}
+            onActividadChange={handleActividadChange}
             laboratorioDisabled={laboratorioDisabled}
             laboratorioDisabledMessage={laboratorioDisabledMessage}
             laboratorioError={laboratorioError}
