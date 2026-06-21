@@ -610,3 +610,21 @@ export interface PedidosResponse {
     totalPages: number;
   };
 }
+
+// --- Actividades ---
+
+export interface ActividadRecurso {
+  id: number;
+  actividadId: number;
+  recursoId: number;
+  tipoId: number;
+  cantidad: number;
+}
+
+export interface Actividad {
+  id: number;
+  nombre: string;
+  descripcion?: string;
+  laboratorioId?: number;
+  recursos: ActividadRecurso[];
+}
