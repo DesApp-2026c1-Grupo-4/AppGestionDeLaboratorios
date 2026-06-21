@@ -63,7 +63,8 @@ export function Navbar() {
         { text: 'Nuevo Pedido', href: '/nuevo-pedido' },
         { text: 'Pedidos', href: '/pedidos' },
         { text: 'Calendario', href: '/reservas' },
-        { text: 'Gestión de Recursos', href: '/gestion-recursos' }
+        { text: 'Gestión de Recursos', href: '/gestion-recursos' },
+        { text: 'Administrar Personas', href: '/gestion-usuarios' }
       );
     }
 
