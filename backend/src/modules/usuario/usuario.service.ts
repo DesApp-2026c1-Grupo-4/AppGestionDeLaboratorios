@@ -13,7 +13,7 @@ export class UsuarioService {
   ) {}
 
   async findAll(): Promise<Usuario[]> {
-    return this.usuarioRepository.find();
+    return this.usuarioRepository.find({ order: { apellido: 'ASC', nombre: 'ASC' } });
   }
 
   async findOne(id: number): Promise<Usuario | null> {
@@ -27,7 +27,7 @@ export class UsuarioService {
   async findByEmailWithPassword(email: string): Promise<Usuario | null> {
     return this.usuarioRepository.findOne({
       where: { email },
-      select: ['id', 'email', 'password', 'rol', 'docenteId', 'personalMantenimientoId', 'gestorNombre', 'creadoEn'],
+      select: ['id', 'email', 'password', 'rol', 'nombre', 'apellido', 'activo', 'docenteId', 'personalMantenimientoId', 'gestorNombre', 'creadoEn'],
     });
   }
 
@@ -57,5 +57,14 @@ export class UsuarioService {
     if (result.affected === 0) {
       throw new NotFoundException(`Usuario con ID ${id} no encontrado`);
     }
+  }
+
+  async updateStatus(id: number, activo: boolean): Promise<Usuario> {
+    const user = await this.findOne(id);
+    if (!user) {
+      throw new NotFoundException(`Usuario con ID ${id} no encontrado`);
+    }
+    await this.usuarioRepository.update(id, { activo });
+    return (await this.findOne(id))!;
   }
 }
