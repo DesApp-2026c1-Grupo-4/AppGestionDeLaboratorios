@@ -628,3 +628,23 @@ export interface Actividad {
   laboratorioId?: number;
   recursos: ActividadRecurso[];
 }
+
+// --- Administrar Personas ---
+
+export interface UsuarioAdmin {
+  id: number;
+  nombre: string;
+  apellido: string;
+  email: string;
+  rol: string;
+  activo: boolean;
+  creadoEn: string;
+}
+
+export interface CreateUsuarioPayload {
+  nombre: string;
+  apellido: string;
+  email: string;
+  password: string;
+  rol: string;
+}
