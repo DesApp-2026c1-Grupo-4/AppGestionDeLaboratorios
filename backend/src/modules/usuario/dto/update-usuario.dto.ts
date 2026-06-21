@@ -1,5 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsString, IsOptional, IsEmail, IsIn, IsBoolean } from 'class-validator';
+import type { UsuarioRol } from '../usuario.entity';
 
 export class UpdateUsuarioDto {
   @ApiProperty({ description: 'Nombre del usuario', required: false })
@@ -21,7 +22,7 @@ export class UpdateUsuarioDto {
   @IsString()
   @IsIn(['Docente', 'Mantenimiento', 'Gestor'])
   @IsOptional()
-  rol?: string;
+  rol?: UsuarioRol;
 
   @ApiProperty({ description: 'Estado del usuario', required: false })
   @IsBoolean()
