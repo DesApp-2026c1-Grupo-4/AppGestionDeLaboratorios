@@ -190,33 +190,41 @@ export function FormPedido() {
     const actividad = actividades.find((a) => a.id === actividadId);
     if (!actividad) return;
 
-    const recursoMap = new Map<number, string>();
-    if (recursosAgrupados) {
-      for (const r of recursosAgrupados.equipos) recursoMap.set(r.id, r.nombre);
-      for (const r of recursosAgrupados.materiales) recursoMap.set(r.id, r.nombre);
-      for (const r of recursosAgrupados.reactivos) recursoMap.set(r.id, r.nombre);
-    }
-
     setValue("actividad", actividad.nombre);
 
-    if (actividad.laboratorioId) {
+    const labDisponible = actividad.laboratorioId
+      && laboratoriosDisponibles.some((l) => l.id === actividad.laboratorioId);
+
+    if (actividad.laboratorioId && labDisponible) {
+      setValue("laboratorioId", actividad.laboratorioId);
+
+      const recursoMap = new Map<number, string>();
+      if (recursosAgrupados) {
+        for (const r of recursosAgrupados.equipos) recursoMap.set(r.id, r.nombre);
+        for (const r of recursosAgrupados.materiales) recursoMap.set(r.id, r.nombre);
+        for (const r of recursosAgrupados.reactivos) recursoMap.set(r.id, r.nombre);
+      }
+
+      const equipos: RecursoItemForm[] = [];
+      const materiales: RecursoItemForm[] = [];
+      const reactivos: RecursoItemForm[] = [];
+
+      for (const r of actividad.recursos) {
+        const item: RecursoItemForm = { recursoId: r.recursoId, nombre: recursoMap.get(r.recursoId) ?? "", cantidad: Number(r.cantidad) };
+        if (r.tipoId === 1) equipos.push(item);
+        else if (r.tipoId === 2) materiales.push(item);
+        else if (r.tipoId === 3) reactivos.push(item);
+      }
+
+      setValue("equipos", equipos);
+      setValue("materiales", materiales);
+      setValue("reactivos", reactivos);
+    } else if (actividad.laboratorioId && !labDisponible && watchedFecha && watchedJornada) {
+      mostrarSnackbar("El laboratorio de la actividad no está disponible para esa fecha/jornada.", "error");
+      setValue("laboratorioId", 0);
+    } else if (actividad.laboratorioId) {
       setValue("laboratorioId", actividad.laboratorioId);
     }
-
-    const equipos: RecursoItemForm[] = [];
-    const materiales: RecursoItemForm[] = [];
-    const reactivos: RecursoItemForm[] = [];
-
-    for (const r of actividad.recursos) {
-      const item: RecursoItemForm = { recursoId: r.recursoId, nombre: recursoMap.get(r.recursoId) ?? "", cantidad: Number(r.cantidad) };
-      if (r.tipoId === 1) equipos.push(item);
-      else if (r.tipoId === 2) materiales.push(item);
-      else if (r.tipoId === 3) reactivos.push(item);
-    }
-
-    setValue("equipos", equipos);
-    setValue("materiales", materiales);
-    setValue("reactivos", reactivos);
   };
 
   const handleOpenModal = (tipo: "equipos" | "materiales" | "reactivos") => {

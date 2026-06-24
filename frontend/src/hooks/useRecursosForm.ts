@@ -241,24 +241,27 @@ export function useRecursosForm({
   };
 
   const validarRecursosObligatorios = () => {
-    let recursosSonValidos = true;
+    const equipos = getValues("equipos");
+    const materiales = getValues("materiales");
+    const reactivos = getValues("reactivos");
 
-    SECCIONES_RECURSOS.forEach((seccion) => {
-      const campoArray = CAMPO_ARRAY_POR_SECCION[seccion.id];
-      const recursos = getValues(campoArray);
+    const totalItems = equipos.length + materiales.length + reactivos.length;
 
-      if (seccion.obligatorio && recursos.length === 0) {
-        setError(campoArray, {
+    if (totalItems === 0) {
+      ["equipos", "materiales", "reactivos"].forEach((campo) => {
+        setError(campo as any, {
           type: "manual",
-          message: `Debe agregar al menos un ítem en ${seccion.titulo.toLowerCase()}.`,
+          message: "Debe agregar al menos un recurso (equipo, material o reactivo).",
         });
-        recursosSonValidos = false;
-      } else {
-        clearErrors(campoArray);
-      }
+      });
+      return false;
+    }
+
+    ["equipos", "materiales", "reactivos"].forEach((campo) => {
+      clearErrors(campo as any);
     });
 
-    return recursosSonValidos;
+    return true;
   };
 
   return {
