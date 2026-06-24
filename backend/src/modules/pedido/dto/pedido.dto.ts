@@ -105,6 +105,14 @@ export class CreatePedidoDto {
   laboratorioId?: number;
 
   @ApiProperty({
+    description: 'ID de la actividad predefinida (opcional)',
+    required: false,
+  })
+  @IsOptional()
+  @IsNumber()
+  actividadId?: number;
+
+  @ApiProperty({
     description: 'Lista de equipos solicitados',
     type: [RecursoEquipoDto],
     example: [
@@ -179,6 +187,14 @@ export class UpdatePedidoDto {
   @IsOptional()
   @IsNumber()
   laboratorioId?: number;
+
+  @ApiProperty({
+    description: 'ID de la actividad predefinida (opcional)',
+    required: false,
+  })
+  @IsOptional()
+  @IsNumber()
+  actividadId?: number;
 
   @ApiProperty({ description: 'Lista de equipos', required: false })
   @IsOptional()

@@ -17,6 +17,7 @@ import { StockService } from '../stock/stock.service';
 import { HistorialService } from '../historial/historial.service';
 import { ReservaService } from '../reserva/reserva.service';
 import { TareaService } from '../tarea/tarea.service';
+import { ActividadService } from '../actividad/actividad.service';
 import { EventoPedido } from '../historial/historial-pedido.entity';
 import {
   CreatePedidoDto,
@@ -51,6 +52,7 @@ export class PedidoService {
     private reservaService: ReservaService,
     @Inject(forwardRef(() => TareaService))
     private tareaService: TareaService,
+    private actividadService: ActividadService,
   ) {}
 
   private excludeKeys(obj: any, keys: string[]): any {
@@ -64,6 +66,7 @@ export class PedidoService {
     return this.excludeKeys(pedido, [
       'docenteId',
       'laboratorioId',
+      'actividadId',
       'personalMantenimientoId',
     ]);
   }
@@ -74,6 +77,10 @@ export class PedidoService {
 
   async create(createPedidoDto: CreatePedidoDto): Promise<Pedido> {
     const { equipos, materiales, reactivos, ...pedidoData } = createPedidoDto;
+
+    if (pedidoData.actividadId) {
+      await this.actividadService.findOne(pedidoData.actividadId);
+    }
 
     const pedido = this.pedidoRepository.create({
       ...pedidoData,
@@ -188,6 +195,7 @@ export class PedidoService {
       .createQueryBuilder('pedido')
       .leftJoinAndSelect('pedido.docente', 'docente')
       .leftJoinAndSelect('pedido.laboratorio', 'laboratorio')
+      .leftJoinAndSelect('pedido.actividadRef', 'actividadRef')
       .leftJoinAndSelect('pedido.pedidoRecursos', 'pedidoRecurso')
       .leftJoinAndSelect('pedidoRecurso.recurso', 'recurso')
       .leftJoinAndSelect('recurso.tipo', 'tipo')
@@ -244,6 +252,7 @@ export class PedidoService {
       relations: [
         'docente',
         'laboratorio',
+        'actividadRef',
         'pedidoRecursos',
         'pedidoRecursos.recurso',
         'pedidoRecursos.recurso.tipo',
@@ -345,6 +354,18 @@ export class PedidoService {
           })
         )?.nombre || `ID ${pedidoData.laboratorioId}`;
       cambios.push(`• Laboratorio: ${labAnterior} → ${labNuevo}`);
+    }
+    if (pedidoData.actividadId !== undefined &&
+      pedidoData.actividadId !== pedidoActual.actividadId
+    ) {
+      if (pedidoData.actividadId) {
+        await this.actividadService.findOne(pedidoData.actividadId);
+      }
+      const nombreAnterior = pedidoActual.actividad || 'Sin actividad';
+      const nombreNuevo = pedidoData.actividadId
+        ? (await this.actividadService.findOne(pedidoData.actividadId)).nombre
+        : 'Sin actividad';
+      cambios.push(`• Actividad predefinida: ${nombreAnterior} → ${nombreNuevo}`);
     }
 
     await this.pedidoRepository.update(id, pedidoData);

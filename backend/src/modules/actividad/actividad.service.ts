@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Actividad } from './actividad.entity';
@@ -12,5 +12,16 @@ export class ActividadService {
 
   async findAll(): Promise<Actividad[]> {
     return this.actividadRepository.find({ relations: ['recursos'] });
+  }
+
+  async findOne(id: number): Promise<Actividad> {
+    const actividad = await this.actividadRepository.findOne({
+      where: { id },
+      relations: ['recursos'],
+    });
+    if (!actividad) {
+      throw new NotFoundException(`Actividad con ID ${id} no encontrada`);
+    }
+    return actividad;
   }
 }

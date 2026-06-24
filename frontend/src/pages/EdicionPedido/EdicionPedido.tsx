@@ -250,6 +250,7 @@ export function EdicionPedido() {
         cantidadAlumnos: Number(data.cantidadAlumnos),
         comentarios: comentariosValue,
         laboratorioId: data.laboratorioId as number,
+        actividadId: pedido.actividadRef?.id || undefined,
         equipos: data.equipos.map((e) => ({ recursoId: e.recursoId, cantidad: Number(e.cantidad) })),
         materiales: data.materiales.map((m) => ({ recursoId: m.recursoId, cantidad: Number(m.cantidad) })),
         reactivos: data.reactivos.map((r) => ({ recursoId: r.recursoId, cantidad: Number(r.cantidad) })),

@@ -279,6 +279,7 @@ export function FormPedido() {
         cantidadAlumnos: Number(data.cantidadAlumnos),
         docenteId: data.docenteId,
         laboratorioId: data.laboratorioId,
+        actividadId: selectedActividadId || undefined,
         comentarios: comentariosValue,
         equipos: data.equipos.map((e) => ({ recursoId: e.recursoId, cantidad: Number(e.cantidad) })),
         materiales: data.materiales.map((m) => ({ recursoId: m.recursoId, cantidad: Number(m.cantidad) })),

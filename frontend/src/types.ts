@@ -70,6 +70,7 @@ export interface PedidoDetalle {
   estado: string;
   docente: Docente;
   laboratorio: Laboratorio;
+  actividadRef?: Actividad;
   pedidoRecursos: RecursoResponse[];
   evaluaciones?: RegistroEvaluacion[];
 }
@@ -112,6 +113,7 @@ export interface PedidoCreacionPayload {
   comentarios?: string;
   docenteId: number;
   laboratorioId: number;
+  actividadId?: number;
   equipos: RecursoItemPayload[];
   materiales: RecursoItemPayload[];
   reactivos: RecursoItemPayload[];
@@ -597,6 +599,7 @@ export interface PedidoResponse {
   justificacion?: string;
   docente: Docente;
   laboratorio: Laboratorio;
+  actividadRef?: Actividad;
   pedidoRecursos: RecursoResponse[];
   personalMantenimiento?: PersonalMantenimiento;
 }
