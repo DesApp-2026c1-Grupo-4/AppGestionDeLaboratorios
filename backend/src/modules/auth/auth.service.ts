@@ -14,12 +14,19 @@ export class AuthService {
   async validateUser(email: string, pass: string): Promise<Omit<Usuario, 'password'>> {
     const user = await this.usuarioService.findByEmailWithPassword(email);
     if (!user) {
+      console.log(`[Auth] Login fallido: email "${email}" no encontrado en la BD`);
+      throw new UnauthorizedException('Credenciales inválidas');
+    }
+    if (!user.activo) {
+      console.log(`[Auth] Login fallido: usuario "${email}" está inactivo`);
       throw new UnauthorizedException('Credenciales inválidas');
     }
     const isPasswordValid = bcrypt.compareSync(pass, user.password);
     if (!isPasswordValid) {
+      console.log(`[Auth] Login fallido: contraseña incorrecta para "${email}"`);
       throw new UnauthorizedException('Credenciales inválidas');
     }
+    console.log(`[Auth] Login exitoso: "${email}" rol=${user.rol}`);
     const { password: _, ...result } = user;
     return result;
   }
