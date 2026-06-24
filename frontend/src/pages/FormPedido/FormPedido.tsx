@@ -226,6 +226,9 @@ export function FormPedido() {
     } else if (actividad.laboratorioId && !labDisponible && watchedFecha && watchedJornada) {
       mostrarSnackbar("El laboratorio de la actividad no está disponible para esa fecha/jornada.", "error");
       setValue("laboratorioId", 0);
+      setValue("equipos", []);
+      setValue("materiales", []);
+      setValue("reactivos", []);
     } else if (actividad.laboratorioId) {
       setValue("laboratorioId", actividad.laboratorioId);
     }

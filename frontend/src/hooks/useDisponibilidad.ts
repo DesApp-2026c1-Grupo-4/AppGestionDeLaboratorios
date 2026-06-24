@@ -91,7 +91,7 @@ export function useDisponibilidad({
     return () => {
       cancel = true;
     };
-  }, [fecha, jornada, equipos, materiales, reactivos, pedidoId]);
+  }, [fecha, jornada, equipos, materiales, reactivos, pedidoId, edificioId]);
 
   const verificacion = useMemo(() => {
     const erroresCriticos: string[] = [];

@@ -29,7 +29,7 @@ export function UserFormDialog({ open, user, onClose, onSave }: UserFormDialogPr
   const isEdit = !!user;
   const isMobile = useMediaQuery(useTheme().breakpoints.down("sm"));
   const [form, setForm] = useState(emptyForm);
-  const [activo, setActivo] = useState(true);
+
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -55,10 +55,8 @@ export function UserFormDialog({ open, user, onClose, onSave }: UserFormDialogPr
             confirmPassword: "",
             rol: user.rol,
           });
-          setActivo(user.activo);
         } else {
           setForm(emptyForm);
-          setActivo(true);
         }
         setTouched({});
       }, 0);
@@ -95,7 +93,7 @@ export function UserFormDialog({ open, user, onClose, onSave }: UserFormDialogPr
     if (hasErrors) return;
 
     if (isEdit) {
-      onSave({ nombre: form.nombre, apellido: form.apellido, email: form.email, rol: form.rol, activo }, user!.id);
+      onSave({ nombre: form.nombre, apellido: form.apellido, email: form.email, rol: form.rol }, user!.id);
     } else {
       onSave({ nombre: form.nombre, apellido: form.apellido, email: form.email, password: form.password, rol: form.rol });
     }

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSnackbar } from "../../hooks/useSnackbar";
 import {
   Box,
   Button,
@@ -71,6 +72,7 @@ export function SeccionRecursosForm({
   agregarDisabled = false,
   agregarDisabledMessage,
 }: SeccionRecursosFormProps) {
+  const { mostrarSnackbar } = useSnackbar();
   const tieneModal = modalOpen !== undefined && onOpenModal && onCloseModal && onConfirmAdd;
   const esSoloLectura = remove === undefined;
   const [editandoIndex, setEditandoIndex] = useState<number | null>(null);
@@ -87,7 +89,10 @@ export function SeccionRecursosForm({
     const recursoId = items[index]?.recursoId ?? 0;
     const stock = stockPorRecurso[recursoId] ?? 0;
 
-    if (nuevaCantidad > stock) return;
+    if (nuevaCantidad > stock) {
+      mostrarSnackbar(`Stock insuficiente. Stock disponible: ${stock}`, "error");
+      return;
+    }
 
     const minimoValido = esReactivo ? nuevaCantidad >= 0.01 : nuevaCantidad >= 1;
     if (minimoValido) {

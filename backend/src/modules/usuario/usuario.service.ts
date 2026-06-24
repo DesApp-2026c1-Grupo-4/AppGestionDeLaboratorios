@@ -88,7 +88,12 @@ export class UsuarioService {
     }
 
     if (data.rol && data.rol !== entity.rol) {
-      const nombreCompleto = data.nombre || entity.nombre + ' ' + (data.apellido || entity.apellido);
+      if (entity.docenteId) {
+        await this.docenteRepository.delete(entity.docenteId);
+      }
+      if (entity.personalMantenimientoId) {
+        await this.personalMantenimientoRepository.delete(entity.personalMantenimientoId);
+      }
 
       if (data.rol === 'Docente') {
         const docente = await this.docenteRepository.save(
