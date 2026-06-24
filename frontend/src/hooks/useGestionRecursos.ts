@@ -271,6 +271,7 @@ export function useGestionRecursos() {
     try {
       const currentEquipo = equiposDetallados.find(e => e.id === id);
       const estadoChanged = currentEquipo && currentEquipo.estado !== data.estado;
+      const laboratorioChanged = currentEquipo && (currentEquipo.laboratorio?.id ?? 0) !== data.laboratorio_id;
 
       await apiEquipos.update(id, {
         recursoId: data.recurso_id,
@@ -285,6 +286,16 @@ export function useGestionRecursos() {
           estadoNuevo: data.estado,
           comentario,
           tipo: "arreglo",
+        });
+      }
+
+      if (laboratorioChanged) {
+        const labNombre = laboratorios.find(l => l.id === data.laboratorio_id)?.nombre ?? `ID ${data.laboratorio_id}`;
+        await apiEquipos.createHistorial({
+          equipoId: id,
+          estadoNuevo: data.estado,
+          comentario: comentario || `Equipo reasignado al ${labNombre}`,
+          tipo: "cambio_laboratorio",
         });
       }
 

@@ -39,7 +39,7 @@ export class EquipoHistorial {
     enum: ['uso', 'desperfecto', 'mantenimiento', 'arreglo', 'ingreso'],
   })
   @Column({ length: 20, nullable: true })
-  tipo?: 'uso' | 'desperfecto' | 'mantenimiento' | 'arreglo' | 'ingreso';
+  tipo?: 'uso' | 'desperfecto' | 'mantenimiento' | 'arreglo' | 'ingreso' | 'cambio_laboratorio';
 
   @ApiProperty({
     description: 'Comentario opcional sobre el cambio de estado',

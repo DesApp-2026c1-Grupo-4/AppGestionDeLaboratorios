@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
   Box,
@@ -80,24 +80,6 @@ export function EdicionPedido() {
     mode: "onChange",
   });
 
-  const {
-    recursosPorSeccion,
-    getMensajeErrorLista,
-    validarRecursosObligatorios,
-  } = useRecursosForm({
-    control,
-    getValues,
-    setValue,
-    trigger,
-    setError: setFormError,
-    clearErrors,
-    errors,
-    touchedFields,
-    isSubmitted,
-    stockPorRecurso,
-    validarStock: true,
-  });
-
   const handleEquiposNoDisponiblesRemovidos = useCallback(() => {
     mostrarSnackbar("Se eliminaron equipos no disponibles para ese edificio.", "error");
   }, [mostrarSnackbar]);
@@ -130,6 +112,28 @@ export function EdicionPedido() {
     onLaboratorioNoDisponibleRemovido: handleLaboratorioNoDisponibleRemovido,
   });
 
+  const stockPorRecursoCombinado = useMemo(() => ({
+    ...stockPorRecurso,
+    ...equiposStockPorRecurso,
+  }), [stockPorRecurso, equiposStockPorRecurso]);
+
+  const {
+    recursosPorSeccion,
+    getMensajeErrorLista,
+    validarRecursosObligatorios,
+  } = useRecursosForm({
+    control,
+    getValues,
+    setValue,
+    trigger,
+    setError: setFormError,
+    clearErrors,
+    errors,
+    touchedFields,
+    isSubmitted,
+    stockPorRecurso: stockPorRecursoCombinado,
+    validarStock: true,
+  });
 
   useEffect(() => {
     const fetchData = async () => {
