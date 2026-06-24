@@ -13,7 +13,6 @@ const TIPOS_HISTORIAL = [
   'mantenimiento',
   'arreglo',
   'ingreso',
-  'cambio_laboratorio',
 ] as const;
 
 export class CreateEquipoHistorialDto {
@@ -40,13 +39,13 @@ export class CreateEquipoHistorialDto {
 
   @ApiPropertyOptional({
     description: 'Tipo de cambio',
-    enum: ['uso', 'desperfecto', 'mantenimiento', 'arreglo', 'ingreso', 'cambio_laboratorio'],
+    enum: ['uso', 'desperfecto', 'mantenimiento', 'arreglo', 'ingreso'],
     example: 'desperfecto',
   })
   @IsOptional()
   @IsString()
   @IsIn(TIPOS_HISTORIAL)
-  tipo?: 'uso' | 'desperfecto' | 'mantenimiento' | 'arreglo' | 'ingreso' | 'cambio_laboratorio';
+  tipo?: 'uso' | 'desperfecto' | 'mantenimiento' | 'arreglo' | 'ingreso';
 
   @ApiPropertyOptional({
     description: 'Comentario opcional sobre el cambio de estado',
@@ -93,12 +92,6 @@ export class EstadisticasEquipoHistorialPorTipoDto {
     example: 1,
   })
   ingreso!: number;
-
-  @ApiProperty({
-    description: 'Total de registros de tipo cambio_laboratorio',
-    example: 0,
-  })
-  cambio_laboratorio!: number;
 }
 
 export class UpdateEquipoHistorialDto {
@@ -113,13 +106,13 @@ export class UpdateEquipoHistorialDto {
 
   @ApiPropertyOptional({
     description: 'Tipo de cambio',
-    enum: ['uso', 'desperfecto', 'mantenimiento', 'arreglo', 'ingreso', 'cambio_laboratorio'],
+    enum: ['uso', 'desperfecto', 'mantenimiento', 'arreglo', 'ingreso'],
     example: 'mantenimiento',
   })
   @IsOptional()
   @IsString()
   @IsIn(TIPOS_HISTORIAL)
-  tipo?: 'uso' | 'desperfecto' | 'mantenimiento' | 'arreglo' | 'ingreso' | 'cambio_laboratorio';
+  tipo?: 'uso' | 'desperfecto' | 'mantenimiento' | 'arreglo' | 'ingreso';
 
   @ApiPropertyOptional({
     description: 'Comentario opcional sobre el cambio de estado',

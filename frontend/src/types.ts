@@ -439,14 +439,14 @@ export interface CreateEquipoHistorialPayload {
   equipoId: number;
   pedidoId?: number;
   estadoNuevo: string;
-  tipo?: 'uso' | 'desperfecto' | 'mantenimiento' | 'arreglo' | 'ingreso' | 'cambio_laboratorio';
+  tipo?: 'uso' | 'desperfecto' | 'mantenimiento' | 'arreglo' | 'ingreso';
   comentario?: string | null;
   usosRestantes?: number;
 }
 
 export interface UpdateEquipoHistorialPayload {
   estadoNuevo?: string;
-  tipo?: 'uso' | 'desperfecto' | 'mantenimiento' | 'arreglo' | 'ingreso' | 'cambio_laboratorio';
+  tipo?: 'uso' | 'desperfecto' | 'mantenimiento' | 'arreglo' | 'ingreso';
   comentario?: string | null;
   usosRestantes?: number;
 }
