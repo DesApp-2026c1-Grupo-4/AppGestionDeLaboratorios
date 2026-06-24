@@ -8,11 +8,12 @@ import {
   Stack,
   TextField,
   MenuItem,
-  FormControlLabel,
-  Switch,
+  InputAdornment,
+  IconButton,
   useMediaQuery,
   useTheme,
 } from "@mui/material";
+import { Visibility, VisibilityOff } from "@mui/icons-material";
 import type { UsuarioAdmin, CreateUsuarioPayload } from "../../types";
 
 interface UserFormDialogProps {
@@ -30,6 +31,8 @@ export function UserFormDialog({ open, user, onClose, onSave }: UserFormDialogPr
   const [form, setForm] = useState(emptyForm);
   const [activo, setActivo] = useState(true);
   const [touched, setTouched] = useState<Record<string, boolean>>({});
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const wasOpen = useRef(false);
   const lastActiveRef = useRef<HTMLElement | null>(null);
 
@@ -154,23 +157,45 @@ export function UserFormDialog({ open, user, onClose, onSave }: UserFormDialogPr
             <>
               <TextField
                 label="Contraseña"
-                type="password"
+                type={showPassword ? "text" : "password"}
                 fullWidth
                 value={form.password}
                 onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))}
                 onBlur={() => handleBlur("password")}
                 error={touched.password && !!errors.password}
                 helperText={touched.password && errors.password ? errors.password : ""}
+                slotProps={{
+                  input: {
+                    endAdornment: (
+                      <InputAdornment position="end">
+                        <IconButton onClick={() => setShowPassword((p) => !p)} edge="end" size="small">
+                          {showPassword ? <VisibilityOff /> : <Visibility />}
+                        </IconButton>
+                      </InputAdornment>
+                    ),
+                  },
+                }}
               />
               <TextField
                 label="Confirmar contraseña"
-                type="password"
+                type={showConfirmPassword ? "text" : "password"}
                 fullWidth
                 value={form.confirmPassword}
                 onChange={(e) => setForm((f) => ({ ...f, confirmPassword: e.target.value }))}
                 onBlur={() => handleBlur("confirmPassword")}
                 error={touched.confirmPassword && !!errors.confirmPassword}
                 helperText={touched.confirmPassword && errors.confirmPassword ? errors.confirmPassword : ""}
+                slotProps={{
+                  input: {
+                    endAdornment: (
+                      <InputAdornment position="end">
+                        <IconButton onClick={() => setShowConfirmPassword((p) => !p)} edge="end" size="small">
+                          {showConfirmPassword ? <VisibilityOff /> : <Visibility />}
+                        </IconButton>
+                      </InputAdornment>
+                    ),
+                  },
+                }}
               />
             </>
           )}
@@ -185,12 +210,7 @@ export function UserFormDialog({ open, user, onClose, onSave }: UserFormDialogPr
             <MenuItem value="Mantenimiento">Mantenimiento</MenuItem>
             <MenuItem value="Gestor">Gestor</MenuItem>
           </TextField>
-          {isEdit && (
-            <FormControlLabel
-              control={<Switch checked={activo} onChange={(e) => setActivo(e.target.checked)} />}
-              label={activo ? "Activo" : "Inactivo"}
-            />
-          )}
+
         </Stack>
       </DialogContent>
       <DialogActions>

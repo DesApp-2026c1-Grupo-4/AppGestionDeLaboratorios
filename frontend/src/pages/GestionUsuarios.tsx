@@ -145,7 +145,8 @@ export function GestionUsuarios() {
       setUsuarios((prev) => prev.map((u) => (u.id === id ? actualizado : u)));
       mostrarSnackbar("Usuario actualizado correctamente", "success");
     } catch (err: any) {
-      const msg = err?.response?.data?.message || "Error al actualizar usuario";
+      const raw = err?.response?.data?.message;
+      const msg = Array.isArray(raw) ? raw.join(". ") : raw || "Error al actualizar usuario";
       mostrarSnackbar(msg, "error");
     }
   }
