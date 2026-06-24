@@ -555,7 +555,11 @@ export class ReservaService {
     return agenda;
   }
 
-  async getEquiposDisponibles(fecha: string, jornada: string) {
+  async getEquiposDisponibles(
+    fecha: string,
+    jornada: string,
+    edificioId?: number,
+  ) {
     const jornadasValidas = ['Mañana', 'Tarde', 'Noche'];
     if (!jornadasValidas.includes(jornada)) {
       throw new Error(
@@ -585,16 +589,19 @@ export class ReservaService {
       .createQueryBuilder('recurso', 'recurso')
       .innerJoin('recurso.tipo', 'tipo')
       .leftJoinAndSelect('recurso.equipos', 'equipo')
+      .leftJoinAndSelect('equipo.laboratorio', 'laboratorio')
       .andWhere('recurso.deletedAt IS NULL')
       .andWhere('tipo.nombre = :tipo', { tipo: 'equipo' })
       .getMany();
 
     const equiposPorRecurso = new Map<number, number>();
     for (const recurso of recursosConEquipos) {
-      const disponibles =
-        recurso.equipos?.filter(
-          (e: any) => e.estado === EstadoEquipo.DISPONIBLE,
-        ).length || 0;
+      const disponibles = (recurso.equipos ?? []).filter((e: any) => {
+        if (e.estado !== EstadoEquipo.DISPONIBLE) return false;
+        if (!edificioId) return true;
+        if (e.esMovible) return true;
+        return e.laboratorio?.edificioId === edificioId;
+      }).length;
       equiposPorRecurso.set(recurso.id, disponibles);
     }
 

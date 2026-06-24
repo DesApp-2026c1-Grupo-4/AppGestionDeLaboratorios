@@ -170,6 +170,12 @@ export class ReservaController {
     description: 'Jornada: Mañana, Tarde, Noche',
     example: 'Mañana',
   })
+  @ApiQuery({
+    name: 'edificioId',
+    description: 'ID del edificio para filtrar equipos',
+    required: false,
+    type: Number,
+  })
   @ApiResponse({
     status: 200,
     description: 'Equipos disponibles',
@@ -197,8 +203,9 @@ export class ReservaController {
   async getEquiposDisponibles(
     @Query('fecha') fecha: string,
     @Query('jornada') jornada: string,
+    @Query('edificioId') edificioId?: number,
   ) {
-    return this.reservaService.getEquiposDisponibles(fecha, jornada);
+    return this.reservaService.getEquiposDisponibles(fecha, jornada, edificioId);
   }
 
   @Get('disponibilidad/materiales')

@@ -336,8 +336,10 @@ export const apiDisponibilidad = {
     api.get<{ fecha: string; jornada: string; laboratorios: DisponibilidadLaboratorio[] }>(
       `/reservas/disponibilidad/laboratorios?fecha=${fecha}&jornada=${jornada}${pedidoId ? `&pedidoId=${pedidoId}` : ''}`
     ).then(r => r.data),
-  getEquipos: (fecha: string, jornada: string) =>
-    api.get<{ fecha: string; jornada: string; equipos: DisponibilidadEquipo[] }>(`/reservas/disponibilidad/equipos?fecha=${fecha}&jornada=${jornada}`).then(r => r.data),
+  getEquipos: (fecha: string, jornada: string, edificioId?: number) =>
+    api.get<{ fecha: string; jornada: string; equipos: DisponibilidadEquipo[] }>(
+      `/reservas/disponibilidad/equipos?fecha=${fecha}&jornada=${jornada}${edificioId ? `&edificioId=${edificioId}` : ''}`
+    ).then(r => r.data),
   getMateriales: (fecha: string, jornada: string) =>
     api.get<{ fecha: string; jornada: string; materiales: DisponibilidadMaterial[] }>(`/reservas/disponibilidad/materiales?fecha=${fecha}&jornada=${jornada}`).then(r => r.data),
   getReactivos: (fecha: string, jornada: string) =>
