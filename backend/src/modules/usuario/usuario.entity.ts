@@ -3,8 +3,12 @@ import {
   PrimaryGeneratedColumn,
   Column,
   CreateDateColumn,
+  ManyToOne,
+  JoinColumn,
 } from 'typeorm';
 import { ApiProperty } from '@nestjs/swagger';
+import { Docente } from '../docente/docente.entity';
+import { PersonalMantenimiento } from '../personal-mantenimiento/personal-mantenimiento.entity';
 
 export type UsuarioRol = 'Docente' | 'Mantenimiento' | 'Gestor';
 
@@ -52,4 +56,12 @@ export class Usuario {
   @ApiProperty({ description: 'Fecha de creación' })
   @CreateDateColumn()
   creadoEn!: Date;
+
+  @ManyToOne(() => Docente)
+  @JoinColumn({ name: 'docenteId' })
+  docente?: Docente;
+
+  @ManyToOne(() => PersonalMantenimiento)
+  @JoinColumn({ name: 'personalMantenimientoId' })
+  personalMantenimiento?: PersonalMantenimiento;
 }

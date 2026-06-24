@@ -15,7 +15,6 @@ import { type RecursoItemForm } from "../types";
 import {
   CAMPO_ARRAY_POR_SECCION,
   CAMPO_BORRADOR_POR_SECCION,
-  SECCIONES_RECURSOS,
   type FormPedidoFormValues,
   type NombreArrayRecurso,
   type NuevoRecurso,
