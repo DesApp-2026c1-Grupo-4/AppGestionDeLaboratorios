@@ -84,7 +84,13 @@ export function SeccionRecursosForm({
   const handleGuardarEdicion = (index: number) => {
     const esReactivo = seccion.id === "reactivo";
     const nuevaCantidad = esReactivo ? parseFloat(cantidadEditada) : parseInt(cantidadEditada, 10);
-    if (esReactivo ? nuevaCantidad >= 0.01 : nuevaCantidad >= 1) {
+    const recursoId = items[index]?.recursoId ?? 0;
+    const stock = stockPorRecurso[recursoId] ?? 0;
+
+    if (nuevaCantidad > stock) return;
+
+    const minimoValido = esReactivo ? nuevaCantidad >= 0.01 : nuevaCantidad >= 1;
+    if (minimoValido) {
       if (updateCantidad) {
         updateCantidad(index, nuevaCantidad);
       }
