@@ -1319,7 +1319,6 @@ export class PedidoService {
           } else {
             cantidadActual = await this.stockService.getCantidadDisponible(
               pr.recursoId,
-              edificioId,
             );
           }
 

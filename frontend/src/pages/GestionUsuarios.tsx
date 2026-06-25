@@ -19,7 +19,6 @@ import {
   IconButton,
   Tooltip,
 } from "@mui/material";
-import ArrowBack from "@mui/icons-material/ArrowBack";
 import AddIcon from "@mui/icons-material/Add";
 import EditIcon from "@mui/icons-material/Edit";
 import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
@@ -27,8 +26,6 @@ import VisibilityIcon from "@mui/icons-material/Visibility";
 import FilterListIcon from "@mui/icons-material/FilterList";
 import SortIcon from "@mui/icons-material/Sort";
 import { useState, useEffect, useMemo, useRef } from "react";
-import { useNavigate } from "react-router-dom";
-import { getRoleHome } from "../utils/auth";
 import { apiUsuarios } from "../services/api";
 import { UserFormDialog, FiltroUsuariosDialog, OrdenarUsuariosDialog } from "../components/UserManagement";
 import type { UsuarioSortField, UsuarioSortDirection, UsuarioSortConfig } from "../components/UserManagement/OrdenarUsuariosDialog";
@@ -44,7 +41,6 @@ const fieldLabels: Record<UsuarioSortField, string> = {
 };
 
 export function GestionUsuarios() {
-  const navigate = useNavigate();
   const { mostrarSnackbar } = useSnackbar();
 
   const [usuarios, setUsuarios] = useState<UsuarioAdmin[]>([]);
@@ -308,10 +304,6 @@ export function GestionUsuarios() {
 
   return (
     <Box sx={{ maxWidth: 1100, mx: "auto", px: { xs: 2, sm: 3 }, py: 4 }}>
-      <Button startIcon={<ArrowBack />} onClick={() => navigate(getRoleHome())} sx={{ mb: 2 }}>
-        Volver al inicio
-      </Button>
-
       <Box sx={{ mb: 4, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <Typography variant="h4" component="h1">
           Administrar Usuarios

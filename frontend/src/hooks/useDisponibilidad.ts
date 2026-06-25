@@ -53,8 +53,8 @@ export function useDisponibilidad({
 
       try {
         const equiposResp = equipos && equipos.length > 0 ? await apiDisponibilidad.getEquipos(fecha, jornada, edificioId) : null;
-        const materialesResp = materiales && materiales.length > 0 ? await apiDisponibilidad.getMateriales(fecha, jornada, edificioId) : null;
-        const reactivosResp = reactivos && reactivos.length > 0 ? await apiDisponibilidad.getReactivos(fecha, jornada, edificioId) : null;
+        const materialesResp = materiales && materiales.length > 0 ? await apiDisponibilidad.getMateriales(fecha, jornada) : null;
+        const reactivosResp = reactivos && reactivos.length > 0 ? await apiDisponibilidad.getReactivos(fecha, jornada) : null;
         const laboratoriosResp = await apiDisponibilidad.getLaboratorios(fecha, jornada, pedidoId);
 
         const map: Record<string, number> = {};

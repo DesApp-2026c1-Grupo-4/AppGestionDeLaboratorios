@@ -77,7 +77,7 @@ vi.mock("react-hook-form", async () => {
 });
 
 vi.mock("../../utils/auth", () => ({
-  getRoleHome: vi.fn(() => "/inicio"),
+  getRoleHome: vi.fn(() => "/pedidos"),
   getCurrentUser: vi.fn(() => mockCurrentUser),
 }));
 

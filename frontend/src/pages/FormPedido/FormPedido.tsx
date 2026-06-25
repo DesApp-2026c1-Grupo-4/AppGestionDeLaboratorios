@@ -10,9 +10,9 @@ import {
   Alert,
   useTheme,
 } from "@mui/material";
-import { ArrowBack, Save } from "@mui/icons-material";
+import { Save } from "@mui/icons-material";
 import { useForm, useWatch } from "react-hook-form";
-import { getRoleHome, getCurrentUser } from "../../utils/auth";
+import { getCurrentUser } from "../../utils/auth";
 import { apiDocentes, apiLaboratorios, apiRecursos, apiStock, apiPedidos, apiActividades, type Recurso, type RecursosAgrupados, type Actividad } from "../../services/api";
 import type { Docente, StockRecurso, RecursoItemForm } from "../../types";
 import { useRecursosForm } from "../../hooks/useRecursosForm";
@@ -329,10 +329,6 @@ export function FormPedido() {
 
   return (
     <Container maxWidth="md" sx={{ py: 4 }}>
-      <Button startIcon={<ArrowBack />} onClick={() => navigate(getRoleHome())} sx={{ mb: 2 }}>
-        Volver al inicio
-      </Button>
-
       <Paper sx={{ p: 3, mb: 3 }}>
         <Typography variant="h5" sx={{ mb: 3, fontWeight: 700 }}>
           Nuevo Pedido de Laboratorio

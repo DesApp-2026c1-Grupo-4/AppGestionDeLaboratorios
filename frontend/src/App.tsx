@@ -18,10 +18,7 @@ import { GestionUsuarios } from "./pages/GestionUsuarios";
 import { EdicionPedido } from "./pages/EdicionPedido/EdicionPedido";
 import { PostClase } from "./pages/PostClase";
 import { Login } from "./pages/Login";
-import { DocenteHome } from "./pages/DocenteHome";
-import { MantenimientoHome } from "./pages/MantenimientoHome";
 import { MantenimientoPedidos } from "./pages/MantenimientoPedidos";
-import { GestorHome } from "./pages/GestorHome";
 import { MisPedidos } from "./pages/MisPedidos";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 
@@ -51,7 +48,7 @@ function App() {
             path="/docente"
             element={
               <ProtectedRoute allowedRoles="Docente">
-                <DocenteHome />
+                <Navigate to="/docente/mis-pedidos" replace />
               </ProtectedRoute>
             }
           />
@@ -75,7 +72,7 @@ function App() {
             path="/mantenimiento"
             element={
               <ProtectedRoute allowedRoles="Mantenimiento">
-                <MantenimientoHome />
+                <Navigate to="/mantenimiento/pedidos" replace />
               </ProtectedRoute>
             }
           />
@@ -99,7 +96,7 @@ function App() {
             path="/gestor"
             element={
               <ProtectedRoute allowedRoles="Gestor">
-                <GestorHome />
+                <Navigate to="/pedidos" replace />
               </ProtectedRoute>
             }
           />

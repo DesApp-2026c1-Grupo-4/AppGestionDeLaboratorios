@@ -207,7 +207,6 @@ export function UserFormDialog({ open, user, onClose, onSave }: UserFormDialogPr
             >
               <MenuItem value="Docente">Docente</MenuItem>
               <MenuItem value="Mantenimiento">Mantenimiento</MenuItem>
-              <MenuItem value="Gestor">Gestor</MenuItem>
             </TextField>
           )}
 
