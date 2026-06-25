@@ -1,4 +1,10 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn } from 'typeorm';
+import {
+  Entity,
+  PrimaryGeneratedColumn,
+  Column,
+  ManyToOne,
+  JoinColumn,
+} from 'typeorm';
 import { ApiProperty } from '@nestjs/swagger';
 import { Actividad } from './actividad.entity';
 
@@ -16,15 +22,22 @@ export class ActividadRecurso {
   @Column()
   recursoId!: number;
 
-  @ApiProperty({ description: 'ID del tipo de recurso (1=equipo, 2=material, 3=reactivo)' })
+  @ApiProperty({
+    description: 'ID del tipo de recurso (1=equipo, 2=material, 3=reactivo)',
+  })
   @Column()
   tipoId!: number;
 
-  @ApiProperty({ description: 'Cantidad por defecto (mínimo entregable)', example: 1 })
+  @ApiProperty({
+    description: 'Cantidad por defecto (mínimo entregable)',
+    example: 1,
+  })
   @Column({ type: 'decimal', precision: 10, scale: 3 })
   cantidad!: number;
 
-  @ManyToOne(() => Actividad, (actividad) => actividad.recursos, { onDelete: 'CASCADE' })
+  @ManyToOne(() => Actividad, (actividad) => actividad.recursos, {
+    onDelete: 'CASCADE',
+  })
   @JoinColumn({ name: 'actividadId' })
   actividad!: Actividad;
 }

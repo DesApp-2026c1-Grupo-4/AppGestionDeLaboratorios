@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  ConflictException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import * as bcrypt from 'bcrypt';
@@ -19,7 +23,9 @@ export class UsuarioService {
   ) {}
 
   async findAll(): Promise<Usuario[]> {
-    return this.usuarioRepository.find({ order: { apellido: 'ASC', nombre: 'ASC' } });
+    return this.usuarioRepository.find({
+      order: { apellido: 'ASC', nombre: 'ASC' },
+    });
   }
 
   async findOne(id: number): Promise<Usuario | null> {
@@ -33,14 +39,30 @@ export class UsuarioService {
   async findByEmailWithPassword(email: string): Promise<Usuario | null> {
     return this.usuarioRepository.findOne({
       where: { email },
-      select: ['id', 'email', 'password', 'rol', 'nombre', 'apellido', 'activo', 'docenteId', 'personalMantenimientoId', 'gestorNombre', 'creadoEn'],
+      select: [
+        'id',
+        'email',
+        'password',
+        'rol',
+        'nombre',
+        'apellido',
+        'activo',
+        'docenteId',
+        'personalMantenimientoId',
+        'gestorNombre',
+        'creadoEn',
+      ],
     });
   }
 
   async create(dto: CreateUsuarioDto): Promise<Usuario> {
-    const existing = await this.usuarioRepository.findOneBy({ email: dto.email });
+    const existing = await this.usuarioRepository.findOneBy({
+      email: dto.email,
+    });
     if (existing) {
-      throw new ConflictException('Ya existe un usuario con ese correo electrónico.');
+      throw new ConflictException(
+        'Ya existe un usuario con ese correo electrónico.',
+      );
     }
 
     const hashedPassword = bcrypt.hashSync(dto.password, 10);
@@ -54,12 +76,16 @@ export class UsuarioService {
 
     if (dto.rol === 'Docente') {
       const docente = await this.docenteRepository.save(
-        this.docenteRepository.create({ nombre: `${dto.nombre} ${dto.apellido}` }),
+        this.docenteRepository.create({
+          nombre: `${dto.nombre} ${dto.apellido}`,
+        }),
       );
       createData.docenteId = docente.id;
     } else if (dto.rol === 'Mantenimiento') {
       const pm = await this.personalMantenimientoRepository.save(
-        this.personalMantenimientoRepository.create({ nombre: `${dto.nombre} ${dto.apellido}` }),
+        this.personalMantenimientoRepository.create({
+          nombre: `${dto.nombre} ${dto.apellido}`,
+        }),
       );
       createData.personalMantenimientoId = pm.id;
     } else if (dto.rol === 'Gestor') {
@@ -77,9 +103,13 @@ export class UsuarioService {
     }
 
     if (data.email && data.email !== entity.email) {
-      const existing = await this.usuarioRepository.findOneBy({ email: data.email });
+      const existing = await this.usuarioRepository.findOneBy({
+        email: data.email,
+      });
       if (existing) {
-        throw new ConflictException('Ya existe un usuario con ese correo electrónico.');
+        throw new ConflictException(
+          'Ya existe un usuario con ese correo electrónico.',
+        );
       }
     }
 
@@ -92,19 +122,25 @@ export class UsuarioService {
         await this.docenteRepository.delete(entity.docenteId);
       }
       if (entity.personalMantenimientoId) {
-        await this.personalMantenimientoRepository.delete(entity.personalMantenimientoId);
+        await this.personalMantenimientoRepository.delete(
+          entity.personalMantenimientoId,
+        );
       }
 
       if (data.rol === 'Docente') {
         const docente = await this.docenteRepository.save(
-          this.docenteRepository.create({ nombre: `${data.nombre || entity.nombre} ${data.apellido || entity.apellido}` }),
+          this.docenteRepository.create({
+            nombre: `${data.nombre || entity.nombre} ${data.apellido || entity.apellido}`,
+          }),
         );
         data.docenteId = docente.id;
         data.personalMantenimientoId = null as any;
         data.gestorNombre = null as any;
       } else if (data.rol === 'Mantenimiento') {
         const pm = await this.personalMantenimientoRepository.save(
-          this.personalMantenimientoRepository.create({ nombre: `${data.nombre || entity.nombre} ${data.apellido || entity.apellido}` }),
+          this.personalMantenimientoRepository.create({
+            nombre: `${data.nombre || entity.nombre} ${data.apellido || entity.apellido}`,
+          }),
         );
         data.personalMantenimientoId = pm.id;
         data.docenteId = null as any;

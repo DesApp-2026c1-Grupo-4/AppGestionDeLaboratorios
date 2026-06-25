@@ -140,7 +140,11 @@ export class EquipoService {
     await this.equipoRepository.save(equipo);
     if (pedidoId) {
       await this.historialEquipoService.deleteUso(equipoId, pedidoId);
-      await this.historialEquipoService.createUso(equipoId, pedidoId);
+      await this.historialEquipoService.createUso(
+        equipoId,
+        equipo.usosRestantes,
+        pedidoId,
+      );
     }
     if (equipo.usosRestantes === 0) {
       equipo.estado = EstadoEquipo.MANTENIMIENTO;

@@ -7,7 +7,9 @@ import { UsuarioService } from './usuario.service';
 import { UsuarioController } from './usuario.controller';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Usuario, Docente, PersonalMantenimiento])],
+  imports: [
+    TypeOrmModule.forFeature([Usuario, Docente, PersonalMantenimiento]),
+  ],
   providers: [UsuarioService],
   controllers: [UsuarioController],
   exports: [UsuarioService],

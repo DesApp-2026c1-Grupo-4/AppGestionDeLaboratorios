@@ -80,7 +80,9 @@ describe('PedidoService - Evaluación', () => {
   };
 
   const mockActividadService = {
-    findOne: jest.fn().mockResolvedValue({ id: 1, nombre: 'Test Actividad', recursos: [] }),
+    findOne: jest
+      .fn()
+      .mockResolvedValue({ id: 1, nombre: 'Test Actividad', recursos: [] }),
   };
 
   beforeEach(async () => {

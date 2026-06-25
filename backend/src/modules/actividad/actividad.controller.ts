@@ -9,7 +9,9 @@ export class ActividadController {
   constructor(private actividadService: ActividadService) {}
 
   @Get()
-  @ApiOperation({ summary: 'Obtener todas las actividades predefinidas con sus recursos' })
+  @ApiOperation({
+    summary: 'Obtener todas las actividades predefinidas con sus recursos',
+  })
   async findAll(): Promise<Actividad[]> {
     return this.actividadService.findAll();
   }

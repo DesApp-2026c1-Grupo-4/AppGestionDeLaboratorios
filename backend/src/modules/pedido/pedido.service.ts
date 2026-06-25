@@ -357,7 +357,8 @@ export class PedidoService {
         )?.nombre || `ID ${pedidoData.laboratorioId}`;
       cambios.push(`• Laboratorio: ${labAnterior} → ${labNuevo}`);
     }
-    if (pedidoData.actividadId !== undefined &&
+    if (
+      pedidoData.actividadId !== undefined &&
       pedidoData.actividadId !== pedidoActual.actividadId
     ) {
       if (pedidoData.actividadId) {
@@ -367,7 +368,9 @@ export class PedidoService {
       const nombreNuevo = pedidoData.actividadId
         ? (await this.actividadService.findOne(pedidoData.actividadId)).nombre
         : 'Sin actividad';
-      cambios.push(`• Actividad predefinida: ${nombreAnterior} → ${nombreNuevo}`);
+      cambios.push(
+        `• Actividad predefinida: ${nombreAnterior} → ${nombreNuevo}`,
+      );
     }
 
     await this.pedidoRepository.update(id, pedidoData);
@@ -1298,7 +1301,11 @@ export class PedidoService {
 
     const pedido = await this.pedidoRepository.findOne({
       where: { id: pedidoId },
-      relations: ['pedidoRecursos', 'pedidoRecursos.recurso', 'pedidoRecursos.recurso.tipo'],
+      relations: [
+        'pedidoRecursos',
+        'pedidoRecursos.recurso',
+        'pedidoRecursos.recurso.tipo',
+      ],
     });
 
     if (!pedido) {

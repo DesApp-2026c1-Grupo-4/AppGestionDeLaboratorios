@@ -635,7 +635,11 @@ export class ReservaService {
     };
   }
 
-  async getMaterialesDisponibles(fecha: string, jornada: string, edificioId?: number) {
+  async getMaterialesDisponibles(
+    fecha: string,
+    jornada: string,
+    edificioId?: number,
+  ) {
     const jornadasValidas = ['Mañana', 'Tarde', 'Noche'];
     if (!jornadasValidas.includes(jornada)) {
       throw new Error(
@@ -715,7 +719,11 @@ export class ReservaService {
     };
   }
 
-  async getReactivosDisponibles(fecha: string, jornada: string, edificioId?: number) {
+  async getReactivosDisponibles(
+    fecha: string,
+    jornada: string,
+    edificioId?: number,
+  ) {
     const jornadasValidas = ['Mañana', 'Tarde', 'Noche'];
     if (!jornadasValidas.includes(jornada)) {
       throw new Error(

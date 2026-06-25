@@ -1,5 +1,11 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsString, IsNotEmpty, IsEmail, IsIn, MinLength } from 'class-validator';
+import {
+  IsString,
+  IsNotEmpty,
+  IsEmail,
+  IsIn,
+  MinLength,
+} from 'class-validator';
 import type { UsuarioRol } from '../usuario.entity';
 
 export class CreateUsuarioDto {
@@ -13,7 +19,10 @@ export class CreateUsuarioDto {
   @IsNotEmpty()
   apellido!: string;
 
-  @ApiProperty({ description: 'Email del usuario', example: 'juan.perez@unahur.edu.ar' })
+  @ApiProperty({
+    description: 'Email del usuario',
+    example: 'juan.perez@unahur.edu.ar',
+  })
   @IsEmail()
   @IsNotEmpty()
   email!: string;
@@ -24,7 +33,10 @@ export class CreateUsuarioDto {
   @IsNotEmpty()
   password!: string;
 
-  @ApiProperty({ description: 'Rol del usuario', enum: ['Docente', 'Mantenimiento', 'Gestor'] })
+  @ApiProperty({
+    description: 'Rol del usuario',
+    enum: ['Docente', 'Mantenimiento', 'Gestor'],
+  })
   @IsString()
   @IsIn(['Docente', 'Mantenimiento', 'Gestor'])
   @IsNotEmpty()

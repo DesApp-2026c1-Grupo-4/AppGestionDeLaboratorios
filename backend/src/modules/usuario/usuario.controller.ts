@@ -49,7 +49,9 @@ export class UsuarioController {
     this.verificarGestor(req);
     const existing = await this.usuarioService.findByEmail(dto.email);
     if (existing) {
-      throw new ConflictException('Ya existe un usuario con ese correo electrónico.');
+      throw new ConflictException(
+        'Ya existe un usuario con ese correo electrónico.',
+      );
     }
     return this.usuarioService.create(dto);
   }
@@ -59,12 +61,18 @@ export class UsuarioController {
   @ApiResponse({ status: 200, description: 'Usuario actualizado' })
   @ApiResponse({ status: 404, description: 'Usuario no encontrado' })
   @ApiResponse({ status: 409, description: 'Email duplicado' })
-  async update(@Param('id') id: string, @Body() dto: UpdateUsuarioDto, @Req() req: Request) {
+  async update(
+    @Param('id') id: string,
+    @Body() dto: UpdateUsuarioDto,
+    @Req() req: Request,
+  ) {
     this.verificarGestor(req);
     if (dto.email) {
       const existing = await this.usuarioService.findByEmail(dto.email);
       if (existing && existing.id !== +id) {
-        throw new ConflictException('Ya existe un usuario con ese correo electrónico.');
+        throw new ConflictException(
+          'Ya existe un usuario con ese correo electrónico.',
+        );
       }
     }
     return this.usuarioService.update(+id, dto);
@@ -74,7 +82,11 @@ export class UsuarioController {
   @ApiOperation({ summary: 'Activar o desactivar un usuario' })
   @ApiResponse({ status: 200, description: 'Estado actualizado' })
   @ApiResponse({ status: 404, description: 'Usuario no encontrado' })
-  async updateStatus(@Param('id') id: string, @Body() body: { activo: boolean }, @Req() req: Request) {
+  async updateStatus(
+    @Param('id') id: string,
+    @Body() body: { activo: boolean },
+    @Req() req: Request,
+  ) {
     this.verificarGestor(req);
     return this.usuarioService.updateStatus(+id, body.activo);
   }
@@ -82,7 +94,9 @@ export class UsuarioController {
   private verificarGestor(req: Request): void {
     const user = (req as any).user;
     if (!user || user.rol !== 'Gestor') {
-      throw new ForbiddenException('Solo los gestores pueden administrar usuarios.');
+      throw new ForbiddenException(
+        'Solo los gestores pueden administrar usuarios.',
+      );
     }
   }
 }

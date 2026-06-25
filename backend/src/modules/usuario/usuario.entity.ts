@@ -45,7 +45,9 @@ export class Usuario {
   @Column({ type: 'int', nullable: true })
   docenteId?: number;
 
-  @ApiProperty({ description: 'ID del personal de mantenimiento (solo rol Mantenimiento)' })
+  @ApiProperty({
+    description: 'ID del personal de mantenimiento (solo rol Mantenimiento)',
+  })
   @Column({ type: 'int', nullable: true })
   personalMantenimientoId?: number;
 

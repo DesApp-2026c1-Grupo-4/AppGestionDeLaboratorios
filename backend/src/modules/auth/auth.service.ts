@@ -1,4 +1,8 @@
-import { Injectable, UnauthorizedException, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  UnauthorizedException,
+  NotFoundException,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { UsuarioService } from '../usuario/usuario.service';
@@ -11,10 +15,15 @@ export class AuthService {
     private jwtService: JwtService,
   ) {}
 
-  async validateUser(email: string, pass: string): Promise<Omit<Usuario, 'password'>> {
+  async validateUser(
+    email: string,
+    pass: string,
+  ): Promise<Omit<Usuario, 'password'>> {
     const user = await this.usuarioService.findByEmailWithPassword(email);
     if (!user) {
-      console.log(`[Auth] Login fallido: email "${email}" no encontrado en la BD`);
+      console.log(
+        `[Auth] Login fallido: email "${email}" no encontrado en la BD`,
+      );
       throw new UnauthorizedException('Credenciales inválidas');
     }
     if (!user.activo) {
@@ -23,7 +32,9 @@ export class AuthService {
     }
     const isPasswordValid = bcrypt.compareSync(pass, user.password);
     if (!isPasswordValid) {
-      console.log(`[Auth] Login fallido: contraseña incorrecta para "${email}"`);
+      console.log(
+        `[Auth] Login fallido: contraseña incorrecta para "${email}"`,
+      );
       throw new UnauthorizedException('Credenciales inválidas');
     }
     console.log(`[Auth] Login exitoso: "${email}" rol=${user.rol}`);
@@ -54,12 +65,17 @@ export class AuthService {
     return { message: 'Si el email existe, recibirás instrucciones' };
   }
 
-  async resetPassword(email: string, newPassword: string): Promise<{ message: string }> {
+  async resetPassword(
+    email: string,
+    newPassword: string,
+  ): Promise<{ message: string }> {
     const user = await this.usuarioService.findByEmail(email);
     if (!user) {
       throw new NotFoundException('Usuario no encontrado');
     }
-    await this.usuarioService.update(user.id, { password: newPassword } as Partial<Usuario>);
+    await this.usuarioService.update(user.id, {
+      password: newPassword,
+    });
     return { message: 'Contraseña actualizada correctamente' };
   }
 }

@@ -205,7 +205,11 @@ export class ReservaController {
     @Query('jornada') jornada: string,
     @Query('edificioId') edificioId?: number,
   ) {
-    return this.reservaService.getEquiposDisponibles(fecha, jornada, edificioId);
+    return this.reservaService.getEquiposDisponibles(
+      fecha,
+      jornada,
+      edificioId,
+    );
   }
 
   @Get('disponibilidad/materiales')
@@ -257,7 +261,11 @@ export class ReservaController {
     @Query('jornada') jornada: string,
     @Query('edificioId') edificioId?: number,
   ) {
-    return this.reservaService.getMaterialesDisponibles(fecha, jornada, edificioId);
+    return this.reservaService.getMaterialesDisponibles(
+      fecha,
+      jornada,
+      edificioId,
+    );
   }
 
   @Get('disponibilidad/reactivos')
@@ -310,7 +318,11 @@ export class ReservaController {
     @Query('jornada') jornada: string,
     @Query('edificioId') edificioId?: number,
   ) {
-    return this.reservaService.getReactivosDisponibles(fecha, jornada, edificioId);
+    return this.reservaService.getReactivosDisponibles(
+      fecha,
+      jornada,
+      edificioId,
+    );
   }
 
   @Get('disponibilidad/laboratorios')
