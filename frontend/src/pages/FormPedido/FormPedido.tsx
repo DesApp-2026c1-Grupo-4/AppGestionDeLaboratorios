@@ -7,6 +7,7 @@ import {
   Container,
   Paper,
   Typography,
+  Alert,
   useTheme,
 } from "@mui/material";
 import { ArrowBack, Save } from "@mui/icons-material";
@@ -118,8 +119,8 @@ export function FormPedido() {
 
   const {
     recursosPorSeccion,
-    getMensajeErrorLista,
     validarRecursosObligatorios,
+    recursoGlobalError,
   } = useRecursosForm({
     control,
     getValues,
@@ -365,7 +366,6 @@ export function FormPedido() {
 
           {SECCIONES_RECURSOS.map((seccion) => {
             const recursos = recursosPorSeccion[seccion.id];
-            const listaError = getMensajeErrorLista(seccion.id);
 
             const disponibles = seccion.id === "equipo" 
               ? equiposDisponibles.filter((r) => !equiposIdsEnUso.includes(r.id))
@@ -391,7 +391,6 @@ export function FormPedido() {
                 updateCantidad={recursos.update}
                 recursosDisponibles={disponibles}
                 stockPorRecurso={seccion.id === "equipo" ? equiposStockPorRecurso : stockPorRecurso}
-                errorLista={listaError}
                 color={color}
                 modalOpen={modalAbierto[tipoKey]}
                 onOpenModal={() => handleOpenModal(tipoKey)}
@@ -402,6 +401,12 @@ export function FormPedido() {
               />
             );
           })}
+
+          {recursoGlobalError && (
+            <Alert severity="error" sx={{ mt: 2 }}>
+              {recursoGlobalError}
+            </Alert>
+          )}
 
           <Box sx={{ mt: 4, display: "flex", justifyContent: "flex-end", gap: 2 }}>
             <Button variant="outlined" onClick={() => navigate("/pedidos")}>

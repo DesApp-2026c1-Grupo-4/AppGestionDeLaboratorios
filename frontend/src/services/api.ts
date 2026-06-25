@@ -187,8 +187,8 @@ export const apiPedidos = {
   getRecursosAgrupadosPedido: (id: number) =>
     api.get<PedidoRecursosAgrupados>(`/pedidos/${id}/recursos-agrupados`).then(r => r.data),
 
-  getStockRecursosPedido: (id: number) =>
-    api.get<StockRecursosPedido>(`/pedidos/${id}/stock-recursos`).then(r => r.data),
+  getStockRecursosPedido: (id: number, edificioId?: number) =>
+    api.get<StockRecursosPedido>(`/pedidos/${id}/stock-recursos${edificioId ? `?edificioId=${edificioId}` : ''}`).then(r => r.data),
 };
 
 // --- Personal de Mantenimiento ---
@@ -340,10 +340,10 @@ export const apiDisponibilidad = {
     api.get<{ fecha: string; jornada: string; equipos: DisponibilidadEquipo[] }>(
       `/reservas/disponibilidad/equipos?fecha=${fecha}&jornada=${jornada}${edificioId ? `&edificioId=${edificioId}` : ''}`
     ).then(r => r.data),
-  getMateriales: (fecha: string, jornada: string) =>
-    api.get<{ fecha: string; jornada: string; materiales: DisponibilidadMaterial[] }>(`/reservas/disponibilidad/materiales?fecha=${fecha}&jornada=${jornada}`).then(r => r.data),
-  getReactivos: (fecha: string, jornada: string) =>
-    api.get<{ fecha: string; jornada: string; reactivos: DisponibilidadReactivo[] }>(`/reservas/disponibilidad/reactivos?fecha=${fecha}&jornada=${jornada}`).then(r => r.data),
+  getMateriales: (fecha: string, jornada: string, edificioId?: number) =>
+    api.get<{ fecha: string; jornada: string; materiales: DisponibilidadMaterial[] }>(`/reservas/disponibilidad/materiales?fecha=${fecha}&jornada=${jornada}${edificioId ? `&edificioId=${edificioId}` : ''}`).then(r => r.data),
+  getReactivos: (fecha: string, jornada: string, edificioId?: number) =>
+    api.get<{ fecha: string; jornada: string; reactivos: DisponibilidadReactivo[] }>(`/reservas/disponibilidad/reactivos?fecha=${fecha}&jornada=${jornada}${edificioId ? `&edificioId=${edificioId}` : ''}`).then(r => r.data),
 };
 
 // --- Actividades ---
@@ -352,7 +352,7 @@ export const apiActividades = {
   getAll: () => api.get<Actividad[]>('/actividades').then(r => r.data),
 };
 
-// --- Administrar Personas ---
+  // --- Administrar Usuarios ---
 
 export const apiUsuarios = {
   getAll: () => api.get<UsuarioAdmin[]>('/usuarios').then(r => r.data),

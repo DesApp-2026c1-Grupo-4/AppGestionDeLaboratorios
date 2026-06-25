@@ -96,6 +96,22 @@ export class EquipoService {
     return stocks.some((s) => s.cantidadActual > 0);
   }
 
+  async contarDisponibles(
+    recursoId: number,
+    edificioId?: number,
+  ): Promise<number> {
+    const equipos = await this.equipoRepository.find({
+      where: { recursoId, estado: EstadoEquipo.DISPONIBLE },
+      relations: ['laboratorio', 'laboratorio.edificio'],
+    });
+
+    return equipos.filter((eq) => {
+      if (!edificioId) return true;
+      if (eq.esMovible) return true;
+      return eq.laboratorio?.edificio?.id === edificioId;
+    }).length;
+  }
+
   async findOne(id: number): Promise<Equipo | null> {
     if (!id || isNaN(id)) {
       return null;

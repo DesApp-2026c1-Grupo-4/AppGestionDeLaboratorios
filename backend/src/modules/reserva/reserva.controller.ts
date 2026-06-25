@@ -222,6 +222,12 @@ export class ReservaController {
     description: 'Jornada: Mañana, Tarde, Noche',
     example: 'Mañana',
   })
+  @ApiQuery({
+    name: 'edificioId',
+    description: 'ID del edificio para filtrar stock',
+    required: false,
+    type: Number,
+  })
   @ApiResponse({
     status: 200,
     description: 'Materiales disponibles',
@@ -249,8 +255,9 @@ export class ReservaController {
   async getMaterialesDisponibles(
     @Query('fecha') fecha: string,
     @Query('jornada') jornada: string,
+    @Query('edificioId') edificioId?: number,
   ) {
-    return this.reservaService.getMaterialesDisponibles(fecha, jornada);
+    return this.reservaService.getMaterialesDisponibles(fecha, jornada, edificioId);
   }
 
   @Get('disponibilidad/reactivos')
@@ -266,6 +273,12 @@ export class ReservaController {
     name: 'jornada',
     description: 'Jornada: Mañana, Tarde, Noche',
     example: 'Mañana',
+  })
+  @ApiQuery({
+    name: 'edificioId',
+    description: 'ID del edificio para filtrar stock',
+    required: false,
+    type: Number,
   })
   @ApiResponse({
     status: 200,
@@ -295,8 +308,9 @@ export class ReservaController {
   async getReactivosDisponibles(
     @Query('fecha') fecha: string,
     @Query('jornada') jornada: string,
+    @Query('edificioId') edificioId?: number,
   ) {
-    return this.reservaService.getReactivosDisponibles(fecha, jornada);
+    return this.reservaService.getReactivosDisponibles(fecha, jornada, edificioId);
   }
 
   @Get('disponibilidad/laboratorios')

@@ -632,7 +632,7 @@ export interface Actividad {
   recursos: ActividadRecurso[];
 }
 
-// --- Administrar Personas ---
+  // --- Administrar Usuarios ---
 
 export interface UsuarioAdmin {
   id: number;

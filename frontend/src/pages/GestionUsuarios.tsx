@@ -314,7 +314,7 @@ export function GestionUsuarios() {
 
       <Box sx={{ mb: 4, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <Typography variant="h4" component="h1">
-          Administrar Personas
+          Administrar Usuarios
         </Typography>
         <Box sx={{ display: "flex", gap: 1 }}>
           <Button

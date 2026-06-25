@@ -6,7 +6,6 @@ import {
   Card,
   CardContent,
   Divider,
-  Alert,
   IconButton,
   Stack,
   TextField,
@@ -35,7 +34,6 @@ export interface SeccionRecursosFormProps {
   updateCantidad?: (index: number, cantidad: number) => void;
   recursosDisponibles?: Recurso[];
   stockPorRecurso?: Record<number, number>;
-  errorLista?: string;
   color: string;
   modalOpen?: boolean;
   onOpenModal?: () => void;
@@ -58,7 +56,6 @@ export function SeccionRecursosForm({
   updateCantidad,
   recursosDisponibles = [],
   stockPorRecurso = {},
-  errorLista = "",
   color,
   modalOpen,
   onOpenModal,
@@ -233,11 +230,6 @@ export function SeccionRecursosForm({
             <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: "block" }}>
               {agregarDisabledMessage}
             </Typography>
-          )}
-          {errorLista && (
-            <Alert severity="error" sx={{ mt: 0.5 }}>
-              {errorLista}
-            </Alert>
           )}
 
           <ModalAgregarRecurso

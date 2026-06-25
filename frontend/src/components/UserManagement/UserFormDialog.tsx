@@ -93,7 +93,7 @@ export function UserFormDialog({ open, user, onClose, onSave }: UserFormDialogPr
     if (hasErrors) return;
 
     if (isEdit) {
-      onSave({ nombre: form.nombre, apellido: form.apellido, email: form.email, rol: form.rol }, user!.id);
+      onSave({ nombre: form.nombre, apellido: form.apellido, email: form.email }, user!.id);
     } else {
       onSave({ nombre: form.nombre, apellido: form.apellido, email: form.email, password: form.password, rol: form.rol });
     }
@@ -197,17 +197,19 @@ export function UserFormDialog({ open, user, onClose, onSave }: UserFormDialogPr
               />
             </>
           )}
-          <TextField
-            select
-            label="Rol"
-            fullWidth
-            value={form.rol}
-            onChange={(e) => setForm((f) => ({ ...f, rol: e.target.value }))}
-          >
-            <MenuItem value="Docente">Docente</MenuItem>
-            <MenuItem value="Mantenimiento">Mantenimiento</MenuItem>
-            <MenuItem value="Gestor">Gestor</MenuItem>
-          </TextField>
+          {!isEdit && (
+            <TextField
+              select
+              label="Rol"
+              fullWidth
+              value={form.rol}
+              onChange={(e) => setForm((f) => ({ ...f, rol: e.target.value }))}
+            >
+              <MenuItem value="Docente">Docente</MenuItem>
+              <MenuItem value="Mantenimiento">Mantenimiento</MenuItem>
+              <MenuItem value="Gestor">Gestor</MenuItem>
+            </TextField>
+          )}
 
         </Stack>
       </DialogContent>

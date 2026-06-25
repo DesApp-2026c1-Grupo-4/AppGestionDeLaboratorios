@@ -1,4 +1,4 @@
-import { useCallback, useRef, useEffect } from "react";
+import { useCallback, useRef, useEffect, useState } from "react";
 import {
   useFieldArray,
   type Control,
@@ -70,6 +70,7 @@ export function useRecursosForm({
 }: UseRecursosFormParams) {
   const seccionValidando = useRef<SeccionRecurso | null>(null);
   const errorsRef = useRef(errors);
+  const [recursoGlobalError, setRecursoGlobalError] = useState("");
   
   useEffect(() => {
     errorsRef.current = errors;
@@ -182,6 +183,7 @@ export function useRecursosForm({
 
       appendFn(nuevo);
       clearErrors(campoArray);
+      setRecursoGlobalError("");
       setValue(campoBorrador, { recursoId: 0, nombre: "", cantidad: "" }, { shouldDirty: false, shouldValidate: false });
       clearErrors([nombreCampo, cantidadCampo, recursoIdCampo]);
       return true;
@@ -247,19 +249,11 @@ export function useRecursosForm({
     const totalItems = equipos.length + materiales.length + reactivos.length;
 
     if (totalItems === 0) {
-      ["equipos", "materiales", "reactivos"].forEach((campo) => {
-        setError(campo as any, {
-          type: "manual",
-          message: "Debe agregar al menos un recurso (equipo, material o reactivo).",
-        });
-      });
+      setRecursoGlobalError("Debe agregar al menos un recurso (equipo, material o reactivo).");
       return false;
     }
 
-    ["equipos", "materiales", "reactivos"].forEach((campo) => {
-      clearErrors(campo as any);
-    });
-
+    setRecursoGlobalError("");
     return true;
   };
 
@@ -269,5 +263,6 @@ export function useRecursosForm({
     getMensajeErrorLista,
     getValidacionRecurso,
     validarRecursosObligatorios,
+    recursoGlobalError,
   };
 }

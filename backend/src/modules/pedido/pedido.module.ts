@@ -22,6 +22,7 @@ import { ReservaModule } from '../reserva/reserva.module';
 import { ReservaService } from '../reserva/reserva.service';
 import { TareaModule } from '../tarea/tarea.module';
 import { ActividadModule } from '../actividad/actividad.module';
+import { EquipoModule } from '../equipo/equipo.module';
 import { PedidoService } from './pedido.service';
 import { PedidoController } from './pedido.controller';
 import { ValidateForeignKeyMiddleware } from '../../common/middlewares/validate-foreign-key.middleware';
@@ -64,6 +65,7 @@ export class PedidoLaboratorioIdMiddleware extends ValidateForeignKeyMiddleware 
     forwardRef(() => ReservaModule),
     forwardRef(() => TareaModule),
     ActividadModule,
+    EquipoModule,
   ],
   providers: [
     PedidoService,

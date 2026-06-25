@@ -635,7 +635,7 @@ export class ReservaService {
     };
   }
 
-  async getMaterialesDisponibles(fecha: string, jornada: string) {
+  async getMaterialesDisponibles(fecha: string, jornada: string, edificioId?: number) {
     const jornadasValidas = ['Mañana', 'Tarde', 'Noche'];
     if (!jornadasValidas.includes(jornada)) {
       throw new Error(
@@ -670,7 +670,9 @@ export class ReservaService {
       .andWhere('tipo.nombre = :tipo', { tipo: 'material' })
       .getMany();
 
-    const stocks = await this.stockRepository.find();
+    const stocks = edificioId
+      ? await this.stockRepository.find({ where: { edificioId } })
+      : await this.stockRepository.find();
 
     const stockPorRecurso = new Map<number, number>();
     for (const s of stocks) {
@@ -713,7 +715,7 @@ export class ReservaService {
     };
   }
 
-  async getReactivosDisponibles(fecha: string, jornada: string) {
+  async getReactivosDisponibles(fecha: string, jornada: string, edificioId?: number) {
     const jornadasValidas = ['Mañana', 'Tarde', 'Noche'];
     if (!jornadasValidas.includes(jornada)) {
       throw new Error(
@@ -749,7 +751,9 @@ export class ReservaService {
       .andWhere('tipo.nombre = :tipo', { tipo: 'reactivo' })
       .getMany();
 
-    const stocks = await this.stockRepository.find();
+    const stocks = edificioId
+      ? await this.stockRepository.find({ where: { edificioId } })
+      : await this.stockRepository.find();
 
     const stockPorRecurso = new Map<number, number>();
     for (const s of stocks) {

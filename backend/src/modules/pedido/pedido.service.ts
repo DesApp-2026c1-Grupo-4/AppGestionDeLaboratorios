@@ -18,6 +18,7 @@ import { HistorialService } from '../historial/historial.service';
 import { ReservaService } from '../reserva/reserva.service';
 import { TareaService } from '../tarea/tarea.service';
 import { ActividadService } from '../actividad/actividad.service';
+import { EquipoService } from '../equipo/equipo.service';
 import { EventoPedido } from '../historial/historial-pedido.entity';
 import {
   CreatePedidoDto,
@@ -53,6 +54,7 @@ export class PedidoService {
     @Inject(forwardRef(() => TareaService))
     private tareaService: TareaService,
     private actividadService: ActividadService,
+    private equipoService: EquipoService,
   ) {}
 
   private excludeKeys(obj: any, keys: string[]): any {
@@ -1283,7 +1285,10 @@ export class PedidoService {
     };
   }
 
-  async getStockRecursos(pedidoId: number): Promise<{
+  async getStockRecursos(
+    pedidoId: number,
+    edificioId?: number,
+  ): Promise<{
     pedidoId: number;
     stockPorRecurso: { recursoId: number; cantidadActual: number }[];
   }> {
@@ -1293,22 +1298,33 @@ export class PedidoService {
 
     const pedido = await this.pedidoRepository.findOne({
       where: { id: pedidoId },
-      relations: ['pedidoRecursos'],
+      relations: ['pedidoRecursos', 'pedidoRecursos.recurso', 'pedidoRecursos.recurso.tipo'],
     });
 
     if (!pedido) {
       throw new NotFoundException(`Pedido con ID ${pedidoId} no encontrado`);
     }
 
-    const recursoIds = (pedido.pedidoRecursos || []).map((pr) => pr.recursoId);
-
     const stockPorRecurso: { recursoId: number; cantidadActual: number }[] =
       await Promise.all(
-        recursoIds.map(async (recursoId) => ({
-          recursoId,
-          cantidadActual:
-            await this.stockService.getCantidadDisponible(recursoId),
-        })),
+        (pedido.pedidoRecursos || []).map(async (pr) => {
+          const tipoRecurso = pr.recurso?.tipo?.nombre?.toLowerCase();
+          let cantidadActual: number;
+
+          if (tipoRecurso === 'equipo') {
+            cantidadActual = await this.equipoService.contarDisponibles(
+              pr.recursoId,
+              edificioId,
+            );
+          } else {
+            cantidadActual = await this.stockService.getCantidadDisponible(
+              pr.recursoId,
+              edificioId,
+            );
+          }
+
+          return { recursoId: pr.recursoId, cantidadActual };
+        }),
       );
 
     return { pedidoId, stockPorRecurso };

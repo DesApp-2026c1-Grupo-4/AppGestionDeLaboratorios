@@ -65,6 +65,7 @@ export function EvaluacionPedido() {
     laboratorios: state.laboratorios,
     stockPorRecurso: state.stockPorRecurso,
     pedidoId: state.pedido?.id,
+    edificioId: state.edificioId,
   });
 
   const handleGuardarLaboratorio = async (laboratorio: string) => {

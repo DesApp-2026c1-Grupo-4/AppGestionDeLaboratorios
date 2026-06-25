@@ -595,6 +595,8 @@ async function seed() {
     await queryRunner.query(`SELECT pg_catalog.setval('public.stock_id_seq', 19, true)`);
     await queryRunner.query(`SELECT pg_catalog.setval('public.tarea_id_seq', 47, true)`);
     await queryRunner.query(`SELECT pg_catalog.setval('public.tipo_recurso_id_seq', 4, true)`);
+    await queryRunner.query(`SELECT pg_catalog.setval('public.usuarios_id_seq', 11, true)`);
+    await queryRunner.query(`SELECT pg_catalog.setval('public.actividad_id_seq', 10, true)`);
 
     console.log('Seed completed!');
   } finally {

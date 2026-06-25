@@ -119,8 +119,8 @@ export function EdicionPedido() {
 
   const {
     recursosPorSeccion,
-    getMensajeErrorLista,
     validarRecursosObligatorios,
+    recursoGlobalError,
   } = useRecursosForm({
     control,
     getValues,
@@ -317,7 +317,6 @@ export function EdicionPedido() {
 
           {SECCIONES_RECURSOS.map((seccion) => {
             const recursos = recursosPorSeccion[seccion.id];
-            const listaError = getMensajeErrorLista(seccion.id);
 
             const disponibles = seccion.id === "equipo" 
               ? equiposDisponibles.filter((r) => !equiposIdsEnUso.includes(r.id))
@@ -344,7 +343,6 @@ export function EdicionPedido() {
                 updateCantidad={recursos.update}
                 recursosDisponibles={disponibles}
                 stockPorRecurso={seccion.id === "equipo" ? equiposStockPorRecurso : stockPorRecurso}
-                errorLista={listaError}
                 color={color}
                 cantidadMinima={cantidadMinima}
                 modalOpen={modalAbierto[tipoKey]}
@@ -356,6 +354,12 @@ export function EdicionPedido() {
               />
             );
           })}
+
+          {recursoGlobalError && (
+            <Alert severity="error" sx={{ mt: 2 }}>
+              {recursoGlobalError}
+            </Alert>
+          )}
 
           <Box sx={{ mt: 4, display: "flex", justifyContent: "flex-end", gap: 2 }}>
             <Button variant="outlined" onClick={() => navigate(backToList)}>
