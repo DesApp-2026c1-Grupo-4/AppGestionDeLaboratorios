@@ -129,14 +129,14 @@ export function DescarteDialog({
   if (step === "elegir") {
     return (
       <Dialog open={open} onClose={handleClose} maxWidth="xs" fullWidth>
-        <DialogTitle sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+        <DialogTitle sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
           <IconButton size="small" onClick={handleClose} sx={{ mr: -0.5 }}>
             <Close fontSize="small" />
           </IconButton>
           <Business color="action" />
           Gestionar{" "}
           <Chip label={tipo === "expirado" ? "Expirado" : "Rotura"} size="small" color={tipo === "rotura" ? "error" : "default"} />
-          <Typography variant="body2" color="text.secondary" sx={{ ml: "auto" }}>{recursoNombre}</Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ ml: { xs: 0, sm: "auto" } }}>{recursoNombre}</Typography>
         </DialogTitle>
         <DialogContent>
           <Box sx={{ p: 1.5, bgcolor: "grey.50", borderRadius: 1, mb: 2 }}>
@@ -224,7 +224,7 @@ export function DescarteDialog({
 
   return (
     <Dialog open={open} onClose={handleClose} maxWidth="xs" fullWidth>
-      <DialogTitle sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+      <DialogTitle sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
         <IconButton size="small" onClick={handleClose} sx={{ mr: -0.5 }}>
           <Close fontSize="small" />
         </IconButton>
@@ -320,13 +320,16 @@ export function DescarteDialog({
           )}
         </Stack>
       </DialogContent>
-      <DialogActions>
-        <Button onClick={() => { setStep("elegir"); setCantidad(""); setEdificioId(""); }} color="inherit">Volver</Button>
+      <DialogActions sx={{ flexDirection: { xs: "column", sm: "row" }, gap: 1 }}>
+        <Button onClick={() => { setStep("elegir"); setCantidad(""); setEdificioId(""); }} color="inherit" fullWidth>
+          Volver
+        </Button>
         <Button
           onClick={() => { if (isValid) { onConfirmar(cantNum, edificioId || undefined); handleClose(); } }}
           variant="contained"
           color={modo === "editar" ? "primary" : tipo === "rotura" ? "error" : "inherit"}
           disabled={!isValid}
+          fullWidth
         >
           {modo === "editar" ? "Guardar cambios" : "Registrar"}
         </Button>

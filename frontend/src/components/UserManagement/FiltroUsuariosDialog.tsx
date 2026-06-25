@@ -82,7 +82,6 @@ export function FiltroUsuariosDialog({
           >
             <FormControlLabel value="Docente" control={<Radio />} label="Docente" />
             <FormControlLabel value="Mantenimiento" control={<Radio />} label="Mantenimiento" />
-            <FormControlLabel value="Gestor" control={<Radio />} label="Gestor" />
           </RadioGroup>
         </FormControl>
 

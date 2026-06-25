@@ -39,63 +39,96 @@ export function EdificiosTabla({ edificios, onCrear, onEditar, onEliminar }: Edi
 
   return (
     <>
-      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", mb: 2, flexWrap: "wrap", gap: 2 }}>
+      <Box sx={{ display: "flex", flexDirection: { xs: "column", sm: "row" }, justifyContent: "space-between", alignItems: { xs: "stretch", sm: "flex-start" }, mb: 2, gap: 2 }}>
         <FiltrosBuscador
           searchValue={busqueda}
           onSearchChange={setBusqueda}
           searchPlaceholder="Buscar edificio..."
           grupos={[]}
         />
-        <Button variant="contained" startIcon={<Add />} onClick={handleNuevo}>
+        <Button variant="contained" startIcon={<Add />} onClick={handleNuevo} sx={{ width: { xs: "100%", sm: "auto" } }}>
           Nuevo Edificio
         </Button>
       </Box>
 
-      <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
-        <Table size="small">
-          <TableHead>
-            <TableRow sx={{ bgcolor: "grey.50" }}>
-              <TableCell sx={{ fontWeight: 600 }}>Nombre</TableCell>
-              <TableCell sx={{ fontWeight: 600 }}>Ubicación</TableCell>
-              <TableCell sx={{ fontWeight: 600 }} align="right">Acciones</TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {filtrados.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={3} sx={{ textAlign: "center", py: 4, color: "text.secondary" }}>
-                  Sin edificios registrados.
-                </TableCell>
+      {/* Desktop: table */}
+      <Box sx={{ display: { xs: "none", sm: "block" } }}>
+        <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
+          <Table size="small">
+            <TableHead>
+              <TableRow sx={{ bgcolor: "grey.50" }}>
+                <TableCell sx={{ fontWeight: 600 }}>Nombre</TableCell>
+                <TableCell sx={{ fontWeight: 600 }}>Ubicación</TableCell>
+                <TableCell sx={{ fontWeight: 600 }} align="right">Acciones</TableCell>
               </TableRow>
-            ) : (
-              filtrados.map(e => (
-                <TableRow key={e.id} hover>
-                  <TableCell>
-                    <Typography variant="body2" sx={{ fontWeight: 500 }}>{e.nombre}</Typography>
-                  </TableCell>
-                  <TableCell>
-                    <Typography variant="body2" color="text.secondary">{e.ubicacion}</Typography>
-                  </TableCell>
-                  <TableCell align="right">
-                    <Box sx={{ display: "flex", gap: 0.5, justifyContent: "flex-end" }}>
-                      <Tooltip title="Editar">
-                        <IconButton size="small" color="primary" onClick={() => handleEditar(e)}>
-                          <Edit fontSize="small" />
-                        </IconButton>
-                      </Tooltip>
-                      <Tooltip title="Eliminar">
-                        <IconButton size="small" color="error" onClick={() => setDeleteTarget(e)}>
-                          <DeleteOutlined fontSize="small" />
-                        </IconButton>
-                      </Tooltip>
-                    </Box>
+            </TableHead>
+            <TableBody>
+              {filtrados.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={3} sx={{ textAlign: "center", py: 4, color: "text.secondary" }}>
+                    Sin edificios registrados.
                   </TableCell>
                 </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </TableContainer>
+              ) : (
+                filtrados.map(e => (
+                  <TableRow key={e.id} hover>
+                    <TableCell>
+                      <Typography variant="body2" sx={{ fontWeight: 500 }}>{e.nombre}</Typography>
+                    </TableCell>
+                    <TableCell>
+                      <Typography variant="body2" color="text.secondary">{e.ubicacion}</Typography>
+                    </TableCell>
+                    <TableCell align="right">
+                      <Box sx={{ display: "flex", gap: 0.5, justifyContent: "flex-end" }}>
+                        <Tooltip title="Editar">
+                          <IconButton size="small" color="primary" onClick={() => handleEditar(e)}>
+                            <Edit fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
+                        <Tooltip title="Eliminar">
+                          <IconButton size="small" color="error" onClick={() => setDeleteTarget(e)}>
+                            <DeleteOutlined fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
+                      </Box>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </TableContainer>
+      </Box>
+
+      {/* Mobile: cards */}
+      <Box sx={{ display: { xs: "flex", sm: "none" }, flexDirection: "column", gap: 1.5 }}>
+        {filtrados.length === 0 ? (
+          <Paper variant="outlined" sx={{ p: 3, textAlign: "center", color: "text.secondary" }}>
+            Sin edificios registrados.
+          </Paper>
+        ) : (
+          filtrados.map(e => (
+            <Paper key={e.id} variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
+              <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", mb: 0.5 }}>
+                <Typography variant="body2" sx={{ fontWeight: 600 }}>{e.nombre}</Typography>
+                <Box sx={{ display: "flex", gap: 0.25 }}>
+                  <Tooltip title="Editar">
+                    <IconButton size="small" color="primary" onClick={() => handleEditar(e)}>
+                      <Edit fontSize="small" />
+                    </IconButton>
+                  </Tooltip>
+                  <Tooltip title="Eliminar">
+                    <IconButton size="small" color="error" onClick={() => setDeleteTarget(e)}>
+                      <DeleteOutlined fontSize="small" />
+                    </IconButton>
+                  </Tooltip>
+                </Box>
+              </Box>
+              <Typography variant="caption" color="text.secondary">{e.ubicacion}</Typography>
+            </Paper>
+          ))
+        )}
+      </Box>
 
       <EdificioDialog
         open={dialogOpen}

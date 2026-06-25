@@ -162,11 +162,11 @@ export function HistorialStockFilterEdificio({
   if (edificiosDisponibles.length <= 1) return null;
 
   return (
-    <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mb: 3 }}>
-      <Typography variant="body2" color="text.secondary" sx={{ minWidth: 80 }}>
+    <Box sx={{ display: "flex", flexDirection: { xs: "column", sm: "row" }, alignItems: { xs: "stretch", sm: "center" }, gap: 1.5, mb: 3 }}>
+      <Typography variant="body2" color="text.secondary">
         Filtrar por:
       </Typography>
-      <FormControl size="small" sx={{ minWidth: 200 }}>
+      <FormControl size="small" sx={{ width: { xs: "100%", sm: 200 } }}>
         <InputLabel id="edificio-filter-label">Edificio</InputLabel>
         <Select
           labelId="edificio-filter-label"
@@ -248,71 +248,117 @@ export function HistorialStockPorEdificio({
 
 export function HistorialStockTabla({ movimientos, unidad, edificioNombreMap, ocultarEdificio }: { movimientos: MovimientoStock[]; unidad: string; edificioNombreMap: Record<number, string>; ocultarEdificio?: boolean }) {
   return (
-    <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
-      <Table size="small">
-        <TableHead>
-          <TableRow sx={{ bgcolor: "grey.50" }}>
-            <TableCell sx={{ fontWeight: 600 }}>Fecha</TableCell>
-            <TableCell sx={{ fontWeight: 600 }} align="center">Tipo</TableCell>
-            <TableCell sx={{ fontWeight: 600 }} align="right">Cantidad</TableCell>
-            <TableCell sx={{ fontWeight: 600 }} align="center">Pedido</TableCell>
-            {!ocultarEdificio && <TableCell sx={{ fontWeight: 600 }}>Edificio</TableCell>}
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {movimientos.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={ocultarEdificio ? 4 : 5} sx={{ textAlign: "center", py: 4, color: "text.secondary" }}>
-                Sin movimientos registrados.
-              </TableCell>
-            </TableRow>
-          ) : (
-            movimientos.map((movimiento) => {
-              const cfg = TIPO_CONFIG[movimiento.tipo];
-              const nombreEdificio = !ocultarEdificio && movimiento.edificioId !== undefined
-                ? edificioNombreMap[movimiento.edificioId] ?? `Edificio ${movimiento.edificioId}`
-                : null;
-              return (
-                <TableRow key={movimiento.id} hover>
-                  <TableCell>
-                    <Typography variant="body2">{formatFecha(movimiento.fecha)}</Typography>
+    <>
+      {/* Desktop: table */}
+      <Box sx={{ display: { xs: "none", sm: "block" } }}>
+        <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
+          <Table size="small">
+            <TableHead>
+              <TableRow sx={{ bgcolor: "grey.50" }}>
+                <TableCell sx={{ fontWeight: 600 }}>Fecha</TableCell>
+                <TableCell sx={{ fontWeight: 600 }} align="center">Tipo</TableCell>
+                <TableCell sx={{ fontWeight: 600 }} align="right">Cantidad</TableCell>
+                <TableCell sx={{ fontWeight: 600 }} align="center">Pedido</TableCell>
+                {!ocultarEdificio && <TableCell sx={{ fontWeight: 600 }}>Edificio</TableCell>}
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {movimientos.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={ocultarEdificio ? 4 : 5} sx={{ textAlign: "center", py: 4, color: "text.secondary" }}>
+                    Sin movimientos registrados.
                   </TableCell>
-                  <TableCell align="center">
-                    <Chip
-                      label={cfg.label}
-                      size="small"
-                      color={cfg.color}
-                      variant="outlined"
-                      sx={{ "& .MuiChip-label": { fontWeight: 700 } }}
-                    />
-                  </TableCell>
-                  <TableCell align="right">
-                    <Typography variant="body2" sx={{ fontWeight: 600, color: cfg.color === "success" ? "success.main" : cfg.color === "info" ? "info.main" : cfg.color === "warning" ? "warning.main" : "error.main" }}>
-                      {cfg.signo}{Number(movimiento.cantidad).toString()} {unidad}
-                    </Typography>
-                  </TableCell>
-                  <TableCell align="center">
-                    {movimiento.pedidoId != null ? (
-                      <Chip label={`#${movimiento.pedidoId}`} size="small" variant="outlined" sx={{ fontWeight: 600 }} />
-                    ) : (
-                      <Typography variant="body2" color="text.disabled">—</Typography>
-                    )}
-                  </TableCell>
-                  {!ocultarEdificio && (
-                    <TableCell>
-                      {nombreEdificio ? (
-                        <Typography variant="body2" color="text.secondary">{nombreEdificio}</Typography>
-                      ) : (
-                        <Typography variant="body2" color="text.disabled">—</Typography>
-                      )}
-                    </TableCell>
-                  )}
                 </TableRow>
-              );
-            })
-          )}
-        </TableBody>
-      </Table>
-    </TableContainer>
+              ) : (
+                movimientos.map((movimiento) => {
+                  const cfg = TIPO_CONFIG[movimiento.tipo];
+                  const nombreEdificio = !ocultarEdificio && movimiento.edificioId !== undefined
+                    ? edificioNombreMap[movimiento.edificioId] ?? `Edificio ${movimiento.edificioId}`
+                    : null;
+                  return (
+                    <TableRow key={movimiento.id} hover>
+                      <TableCell>
+                        <Typography variant="body2">{formatFecha(movimiento.fecha)}</Typography>
+                      </TableCell>
+                      <TableCell align="center">
+                        <Chip
+                          label={cfg.label}
+                          size="small"
+                          color={cfg.color}
+                          variant="outlined"
+                          sx={{ "& .MuiChip-label": { fontWeight: 700 } }}
+                        />
+                      </TableCell>
+                      <TableCell align="right">
+                        <Typography variant="body2" sx={{ fontWeight: 600, color: cfg.color === "success" ? "success.main" : cfg.color === "info" ? "info.main" : cfg.color === "warning" ? "warning.main" : "error.main" }}>
+                          {cfg.signo}{Number(movimiento.cantidad).toString()} {unidad}
+                        </Typography>
+                      </TableCell>
+                      <TableCell align="center">
+                        {movimiento.pedidoId != null ? (
+                          <Chip label={`#${movimiento.pedidoId}`} size="small" variant="outlined" sx={{ fontWeight: 600 }} />
+                        ) : (
+                          <Typography variant="body2" color="text.disabled">—</Typography>
+                        )}
+                      </TableCell>
+                      {!ocultarEdificio && (
+                        <TableCell>
+                          {nombreEdificio ? (
+                            <Typography variant="body2" color="text.secondary">{nombreEdificio}</Typography>
+                          ) : (
+                            <Typography variant="body2" color="text.disabled">—</Typography>
+                          )}
+                        </TableCell>
+                      )}
+                    </TableRow>
+                  );
+                })
+              )}
+            </TableBody>
+          </Table>
+        </TableContainer>
+      </Box>
+
+      {/* Mobile: cards */}
+      <Box sx={{ display: { xs: "flex", sm: "none" }, flexDirection: "column", gap: 1.5 }}>
+        {movimientos.length === 0 ? (
+          <Paper variant="outlined" sx={{ p: 3, textAlign: "center", color: "text.secondary" }}>
+            Sin movimientos registrados.
+          </Paper>
+        ) : (
+          movimientos.map((movimiento) => {
+            const cfg = TIPO_CONFIG[movimiento.tipo];
+            const nombreEdificio = !ocultarEdificio && movimiento.edificioId !== undefined
+              ? edificioNombreMap[movimiento.edificioId] ?? `Edificio ${movimiento.edificioId}`
+              : null;
+            return (
+              <Paper key={movimiento.id} variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
+                <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", mb: 1 }}>
+                  <Typography variant="caption" color="text.secondary">{formatFecha(movimiento.fecha)}</Typography>
+                  <Chip
+                    label={cfg.label}
+                    size="small"
+                    color={cfg.color}
+                    variant="outlined"
+                    sx={{ "& .MuiChip-label": { fontWeight: 700 } }}
+                  />
+                </Box>
+                <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, alignItems: "center" }}>
+                  <Typography variant="body2" sx={{ fontWeight: 600, color: cfg.color === "success" ? "success.main" : cfg.color === "info" ? "info.main" : cfg.color === "warning" ? "warning.main" : "error.main" }}>
+                    {cfg.signo}{Number(movimiento.cantidad).toString()} {unidad}
+                  </Typography>
+                  {movimiento.pedidoId != null && (
+                    <Chip label={`Pedido #${movimiento.pedidoId}`} size="small" variant="outlined" />
+                  )}
+                  {nombreEdificio && (
+                    <Typography variant="caption" color="text.secondary">{nombreEdificio}</Typography>
+                  )}
+                </Box>
+              </Paper>
+            );
+          })
+        )}
+      </Box>
+    </>
   );
 }

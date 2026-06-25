@@ -225,17 +225,17 @@ export function RecursoDialog({ open, tipoId, recurso, onClose, onGuardar, susta
       <Typography variant="caption" color="text.secondary">
         Seleccioná las sustancias básicas que componen este reactivo y la cantidad necesaria por unidad.
       </Typography>
-      <Stack direction="row" spacing={1} sx={{ alignItems: "stretch" }}>
+      <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} sx={{ alignItems: { xs: "stretch", sm: "flex-start" } }}>
         <Autocomplete
           options={sustanciasDisponibles}
           getOptionLabel={opt => opt.nombre}
           value={selectedSustancia}
           onChange={(_, v) => setSelectedSustancia(v)}
           renderInput={params => (
-            <TextField {...params} size="small" label="Sustancia básica" sx={{ minWidth: 200 }} />
+            <TextField {...params} size="small" label="Sustancia básica" />
           )}
           size="small"
-          sx={{ flex: 1 }}
+          sx={{ flex: 1, minWidth: { sm: 200 } }}
         />
         <TextField
           type="number"
@@ -244,13 +244,14 @@ export function RecursoDialog({ open, tipoId, recurso, onClose, onGuardar, susta
           value={cantidadSustancia}
           onChange={e => setCantidadSustancia(e.target.value)}
           slotProps={{ htmlInput: { min: 0.25, step: 0.25 } }}
-          sx={{ width: 110 }}
+          sx={{ width: { xs: "100%", sm: 110 } }}
         />
         <Button
           variant="outlined"
           size="small"
           onClick={handleAgregarSustancia}
           disabled={!selectedSustancia || !cantidadSustancia || Number(cantidadSustancia) <= 0}
+          sx={{ width: { xs: "100%", sm: "auto" } }}
         >
           Agregar
         </Button>
@@ -263,11 +264,11 @@ export function RecursoDialog({ open, tipoId, recurso, onClose, onGuardar, susta
       ) : (
         <List dense disablePadding>
           {sustanciasVinculadas.map((s, i) => (
-            <ListItem key={i} sx={{ px: 0 }}>
+            <ListItem key={i} sx={{ px: 0, flexWrap: { xs: "wrap", sm: "nowrap" }, gap: { xs: 0.5, sm: 0 } }}>
               <ListItemText
                 primary={s.nombre}
                 slotProps={{ primary: { variant: "body2" } }}
-                sx={{ mr: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+                sx={{ mr: 1, minWidth: { xs: "100%", sm: 0 }, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", mb: { xs: 0.5, sm: 0 } }}
               />
               <TextField
                 type="number"
@@ -288,9 +289,9 @@ export function RecursoDialog({ open, tipoId, recurso, onClose, onGuardar, susta
                   if (num > 0) handleCambiarCantidadSustancia(i, num);
                 }}
                 slotProps={{ htmlInput: { min: 0.25, step: 0.25, style: { width: 90 } } }}
-                sx={{ width: 120, mr: 1, flexShrink: 0 }}
+                sx={{ width: { xs: "100%", sm: 120 }, mr: 1, flexShrink: 0 }}
               />
-              <IconButton edge="end" size="small" onClick={() => handleEliminarSustancia(i)} sx={{ flexShrink: 0 }}>
+              <IconButton edge="end" size="small" onClick={() => handleEliminarSustancia(i)} sx={{ flexShrink: 0, alignSelf: { xs: "flex-end", sm: "center" } }}>
                 <DeleteOutlined fontSize="small" />
               </IconButton>
             </ListItem>

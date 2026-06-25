@@ -52,7 +52,7 @@ export function EstadoEquipoDialog({
 
   return (
     <Dialog open={open} onClose={handleClose} maxWidth="sm" fullWidth>
-      <DialogTitle sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+      <DialogTitle sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
         <Warning color="warning" />
         {esEdicion ? "Editar reporte" : "Reportar estado"} — {nombreTipo} #{instancia.id}
       </DialogTitle>
@@ -89,22 +89,23 @@ export function EstadoEquipoDialog({
           />
         </Box>
       </DialogContent>
-      <DialogActions sx={{ justifyContent: "space-between" }}>
-        <Box>
+      <DialogActions sx={{ flexDirection: { xs: "column", sm: "row" }, gap: 1 }}>
+        <Box sx={{ width: { xs: "100%", sm: "auto" } }}>
           {esEdicion && (
             <Button
               onClick={() => { onEliminar(historialEditando!.id); handleClose(); }}
               color="error"
               variant="outlined"
               startIcon={<Delete fontSize="small" />}
+              fullWidth
             >
               Eliminar reporte
             </Button>
           )}
         </Box>
-        <Box sx={{ display: "flex", gap: 1 }}>
-          <Button onClick={handleClose} color="inherit">Cancelar</Button>
-          <Button onClick={handleConfirmar} variant="contained" color="warning">
+        <Box sx={{ display: "flex", gap: 1, width: { xs: "100%", sm: "auto" }, justifyContent: "flex-end" }}>
+          <Button onClick={handleClose} color="inherit" sx={{ flex: { xs: 1, sm: "none" } }}>Cancelar</Button>
+          <Button onClick={handleConfirmar} variant="contained" color="warning" sx={{ flex: { xs: 1, sm: "none" } }}>
             {esEdicion ? "Guardar cambios" : "Confirmar"}
           </Button>
         </Box>

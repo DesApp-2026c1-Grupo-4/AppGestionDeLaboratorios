@@ -46,7 +46,7 @@ export function LaboratoriosTabla({ laboratorios, edificios, onCrear, onEditar, 
 
   return (
     <>
-      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", mb: 2, flexWrap: "wrap", gap: 2 }}>
+      <Box sx={{ display: "flex", flexDirection: { xs: "column", sm: "row" }, justifyContent: "space-between", alignItems: { xs: "stretch", sm: "flex-start" }, mb: 2, gap: 2 }}>
         <FiltrosBuscador
           searchValue={busqueda}
           onSearchChange={setBusqueda}
@@ -60,70 +60,111 @@ export function LaboratoriosTabla({ laboratorios, edificios, onCrear, onEditar, 
           valoresFiltros={filtrosEdificio}
           onFiltroChange={setFiltrosEdificio}
         />
-        <Button variant="contained" startIcon={<Add />} onClick={handleNuevo}>
+        <Button variant="contained" startIcon={<Add />} onClick={handleNuevo} sx={{ width: { xs: "100%", sm: "auto" } }}>
           Nuevo Laboratorio
         </Button>
       </Box>
 
-      <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
-        <Table size="small">
-          <TableHead>
-            <TableRow sx={{ bgcolor: "grey.50" }}>
-              <TableCell sx={{ fontWeight: 600 }}>Nombre</TableCell>
-              <TableCell sx={{ fontWeight: 600 }}>Edificio</TableCell>
-              <TableCell sx={{ fontWeight: 600 }} align="center">Capacidad</TableCell>
-              <TableCell sx={{ fontWeight: 600 }} align="right">Acciones</TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {filtrados.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={4} sx={{ textAlign: "center", py: 4, color: "text.secondary" }}>
-                  Sin laboratorios registrados.
-                </TableCell>
+      {/* Desktop: table */}
+      <Box sx={{ display: { xs: "none", sm: "block" } }}>
+        <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
+          <Table size="small">
+            <TableHead>
+              <TableRow sx={{ bgcolor: "grey.50" }}>
+                <TableCell sx={{ fontWeight: 600 }}>Nombre</TableCell>
+                <TableCell sx={{ fontWeight: 600 }}>Edificio</TableCell>
+                <TableCell sx={{ fontWeight: 600 }} align="center">Capacidad</TableCell>
+                <TableCell sx={{ fontWeight: 600 }} align="right">Acciones</TableCell>
               </TableRow>
-            ) : (
-              filtrados.map(l => {
-                const edificio = getEdificio(l.edificio_id);
-                return (
-                  <TableRow key={l.id} hover>
-                    <TableCell>
-                      <Typography variant="body2" sx={{ fontWeight: 500 }}>{l.nombre}</Typography>
-                    </TableCell>
-                    <TableCell>
-                      <Box>
-                        <Typography variant="body2" color="text.secondary">
-                          {edificio?.nombre ?? `Edificio ${l.edificio_id}`}
-                        </Typography>
-                        {edificio && (
-                          <Typography variant="caption" color="text.disabled">{edificio.ubicacion}</Typography>
-                        )}
-                      </Box>
-                    </TableCell>
-                    <TableCell align="center">
-                      <Chip label={`${l.capacidad} alumnos`} size="small" variant="outlined" />
-                    </TableCell>
-                    <TableCell align="right">
-                      <Box sx={{ display: "flex", gap: 0.5, justifyContent: "flex-end" }}>
-                        <Tooltip title="Editar">
-                          <IconButton size="small" color="primary" onClick={() => handleEditar(l)}>
-                            <Edit fontSize="small" />
-                          </IconButton>
-                        </Tooltip>
-                        <Tooltip title="Eliminar">
-                          <IconButton size="small" color="error" onClick={() => setDeleteTarget(l)}>
-                            <DeleteOutlined fontSize="small" />
-                          </IconButton>
-                        </Tooltip>
-                      </Box>
-                    </TableCell>
-                  </TableRow>
-                );
-              })
-            )}
-          </TableBody>
-        </Table>
-      </TableContainer>
+            </TableHead>
+            <TableBody>
+              {filtrados.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={4} sx={{ textAlign: "center", py: 4, color: "text.secondary" }}>
+                    Sin laboratorios registrados.
+                  </TableCell>
+                </TableRow>
+              ) : (
+                filtrados.map(l => {
+                  const edificio = getEdificio(l.edificio_id);
+                  return (
+                    <TableRow key={l.id} hover>
+                      <TableCell>
+                        <Typography variant="body2" sx={{ fontWeight: 500 }}>{l.nombre}</Typography>
+                      </TableCell>
+                      <TableCell>
+                        <Box>
+                          <Typography variant="body2" color="text.secondary">
+                            {edificio?.nombre ?? `Edificio ${l.edificio_id}`}
+                          </Typography>
+                          {edificio && (
+                            <Typography variant="caption" color="text.disabled">{edificio.ubicacion}</Typography>
+                          )}
+                        </Box>
+                      </TableCell>
+                      <TableCell align="center">
+                        <Chip label={`${l.capacidad} alumnos`} size="small" variant="outlined" />
+                      </TableCell>
+                      <TableCell align="right">
+                        <Box sx={{ display: "flex", gap: 0.5, justifyContent: "flex-end" }}>
+                          <Tooltip title="Editar">
+                            <IconButton size="small" color="primary" onClick={() => handleEditar(l)}>
+                              <Edit fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
+                          <Tooltip title="Eliminar">
+                            <IconButton size="small" color="error" onClick={() => setDeleteTarget(l)}>
+                              <DeleteOutlined fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
+                        </Box>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })
+              )}
+            </TableBody>
+          </Table>
+        </TableContainer>
+      </Box>
+
+      {/* Mobile: cards */}
+      <Box sx={{ display: { xs: "flex", sm: "none" }, flexDirection: "column", gap: 1.5 }}>
+        {filtrados.length === 0 ? (
+          <Paper variant="outlined" sx={{ p: 3, textAlign: "center", color: "text.secondary" }}>
+            Sin laboratorios registrados.
+          </Paper>
+        ) : (
+          filtrados.map(l => {
+            const edificio = getEdificio(l.edificio_id);
+            return (
+              <Paper key={l.id} variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
+                <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", mb: 1 }}>
+                  <Typography variant="body2" sx={{ fontWeight: 600 }}>{l.nombre}</Typography>
+                  <Box sx={{ display: "flex", gap: 0.25 }}>
+                    <Tooltip title="Editar">
+                      <IconButton size="small" color="primary" onClick={() => handleEditar(l)}>
+                        <Edit fontSize="small" />
+                      </IconButton>
+                    </Tooltip>
+                    <Tooltip title="Eliminar">
+                      <IconButton size="small" color="error" onClick={() => setDeleteTarget(l)}>
+                        <DeleteOutlined fontSize="small" />
+                      </IconButton>
+                    </Tooltip>
+                  </Box>
+                </Box>
+                <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, alignItems: "center" }}>
+                  <Typography variant="caption" color="text.secondary">
+                    {edificio?.nombre ?? `Edificio ${l.edificio_id}`}{edificio ? ` · ${edificio.ubicacion}` : ""}
+                  </Typography>
+                  <Chip label={`${l.capacidad} alumnos`} size="small" variant="outlined" />
+                </Box>
+              </Paper>
+            );
+          })
+        )}
+      </Box>
 
       <LaboratorioDialog
         open={dialogOpen}

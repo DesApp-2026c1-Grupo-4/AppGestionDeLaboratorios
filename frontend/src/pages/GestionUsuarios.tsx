@@ -85,6 +85,7 @@ export function GestionUsuarios() {
 
   const filtrados = useMemo(() => {
     return usuarios.filter((u) => {
+      if (u.rol === "Gestor") return false;
       const searchMatch = `${u.nombre} ${u.apellido} ${u.email}`
         .toLowerCase()
         .includes(search.toLowerCase());
@@ -304,16 +305,16 @@ export function GestionUsuarios() {
 
   return (
     <Box sx={{ maxWidth: 1100, mx: "auto", px: { xs: 2, sm: 3 }, py: 4 }}>
-      <Box sx={{ mb: 4, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+      <Box sx={{ mb: 4, display: "flex", flexDirection: { xs: "column", sm: "row" }, alignItems: { xs: "stretch", sm: "center" }, gap: { xs: 1.5, sm: 0 }, justifyContent: "space-between" }}>
         <Typography variant="h4" component="h1">
           Administrar Usuarios
         </Typography>
-        <Box sx={{ display: "flex", gap: 1 }}>
+        <Box sx={{ display: "flex", flexDirection: { xs: "column", sm: "row" }, gap: 1 }}>
           <Button
             variant="contained"
             startIcon={<AddIcon />}
             onClick={() => { setEditUser(null); setFormOpen(true); }}
-            sx={{ textTransform: "none" }}
+            sx={{ textTransform: "none", width: { xs: "100%", sm: "auto" } }}
           >
             Crear Usuario
           </Button>
@@ -321,7 +322,7 @@ export function GestionUsuarios() {
             variant="outlined"
             startIcon={<FilterListIcon />}
             onClick={handleAbrirFiltros}
-            sx={{ textTransform: "none" }}
+            sx={{ textTransform: "none", width: { xs: "100%", sm: "auto" } }}
           >
             Filtrar
           </Button>
@@ -329,7 +330,7 @@ export function GestionUsuarios() {
             variant="outlined"
             startIcon={<SortIcon />}
             onClick={handleAbrirSort}
-            sx={{ textTransform: "none" }}
+            sx={{ textTransform: "none", width: { xs: "100%", sm: "auto" } }}
             color={haySortActivo ? "primary" : "inherit"}
           >
             Ordenar
@@ -375,7 +376,7 @@ export function GestionUsuarios() {
         size="small"
         value={search}
         onChange={(e) => setSearch(e.target.value)}
-        sx={{ mb: 2, maxWidth: 400 }}
+        sx={{ mb: 2, width: { xs: "100%", sm: 400 } }}
       />
 
       <Box sx={{ display: { xs: "none", md: "block" } }}>
