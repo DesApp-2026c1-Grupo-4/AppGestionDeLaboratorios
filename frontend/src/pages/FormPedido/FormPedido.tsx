@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Box,
@@ -7,13 +7,14 @@ import {
   Container,
   Paper,
   Typography,
+  Alert,
   useTheme,
 } from "@mui/material";
-import { ArrowBack, Save } from "@mui/icons-material";
+import { Save } from "@mui/icons-material";
 import { useForm, useWatch } from "react-hook-form";
-import { getRoleHome, getCurrentUser } from "../../utils/auth";
-import { apiDocentes, apiLaboratorios, apiRecursos, apiStock, apiPedidos, type Recurso, type RecursosAgrupados } from "../../services/api";
-import type { Docente, StockRecurso } from "../../types";
+import { getCurrentUser } from "../../utils/auth";
+import { apiDocentes, apiLaboratorios, apiRecursos, apiStock, apiPedidos, apiActividades, type Recurso, type RecursosAgrupados, type Actividad } from "../../services/api";
+import type { Docente, StockRecurso, RecursoItemForm } from "../../types";
 import { useRecursosForm } from "../../hooks/useRecursosForm";
 import { useInformacionPedido } from "../../hooks/useInformacionPedido";
 import { SECCIONES_RECURSOS, type FormPedidoFormValues } from "./formPedidoConfig";
@@ -51,6 +52,10 @@ export function FormPedido() {
   const [error, setError] = useState<string | null>(null);
   const { mostrarSnackbar } = useSnackbar();
 
+  const [modoActividad, setModoActividad] = useState<"desde_cero" | "predefinida">("desde_cero");
+  const [actividades, setActividades] = useState<Actividad[]>([]);
+  const [selectedActividadId, setSelectedActividadId] = useState<number>(0);
+
   const [modalAbierto, setModalAbierto] = useState<{ equipos: boolean; materiales: boolean; reactivos: boolean }>({
     equipos: false,
     materiales: false,
@@ -74,24 +79,6 @@ export function FormPedido() {
   const mostrarSnackbarErrorGeneral = useCallback(() => {
     mostrarSnackbar("Error al crear pedido, complete correctamente los campos", "error");
   }, [mostrarSnackbar]);
-
-  const {
-    recursosPorSeccion,
-    getMensajeErrorLista,
-    validarRecursosObligatorios,
-  } = useRecursosForm({
-    control,
-    getValues,
-    setValue,
-    trigger,
-    setError: setFormError,
-    clearErrors,
-    errors,
-    touchedFields,
-    isSubmitted,
-    stockPorRecurso,
-    validarStock: true,
-  });
 
   const handleEquiposNoDisponiblesRemovidos = useCallback(() => {
     mostrarSnackbar("Se eliminaron equipos no disponibles para ese edificio.", "error");
@@ -125,6 +112,28 @@ export function FormPedido() {
     onLaboratorioNoDisponibleRemovido: handleLaboratorioNoDisponibleRemovido,
   });
 
+  const stockPorRecursoCombinado = useMemo(() => ({
+    ...stockPorRecurso,
+    ...equiposStockPorRecurso,
+  }), [stockPorRecurso, equiposStockPorRecurso]);
+
+  const {
+    recursosPorSeccion,
+    validarRecursosObligatorios,
+    recursoGlobalError,
+  } = useRecursosForm({
+    control,
+    getValues,
+    setValue,
+    trigger,
+    setError: setFormError,
+    clearErrors,
+    errors,
+    touchedFields,
+    isSubmitted,
+    stockPorRecurso: stockPorRecursoCombinado,
+    validarStock: true,
+  });
 
   useEffect(() => {
     const fetchData = async () => {
@@ -175,7 +184,56 @@ export function FormPedido() {
     fetchData();
   }, [setValue]);
 
+  useEffect(() => {
+    apiActividades.getAll().then((data) => {
+      setActividades(data.sort((a, b) => a.nombre.localeCompare(b.nombre)));
+    }).catch(() => {});
+  }, []);
 
+  const handleActividadChange = (actividadId: number) => {
+    setSelectedActividadId(actividadId);
+    const actividad = actividades.find((a) => a.id === actividadId);
+    if (!actividad) return;
+
+    setValue("actividad", actividad.nombre);
+
+    const labDisponible = actividad.laboratorioId
+      && laboratoriosDisponibles.some((l) => l.id === actividad.laboratorioId);
+
+    if (actividad.laboratorioId && labDisponible) {
+      setValue("laboratorioId", actividad.laboratorioId);
+
+      const recursoMap = new Map<number, string>();
+      if (recursosAgrupados) {
+        for (const r of recursosAgrupados.equipos) recursoMap.set(r.id, r.nombre);
+        for (const r of recursosAgrupados.materiales) recursoMap.set(r.id, r.nombre);
+        for (const r of recursosAgrupados.reactivos) recursoMap.set(r.id, r.nombre);
+      }
+
+      const equipos: RecursoItemForm[] = [];
+      const materiales: RecursoItemForm[] = [];
+      const reactivos: RecursoItemForm[] = [];
+
+      for (const r of actividad.recursos) {
+        const item: RecursoItemForm = { recursoId: r.recursoId, nombre: recursoMap.get(r.recursoId) ?? "", cantidad: Number(r.cantidad) };
+        if (r.tipoId === 1) equipos.push(item);
+        else if (r.tipoId === 2) materiales.push(item);
+        else if (r.tipoId === 3) reactivos.push(item);
+      }
+
+      setValue("equipos", equipos);
+      setValue("materiales", materiales);
+      setValue("reactivos", reactivos);
+    } else if (actividad.laboratorioId && !labDisponible && watchedFecha && watchedJornada) {
+      mostrarSnackbar("El laboratorio de la actividad no está disponible para esa fecha/jornada.", "error");
+      setValue("laboratorioId", 0);
+      setValue("equipos", []);
+      setValue("materiales", []);
+      setValue("reactivos", []);
+    } else if (actividad.laboratorioId) {
+      setValue("laboratorioId", actividad.laboratorioId);
+    }
+  };
 
   const handleOpenModal = (tipo: "equipos" | "materiales" | "reactivos") => {
     setModalAbierto({ ...modalAbierto, [tipo]: true });
@@ -225,6 +283,7 @@ export function FormPedido() {
         cantidadAlumnos: Number(data.cantidadAlumnos),
         docenteId: data.docenteId,
         laboratorioId: data.laboratorioId,
+        actividadId: selectedActividadId || undefined,
         comentarios: comentariosValue,
         equipos: data.equipos.map((e) => ({ recursoId: e.recursoId, cantidad: Number(e.cantidad) })),
         materiales: data.materiales.map((m) => ({ recursoId: m.recursoId, cantidad: Number(m.cantidad) })),
@@ -270,10 +329,6 @@ export function FormPedido() {
 
   return (
     <Container maxWidth="md" sx={{ py: 4 }}>
-      <Button startIcon={<ArrowBack />} onClick={() => navigate(getRoleHome())} sx={{ mb: 2 }}>
-        Volver al inicio
-      </Button>
-
       <Paper sx={{ p: 3, mb: 3 }}>
         <Typography variant="h5" sx={{ mb: 3, fontWeight: 700 }}>
           Nuevo Pedido de Laboratorio
@@ -286,6 +341,20 @@ export function FormPedido() {
             laboratorios={laboratoriosDisponibles}
             docentes={docentes}
             modo="crear"
+            modoActividad={modoActividad}
+            onModoActividadChange={(val) => {
+              setModoActividad(val);
+              if (val === "desde_cero") {
+                setSelectedActividadId(0);
+                setValue("actividad", "");
+                setValue("equipos", []);
+                setValue("materiales", []);
+                setValue("reactivos", []);
+              }
+            }}
+            actividades={actividades}
+            selectedActividadId={selectedActividadId}
+            onActividadChange={handleActividadChange}
             laboratorioDisabled={laboratorioDisabled}
             laboratorioDisabledMessage={laboratorioDisabledMessage}
             laboratorioError={laboratorioError}
@@ -293,7 +362,6 @@ export function FormPedido() {
 
           {SECCIONES_RECURSOS.map((seccion) => {
             const recursos = recursosPorSeccion[seccion.id];
-            const listaError = getMensajeErrorLista(seccion.id);
 
             const disponibles = seccion.id === "equipo" 
               ? equiposDisponibles.filter((r) => !equiposIdsEnUso.includes(r.id))
@@ -319,7 +387,6 @@ export function FormPedido() {
                 updateCantidad={recursos.update}
                 recursosDisponibles={disponibles}
                 stockPorRecurso={seccion.id === "equipo" ? equiposStockPorRecurso : stockPorRecurso}
-                errorLista={listaError}
                 color={color}
                 modalOpen={modalAbierto[tipoKey]}
                 onOpenModal={() => handleOpenModal(tipoKey)}
@@ -330,6 +397,12 @@ export function FormPedido() {
               />
             );
           })}
+
+          {recursoGlobalError && (
+            <Alert severity="error" sx={{ mt: 2 }}>
+              {recursoGlobalError}
+            </Alert>
+          )}
 
           <Box sx={{ mt: 4, display: "flex", justifyContent: "flex-end", gap: 2 }}>
             <Button variant="outlined" onClick={() => navigate("/pedidos")}>

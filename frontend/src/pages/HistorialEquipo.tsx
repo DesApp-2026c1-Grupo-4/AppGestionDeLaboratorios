@@ -237,11 +237,11 @@ export function HistorialEquipo() {
         />
       )}
 
-      <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mb: 3 }}>
-        <Typography variant="body2" color="text.secondary" sx={{ minWidth: 80 }}>
+      <Box sx={{ display: "flex", flexDirection: { xs: "column", sm: "row" }, alignItems: { xs: "stretch", sm: "center" }, gap: 1.5, mb: 3 }}>
+        <Typography variant="body2" color="text.secondary">
           Filtrar por:
         </Typography>
-        <FormControl size="small" sx={{ minWidth: 200 }}>
+        <FormControl size="small" sx={{ width: { xs: "100%", sm: 200 } }}>
           <InputLabel id="filtro-tipo-label">Tipo de movimiento</InputLabel>
           <Select
             labelId="filtro-tipo-label"
@@ -269,75 +269,127 @@ export function HistorialEquipo() {
           </Typography>
         </Box>
       ) : (
-        <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
-          <Table size="small">
-            <TableHead>
-              <TableRow sx={{ bgcolor: "grey.50" }}>
-                  <TableCell sx={{ fontWeight: 600, whiteSpace: "nowrap" }}>Fecha</TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>Estado nuevo</TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>Tipo</TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>Usos restantes</TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>Pedido</TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>Comentario</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {historialFiltrado.map((h) => (
-                <TableRow key={h.id} hover>
-                  <TableCell sx={{ whiteSpace: "nowrap" }}>
-                    <Typography variant="body2">
-                      {new Date(h.createdAt).toLocaleString("es-AR", {
-                        day: "2-digit",
-                        month: "2-digit",
-                        year: "numeric",
-                        hour: "2-digit",
-                        minute: "2-digit",
-                        hour12: false,
-                      })}
-                    </Typography>
-                  </TableCell>
-                  <TableCell>
+        <>
+          <Box sx={{ display: { xs: "none", sm: "block" } }}>
+            <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
+              <Table size="small">
+                <TableHead>
+                  <TableRow sx={{ bgcolor: "grey.50" }}>
+                    <TableCell sx={{ fontWeight: 600, whiteSpace: "nowrap" }}>Fecha</TableCell>
+                    <TableCell sx={{ fontWeight: 600 }}>Estado nuevo</TableCell>
+                    <TableCell sx={{ fontWeight: 600 }}>Tipo</TableCell>
+                    <TableCell sx={{ fontWeight: 600 }}>Usos restantes</TableCell>
+                    <TableCell sx={{ fontWeight: 600 }}>Pedido</TableCell>
+                    <TableCell sx={{ fontWeight: 600 }}>Comentario</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {historialFiltrado.map((h) => (
+                    <TableRow key={h.id} hover>
+                      <TableCell sx={{ whiteSpace: "nowrap" }}>
+                        <Typography variant="body2">
+                          {new Date(h.createdAt).toLocaleString("es-AR", {
+                            day: "2-digit",
+                            month: "2-digit",
+                            year: "numeric",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                            hour12: false,
+                          })}
+                        </Typography>
+                      </TableCell>
+                      <TableCell>
+                        <Chip
+                          label={estadoLabelMap[h.estadoNuevo] ?? h.estadoNuevo}
+                          size="small"
+                          color={estadoColorMap[h.estadoNuevo] ?? "default"}
+                        />
+                      </TableCell>
+                      <TableCell>
+                        {h.tipo ? (
+                          <Chip
+                            label={tipoLabelMap[h.tipo] ?? h.tipo}
+                            size="small"
+                            color={tipoColorMap[h.tipo] ?? "default"}
+                            variant="outlined"
+                            sx={{ fontWeight: 500 }}
+                          />
+                        ) : (
+                          <Typography variant="body2" color="text.disabled">—</Typography>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <Typography variant="body2">
+                          {h.usosRestantes != null ? h.usosRestantes : "—"}
+                        </Typography>
+                      </TableCell>
+                      <TableCell>
+                        {h.pedidoId != null ? (
+                          <Chip label={`#${h.pedidoId}`} size="small" variant="outlined" />
+                        ) : (
+                          <Typography variant="body2" color="text.disabled">—</Typography>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: "normal", wordBreak: "break-word" }}>
+                          {h.comentario || "—"}
+                        </Typography>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          </Box>
+
+          <Box sx={{ display: { xs: "flex", sm: "none" }, flexDirection: "column", gap: 1.5 }}>
+            {historialFiltrado.map((h) => (
+              <Paper key={h.id} variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
+                <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", mb: 1 }}>
+                  <Typography variant="caption" color="text.secondary">
+                    {new Date(h.createdAt).toLocaleString("es-AR", {
+                      day: "2-digit",
+                      month: "2-digit",
+                      year: "numeric",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                      hour12: false,
+                    })}
+                  </Typography>
+                  <Chip
+                    label={estadoLabelMap[h.estadoNuevo] ?? h.estadoNuevo}
+                    size="small"
+                    color={estadoColorMap[h.estadoNuevo] ?? "default"}
+                  />
+                </Box>
+                <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, alignItems: "center", mb: 0.5 }}>
+                  {h.tipo ? (
                     <Chip
-                      label={estadoLabelMap[h.estadoNuevo] ?? h.estadoNuevo}
+                      label={tipoLabelMap[h.tipo] ?? h.tipo}
                       size="small"
-                      color={estadoColorMap[h.estadoNuevo] ?? "default"}
+                      color={tipoColorMap[h.tipo] ?? "default"}
+                      variant="outlined"
+                      sx={{ fontWeight: 500 }}
                     />
-                  </TableCell>
-                  <TableCell>
-                    {h.tipo ? (
-                      <Chip
-                        label={tipoLabelMap[h.tipo] ?? h.tipo}
-                        size="small"
-                        color={tipoColorMap[h.tipo] ?? "default"}
-                        variant="outlined"
-                        sx={{ fontWeight: 500 }}
-                      />
-                    ) : (
-                      <Typography variant="body2" color="text.disabled">—</Typography>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    <Typography variant="body2">
-                      {h.usosRestantes != null ? h.usosRestantes : "—"}
+                  ) : null}
+                  {h.usosRestantes != null && (
+                    <Typography variant="caption" color="text.secondary">
+                      Usos: {h.usosRestantes}
                     </Typography>
-                  </TableCell>
-                  <TableCell>
-                    {h.pedidoId != null ? (
-                      <Chip label={`#${h.pedidoId}`} size="small" variant="outlined" />
-                    ) : (
-                      <Typography variant="body2" color="text.disabled">—</Typography>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: "normal", wordBreak: "break-word" }}>
-                      {h.comentario || "—"}
-                    </Typography>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </TableContainer>
+                  )}
+                  {h.pedidoId != null && (
+                    <Chip label={`Pedido #${h.pedidoId}`} size="small" variant="outlined" />
+                  )}
+                </Box>
+                {h.comentario && (
+                  <Typography variant="body2" color="text.secondary" sx={{ wordBreak: "break-word" }}>
+                    {h.comentario}
+                  </Typography>
+                )}
+              </Paper>
+            ))}
+          </Box>
+        </>
       )}
     </Box>
   );

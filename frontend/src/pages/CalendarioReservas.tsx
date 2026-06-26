@@ -11,7 +11,6 @@ import { CalendarioHeader } from "../components/CalendarioReservas/CalendarioHea
 import { DetalleReservaDialog } from "../components/CalendarioReservas/DetalleReservaDialog";
 import { DiaCalendarioCard } from "../components/CalendarioReservas/DiaCalendarioCard";
 import type { CalendarioReservaItem } from "../components/CalendarioReservas/types";
-import { getRoleHome } from "../utils/auth";
 import { useCalendarioReservas } from "../hooks/useCalendarioReservas";
 
 export function CalendarioReservas() {
@@ -214,7 +213,6 @@ export function CalendarioReservas() {
           onSelectDate={handleSelectDateFromPicker}
           onPreviousWeek={goToPreviousWeek}
           onNextWeek={goToNextWeek}
-          onBack={() => navigate(getRoleHome())}
         />
 
         <Container maxWidth="xl" sx={{ py: 4 }}>

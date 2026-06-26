@@ -101,7 +101,7 @@ export function EquiposTabla({ equiposDetallados, recursos, laboratorios, edific
 
   return (
     <>
-      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", mb: 2, flexWrap: "wrap", gap: 2 }}>
+      <Box sx={{ display: "flex", flexDirection: { xs: "column", sm: "row" }, justifyContent: "space-between", alignItems: { xs: "stretch", sm: "flex-start" }, mb: 2, gap: 2 }}>
         <FiltrosBuscador
           searchValue={busqueda}
           onSearchChange={setBusqueda}
@@ -133,55 +133,57 @@ export function EquiposTabla({ equiposDetallados, recursos, laboratorios, edific
             setFiltroMovible(mov);
           }}
         />
-        <Button variant="contained" startIcon={<Add />} onClick={handleNuevo}>
+        <Button variant="contained" startIcon={<Add />} onClick={handleNuevo} sx={{ width: { xs: "100%", sm: "auto" } }}>
           Nuevo Equipo
         </Button>
       </Box>
 
-      <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
-        <Table size="small">
-          <TableHead>
-            <TableRow sx={{ bgcolor: "grey.50" }}>
-              <TableCell sx={{ fontWeight: 600 }}>Tipo</TableCell>
-              <TableCell sx={{ fontWeight: 600 }}>Estado</TableCell>
-              <TableCell sx={{ fontWeight: 600 }} align="center">Usos restantes</TableCell>
-              <TableCell sx={{ fontWeight: 600 }}>Laboratorio</TableCell>
-              <TableCell sx={{ fontWeight: 600 }}>Edificio</TableCell>
-              <TableCell sx={{ fontWeight: 600 }} align="center">Movible</TableCell>
-              <TableCell sx={{ fontWeight: 600 }} align="right">Acciones</TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {filtrados.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={7} sx={{ textAlign: "center", py: 4, color: "text.secondary" }}>
-                  Sin equipos registrados.
-                </TableCell>
+      {/* Desktop: table */}
+      <Box sx={{ display: { xs: "none", sm: "block" } }}>
+        <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
+          <Table size="small">
+            <TableHead>
+              <TableRow sx={{ bgcolor: "grey.50" }}>
+                <TableCell sx={{ fontWeight: 600 }}>Tipo</TableCell>
+                <TableCell sx={{ fontWeight: 600 }}>Estado</TableCell>
+                <TableCell sx={{ fontWeight: 600 }} align="center">Usos restantes</TableCell>
+                <TableCell sx={{ fontWeight: 600 }}>Laboratorio</TableCell>
+                <TableCell sx={{ fontWeight: 600 }}>Edificio</TableCell>
+                <TableCell sx={{ fontWeight: 600 }} align="center">Movible</TableCell>
+                <TableCell sx={{ fontWeight: 600 }} align="right">Acciones</TableCell>
               </TableRow>
-            ) : (
-              filtrados.map(eq => {
-                const estadoCfg = estadoEquipoConfig[eq.estado];
-                return (
-                  <TableRow key={eq.id} hover>
-                    <TableCell>
-                      <Typography variant="body2" sx={{ fontWeight: 500 }}>
-                        {eq.recurso?.nombre ?? `Recurso ${eq.recurso?.id}`}
-                      </Typography>
-                      <Typography variant="caption" color="text.disabled">ID inst. #{eq.id}</Typography>
-                    </TableCell>
-                    <TableCell>
-                      <Chip label={estadoCfg.label} size="small" color={estadoCfg.color} />
-                    </TableCell>
-                    <TableCell align="center">
-                      <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                        {eq.usosRestantes}
-                      </Typography>
-                    </TableCell>
-                    <TableCell>
-                      <Typography variant="body2" color="text.secondary">{eq.laboratorio?.nombre ?? "Sin laboratorio"}</Typography>
-                    </TableCell>
-                    <TableCell>
-                      <Typography variant="body2" color="text.secondary">
+            </TableHead>
+            <TableBody>
+              {filtrados.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={7} sx={{ textAlign: "center", py: 4, color: "text.secondary" }}>
+                    Sin equipos registrados.
+                  </TableCell>
+                </TableRow>
+              ) : (
+                filtrados.map(eq => {
+                  const estadoCfg = estadoEquipoConfig[eq.estado];
+                  return (
+                    <TableRow key={eq.id} hover>
+                      <TableCell>
+                        <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                          {eq.recurso?.nombre ?? `Recurso ${eq.recurso?.id}`}
+                        </Typography>
+                        <Typography variant="caption" color="text.disabled">ID inst. #{eq.id}</Typography>
+                      </TableCell>
+                      <TableCell>
+                        <Chip label={estadoCfg.label} size="small" color={estadoCfg.color} />
+                      </TableCell>
+                      <TableCell align="center">
+                        <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                          {eq.usosRestantes}
+                        </Typography>
+                      </TableCell>
+                      <TableCell>
+                        <Typography variant="body2" color="text.secondary">{eq.laboratorio?.nombre ?? "Sin laboratorio"}</Typography>
+                      </TableCell>
+                      <TableCell>
+                        <Typography variant="body2" color="text.secondary">
                           {eq.laboratorio?.edificio?.nombre ?? (
                             (() => {
                               const lab = laboratorios.find(l => l.id === (eq.laboratorio?.id ?? 0));
@@ -190,39 +192,100 @@ export function EquiposTabla({ equiposDetallados, recursos, laboratorios, edific
                               return ed?.nombre ?? "Sin edificio";
                             })()
                           )}
-                      </Typography>
-                    </TableCell>
-                    <TableCell align="center">
-                      {eq.esMovible
-                        ? <Chip label="Sí" size="small" color="primary" variant="outlined" />
-                        : <Chip label="No" size="small" variant="outlined" />}
-                    </TableCell>
-                    <TableCell align="right">
-                      <Box sx={{ display: "flex", gap: 0.5, justifyContent: "flex-end" }}>
-                        <Tooltip title="Ver historial">
-                          <IconButton size="small" color="secondary" onClick={() => navigate(`/equipos/${eq.id}/historial`)}>
-                            <History fontSize="small" />
-                          </IconButton>
-                        </Tooltip>
-                        <Tooltip title="Editar">
-                          <IconButton size="small" color="primary" onClick={() => handleEditar(eq)}>
-                            <Edit fontSize="small" />
-                          </IconButton>
-                        </Tooltip>
-                        <Tooltip title="Eliminar">
-                          <IconButton size="small" color="error" onClick={() => setDeleteTarget(eq)}>
-                            <DeleteOutlined fontSize="small" />
-                          </IconButton>
-                        </Tooltip>
-                      </Box>
-                    </TableCell>
-                  </TableRow>
-                );
-              })
-            )}
-          </TableBody>
-        </Table>
-      </TableContainer>
+                        </Typography>
+                      </TableCell>
+                      <TableCell align="center">
+                        {eq.esMovible
+                          ? <Chip label="Sí" size="small" color="primary" variant="outlined" />
+                          : <Chip label="No" size="small" variant="outlined" />}
+                      </TableCell>
+                      <TableCell align="right">
+                        <Box sx={{ display: "flex", gap: 0.5, justifyContent: "flex-end" }}>
+                          <Tooltip title="Ver historial">
+                            <IconButton size="small" color="secondary" onClick={() => navigate(`/equipos/${eq.id}/historial`)}>
+                              <History fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
+                          <Tooltip title="Editar">
+                            <IconButton size="small" color="primary" onClick={() => handleEditar(eq)}>
+                              <Edit fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
+                          <Tooltip title="Eliminar">
+                            <IconButton size="small" color="error" onClick={() => setDeleteTarget(eq)}>
+                              <DeleteOutlined fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
+                        </Box>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })
+              )}
+            </TableBody>
+          </Table>
+        </TableContainer>
+      </Box>
+
+      {/* Mobile: cards */}
+      <Box sx={{ display: { xs: "flex", sm: "none" }, flexDirection: "column", gap: 1.5 }}>
+        {filtrados.length === 0 ? (
+          <Paper variant="outlined" sx={{ p: 3, textAlign: "center", color: "text.secondary" }}>
+            Sin equipos registrados.
+          </Paper>
+        ) : (
+          filtrados.map(eq => {
+            const estadoCfg = estadoEquipoConfig[eq.estado];
+            const edificioNombre = eq.laboratorio?.edificio?.nombre ?? (
+              (() => {
+                const lab = laboratorios.find(l => l.id === (eq.laboratorio?.id ?? 0));
+                if (!lab) return "Sin edificio";
+                const ed = edificios.find(e => e.id === lab.edificio_id);
+                return ed?.nombre ?? "Sin edificio";
+              })()
+            );
+            return (
+              <Paper key={eq.id} variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
+                <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", mb: 1 }}>
+                  <Box>
+                    <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                      {eq.recurso?.nombre ?? `Recurso ${eq.recurso?.id}`}
+                    </Typography>
+                    <Typography variant="caption" color="text.disabled">ID inst. #{eq.id}</Typography>
+                  </Box>
+                  <Box sx={{ display: "flex", gap: 0.25 }}>
+                    <Tooltip title="Ver historial">
+                      <IconButton size="small" color="secondary" onClick={() => navigate(`/equipos/${eq.id}/historial`)}>
+                        <History fontSize="small" />
+                      </IconButton>
+                    </Tooltip>
+                    <Tooltip title="Editar">
+                      <IconButton size="small" color="primary" onClick={() => handleEditar(eq)}>
+                        <Edit fontSize="small" />
+                      </IconButton>
+                    </Tooltip>
+                    <Tooltip title="Eliminar">
+                      <IconButton size="small" color="error" onClick={() => setDeleteTarget(eq)}>
+                        <DeleteOutlined fontSize="small" />
+                      </IconButton>
+                    </Tooltip>
+                  </Box>
+                </Box>
+                <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, alignItems: "center" }}>
+                  <Chip label={estadoCfg.label} size="small" color={estadoCfg.color} />
+                  <Chip label={`${eq.usosRestantes} usos`} size="small" variant="outlined" />
+                  <Typography variant="caption" color="text.secondary">
+                    {eq.laboratorio?.nombre ?? "Sin laboratorio"} · {edificioNombre}
+                  </Typography>
+                  {eq.esMovible
+                    ? <Chip label="Movible" size="small" color="primary" variant="outlined" />
+                    : <Chip label="No movible" size="small" variant="outlined" />}
+                </Box>
+              </Paper>
+            );
+          })
+        )}
+      </Box>
 
       <EquipoDialog
         open={dialogOpen}

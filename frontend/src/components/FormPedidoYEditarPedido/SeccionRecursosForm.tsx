@@ -1,11 +1,11 @@
 import { useState } from "react";
+import { useSnackbar } from "../../hooks/useSnackbar";
 import {
   Box,
   Button,
   Card,
   CardContent,
   Divider,
-  Alert,
   IconButton,
   Stack,
   TextField,
@@ -34,7 +34,6 @@ export interface SeccionRecursosFormProps {
   updateCantidad?: (index: number, cantidad: number) => void;
   recursosDisponibles?: Recurso[];
   stockPorRecurso?: Record<number, number>;
-  errorLista?: string;
   color: string;
   modalOpen?: boolean;
   onOpenModal?: () => void;
@@ -57,7 +56,6 @@ export function SeccionRecursosForm({
   updateCantidad,
   recursosDisponibles = [],
   stockPorRecurso = {},
-  errorLista = "",
   color,
   modalOpen,
   onOpenModal,
@@ -71,6 +69,7 @@ export function SeccionRecursosForm({
   agregarDisabled = false,
   agregarDisabledMessage,
 }: SeccionRecursosFormProps) {
+  const { mostrarSnackbar } = useSnackbar();
   const tieneModal = modalOpen !== undefined && onOpenModal && onCloseModal && onConfirmAdd;
   const esSoloLectura = remove === undefined;
   const [editandoIndex, setEditandoIndex] = useState<number | null>(null);
@@ -84,7 +83,16 @@ export function SeccionRecursosForm({
   const handleGuardarEdicion = (index: number) => {
     const esReactivo = seccion.id === "reactivo";
     const nuevaCantidad = esReactivo ? parseFloat(cantidadEditada) : parseInt(cantidadEditada, 10);
-    if (esReactivo ? nuevaCantidad >= 0.01 : nuevaCantidad >= 1) {
+    const recursoId = items[index]?.recursoId ?? 0;
+    const stock = stockPorRecurso[recursoId] ?? 0;
+
+    if (nuevaCantidad > stock) {
+      mostrarSnackbar(`Stock insuficiente. Stock disponible: ${stock}`, "error");
+      return;
+    }
+
+    const minimoValido = esReactivo ? nuevaCantidad >= 0.01 : nuevaCantidad >= 1;
+    if (minimoValido) {
       if (updateCantidad) {
         updateCantidad(index, nuevaCantidad);
       }
@@ -222,11 +230,6 @@ export function SeccionRecursosForm({
             <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: "block" }}>
               {agregarDisabledMessage}
             </Typography>
-          )}
-          {errorLista && (
-            <Alert severity="error" sx={{ mt: 0.5 }}>
-              {errorLista}
-            </Alert>
           )}
 
           <ModalAgregarRecurso

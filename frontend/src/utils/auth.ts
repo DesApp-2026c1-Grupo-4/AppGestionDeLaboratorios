@@ -35,9 +35,9 @@ export function getCurrentUser(): AppUser | null {
 export function getRoleHome(): string {
   const user = getCurrentUser();
   if (!user) return "/";
-  if (user.role === "Docente") return "/docente";
-  if (user.role === "Mantenimiento") return "/mantenimiento";
-  return "/gestor";
+  if (user.role === "Docente") return "/docente/mis-pedidos";
+  if (user.role === "Mantenimiento") return "/mantenimiento/pedidos";
+  return "/pedidos";
 }
 
 function mapBackendUser(backendUser: AuthResponse['user']): AppUser {

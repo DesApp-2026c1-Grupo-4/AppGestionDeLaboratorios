@@ -34,36 +34,23 @@ export function Navbar() {
     navigate('/');
   };
 
-  const menuItems: NavItem[] = [
-    {
-      text: 'Inicio',
-      onClick: () => {
-        if (!currentUser) {
-          navigate('/');
-          return;
-        }
-
-        if (currentUser.role === 'Docente') navigate('/docente');
-        else if (currentUser.role === 'Mantenimiento') navigate('/mantenimiento');
-        else if (currentUser.role === 'Gestor') navigate('/gestor');
-      },
-    },
-  ];
+  const menuItems: NavItem[] = [];
 
   if (currentUser) {
     if (currentUser.role === 'Docente') {
       menuItems.push(
-        { text: 'Nuevo Pedido', href: '/docente/nuevo' },
-        { text: 'Pedidos', href: '/docente/mis-pedidos' }
+        { text: 'Pedidos', href: '/docente/mis-pedidos' },
+        { text: 'Nuevo Pedido', href: '/docente/nuevo' }
       );
     } else if (currentUser.role === 'Mantenimiento') {
       menuItems.push({ text: 'Pedidos', href: '/mantenimiento/pedidos' });
     } else if (currentUser.role === 'Gestor') {
       menuItems.push(
-        { text: 'Nuevo Pedido', href: '/nuevo-pedido' },
         { text: 'Pedidos', href: '/pedidos' },
+        { text: 'Nuevo Pedido', href: '/nuevo-pedido' },
         { text: 'Calendario', href: '/reservas' },
-        { text: 'Gestión de Recursos', href: '/gestion-recursos' }
+        { text: 'Gestión de Recursos', href: '/gestion-recursos' },
+        { text: 'Administrar Usuarios', href: '/gestion-usuarios' }
       );
     }
 
@@ -87,9 +74,9 @@ export function Navbar() {
                 navigate('/');
                 return;
               }
-              if (currentUser.role === 'Docente') navigate('/docente');
-              else if (currentUser.role === 'Mantenimiento') navigate('/mantenimiento');
-              else if (currentUser.role === 'Gestor') navigate('/gestor');
+              if (currentUser.role === 'Docente') navigate('/docente/mis-pedidos');
+              else if (currentUser.role === 'Mantenimiento') navigate('/mantenimiento/pedidos');
+              else if (currentUser.role === 'Gestor') navigate('/pedidos');
             }}
           >
             GestionLab

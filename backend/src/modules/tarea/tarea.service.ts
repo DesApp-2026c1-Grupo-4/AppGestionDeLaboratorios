@@ -474,6 +474,16 @@ export class TareaService {
           const entry = porLab.get(key)!;
           entry.count++;
         }
+        const mismaLabCount = reservas.filter(
+          (r) => r.equipo?.laboratorioId === pedido.laboratorioId,
+        ).length;
+        if (mismaLabCount > 0) {
+          tareasData.push({
+            descripcion: `Preparar ${recurso.nombre} (${mismaLabCount} unidades)`,
+            recursoId: recurso.id,
+            tipo: 'pre-clase',
+          });
+        }
         for (const [, info] of porLab) {
           tareasData.push({
             descripcion: `Recoger de ${info.lab} (${info.edif}) ${recurso.nombre} (${info.count} unidades)`,

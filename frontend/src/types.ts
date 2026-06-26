@@ -70,6 +70,7 @@ export interface PedidoDetalle {
   estado: string;
   docente: Docente;
   laboratorio: Laboratorio;
+  actividadRef?: Actividad;
   pedidoRecursos: RecursoResponse[];
   evaluaciones?: RegistroEvaluacion[];
 }
@@ -112,6 +113,7 @@ export interface PedidoCreacionPayload {
   comentarios?: string;
   docenteId: number;
   laboratorioId: number;
+  actividadId?: number;
   equipos: RecursoItemPayload[];
   materiales: RecursoItemPayload[];
   reactivos: RecursoItemPayload[];
@@ -597,6 +599,7 @@ export interface PedidoResponse {
   justificacion?: string;
   docente: Docente;
   laboratorio: Laboratorio;
+  actividadRef?: Actividad;
   pedidoRecursos: RecursoResponse[];
   personalMantenimiento?: PersonalMantenimiento;
 }
@@ -609,4 +612,42 @@ export interface PedidosResponse {
     limit: number;
     totalPages: number;
   };
+}
+
+// --- Actividades ---
+
+export interface ActividadRecurso {
+  id: number;
+  actividadId: number;
+  recursoId: number;
+  tipoId: number;
+  cantidad: number;
+}
+
+export interface Actividad {
+  id: number;
+  nombre: string;
+  descripcion?: string;
+  laboratorioId?: number;
+  recursos: ActividadRecurso[];
+}
+
+  // --- Administrar Usuarios ---
+
+export interface UsuarioAdmin {
+  id: number;
+  nombre: string;
+  apellido: string;
+  email: string;
+  rol: string;
+  activo: boolean;
+  creadoEn: string;
+}
+
+export interface CreateUsuarioPayload {
+  nombre: string;
+  apellido: string;
+  email: string;
+  password: string;
+  rol: string;
 }

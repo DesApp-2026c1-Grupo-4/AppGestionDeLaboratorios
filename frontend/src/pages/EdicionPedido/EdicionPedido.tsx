@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
   Box,
@@ -80,24 +80,6 @@ export function EdicionPedido() {
     mode: "onChange",
   });
 
-  const {
-    recursosPorSeccion,
-    getMensajeErrorLista,
-    validarRecursosObligatorios,
-  } = useRecursosForm({
-    control,
-    getValues,
-    setValue,
-    trigger,
-    setError: setFormError,
-    clearErrors,
-    errors,
-    touchedFields,
-    isSubmitted,
-    stockPorRecurso,
-    validarStock: true,
-  });
-
   const handleEquiposNoDisponiblesRemovidos = useCallback(() => {
     mostrarSnackbar("Se eliminaron equipos no disponibles para ese edificio.", "error");
   }, [mostrarSnackbar]);
@@ -130,6 +112,28 @@ export function EdicionPedido() {
     onLaboratorioNoDisponibleRemovido: handleLaboratorioNoDisponibleRemovido,
   });
 
+  const stockPorRecursoCombinado = useMemo(() => ({
+    ...stockPorRecurso,
+    ...equiposStockPorRecurso,
+  }), [stockPorRecurso, equiposStockPorRecurso]);
+
+  const {
+    recursosPorSeccion,
+    validarRecursosObligatorios,
+    recursoGlobalError,
+  } = useRecursosForm({
+    control,
+    getValues,
+    setValue,
+    trigger,
+    setError: setFormError,
+    clearErrors,
+    errors,
+    touchedFields,
+    isSubmitted,
+    stockPorRecurso: stockPorRecursoCombinado,
+    validarStock: true,
+  });
 
   useEffect(() => {
     const fetchData = async () => {
@@ -246,6 +250,7 @@ export function EdicionPedido() {
         cantidadAlumnos: Number(data.cantidadAlumnos),
         comentarios: comentariosValue,
         laboratorioId: data.laboratorioId as number,
+        actividadId: pedido.actividadRef?.id || undefined,
         equipos: data.equipos.map((e) => ({ recursoId: e.recursoId, cantidad: Number(e.cantidad) })),
         materiales: data.materiales.map((m) => ({ recursoId: m.recursoId, cantidad: Number(m.cantidad) })),
         reactivos: data.reactivos.map((r) => ({ recursoId: r.recursoId, cantidad: Number(r.cantidad) })),
@@ -312,7 +317,6 @@ export function EdicionPedido() {
 
           {SECCIONES_RECURSOS.map((seccion) => {
             const recursos = recursosPorSeccion[seccion.id];
-            const listaError = getMensajeErrorLista(seccion.id);
 
             const disponibles = seccion.id === "equipo" 
               ? equiposDisponibles.filter((r) => !equiposIdsEnUso.includes(r.id))
@@ -339,7 +343,6 @@ export function EdicionPedido() {
                 updateCantidad={recursos.update}
                 recursosDisponibles={disponibles}
                 stockPorRecurso={seccion.id === "equipo" ? equiposStockPorRecurso : stockPorRecurso}
-                errorLista={listaError}
                 color={color}
                 cantidadMinima={cantidadMinima}
                 modalOpen={modalAbierto[tipoKey]}
@@ -351,6 +354,12 @@ export function EdicionPedido() {
               />
             );
           })}
+
+          {recursoGlobalError && (
+            <Alert severity="error" sx={{ mt: 2 }}>
+              {recursoGlobalError}
+            </Alert>
+          )}
 
           <Box sx={{ mt: 4, display: "flex", justifyContent: "flex-end", gap: 2 }}>
             <Button variant="outlined" onClick={() => navigate(backToList)}>

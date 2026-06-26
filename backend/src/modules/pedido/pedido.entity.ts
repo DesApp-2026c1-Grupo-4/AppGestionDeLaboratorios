@@ -18,6 +18,7 @@ import { ReservaLaboratorio } from '../reserva/entities/reserva-laboratorio.enti
 import { ReservaRecurso } from '../reserva/entities/reserva-recurso.entity';
 import { ReservaEquipo } from '../reserva/entities/reserva-equipo.entity';
 import { PersonalMantenimiento } from '../personal-mantenimiento/personal-mantenimiento.entity';
+import { Actividad } from '../actividad/actividad.entity';
 
 export enum EstadoPedido {
   PENDIENTE = 'Pendiente',
@@ -89,6 +90,13 @@ export class Pedido {
   laboratorioId?: number;
 
   @ApiProperty({
+    description: 'ID de la actividad predefinida (opcional)',
+    required: false,
+  })
+  @Column({ nullable: true })
+  actividadId?: number;
+
+  @ApiProperty({
     description: 'ID del personal de mantenimiento asignado',
     required: false,
   })
@@ -106,6 +114,10 @@ export class Pedido {
   @ManyToOne(() => Laboratorio, (laboratorio) => laboratorio.pedidos)
   @JoinColumn({ name: 'laboratorioId' })
   laboratorio!: Laboratorio;
+
+  @ManyToOne(() => Actividad)
+  @JoinColumn({ name: 'actividadId' })
+  actividadRef?: Actividad;
 
   @ManyToOne(() => PersonalMantenimiento)
   @JoinColumn({ name: 'personalMantenimientoId' })

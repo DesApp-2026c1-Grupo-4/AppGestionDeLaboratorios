@@ -191,6 +191,12 @@ export function TareasPedido() {
       mostrarSnackbar("Debe completar todas las tareas antes de guardar.", "error");
       return;
     }
+    if (tipoActivo === "post-clase") {
+      setGuardado(prev => ({ ...prev, "post-clase": true }));
+      setLocalEstados({});
+      mostrarSnackbar("Cambios guardados exitosamente.", "success");
+      return;
+    }
     try {
       await apiTareas.updateBatchEstado(Number(id), "completada", tipoActivo);
       mostrarSnackbar("Cambios guardados exitosamente.", "success");

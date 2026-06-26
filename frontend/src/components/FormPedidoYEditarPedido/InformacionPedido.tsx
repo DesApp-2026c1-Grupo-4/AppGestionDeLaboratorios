@@ -7,6 +7,10 @@ import {
   InputLabel,
   Select,
   MenuItem,
+  RadioGroup,
+  Radio,
+  FormControlLabel,
+  FormLabel,
 } from "@mui/material";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
@@ -15,7 +19,7 @@ import { format, parse } from "date-fns";
 import { es } from "date-fns/locale";
 import { Controller, type Control, type FieldErrors } from "react-hook-form";
 import { getCurrentUser } from "../../utils/auth";
-import { type Docente } from "../../types";
+import { type Docente, type Actividad } from "../../types";
 import { type FormPedidoFormValues } from "../../pages/FormPedido/formPedidoConfig";
 import { jornadas } from "../../types";
 import { getJornadaHorarioLabel } from "../../utils/jornadaHorario";
@@ -30,6 +34,11 @@ interface InformacionPedidoProps {
   laboratorioDisabled?: boolean;
   laboratorioDisabledMessage?: string;
   laboratorioError?: string;
+  modoActividad?: "desde_cero" | "predefinida";
+  onModoActividadChange?: (val: "desde_cero" | "predefinida") => void;
+  actividades?: Actividad[];
+  selectedActividadId?: number;
+  onActividadChange?: (id: number) => void;
 }
 
 export function InformacionPedido({
@@ -40,7 +49,12 @@ export function InformacionPedido({
   modo,
   nombreDocente,
   laboratorioDisabled = false,
-  laboratorioDisabledMessage
+  laboratorioDisabledMessage,
+  modoActividad = "desde_cero",
+  onModoActividadChange,
+  actividades = [],
+  selectedActividadId = 0,
+  onActividadChange,
 }: InformacionPedidoProps) {
   const currentUser = getCurrentUser();
   return (
@@ -152,24 +166,56 @@ export function InformacionPedido({
           )
         )}
 
-        <Controller
-          name="actividad"
-          control={control}
-          rules={{
-            required: "La actividad es obligatoria",
-            validate: (value) => value.replace(/\s/g, "").length >= 3 || "La actividad debe tener al menos 3 caracteres",
-          }}
-          render={({ field }) => (
-            <TextField
-              {...field}
-              fullWidth
+        {modo === "crear" && (
+          <FormControl component="fieldset">
+            <FormLabel component="legend" sx={{ fontWeight: 600, mb: 1 }}>
+              Modo de creación
+            </FormLabel>
+            <RadioGroup
+              row
+              value={modoActividad}
+              onChange={(e) => onModoActividadChange?.(e.target.value as "desde_cero" | "predefinida")}
+            >
+              <FormControlLabel value="desde_cero" control={<Radio size="small" />} label="Actividad nueva" />
+              <FormControlLabel value="predefinida" control={<Radio size="small" />} label="Actividad Predefinida" />
+            </RadioGroup>
+          </FormControl>
+        )}
+
+        {modo === "crear" && modoActividad === "predefinida" ? (
+          <FormControl fullWidth>
+            <InputLabel>Actividad</InputLabel>
+            <Select
+              value={selectedActividadId}
+              onChange={(e) => onActividadChange?.(e.target.value as number)}
               label="Actividad"
-              error={!!errors.actividad}
-              helperText={errors.actividad?.message as string}
-              placeholder="Ej: Práctica de química orgánica"
-            />
-          )}
-        />
+            >
+              <MenuItem value={0} disabled>Seleccionar actividad...</MenuItem>
+              {actividades.map((a) => (
+                <MenuItem key={a.id} value={a.id}>{a.nombre}</MenuItem>
+              ))}
+            </Select>
+          </FormControl>
+        ) : (
+          <Controller
+            name="actividad"
+            control={control}
+            rules={{
+              required: "La actividad es obligatoria",
+              validate: (value) => value.replace(/\s/g, "").length >= 3 || "La actividad debe tener al menos 3 caracteres",
+            }}
+            render={({ field }) => (
+              <TextField
+                {...field}
+                fullWidth
+                label="Actividad"
+                error={!!errors.actividad}
+                helperText={errors.actividad?.message as string}
+                placeholder="Ej: Práctica de química orgánica"
+              />
+            )}
+          />
+        )}
 
         <Box sx={{ display: "flex", gap: 3, flexDirection: { xs: "column", sm: "row" } }}>
           <Controller

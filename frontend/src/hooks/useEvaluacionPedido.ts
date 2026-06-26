@@ -7,7 +7,7 @@ export interface EvaluacionPedidoState {
   saving: boolean;
   error: string | null;
   pedido: PedidoResponse | null;
-  laboratorios: { id: number; nombre: string; capacidad: number }[];
+  laboratorios: { id: number; nombre: string; capacidad: number; edificio?: { id: number } }[];
   laboratorio: string;
   justificacion: string;
   equiposEditados: RecursoItem[];
@@ -15,6 +15,7 @@ export interface EvaluacionPedidoState {
   reactivosEditados: RecursoItem[];
   stockPorRecurso: Record<string, number>;
   hayCambiosSinGuardar: boolean;
+  edificioId?: number;
 }
 
 export interface EvaluacionPedidoActions {
@@ -110,7 +111,9 @@ export function useEvaluacionPedido({ pedidoId }: UseEvaluacionPedidoParams) {
 
         const stockMap: Record<string, number> = {};
         try {
-          const stockData = await apiPedidos.getStockRecursosPedido(pedidoId);
+          const labInfo = laboratoriosData.find((l: { id: number; nombre: string; edificio?: { id: number } }) => l.nombre === pedidoData.laboratorio.nombre);
+          const edificioId = labInfo?.edificio?.id;
+          const stockData = await apiPedidos.getStockRecursosPedido(pedidoId, edificioId);
           for (const item of stockData.stockPorRecurso) {
             stockMap[String(item.recursoId)] = Number(item.cantidadActual);
           }
@@ -118,6 +121,7 @@ export function useEvaluacionPedido({ pedidoId }: UseEvaluacionPedidoParams) {
           console.error('Error cargando stock para los recursos del pedido:', err);
         }
 
+        const labInfo = laboratoriosData.find((l: { id: number; nombre: string; edificio?: { id: number } }) => l.nombre === pedidoData.laboratorio.nombre);
         setState(prev => ({
           ...prev,
           loading: false,
@@ -129,6 +133,7 @@ export function useEvaluacionPedido({ pedidoId }: UseEvaluacionPedidoParams) {
           materialesEditados: materiales,
           reactivosEditados: reactivos,
           stockPorRecurso: stockMap,
+          edificioId: labInfo?.edificio?.id,
         }));
       } catch (err) {
         const mensajeError = err instanceof Error ? err.message : "Error al cargar el pedido";
@@ -142,6 +147,19 @@ export function useEvaluacionPedido({ pedidoId }: UseEvaluacionPedidoParams) {
     fetchData();
   }, [pedidoId]);
 
+  const refetchStock = useCallback(async (pedidoId: number, edificioId?: number) => {
+      try {
+        const stockData = await apiPedidos.getStockRecursosPedido(pedidoId, edificioId);
+        const stockMap: Record<string, number> = {};
+        for (const item of stockData.stockPorRecurso) {
+          stockMap[String(item.recursoId)] = Number(item.cantidadActual);
+        }
+        setState(prev => ({ ...prev, stockPorRecurso: stockMap }));
+      } catch (err) {
+        console.error('Error refetching stock:', err);
+      }
+    }, []);
+
   const guardarLaboratorio = useCallback(async (laboratorio: string) => {
       const currentState = stateRef.current;
       if (!currentState.pedido) return { éxito: false, mensaje: "Pedido no encontrado" };
@@ -150,11 +168,14 @@ export function useEvaluacionPedido({ pedidoId }: UseEvaluacionPedidoParams) {
         const laboratorioObj = currentState.laboratorios.find(l => l.nombre === laboratorio);
         if (laboratorioObj) {
           await apiPedidos.updateLaboratorioEvaluacion(currentState.pedido.id, laboratorioObj.id);
+          const edificioId = laboratorioObj.edificio?.id;
           setState(prev => ({
             ...prev,
             laboratorio,
+            edificioId,
             hayCambiosSinGuardar: false,
           }));
+          await refetchStock(currentState.pedido.id, edificioId);
           return { éxito: true, mensaje: "Laboratorio actualizado correctamente" };
         }
         return { éxito: false, mensaje: "Laboratorio no encontrado" };
@@ -164,7 +185,7 @@ export function useEvaluacionPedido({ pedidoId }: UseEvaluacionPedidoParams) {
       } finally {
         setState(prev => ({ ...prev, saving: false }));
       }
-    }, []);
+    }, [refetchStock]);
 
   const guardarCantidad = useCallback(async (
       section: "equipos" | "materiales" | "reactivos",

@@ -1,7 +1,7 @@
 import api from './axios';
 
-import { type Docente, type Laboratorio, type Recurso, type StockRecurso, type StockAgrupadoResponse, type MovimientoStock, type HistorialPedido, type Tarea, type ProgresoTareas, type CreateTareaPayload, type CreateTareaBatchPayload, type UpdateTareaPayload, type ReservaResponse, type ReservaPorPedido, type AgendaResponse, type OcupacionFechaResponse, type CreateReservaPayload, type RecursoInput, type EquipoInput, type LaboratorioInput, type EdificioInput, type DisponibilidadLaboratorio, type DisponibilidadEquipo, type DisponibilidadMaterial, type DisponibilidadReactivo, type PedidoResponse, type PedidosResponse, type RecursoItemPayload, type PedidoCreacionPayload, type Edificio, type TipoRecurso, type RecursoResponse, type Equipo, type RecursosAgrupados, type EquipoDetallado, type PedidoRecursosAgrupados, type StockRecursosPedido, type EstadisticasMovimientoStockPorTipo, type EstadisticasMovimientoStockPorRecurso, type EstadisticasMovimientoStockPorRecursoEdificio, type PersonalMantenimiento, type EstadoEquipo, type EquipoInstancia, type EquipoHistorial, type CreateEquipoHistorialPayload, type UpdateEquipoHistorialPayload, type TipoMovimientoStock, type ReactivoSustancia } from '../types';
-export type { Docente, Laboratorio, Recurso, RecursoInput, EquipoInput, LaboratorioInput, EdificioInput, DisponibilidadLaboratorio, DisponibilidadEquipo, DisponibilidadMaterial, DisponibilidadReactivo, PedidoResponse, PedidosResponse, RecursoItemPayload, PedidoCreacionPayload, Edificio, TipoRecurso, RecursoResponse, Equipo, RecursosAgrupados, StockAgrupadoResponse, EquipoDetallado, PedidoRecursosAgrupados, StockRecursosPedido, OcupacionFechaResponse, EstadisticasMovimientoStockPorTipo, EstadisticasMovimientoStockPorRecurso, EstadisticasMovimientoStockPorRecursoEdificio, PersonalMantenimiento, MovimientoStock, EstadoEquipo, EquipoInstancia, TipoMovimientoStock, EquipoHistorial, CreateEquipoHistorialPayload, UpdateEquipoHistorialPayload, ReactivoSustancia };
+import { type Docente, type Laboratorio, type Recurso, type StockRecurso, type StockAgrupadoResponse, type MovimientoStock, type HistorialPedido, type Tarea, type ProgresoTareas, type CreateTareaPayload, type CreateTareaBatchPayload, type UpdateTareaPayload, type ReservaResponse, type ReservaPorPedido, type AgendaResponse, type OcupacionFechaResponse, type CreateReservaPayload, type RecursoInput, type EquipoInput, type LaboratorioInput, type EdificioInput, type DisponibilidadLaboratorio, type DisponibilidadEquipo, type DisponibilidadMaterial, type DisponibilidadReactivo, type PedidoResponse, type PedidosResponse, type RecursoItemPayload, type PedidoCreacionPayload, type Edificio, type TipoRecurso, type RecursoResponse, type Equipo, type RecursosAgrupados, type EquipoDetallado, type PedidoRecursosAgrupados, type StockRecursosPedido, type EstadisticasMovimientoStockPorTipo, type EstadisticasMovimientoStockPorRecurso, type EstadisticasMovimientoStockPorRecursoEdificio, type PersonalMantenimiento, type EstadoEquipo, type EquipoInstancia, type EquipoHistorial, type CreateEquipoHistorialPayload, type UpdateEquipoHistorialPayload, type TipoMovimientoStock, type ReactivoSustancia, type Actividad, type UsuarioAdmin, type CreateUsuarioPayload } from '../types';
+export type { Docente, Laboratorio, Recurso, RecursoInput, EquipoInput, LaboratorioInput, EdificioInput, DisponibilidadLaboratorio, DisponibilidadEquipo, DisponibilidadMaterial, DisponibilidadReactivo, PedidoResponse, PedidosResponse, RecursoItemPayload, PedidoCreacionPayload, Edificio, TipoRecurso, RecursoResponse, Equipo, RecursosAgrupados, StockAgrupadoResponse, EquipoDetallado, PedidoRecursosAgrupados, StockRecursosPedido, OcupacionFechaResponse, EstadisticasMovimientoStockPorTipo, EstadisticasMovimientoStockPorRecurso, EstadisticasMovimientoStockPorRecursoEdificio, PersonalMantenimiento, MovimientoStock, EstadoEquipo, EquipoInstancia, TipoMovimientoStock, EquipoHistorial, CreateEquipoHistorialPayload, UpdateEquipoHistorialPayload, ReactivoSustancia, Actividad, UsuarioAdmin, CreateUsuarioPayload };
 
 // --- Docentes ---
 
@@ -187,8 +187,8 @@ export const apiPedidos = {
   getRecursosAgrupadosPedido: (id: number) =>
     api.get<PedidoRecursosAgrupados>(`/pedidos/${id}/recursos-agrupados`).then(r => r.data),
 
-  getStockRecursosPedido: (id: number) =>
-    api.get<StockRecursosPedido>(`/pedidos/${id}/stock-recursos`).then(r => r.data),
+  getStockRecursosPedido: (id: number, edificioId?: number) =>
+    api.get<StockRecursosPedido>(`/pedidos/${id}/stock-recursos${edificioId ? `?edificioId=${edificioId}` : ''}`).then(r => r.data),
 };
 
 // --- Personal de Mantenimiento ---
@@ -336,10 +336,30 @@ export const apiDisponibilidad = {
     api.get<{ fecha: string; jornada: string; laboratorios: DisponibilidadLaboratorio[] }>(
       `/reservas/disponibilidad/laboratorios?fecha=${fecha}&jornada=${jornada}${pedidoId ? `&pedidoId=${pedidoId}` : ''}`
     ).then(r => r.data),
-  getEquipos: (fecha: string, jornada: string) =>
-    api.get<{ fecha: string; jornada: string; equipos: DisponibilidadEquipo[] }>(`/reservas/disponibilidad/equipos?fecha=${fecha}&jornada=${jornada}`).then(r => r.data),
-  getMateriales: (fecha: string, jornada: string) =>
-    api.get<{ fecha: string; jornada: string; materiales: DisponibilidadMaterial[] }>(`/reservas/disponibilidad/materiales?fecha=${fecha}&jornada=${jornada}`).then(r => r.data),
-  getReactivos: (fecha: string, jornada: string) =>
-    api.get<{ fecha: string; jornada: string; reactivos: DisponibilidadReactivo[] }>(`/reservas/disponibilidad/reactivos?fecha=${fecha}&jornada=${jornada}`).then(r => r.data),
+  getEquipos: (fecha: string, jornada: string, edificioId?: number) =>
+    api.get<{ fecha: string; jornada: string; equipos: DisponibilidadEquipo[] }>(
+      `/reservas/disponibilidad/equipos?fecha=${fecha}&jornada=${jornada}${edificioId ? `&edificioId=${edificioId}` : ''}`
+    ).then(r => r.data),
+  getMateriales: (fecha: string, jornada: string, edificioId?: number) =>
+    api.get<{ fecha: string; jornada: string; materiales: DisponibilidadMaterial[] }>(`/reservas/disponibilidad/materiales?fecha=${fecha}&jornada=${jornada}${edificioId ? `&edificioId=${edificioId}` : ''}`).then(r => r.data),
+  getReactivos: (fecha: string, jornada: string, edificioId?: number) =>
+    api.get<{ fecha: string; jornada: string; reactivos: DisponibilidadReactivo[] }>(`/reservas/disponibilidad/reactivos?fecha=${fecha}&jornada=${jornada}${edificioId ? `&edificioId=${edificioId}` : ''}`).then(r => r.data),
+};
+
+// --- Actividades ---
+
+export const apiActividades = {
+  getAll: () => api.get<Actividad[]>('/actividades').then(r => r.data),
+};
+
+  // --- Administrar Usuarios ---
+
+export const apiUsuarios = {
+  getAll: () => api.get<UsuarioAdmin[]>('/usuarios').then(r => r.data),
+  create: (data: CreateUsuarioPayload) =>
+    api.post<UsuarioAdmin>('/usuarios', data).then(r => r.data),
+  update: (id: number, data: Partial<CreateUsuarioPayload & { activo: boolean }>) =>
+    api.put<UsuarioAdmin>(`/usuarios/${id}`, data).then(r => r.data),
+  updateStatus: (id: number, activo: boolean) =>
+    api.patch<UsuarioAdmin>(`/usuarios/${id}/status`, { activo }).then(r => r.data),
 };

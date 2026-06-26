@@ -251,6 +251,12 @@ export class PedidoController {
   @Get(':id/stock-recursos')
   @ApiOperation({ summary: 'Obtener stock de todos los recursos del pedido' })
   @ApiParam({ name: 'id', description: 'ID del pedido', type: Number })
+  @ApiQuery({
+    name: 'edificioId',
+    description: 'ID del edificio para filtrar stock (opcional)',
+    required: false,
+    type: Number,
+  })
   @ApiResponse({
     status: 200,
     description: 'Stock de recursos del pedido',
@@ -266,8 +272,11 @@ export class PedidoController {
     },
   })
   @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
-  getStockRecursos(@Param('id') id: string) {
-    return this.pedidoService.getStockRecursos(+id);
+  getStockRecursos(
+    @Param('id') id: string,
+    @Query('edificioId') edificioId?: number,
+  ) {
+    return this.pedidoService.getStockRecursos(+id, edificioId);
   }
 
   @Get(':id/recursos-stock')

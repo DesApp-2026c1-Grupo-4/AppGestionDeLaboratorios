@@ -1,4 +1,4 @@
-import { useCallback, useRef, useEffect } from "react";
+import { useCallback, useRef, useEffect, useState } from "react";
 import {
   useFieldArray,
   type Control,
@@ -15,7 +15,6 @@ import { type RecursoItemForm } from "../types";
 import {
   CAMPO_ARRAY_POR_SECCION,
   CAMPO_BORRADOR_POR_SECCION,
-  SECCIONES_RECURSOS,
   type FormPedidoFormValues,
   type NombreArrayRecurso,
   type NuevoRecurso,
@@ -71,6 +70,7 @@ export function useRecursosForm({
 }: UseRecursosFormParams) {
   const seccionValidando = useRef<SeccionRecurso | null>(null);
   const errorsRef = useRef(errors);
+  const [recursoGlobalError, setRecursoGlobalError] = useState("");
   
   useEffect(() => {
     errorsRef.current = errors;
@@ -183,6 +183,7 @@ export function useRecursosForm({
 
       appendFn(nuevo);
       clearErrors(campoArray);
+      setRecursoGlobalError("");
       setValue(campoBorrador, { recursoId: 0, nombre: "", cantidad: "" }, { shouldDirty: false, shouldValidate: false });
       clearErrors([nombreCampo, cantidadCampo, recursoIdCampo]);
       return true;
@@ -241,24 +242,19 @@ export function useRecursosForm({
   };
 
   const validarRecursosObligatorios = () => {
-    let recursosSonValidos = true;
+    const equipos = getValues("equipos");
+    const materiales = getValues("materiales");
+    const reactivos = getValues("reactivos");
 
-    SECCIONES_RECURSOS.forEach((seccion) => {
-      const campoArray = CAMPO_ARRAY_POR_SECCION[seccion.id];
-      const recursos = getValues(campoArray);
+    const totalItems = equipos.length + materiales.length + reactivos.length;
 
-      if (seccion.obligatorio && recursos.length === 0) {
-        setError(campoArray, {
-          type: "manual",
-          message: `Debe agregar al menos un ítem en ${seccion.titulo.toLowerCase()}.`,
-        });
-        recursosSonValidos = false;
-      } else {
-        clearErrors(campoArray);
-      }
-    });
+    if (totalItems === 0) {
+      setRecursoGlobalError("Debe agregar al menos un recurso (equipo, material o reactivo).");
+      return false;
+    }
 
-    return recursosSonValidos;
+    setRecursoGlobalError("");
+    return true;
   };
 
   return {
@@ -267,5 +263,6 @@ export function useRecursosForm({
     getMensajeErrorLista,
     getValidacionRecurso,
     validarRecursosObligatorios,
+    recursoGlobalError,
   };
 }
