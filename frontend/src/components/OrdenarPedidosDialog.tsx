@@ -12,7 +12,7 @@ import {
   RadioGroup,
   Typography,
 } from "@mui/material";
-import SortIcon from "@mui/icons-material/Sort";
+import SortIcon from "@mui/icons-material/SortOutlined";
 
 export type SortField = "docente" | "fecha" | "laboratorio" | "creadoEn";
 export type SortDirection = "asc" | "desc";

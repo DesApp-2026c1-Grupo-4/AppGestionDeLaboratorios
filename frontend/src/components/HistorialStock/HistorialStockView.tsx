@@ -1,5 +1,5 @@
 import { Alert, Box, Button, Chip, CircularProgress, Container, FormControl, IconButton, InputLabel, MenuItem, Paper, Select, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tooltip, Typography } from "@mui/material";
-import { ArrowBack, DownloadOutlined, Inventory2Outlined, ScienceOutlined } from "@mui/icons-material";
+import { ArrowBackOutlined, DownloadOutlined, Inventory2Outlined, ScienceOutlined } from "@mui/icons-material";
 import type { Edificio, MovimientoStock, Recurso } from "../../types";
 import type { PerEdificioStats } from "../../utils/historialStock";
 import { TIPO_CONFIG, TIPOS_ORDEN, formatFecha } from "../../utils/historialStock";
@@ -18,7 +18,7 @@ export function HistorialStockError({ message, onVolver }: { message: string; on
     <Container maxWidth="md" sx={{ py: 6 }}>
       <Stack spacing={2}>
         <Alert severity="error">{message}</Alert>
-        <Button variant="contained" onClick={onVolver} sx={{ alignSelf: "flex-start" }}>
+        <Button variant="outlined" onClick={onVolver} sx={{ alignSelf: "flex-start", bgcolor: 'white', borderColor: 'grey.300', textTransform: 'none' }}>
           Volver a gestión de recursos
         </Button>
       </Stack>
@@ -41,7 +41,7 @@ export function HistorialStockRestricted({ onVolver }: { onVolver: () => void })
         <Alert severity="warning">
           El historial de stock solo está disponible para materiales, reactivos y sustancias básicas.
         </Alert>
-        <Button variant="contained" onClick={onVolver} sx={{ alignSelf: "flex-start" }}>
+        <Button variant="outlined" onClick={onVolver} sx={{ alignSelf: "flex-start", bgcolor: 'white', borderColor: 'grey.300', textTransform: 'none' }}>
           Volver a gestión de recursos
         </Button>
       </Stack>
@@ -80,7 +80,7 @@ export function HistorialStockHeader({
       <Box sx={{ display: "flex", alignItems: "flex-start", gap: 1.5, mb: 3, flexWrap: "wrap" }}>
         <Tooltip title="Volver">
           <IconButton onClick={onVolver} size="small" sx={{ mt: 0.25 }}>
-            <ArrowBack fontSize="small" />
+            <ArrowBackOutlined fontSize="small" />
           </IconButton>
         </Tooltip>
         <Icon fontSize="small" color={accentColor} sx={{ mt: 0.5 }} />
@@ -93,10 +93,11 @@ export function HistorialStockHeader({
           </Typography>
         </Box>
         <Button
-          variant="contained"
+          variant="outlined"
           startIcon={<DownloadOutlined />}
           onClick={onDescargarPdf}
           disabled={descargandoPdf}
+          sx={{ bgcolor: 'white', borderColor: 'grey.300', textTransform: 'none', fontWeight: 700 }}
         >
           {descargandoPdf ? "Generando PDF..." : "Descargar PDF"}
         </Button>
@@ -128,7 +129,7 @@ export function HistorialStockResumen({
   return (
     <Box sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", sm: "repeat(3, minmax(0, 1fr))", md: "repeat(4, minmax(0, 1fr))" }, gap: 2, mb: 3 }}>
       {cards.map((card) => (
-        <Paper key={card.label} variant="outlined" sx={{ p: 2, borderRadius: 2, textAlign: "center" }}>
+        <Paper key={card.label} variant="outlined" sx={{ p: 2, borderRadius: 2, textAlign: "center", borderColor: 'grey.300' }}>
           <Typography variant="caption" color="text.secondary">{card.label}</Typography>
           <Typography variant="h5" sx={{ fontWeight: 700, color: card.color }}>{card.value}</Typography>
           <Typography variant="caption" color="text.secondary">{card.detail}</Typography>
@@ -167,7 +168,7 @@ export function HistorialStockFilterEdificio({
         Filtrar por:
       </Typography>
       <FormControl size="small" sx={{ width: { xs: "100%", sm: 200 } }}>
-        <InputLabel id="edificio-filter-label">Edificio</InputLabel>
+        <InputLabel id="edificio-filter-label" sx={{ color: 'grey.400', '&.Mui-focused': { color: 'primary.main' } }}>Edificio</InputLabel>
         <Select
           labelId="edificio-filter-label"
           label="Edificio"
@@ -176,6 +177,7 @@ export function HistorialStockFilterEdificio({
             const val = e.target.value;
             onChange(val === "" ? undefined : Number(val));
           }}
+          sx={{ '& .MuiOutlinedInput-notchedOutline': { borderColor: 'grey.300' } }}
         >
           <MenuItem value="">Todos los edificios</MenuItem>
           {edificiosDisponibles.map((ed) => (
@@ -185,18 +187,6 @@ export function HistorialStockFilterEdificio({
       </FormControl>
     </Box>
   );
-}
-
-const EDIFICIO_ACCENT_COLORS: Record<number, string> = {};
-let colorIdx = 0;
-const COLORS = ["#1976d2", "#388e3c", "#f57c00", "#d32f2f", "#7b1fa2", "#00796b", "#5d4037", "#c2185b"];
-
-function getColorForEdificio(id: number): string {
-  if (!EDIFICIO_ACCENT_COLORS[id]) {
-    EDIFICIO_ACCENT_COLORS[id] = COLORS[colorIdx % COLORS.length];
-    colorIdx++;
-  }
-  return EDIFICIO_ACCENT_COLORS[id];
 }
 
 export function HistorialStockPorEdificio({
@@ -209,38 +199,69 @@ export function HistorialStockPorEdificio({
   if (perEdificioStats.length === 0) return null;
 
   return (
-    <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, mb: 3 }}>
-      <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1 }}>
-        Desglose por edificio
-      </Typography>
-      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "repeat(auto-fill, minmax(280px, 1fr))" }, gap: 2 }}>
-        {perEdificioStats.map((entry) => {
-        const accent = getColorForEdificio(entry.edificioId);
-        const cards = [
-          { label: "Stock actual", value: `${entry.stockActual}`, detail: unidad, color: "primary.main" },
-          { label: "Total entradas", value: `${entry.totalEntradas}`, detail: unidad, color: "success.main" },
-          { label: "Total salidas", value: `${entry.totalSalidas}`, detail: unidad, color: "error.main" },
-          { label: "Movimientos", value: `${entry.totalMovimientos}`, detail: "registros", color: "text.primary" },
-        ];
-        return (
-          <Paper key={entry.edificioId} variant="outlined" sx={{ borderRadius: 2, overflow: "hidden" }}>
-            <Box sx={{ bgcolor: accent, color: "#fff", px: 2, py: 1 }}>
-              <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>{entry.nombre}</Typography>
+    <Paper variant="outlined" sx={{ p: 0, borderRadius: 2, mb: 3, borderColor: 'grey.300', overflow: 'hidden' }}>
+      <Box sx={{ px: 2, py: 1.5, bgcolor: 'white', borderBottom: '1px solid', borderColor: 'grey.300' }}>
+        <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'primary.main' }}>
+          Desglose por edificio
+        </Typography>
+      </Box>
+      <Box sx={{ display: { xs: 'none', sm: 'block' } }}>
+        <TableContainer>
+          <Table size="small">
+            <TableHead>
+              <TableRow sx={{ bgcolor: 'grey.50' }}>
+                <TableCell sx={{ fontWeight: 700, color: 'primary.main', textTransform: 'uppercase', fontSize: '0.75rem' }}>Edificio</TableCell>
+                <TableCell sx={{ fontWeight: 700, color: 'primary.main', textTransform: 'uppercase', fontSize: '0.75rem' }} align="right">Stock actual</TableCell>
+                <TableCell sx={{ fontWeight: 700, color: 'primary.main', textTransform: 'uppercase', fontSize: '0.75rem' }} align="right">Entradas</TableCell>
+                <TableCell sx={{ fontWeight: 700, color: 'primary.main', textTransform: 'uppercase', fontSize: '0.75rem' }} align="right">Salidas</TableCell>
+                <TableCell sx={{ fontWeight: 700, color: 'primary.main', textTransform: 'uppercase', fontSize: '0.75rem' }} align="right">Movimientos</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {perEdificioStats.map((entry, i) => (
+                <TableRow key={entry.edificioId} hover sx={i % 2 === 1 ? { bgcolor: 'grey.50' } : {}}>
+                  <TableCell>
+                    <Typography variant="body2" sx={{ fontWeight: 600 }}>{entry.nombre}</Typography>
+                  </TableCell>
+                  <TableCell align="right">
+                    <Typography variant="body2" sx={{ fontWeight: 700, color: 'primary.main' }}>{entry.stockActual} {unidad}</Typography>
+                  </TableCell>
+                  <TableCell align="right">
+                    <Typography variant="body2" sx={{ fontWeight: 600, color: 'success.main' }}>+{entry.totalEntradas} {unidad}</Typography>
+                  </TableCell>
+                  <TableCell align="right">
+                    <Typography variant="body2" sx={{ fontWeight: 600, color: 'error.main' }}>-{entry.totalSalidas} {unidad}</Typography>
+                  </TableCell>
+                  <TableCell align="right">
+                    <Typography variant="body2" sx={{ fontWeight: 600 }}>{entry.totalMovimientos} registros</Typography>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </TableContainer>
+      </Box>
+      <Box sx={{ display: { xs: 'flex', sm: 'none' }, flexDirection: 'column', gap: 1.5, p: 2 }}>
+        {perEdificioStats.map((entry) => (
+          <Paper key={entry.edificioId} variant="outlined" sx={{ borderRadius: 2, overflow: 'hidden', borderColor: 'grey.300' }}>
+            <Box sx={{ px: 2, py: 1, bgcolor: 'white', borderBottom: '1px solid', borderColor: 'grey.300' }}>
+              <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'primary.main' }}>{entry.nombre}</Typography>
             </Box>
-            <Box sx={{ p: 1.5, display: "flex", flexDirection: "column", gap: 1 }}>
-              {cards.map((card) => (
-                <Box key={card.label} sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <Box sx={{ p: 1.5, display: 'flex', flexDirection: 'column', gap: 1 }}>
+              {[
+                { label: 'Stock actual', value: `${entry.stockActual}`, detail: unidad, color: 'primary.main' },
+                { label: 'Entradas', value: `+${entry.totalEntradas}`, detail: unidad, color: 'success.main' },
+                { label: 'Salidas', value: `-${entry.totalSalidas}`, detail: unidad, color: 'error.main' },
+                { label: 'Movimientos', value: `${entry.totalMovimientos}`, detail: 'registros', color: 'text.primary' },
+              ].map((card) => (
+                <Box key={card.label} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <Typography variant="caption" color="text.secondary">{card.label}</Typography>
-                  <Box sx={{ textAlign: "right" }}>
-                    <Typography variant="body2" sx={{ fontWeight: 700, color: card.color, lineHeight: 1.2 }}>{card.value}</Typography>
-                    <Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.65rem" }}>{card.detail}</Typography>
-                  </Box>
+                  <Typography variant="body2" sx={{ fontWeight: 700, color: card.color }}>{card.value} {card.detail}</Typography>
                 </Box>
               ))}
             </Box>
           </Paper>
-        );
-      })}
+        ))}
       </Box>
     </Paper>
   );
@@ -251,15 +272,15 @@ export function HistorialStockTabla({ movimientos, unidad, edificioNombreMap, oc
     <>
       {/* Desktop: table */}
       <Box sx={{ display: { xs: "none", sm: "block" } }}>
-        <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
+        <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2, borderColor: 'grey.300' }}>
           <Table size="small">
             <TableHead>
               <TableRow sx={{ bgcolor: "grey.50" }}>
-                <TableCell sx={{ fontWeight: 600 }}>Fecha</TableCell>
-                <TableCell sx={{ fontWeight: 600 }} align="center">Tipo</TableCell>
-                <TableCell sx={{ fontWeight: 600 }} align="right">Cantidad</TableCell>
-                <TableCell sx={{ fontWeight: 600 }} align="center">Pedido</TableCell>
-                {!ocultarEdificio && <TableCell sx={{ fontWeight: 600 }}>Edificio</TableCell>}
+                <TableCell sx={{ fontWeight: 700, color: 'primary.main', textTransform: 'uppercase', fontSize: '0.75rem' }}>Fecha</TableCell>
+                <TableCell sx={{ fontWeight: 700, color: 'primary.main', textTransform: 'uppercase', fontSize: '0.75rem' }} align="center">Tipo</TableCell>
+                <TableCell sx={{ fontWeight: 700, color: 'primary.main', textTransform: 'uppercase', fontSize: '0.75rem' }} align="right">Cantidad</TableCell>
+                <TableCell sx={{ fontWeight: 700, color: 'primary.main', textTransform: 'uppercase', fontSize: '0.75rem' }} align="center">Pedido</TableCell>
+                {!ocultarEdificio && <TableCell sx={{ fontWeight: 700, color: 'primary.main', textTransform: 'uppercase', fontSize: '0.75rem' }}>Edificio</TableCell>}
               </TableRow>
             </TableHead>
             <TableBody>
@@ -276,7 +297,7 @@ export function HistorialStockTabla({ movimientos, unidad, edificioNombreMap, oc
                     ? edificioNombreMap[movimiento.edificioId] ?? `Edificio ${movimiento.edificioId}`
                     : null;
                   return (
-                    <TableRow key={movimiento.id} hover>
+                    <TableRow key={movimiento.id} hover sx={{ '&:nth-of-type(even)': { bgcolor: 'grey.50' } }}>
                       <TableCell>
                         <Typography variant="body2">{formatFecha(movimiento.fecha)}</Typography>
                       </TableCell>
@@ -286,7 +307,7 @@ export function HistorialStockTabla({ movimientos, unidad, edificioNombreMap, oc
                           size="small"
                           color={cfg.color}
                           variant="outlined"
-                          sx={{ "& .MuiChip-label": { fontWeight: 700 } }}
+                          sx={{ borderRadius: 1.5, borderColor: 'grey.300', "& .MuiChip-label": { fontWeight: 700 } }}
                         />
                       </TableCell>
                       <TableCell align="right">
@@ -296,7 +317,7 @@ export function HistorialStockTabla({ movimientos, unidad, edificioNombreMap, oc
                       </TableCell>
                       <TableCell align="center">
                         {movimiento.pedidoId != null ? (
-                          <Chip label={`#${movimiento.pedidoId}`} size="small" variant="outlined" sx={{ fontWeight: 600 }} />
+                          <Chip label={`#${movimiento.pedidoId}`} size="small" variant="outlined" sx={{ fontWeight: 600, borderRadius: 1.5, borderColor: 'grey.300' }} />
                         ) : (
                           <Typography variant="body2" color="text.disabled">—</Typography>
                         )}
@@ -340,7 +361,7 @@ export function HistorialStockTabla({ movimientos, unidad, edificioNombreMap, oc
                     size="small"
                     color={cfg.color}
                     variant="outlined"
-                    sx={{ "& .MuiChip-label": { fontWeight: 700 } }}
+                    sx={{ borderRadius: 1.5, borderColor: 'grey.300', "& .MuiChip-label": { fontWeight: 700 } }}
                   />
                 </Box>
                 <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, alignItems: "center" }}>
@@ -348,7 +369,7 @@ export function HistorialStockTabla({ movimientos, unidad, edificioNombreMap, oc
                     {cfg.signo}{Number(movimiento.cantidad).toString()} {unidad}
                   </Typography>
                   {movimiento.pedidoId != null && (
-                    <Chip label={`Pedido #${movimiento.pedidoId}`} size="small" variant="outlined" />
+                    <Chip label={`Pedido #${movimiento.pedidoId}`} size="small" variant="outlined" sx={{ borderRadius: 1.5, borderColor: 'grey.300' }} />
                   )}
                   {nombreEdificio && (
                     <Typography variant="caption" color="text.secondary">{nombreEdificio}</Typography>

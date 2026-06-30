@@ -1,10 +1,10 @@
 import { useState, useEffect } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { Paper, TextField, Box, Typography, InputAdornment, IconButton, FormControlLabel, Checkbox, Link, Button, CircularProgress } from "@mui/material";
-import PersonIcon from "@mui/icons-material/Person";
-import LockIcon from "@mui/icons-material/Lock";
-import VisibilityIcon from "@mui/icons-material/Visibility";
-import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
+import PersonIcon from "@mui/icons-material/PersonOutlined";
+import LockIcon from "@mui/icons-material/LockOutlined";
+import VisibilityIcon from "@mui/icons-material/VisibilityOutlined";
+import VisibilityOffIcon from "@mui/icons-material/VisibilityOffOutlined";
 import { useSnackbar } from "../../hooks/useSnackbar";
 import { login, getRoleHome } from "../../utils/auth";
 import { useNavigate } from "react-router-dom";

@@ -10,7 +10,7 @@ import {
   Alert,
   useTheme,
 } from "@mui/material";
-import { ArrowBack, Save } from "@mui/icons-material";
+import { ArrowBackOutlined, SaveOutlined } from "@mui/icons-material";
 import { useForm, useWatch } from "react-hook-form";
 import { useSnackbar } from "../../hooks/useSnackbar";
 import { getCurrentUser } from "../../utils/auth";
@@ -281,7 +281,7 @@ export function EdicionPedido() {
     return (
       <Container maxWidth="md" sx={{ py: 4 }}>
         <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>
-        <Button startIcon={<ArrowBack />} onClick={() => navigate(-1)}>
+        <Button startIcon={<ArrowBackOutlined />} onClick={() => navigate(-1)}>
           Volver
         </Button>
       </Container>
@@ -294,7 +294,7 @@ export function EdicionPedido() {
 
   return (
     <Container maxWidth="md" sx={{ py: 4 }}>
-      <Button startIcon={<ArrowBack />} onClick={() => navigate(backToList)} sx={{ mb: 2 }}>
+      <Button startIcon={<ArrowBackOutlined />} onClick={() => navigate(backToList)} sx={{ mb: 2 }}>
         Volver a la lista
       </Button>
 
@@ -362,14 +362,19 @@ export function EdicionPedido() {
           )}
 
           <Box sx={{ mt: 4, display: "flex", justifyContent: "flex-end", gap: 2 }}>
-            <Button variant="outlined" onClick={() => navigate(backToList)}>
+            <Button
+              variant="outlined"
+              onClick={() => navigate(backToList)}
+              sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'error.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}
+            >
               Cancelar
             </Button>
             <Button
               type="submit"
-              variant="contained"
-              startIcon={guardando ? <CircularProgress size={20} color="inherit" /> : <Save />}
+              variant="outlined"
+              startIcon={guardando ? <CircularProgress size={20} color="primary" /> : <SaveOutlined />}
               disabled={guardando || isSubmitting}
+              sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'primary.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}
             >
               {guardando ? "Guardando..." : "Guardar Cambios"}
             </Button>

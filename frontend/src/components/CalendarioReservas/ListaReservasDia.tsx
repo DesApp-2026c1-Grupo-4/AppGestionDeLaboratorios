@@ -1,7 +1,7 @@
 import {
-  AccessTime,
-  ApartmentRounded,
-  ChevronRight,
+  AccessTimeOutlined,
+  ApartmentOutlined,
+  ChevronRightOutlined,
 } from "@mui/icons-material";
 import {
   Box,
@@ -48,7 +48,7 @@ export function ListaReservasDia({
           border: (theme) => `2px dashed ${theme.palette.divider}`,
         }}
       >
-        <ApartmentRounded sx={{ fontSize: 48, color: "text.secondary", mb: 1, opacity: 0.2 }} />
+        <ApartmentOutlined sx={{ fontSize: 48, color: "text.secondary", mb: 1, opacity: 0.2 }} />
         {selectedDate ? (
           <>
             <Typography variant="h6" sx={{ fontWeight: 700, color: "text.secondary" }}>
@@ -118,7 +118,7 @@ export function ListaReservasDia({
                     ) : (
                       <Chip label="Sin laboratorio" size="small" color="default" />
                     )}
-                    <Chip label={reserva.jornada} size="small" icon={<AccessTime />} />
+                    <Chip label={reserva.jornada} size="small" icon={<AccessTimeOutlined />} />
                     <Chip label="Confirmado" size="small" color="success" />
                   </Stack>
                 </Box>
@@ -135,7 +135,7 @@ export function ListaReservasDia({
                 </Box>
                 <Tooltip title="Ver detalles">
                   <IconButton color="primary" size="small">
-                    <ChevronRight />
+                    <ChevronRightOutlined />
                   </IconButton>
                 </Tooltip>
               </Box>

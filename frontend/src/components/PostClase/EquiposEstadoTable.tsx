@@ -14,12 +14,12 @@ import {
   useTheme,
 } from "@mui/material";
 import {
-  Build,
-  CheckCircle,
-  Edit,
+  BuildOutlined,
+  CheckCircleOutlined,
+  EditOutlined,
   PrecisionManufacturingOutlined,
   ReportProblemOutlined,
-  Warning,
+  WarningOutlined,
 } from "@mui/icons-material";
 import {
   type EquipoInstancia,
@@ -34,8 +34,8 @@ const chipConfig: Record<string, { label: string; color: "success" | "warning" |
 };
 
 const iconoReporte: Record<string, React.ReactNode> = {
-  mantenimiento:  <Build fontSize="small" />,
-  fuera_servicio: <Warning fontSize="small" />,
+  mantenimiento:  <BuildOutlined fontSize="small" />,
+  fuera_servicio: <WarningOutlined fontSize="small" />,
 };
 
 interface EquiposEstadoTableProps {
@@ -59,13 +59,13 @@ export function EquiposEstadoTable({
 }: EquiposEstadoTableProps) {
   const theme = useTheme();
 
-  const headerSx = { fontWeight: 600 };
+  const headerSx = { fontWeight: 600, color: "grey.700", textTransform: "uppercase", fontSize: "0.75rem" };
 
   return (
-    <Paper variant="outlined" sx={{ borderRadius: 2, overflow: "hidden" }}>
-      <Box sx={{ display: "flex", alignItems: "center", gap: 1, px: 3, py: 2, borderBottom: "1px solid", borderColor: "divider" }}>
+    <Paper variant="outlined" sx={{ borderRadius: 2, overflow: "hidden", borderColor: "grey.300" }}>
+      <Box sx={{ display: "flex", alignItems: "center", gap: 1, px: 3, py: 2, borderBottom: 1, borderColor: "grey.300", bgcolor: "white" }}>
         <PrecisionManufacturingOutlined fontSize="small" sx={{ color: theme.palette.equipos.main }} />
-        <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
+        <Typography variant="subtitle1" sx={{ fontWeight: 700, color: "primary.main" }}>
           Estado de equipos
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ ml: 1 }}>
@@ -86,7 +86,7 @@ export function EquiposEstadoTable({
             : "warning" as const;
 
           const iconoBotonReporte = reportado
-            ? iconoReporte[reporte!.estadoNuevo] ?? <Edit fontSize="small" />
+            ? iconoReporte[reporte!.estadoNuevo] ?? <EditOutlined fontSize="small" sx={{ color: "secondary.main" }} />
             : <ReportProblemOutlined fontSize="small" />;
 
           return (
@@ -112,7 +112,7 @@ export function EquiposEstadoTable({
                     size="small"
                     variant={completado ? "contained" : "outlined"}
                     color="success"
-                    startIcon={<CheckCircle fontSize="small" />}
+                    startIcon={<CheckCircleOutlined fontSize="small" />}
                     onClick={() => onCompletarMantenimiento?.(inst)}
                     disabled={reporte?.estadoNuevo === "fuera_servicio" || (!completado && inst.estado !== "mantenimiento")}
                     sx={{ textTransform: "none", width: 130 }}
@@ -132,7 +132,7 @@ export function EquiposEstadoTable({
               <TableContainer>
                 <Table size="small">
                   <TableHead>
-                    <TableRow sx={{ bgcolor: "grey.50" }}>
+                    <TableRow sx={{ bgcolor: "white" }}>
                       <TableCell sx={{ ...headerSx, width: "30%" }} align="center">Tipo</TableCell>
                       <TableCell sx={{ ...headerSx, width: "10%" }} align="center">Instancia</TableCell>
                       <TableCell sx={{ ...headerSx, width: "35%" }} align="center">Estado actual</TableCell>
@@ -169,10 +169,10 @@ export function EquiposEstadoTable({
                               </Box>
                             </TableCell>
                             <TableCell align="center">
-                              <Chip label={`#${inst.id}`} size="small" variant="outlined" />
+                              <Chip label={`#${inst.id}`} size="small" variant="outlined" sx={{ borderRadius: 1.5, borderColor: "grey.300" }} />
                             </TableCell>
                             <TableCell align="center">
-                              <Chip label={base.label} size="small" color={base.color} />
+                              <Chip label={base.label} size="small" color={base.color} sx={{ borderRadius: 1.5 }} />
                             </TableCell>
                             <TableCell align="center">
                               {renderActions(inst, reporte, completado, reportado)}
@@ -205,17 +205,17 @@ export function EquiposEstadoTable({
                   const reportado = !!reporte;
 
                   return (
-                    <Paper key={inst.id} variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
+                    <Paper key={inst.id} variant="outlined" sx={{ p: 2, borderRadius: 2, borderColor: "grey.300" }}>
                       <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", mb: 1 }}>
                         <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
                           <PrecisionManufacturingOutlined fontSize="small" sx={{ color: theme.palette.equipos.main }} />
                           <Typography variant="body2" sx={{ fontWeight: 600 }}>{tipo}</Typography>
                         </Box>
-                        <Chip label={`#${inst.id}`} size="small" variant="outlined" />
+                        <Chip label={`#${inst.id}`} size="small" variant="outlined" sx={{ borderRadius: 1.5, borderColor: "grey.300" }} />
                       </Box>
                       <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1.5 }}>
                         <Typography variant="caption" color="text.secondary">Estado:</Typography>
-                        <Chip label={base.label} size="small" color={base.color} />
+                        <Chip label={base.label} size="small" color={base.color} sx={{ borderRadius: 1.5 }} />
                       </Box>
                       {renderActions(inst, reporte, completado, reportado)}
                     </Paper>

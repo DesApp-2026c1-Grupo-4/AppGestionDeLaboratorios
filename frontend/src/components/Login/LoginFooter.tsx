@@ -1,5 +1,5 @@
 import { Box, Typography } from "@mui/material";
-import BiotechIcon from "@mui/icons-material/Biotech";
+import BiotechIcon from "@mui/icons-material/BiotechOutlined";
 
 export function LoginFooter() {
   return (

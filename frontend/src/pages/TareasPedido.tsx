@@ -1,6 +1,7 @@
 import {
   Box,
   Button,
+  Checkbox,
   Chip,
   Divider,
   IconButton,
@@ -21,14 +22,14 @@ import {
   alpha,
 } from "@mui/material";
 import {
-  ArrowBack,
-  CheckCircle,
+  ArrowBackOutlined,
+  BuildOutlined,
   CheckCircleOutlined,
   RadioButtonUnchecked,
-  AssignmentTurnedIn,
-  FilterList,
+  AssignmentTurnedInOutlined,
+  FilterListOutlined,
   ScienceOutlined,
-  Search,
+  SearchOutlined,
   SaveOutlined,
 } from "@mui/icons-material";
 import { useState, useMemo, useEffect, useCallback } from "react";
@@ -263,6 +264,21 @@ export function TareasPedido() {
     });
   };
 
+  const seleccionarTodas = () => {
+    const todasCompletadasLocal = tareasDelTipoActivo.every(t => {
+      const estado = localEstados[t.id] ?? t.estado;
+      return estado === "completada";
+    });
+    const nuevoEstado = todasCompletadasLocal ? "pendiente" : "completada";
+    const nuevosLocales: Record<number, 'pendiente' | 'completada'> = {};
+    tareasDelTipoActivo.forEach(t => {
+      if ((localEstados[t.id] ?? t.estado) !== nuevoEstado) {
+        nuevosLocales[t.id] = nuevoEstado;
+      }
+    });
+    setLocalEstados(prev => ({ ...prev, ...nuevosLocales }));
+  };
+
   const eliminarTarea = async (tareaId: number) => {
     try {
       await apiTareas.delete(tareaId);
@@ -284,8 +300,6 @@ export function TareasPedido() {
   const estadoPedidoInfo =
     estadoPedidoConfig[pedido.estado] ?? { color: "warning" as const, label: pedido.estado };
 
-  const hayCambiosLocales = Object.keys(localEstados).length > 0;
-
   const progressColor =
     progresoPorc === 100 ? "success" :
     progresoPorc >= 50   ? "primary" :
@@ -297,26 +311,26 @@ export function TareasPedido() {
       {/* ── Encabezado ───────────────────────────────────────────────────── */}
       <Box sx={{ display: "flex", alignItems: "flex-start", gap: 1.5, mb: 3 }}>
         <Tooltip title="Volver al listado">
-          <IconButton size="small" sx={{ mt: 0.5 }} onClick={() => navigate(tareasVolverUrl)}>
-            <ArrowBack fontSize="small" />
+          <IconButton size="small" sx={{ mt: 0.5, color: 'grey.600' }} onClick={() => navigate(tareasVolverUrl)}>
+            <ArrowBackOutlined fontSize="small" />
           </IconButton>
         </Tooltip>
 
         <Box sx={{ flex: 1 }}>
           <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, flexWrap: "wrap" }}>
-            <AssignmentTurnedIn color="action" />
+            <AssignmentTurnedInOutlined sx={{ color: 'primary.main' }} />
             <Typography variant="h5" sx={{ fontWeight: 700 }}>
               {tipoActivo === "pre-clase" ? "Tareas de Pre-Clase" : "Tareas de Post-Clase"}
             </Typography>
-            <Chip label={`Pedido #${pedido.id}`} size="small" variant="outlined" sx={{ fontWeight: 600 }} />
+            <Chip label={`Pedido #${pedido.id}`} size="small" variant="outlined" sx={{ fontWeight: 600, borderRadius: 1.5, borderColor: 'grey.300' }} />
             <Chip
               label={estadoPedidoInfo.label}
               color={estadoPedidoInfo.color}
               size="small"
-              sx={{ fontWeight: 600 }}
+              sx={{ fontWeight: 700, borderRadius: 1.5 }}
             />
           </Box>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+          <Typography variant="body2" color="grey.600" sx={{ mt: 0.5 }}>
             {pedido.actividad}
           </Typography>
         </Box>
@@ -329,7 +343,7 @@ export function TareasPedido() {
 
         {!esGestor && (
         /* ── Panel de progreso ─────────────────────────────────────────── */
-        <Paper variant="outlined" sx={{ borderRadius: 2, p: 3 }}>
+        <Paper variant="outlined" sx={{ borderRadius: 2, p: 3, borderColor: 'grey.300' }}>
           <Box
             sx={{
               display: "flex",
@@ -341,10 +355,10 @@ export function TareasPedido() {
             }}
           >
             <Box>
-              <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
+              <Typography variant="subtitle1" sx={{ fontWeight: 700, color: 'primary.main' }}>
                 Progreso {tipoActivo === "pre-clase" ? "de Pre-Clase" : "de Post-Clase"}
               </Typography>
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="body2" color="grey.600">
                 {completadas} de {totalTareas} tareas completadas
               </Typography>
             </Box>
@@ -355,6 +369,7 @@ export function TareasPedido() {
                 color="success"
                 size="small"
                 variant="outlined"
+                sx={{ borderRadius: 1.5, borderColor: 'grey.300' }}
               />
               <Chip
                 icon={<RadioButtonUnchecked />}
@@ -362,15 +377,15 @@ export function TareasPedido() {
                 color="warning"
                 size="small"
                 variant="outlined"
+                sx={{ borderRadius: 1.5, borderColor: 'grey.300' }}
               />
               <Button
-                variant="contained"
-                color="primary"
+                variant="outlined"
                 size="small"
                 startIcon={<SaveOutlined />}
                 onClick={guardarCambios}
-                disabled={!hayCambiosLocales || guardado[tipoActivo]}
-                sx={{ ml: 1 }}
+                disabled={!todasCompletadas || guardado[tipoActivo]}
+                sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'primary.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}
               >
                 Guardar cambios
               </Button>
@@ -405,7 +420,7 @@ export function TareasPedido() {
                   gap: 1,
                 }}
               >
-                <CheckCircle color="success" fontSize="small" />
+                <CheckCircleOutlined color="success" fontSize="small" />
                 <Typography variant="body2" color="success.dark" sx={{ fontWeight: 600 }}>
                   ¡Todas las tareas de {tipoActivo === "pre-clase" ? "pre-clase" : "post-clase"} completadas!
                 </Typography>
@@ -416,32 +431,34 @@ export function TareasPedido() {
         )}
 
         {/* ── Lista de tareas ───────────────────────────────────────────── */}
-        <Paper variant="outlined" sx={{ borderRadius: 2, overflow: "hidden" }}>
+        <Paper variant="outlined" sx={{ borderRadius: 2, overflow: "hidden", borderColor: 'grey.300' }}>
           {esGestor ? (
             <>
-              <Box sx={{ px: 3, py: 2, borderBottom: "1px solid", borderColor: "divider", display: "flex", alignItems: "center", gap: 2 }}>
-                <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+              <Box sx={{ px: 3, py: 2, bgcolor: 'white', color: 'primary.main', borderBottom: "1px solid", borderColor: "grey.300", display: "flex", alignItems: "center", gap: 2 }}>
+                <BuildOutlined fontSize="small" />
+                <Typography variant="subtitle1" sx={{ fontWeight: 600, color: 'primary.main' }}>
                   {tipoActivo === "pre-clase" ? "Preparativos Pre-Clase" : "Preparativos Post-Clase"}
                 </Typography>
                 <Chip
                   label={todasCompletadas ? "Completado" : "Pendiente"}
                   color={todasCompletadas ? "success" : "warning"}
                   size="small"
+                  sx={{ borderRadius: 1.5, fontWeight: 600 }}
                 />
-                <Chip label={`${totalTareas} tareas`} size="small" variant="outlined" />
+                <Chip label={`${totalTareas} tareas`} size="small" variant="outlined" sx={{ borderRadius: 1.5, borderColor: 'grey.300' }} />
               </Box>
               <Tabs
                 value={tipoActivo}
                 onChange={(_, v: "pre-clase" | "post-clase") => setTipoActivo(v)}
-                sx={{ borderBottom: "1px solid", borderColor: "divider", px: 2 }}
+                sx={{ borderBottom: "1px solid", borderColor: "grey.300", px: 2 }}
               >
                 <Tab value="pre-clase" label={`Pre-Clase`} />
-                <Tab value="post-clase" label={`Post-Clase`} disabled={!todasPreClaseCompletadas} />
+                <Tab value="post-clase" label={`Post-Clase`} />
               </Tabs>
               {tareasFiltradas.length === 0 ? (
                 <Box sx={{ py: 6, textAlign: "center" }}>
-                  <AssignmentTurnedIn sx={{ fontSize: 48, color: "text.disabled", mb: 1 }} />
-                  <Typography variant="body1" color="text.secondary">
+                  <AssignmentTurnedInOutlined sx={{ fontSize: 48, color: 'grey.300', mb: 1 }} />
+                  <Typography variant="body1" color="grey.500">
                     No hay tareas para mostrar
                   </Typography>
                 </Box>
@@ -452,7 +469,7 @@ export function TareasPedido() {
                     return (
                       <Box key={tarea.id}>
                         <Box sx={{ px: 2, py: 1.5, display: "flex", alignItems: "center", gap: 1.5 }}>
-                          <Typography variant="caption" sx={{ minWidth: 24, textAlign: "right", color: "text.disabled", userSelect: "none" }}>
+                          <Typography variant="caption" sx={{ minWidth: 24, textAlign: "right", color: "grey.400", userSelect: "none" }}>
                             {index + 1}
                           </Typography>
                           <Typography variant="body2" sx={{ flex: 1 }}>
@@ -462,7 +479,7 @@ export function TareasPedido() {
                         {sustancias && sustancias.length > 0 && tarea.estado !== "completada" && (
                           <Box sx={{ ml: 7, mr: 2, mb: 1 }}>
                             <Box sx={{ px: 2, py: 1, borderRadius: 1, bgcolor: (theme) => alpha(theme.palette.info.main, 0.04), borderLeft: "3px solid", borderColor: "info.light" }}>
-                              <Typography variant="caption" color="text.secondary" sx={{ display: "flex", alignItems: "center", gap: 0.5, mb: 0.5 }}>
+                              <Typography variant="caption" color="grey.600" sx={{ display: "flex", alignItems: "center", gap: 0.5, mb: 0.5 }}>
                                 <ScienceOutlined sx={{ fontSize: 14 }} />
                                 Requiere:
                               </Typography>
@@ -471,7 +488,7 @@ export function TareasPedido() {
                                   <ListItem key={i} sx={{ py: 0, px: 0 }}>
                                     <ListItemText
                                       primary={`${s.nombre}: ${formatearCantidad(s.cantidad)} ${s.unidad}`}
-                                      slotProps={{ primary: { variant: "caption", sx: { color: "text.secondary", fontStyle: "italic" } } }}
+                                      slotProps={{ primary: { variant: "caption", sx: { color: "grey.600", fontStyle: "italic" } } }}
                                     />
                                   </ListItem>
                                 ))}
@@ -487,13 +504,13 @@ export function TareasPedido() {
             </>
           ) : (
             <>
-              <Box sx={{ px: 3, py: 2, borderBottom: "1px solid", borderColor: "divider", display: "flex", alignItems: "center", gap: 2, flexWrap: "wrap" }}>
+              <Box sx={{ px: 3, py: 2, bgcolor: 'white', color: 'primary.main', borderBottom: "1px solid", borderColor: "grey.300", display: "flex", alignItems: "center", gap: 2, flexWrap: "wrap" }}>
                 <Box sx={{ display: "flex", alignItems: "center", gap: 1, flex: 1 }}>
-                  <FilterList fontSize="small" color="action" />
-                  <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+                  <FilterListOutlined fontSize="small" sx={{ color: 'primary.main' }} />
+                  <Typography variant="subtitle1" sx={{ fontWeight: 600, color: 'primary.main' }}>
                     {tipoActivo === "pre-clase" ? "Checklist Pre-Clase" : "Checklist Post-Clase"}
                   </Typography>
-                  <Chip label={`${totalTareas} tareas`} size="small" variant="outlined" />
+                  <Chip label={`${totalTareas} tareas`} size="small" variant="outlined" sx={{ borderRadius: 1.5, borderColor: 'grey.300' }} />
                 </Box>
                 <TextField
                   size="small"
@@ -504,26 +521,32 @@ export function TareasPedido() {
                     input: {
                       startAdornment: (
                         <InputAdornment position="start">
-                          <Search fontSize="small" />
+                          <SearchOutlined fontSize="small" />
                         </InputAdornment>
                       ),
                     },
                   }}
-                  sx={{ width: { xs: "100%", sm: 220 } }}
+                  sx={{ width: { xs: "100%", sm: 220 }, '& .MuiOutlinedInput-root fieldset': { borderColor: 'grey.300' }, '& .MuiOutlinedInput-root:hover fieldset': { borderColor: 'grey.400' } }}
                 />
               </Box>
               <Tabs
                 value={tipoActivo}
                 onChange={(_, v: "pre-clase" | "post-clase") => setTipoActivo(v)}
-                sx={{ borderBottom: "1px solid", borderColor: "divider", px: 2 }}
+                sx={{ borderBottom: "1px solid", borderColor: "grey.300", px: 2 }}
               >
                 <Tab value="pre-clase" label={`Pre-Clase`} />
-                <Tab value="post-clase" label={`Post-Clase`} disabled={!todasPreClaseCompletadas} />
+                {!todasPreClaseCompletadas ? (
+                  <Tooltip title="Las tareas post clase se habilitan al completar todas las tareas pre clase" placement="top">
+                    <Tab value="post-clase" label={`Post-Clase`} disabled />
+                  </Tooltip>
+                ) : (
+                  <Tab value="post-clase" label={`Post-Clase`} />
+                )}
               </Tabs>
               <Tabs
                 value={filtro}
                 onChange={(_, v: FiltroTarea) => setFiltro(v)}
-                sx={{ borderBottom: "1px solid", borderColor: "divider", px: 2 }}
+                sx={{ borderBottom: "1px solid", borderColor: "grey.300", px: 2 }}
               >
                 <Tab value="todas"       label={`Todas (${totalTareas})`}       />
                 <Tab value="pendientes"  label={`Pendientes (${pendientes})`}   />
@@ -531,8 +554,8 @@ export function TareasPedido() {
               </Tabs>
               {tareasFiltradas.length === 0 ? (
                 <Box sx={{ py: 6, textAlign: "center" }}>
-                  <AssignmentTurnedIn sx={{ fontSize: 48, color: "text.disabled", mb: 1 }} />
-                  <Typography variant="body1" color="text.secondary">
+                  <AssignmentTurnedInOutlined sx={{ fontSize: 48, color: 'grey.300', mb: 1 }} />
+                  <Typography variant="body1" color="grey.500">
                     No hay tareas para mostrar
                   </Typography>
                 </Box>
@@ -549,6 +572,36 @@ export function TareasPedido() {
                       deshabilitado={guardado[tipoActivo]}
                     />
                   ))}
+                  {!guardado[tipoActivo] && (
+                  <Box
+                    sx={{
+                      px: 2, py: 1.5,
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 1.5,
+                      transition: "background-color 0.15s",
+                      "&:hover": { bgcolor: "action.hover" },
+                      cursor: "pointer",
+                    }}
+                    onClick={seleccionarTodas}
+                  >
+                    <Box sx={{ minWidth: 24 }} />
+                    <Checkbox
+                      checked={todasCompletadas}
+                      icon={<RadioButtonUnchecked />}
+                      checkedIcon={<CheckCircleOutlined />}
+                      color="primary"
+                      sx={{ p: 0.5 }}
+                    />
+                    <BuildOutlined fontSize="small" sx={{ color: 'primary.main', flexShrink: 0 }} />
+                    <Typography
+                      variant="body2"
+                      sx={{ flex: 1, fontWeight: 600, color: 'primary.main' }}
+                    >
+                      {todasCompletadas ? "Deseleccionar todas" : "Completar todas"}
+                    </Typography>
+                  </Box>
+                  )}
                 </Stack>
               )}
             </>

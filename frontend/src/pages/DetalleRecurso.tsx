@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import {
-  ArrowBack,
+  ArrowBackOutlined,
   BiotechOutlined,
   Inventory2Outlined,
   PrecisionManufacturingOutlined,
@@ -66,7 +66,7 @@ export function DetalleRecurso() {
   if (error || !recurso) {
     return (
       <Box sx={{ p: 3, maxWidth: 800, mx: "auto" }}>
-        <Button startIcon={<ArrowBack />} onClick={() => navigate("/gestion-recursos")} sx={{ mb: 2 }}>
+        <Button startIcon={<ArrowBackOutlined />} onClick={() => navigate("/gestion-recursos")} sx={{ mb: 2 }}>
           Volver
         </Button>
         <Paper sx={{ p: 4, textAlign: "center" }}>
@@ -89,7 +89,7 @@ export function DetalleRecurso() {
 
   return (
     <Box sx={{ p: 3, maxWidth: 800, mx: "auto" }}>
-      <Button startIcon={<ArrowBack />} onClick={() => navigate("/gestion-recursos")} sx={{ mb: 2, color: "text.secondary" }}>
+      <Button startIcon={<ArrowBackOutlined />} onClick={() => navigate("/gestion-recursos")} sx={{ mb: 2, color: "text.secondary" }}>
         Volver a gestión de recursos
       </Button>
 

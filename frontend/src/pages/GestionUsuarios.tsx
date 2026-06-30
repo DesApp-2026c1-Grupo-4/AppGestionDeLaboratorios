@@ -19,12 +19,13 @@ import {
   IconButton,
   Tooltip,
 } from "@mui/material";
-import AddIcon from "@mui/icons-material/Add";
-import EditIcon from "@mui/icons-material/Edit";
-import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
-import VisibilityIcon from "@mui/icons-material/Visibility";
-import FilterListIcon from "@mui/icons-material/FilterList";
-import SortIcon from "@mui/icons-material/Sort";
+import AddIcon from "@mui/icons-material/AddOutlined";
+import EditIcon from "@mui/icons-material/EditOutlined";
+import VisibilityOffIcon from "@mui/icons-material/VisibilityOffOutlined";
+import VisibilityIcon from "@mui/icons-material/VisibilityOutlined";
+import FilterListIcon from "@mui/icons-material/FilterListOutlined";
+import SortIcon from "@mui/icons-material/SortOutlined";
+import PeopleOutlined from "@mui/icons-material/PeopleOutlined";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { apiUsuarios } from "../services/api";
 import { UserFormDialog, FiltroUsuariosDialog, OrdenarUsuariosDialog } from "../components/UserManagement";
@@ -184,16 +185,16 @@ export function GestionUsuarios() {
   };
 
   const desktopTable = (
-    <TableContainer component={Paper} elevation={2}>
+    <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
       <Table size="small">
-        <TableHead sx={{ backgroundColor: "primary.main" }}>
-          <TableRow>
-            <TableCell sx={{ color: "primary.contrastText", fontWeight: 700 }}>Nombre</TableCell>
-            <TableCell sx={{ color: "primary.contrastText", fontWeight: 700 }}>Apellido</TableCell>
-            <TableCell sx={{ color: "primary.contrastText", fontWeight: 700 }}>Email</TableCell>
-            <TableCell sx={{ color: "primary.contrastText", fontWeight: 700 }}>Rol</TableCell>
-            <TableCell sx={{ color: "primary.contrastText", fontWeight: 700 }}>Estado</TableCell>
-            <TableCell sx={{ color: "primary.contrastText", fontWeight: 700 }}>Acciones</TableCell>
+        <TableHead>
+          <TableRow sx={{ bgcolor: "grey.50" }}>
+            <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }}>Nombre</TableCell>
+            <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }}>Apellido</TableCell>
+            <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }}>Email</TableCell>
+            <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }}>Rol</TableCell>
+            <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }}>Estado</TableCell>
+            <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }}>Acciones</TableCell>
           </TableRow>
         </TableHead>
         <TableBody>
@@ -204,34 +205,36 @@ export function GestionUsuarios() {
               </TableCell>
             </TableRow>
           ) : (
-            ordenados.map((user, index) => (
+            ordenados.map((user) => (
               <TableRow
                 key={user.id}
                 hover
-                sx={{ backgroundColor: index % 2 === 0 ? "#fff" : "#f5f5f5", "&:hover": { backgroundColor: "#d5d5d5" } }}
+                sx={{ '&:nth-of-type(even)': { bgcolor: 'grey.50' }, '& .MuiTableCell-root': { borderColor: 'grey.100', py: 2 } }}
               >
                 <TableCell>{user.nombre}</TableCell>
                 <TableCell>{user.apellido}</TableCell>
                 <TableCell>{user.email}</TableCell>
                 <TableCell>
-                  <Chip label={user.rol} size="small" color="primary" variant="outlined" />
+                  <Chip label={user.rol} size="small" color="primary" variant="outlined" sx={{ fontWeight: 700, borderRadius: 1.5 }} />
                 </TableCell>
                 <TableCell>
                   <Chip
                     label={user.activo ? "Activo" : "Inactivo"}
                     color={user.activo ? "success" : "error"}
                     size="small"
+                    variant="outlined"
+                    sx={{ fontWeight: 700, borderRadius: 1.5 }}
                   />
                 </TableCell>
                 <TableCell>
                   <Tooltip title="Editar">
                     <IconButton size="small" onClick={() => { setEditUser(user); setFormOpen(true); }}>
-                      <EditIcon fontSize="small" />
+                      <EditIcon fontSize="small" sx={{ color: 'secondary.main' }} />
                     </IconButton>
                   </Tooltip>
                   <Tooltip title={user.activo ? "Desactivar" : "Activar"}>
                     <IconButton size="small" onClick={() => { setStatusTarget(user); setStatusDialogOpen(true); }}>
-                      {user.activo ? <VisibilityOffIcon fontSize="small" /> : <VisibilityIcon fontSize="small" />}
+                      {user.activo ? <VisibilityOffIcon fontSize="small" sx={{ color: 'error.main' }} /> : <VisibilityIcon fontSize="small" sx={{ color: 'error.main' }} />}
                     </IconButton>
                   </Tooltip>
                 </TableCell>
@@ -251,7 +254,7 @@ export function GestionUsuarios() {
         </Typography>
       ) : (
         ordenados.map((user) => (
-          <Paper key={user.id} elevation={2} sx={{ p: 2, backgroundColor: "#fff" }}>
+          <Paper key={user.id} variant="outlined" sx={{ p: 2, borderRadius: 1.5 }}>
             <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
               <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <Typography variant="body2" color="text.secondary" sx={{ fontWeight: "bold" }}>
@@ -260,12 +263,12 @@ export function GestionUsuarios() {
                 <Box sx={{ display: "flex", gap: 0.5 }}>
                   <Tooltip title="Editar">
                     <IconButton size="small" onClick={() => { setEditUser(user); setFormOpen(true); }}>
-                      <EditIcon fontSize="small" />
+                      <EditIcon fontSize="small" sx={{ color: 'secondary.main' }} />
                     </IconButton>
                   </Tooltip>
                   <Tooltip title={user.activo ? "Desactivar" : "Activar"}>
                     <IconButton size="small" onClick={() => { setStatusTarget(user); setStatusDialogOpen(true); }}>
-                      {user.activo ? <VisibilityOffIcon fontSize="small" /> : <VisibilityIcon fontSize="small" />}
+                      {user.activo ? <VisibilityOffIcon fontSize="small" sx={{ color: 'error.main' }} /> : <VisibilityIcon fontSize="small" sx={{ color: 'error.main' }} />}
                     </IconButton>
                   </Tooltip>
                 </Box>
@@ -305,16 +308,34 @@ export function GestionUsuarios() {
 
   return (
     <Box sx={{ maxWidth: 1100, mx: "auto", px: { xs: 2, sm: 3 }, py: 4 }}>
-      <Box sx={{ mb: 4, display: "flex", flexDirection: { xs: "column", sm: "row" }, alignItems: { xs: "stretch", sm: "center" }, gap: { xs: 1.5, sm: 0 }, justifyContent: "space-between" }}>
-        <Typography variant="h4" component="h1">
-          Administrar Usuarios
-        </Typography>
-        <Box sx={{ display: "flex", flexDirection: { xs: "column", sm: "row" }, gap: 1 }}>
+      <Box sx={{ mb: 3 }}>
+        <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mb: 0.5 }}>
+          <PeopleOutlined color="primary" sx={{ fontSize: 28 }} />
+          <Box>
+            <Typography variant="h5" sx={{ fontWeight: 700, lineHeight: 1.2 }}>
+              Administrar Usuarios
+            </Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
+              Gestioná los usuarios del sistema, sus roles y permisos.
+            </Typography>
+          </Box>
+        </Box>
+      </Box>
+
+      <Box sx={{ display: "flex", gap: 2, mb: 2, flexWrap: "wrap", alignItems: "center", justifyContent: "space-between" }}>
+        <TextField
+          placeholder="Buscar por nombre, apellido o email..."
+          size="small"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          sx={{ flex: { xs: "1 1 100%", sm: "0 1 320px" }, '& .MuiOutlinedInput-root fieldset': { borderColor: 'grey.300' }, '& .MuiOutlinedInput-root:hover fieldset': { borderColor: 'grey.400' }, '& .MuiOutlinedInput-root.Mui-focused fieldset': { borderColor: 'primary.main' }, '& .MuiOutlinedInput-input': { color: 'grey.700' } }}
+        />
+        <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
           <Button
-            variant="contained"
+            variant="outlined"
             startIcon={<AddIcon />}
             onClick={() => { setEditUser(null); setFormOpen(true); }}
-            sx={{ textTransform: "none", width: { xs: "100%", sm: "auto" } }}
+            sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'primary.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' }, textTransform: "none" }}
           >
             Crear Usuario
           </Button>
@@ -322,7 +343,7 @@ export function GestionUsuarios() {
             variant="outlined"
             startIcon={<FilterListIcon />}
             onClick={handleAbrirFiltros}
-            sx={{ textTransform: "none", width: { xs: "100%", sm: "auto" } }}
+            sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: hayFiltrosActivos ? 'primary.main' : 'grey.700', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' }, textTransform: "none" }}
           >
             Filtrar
           </Button>
@@ -330,8 +351,7 @@ export function GestionUsuarios() {
             variant="outlined"
             startIcon={<SortIcon />}
             onClick={handleAbrirSort}
-            sx={{ textTransform: "none", width: { xs: "100%", sm: "auto" } }}
-            color={haySortActivo ? "primary" : "inherit"}
+            sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: haySortActivo ? 'primary.main' : 'grey.700', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' }, textTransform: "none" }}
           >
             Ordenar
           </Button>
@@ -347,6 +367,7 @@ export function GestionUsuarios() {
               variant="outlined"
               onDelete={() => setFiltroRol("")}
               size="small"
+              sx={{ fontWeight: 600, borderRadius: 1.5 }}
             />
           )}
           {filtroEstado && (
@@ -356,6 +377,7 @@ export function GestionUsuarios() {
               variant="outlined"
               onDelete={() => setFiltroEstado("")}
               size="small"
+              sx={{ fontWeight: 600, borderRadius: 1.5 }}
             />
           )}
           {haySortActivo && (
@@ -365,19 +387,12 @@ export function GestionUsuarios() {
               variant="outlined"
               onDelete={() => { setSortField("creadoEn"); setSortDirection("asc"); }}
               size="small"
+              sx={{ fontWeight: 600, borderRadius: 1.5 }}
             />
           )}
-          <Chip label="Limpiar todo" onClick={handleLimpiarTodo} size="small" />
+          <Chip label="Limpiar todo" onClick={handleLimpiarTodo} size="small" sx={{ fontWeight: 600, borderRadius: 1.5 }} />
         </Box>
       )}
-
-      <TextField
-        placeholder="Buscar por nombre, apellido o email..."
-        size="small"
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        sx={{ mb: 2, width: { xs: "100%", sm: 400 } }}
-      />
 
       <Box sx={{ display: { xs: "none", md: "block" } }}>
         {desktopTable}
@@ -424,7 +439,7 @@ export function GestionUsuarios() {
         maxWidth="xs"
         fullWidth
       >
-        <DialogTitle>{statusTarget?.activo ? "Desactivar usuario" : "Activar usuario"}</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 700 }}>{statusTarget?.activo ? "Desactivar usuario" : "Activar usuario"}</DialogTitle>
         <DialogContent>
           {statusTarget && (
             <Typography>
@@ -433,11 +448,20 @@ export function GestionUsuarios() {
             </Typography>
           )}
         </DialogContent>
-        <DialogActions>
-          <Button onClick={() => { setStatusDialogOpen(false); setStatusTarget(null); }} variant="outlined">
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button
+            onClick={() => { setStatusDialogOpen(false); setStatusTarget(null); }}
+            variant="outlined"
+            sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}
+          >
             Cancelar
           </Button>
-          <Button onClick={handleToggleStatus} variant="contained" color={statusTarget?.activo ? "error" : "success"}>
+          <Button
+            onClick={handleToggleStatus}
+            variant="outlined"
+            color={statusTarget?.activo ? "error" : "success"}
+            sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}
+          >
             {statusTarget?.activo ? "Desactivar" : "Activar"}
           </Button>
         </DialogActions>

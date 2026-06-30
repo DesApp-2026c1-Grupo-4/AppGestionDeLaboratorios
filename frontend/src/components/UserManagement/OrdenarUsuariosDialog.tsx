@@ -12,7 +12,7 @@ import {
   RadioGroup,
   Typography,
 } from "@mui/material";
-import SortIcon from "@mui/icons-material/Sort";
+import SortIcon from "@mui/icons-material/SortOutlined";
 
 export type UsuarioSortField = "nombre" | "apellido" | "rol" | "estado" | "creadoEn";
 export type UsuarioSortDirection = "asc" | "desc";
@@ -79,7 +79,7 @@ export function OrdenarUsuariosDialog({
         },
       }}
     >
-      <DialogTitle>Ordenar usuarios</DialogTitle>
+      <DialogTitle sx={{ fontWeight: 700, pb: 1 }}>Ordenar usuarios</DialogTitle>
       <Divider />
       <DialogContent sx={{ pt: 3 }}>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
@@ -93,9 +93,10 @@ export function OrdenarUsuariosDialog({
           <RadioGroup
             value={field}
             onChange={(e) => setField(e.target.value as UsuarioSortField)}
+            sx={{ '& .MuiFormControlLabel-label': { fontWeight: 500, color: 'grey.600' } }}
           >
             {(Object.keys(fieldLabels) as UsuarioSortField[]).map((f) => (
-              <FormControlLabel key={f} value={f} control={<Radio />} label={fieldLabels[f]} />
+              <FormControlLabel key={f} value={f} control={<Radio size="small" sx={{ '&.Mui-checked': { color: 'primary.main' } }} />} label={fieldLabels[f]} />
             ))}
           </RadioGroup>
         </FormControl>
@@ -109,25 +110,34 @@ export function OrdenarUsuariosDialog({
           <RadioGroup
             value={direction}
             onChange={(e) => setDirection(e.target.value as UsuarioSortDirection)}
+            sx={{ '& .MuiFormControlLabel-label': { fontWeight: 500, color: 'grey.600' } }}
           >
-            <FormControlLabel value="asc" control={<Radio />} label="Ascendente (A-Z)" />
-            <FormControlLabel value="desc" control={<Radio />} label="Descendente (Z-A)" />
+            <FormControlLabel value="asc" control={<Radio size="small" sx={{ '&.Mui-checked': { color: 'primary.main' } }} />} label="Ascendente (A-Z)" />
+            <FormControlLabel value="desc" control={<Radio size="small" sx={{ '&.Mui-checked': { color: 'primary.main' } }} />} label="Descendente (Z-A)" />
           </RadioGroup>
         </FormControl>
       </DialogContent>
       <Divider />
       <DialogActions sx={{ px: 3, py: 2 }}>
-        <Button onClick={onClose} color="inherit" sx={{ textTransform: "none" }}>
+        <Button
+          onClick={onClose}
+          variant="outlined"
+          sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'error.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}
+        >
           Cancelar
         </Button>
-        <Button onClick={handleLimpiar} color="inherit" sx={{ textTransform: "none" }}>
+        <Button
+          onClick={handleLimpiar}
+          variant="outlined"
+          sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'grey.700', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}
+        >
           Limpiar
         </Button>
         <Button
           onClick={handleAplicar}
-          variant="contained"
+          variant="outlined"
           startIcon={<SortIcon />}
-          sx={{ textTransform: "none" }}
+          sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'primary.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}
         >
           Ordenar
         </Button>

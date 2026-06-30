@@ -2,12 +2,12 @@ import type { ReactNode } from "react";
 import { Box, Divider, Paper, Typography } from "@mui/material";
 import {
   BiotechOutlined,
-  CalendarToday,
-  Groups,
+  CalendarTodayOutlined,
+  GroupsOutlined,
   HelpOutlined,
-  Person,
-  Schedule,
-  School,
+  PersonOutlined,
+  ScheduleOutlined,
+  SchoolOutlined,
 } from "@mui/icons-material";
 import type { PedidoResponse } from "../services/api";
 import { getJornadaHorarioLabel } from "../utils/jornadaHorario";
@@ -35,7 +35,7 @@ function InfoField({ icon, label, value }: InfoFieldProps) {
     <Box sx={{ display: "flex", gap: 1.5 }}>
       <Box sx={{ color: "text.secondary", mt: 0.25, flexShrink: 0 }}>{icon}</Box>
       <Box>
-        <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
+        <Typography variant="caption" color="text.secondary" sx={{ display: "block", fontWeight: 600 }}>
           {label}
         </Typography>
         <Typography variant="body2" sx={{ fontWeight: 500 }}>
@@ -67,20 +67,22 @@ export function DetallesGenerales({ pedido }: DetallesGeneralesProps) {
   } = pedido;
 
   return (
-    <Paper variant="outlined" sx={{ borderRadius: 2, overflow: "hidden" }}>
+    <Paper variant="outlined" sx={{ borderRadius: 2, overflow: "hidden", borderColor: 'grey.300' }}>
       {/* Cabecera */}
       <Box
         sx={{
           px: 3,
           py: 2,
-          bgcolor: "primary.main",
-          color: "primary.contrastText",
+          bgcolor: "white",
+          color: "primary.main",
           display: "flex",
           alignItems: "center",
           gap: 1,
+          borderBottom: "1px solid",
+          borderColor: "grey.300",
         }}
       >
-        <School fontSize="small" />
+        <SchoolOutlined fontSize="small" />
         <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
           Información del pedido
         </Typography>
@@ -96,12 +98,12 @@ export function DetallesGenerales({ pedido }: DetallesGeneralesProps) {
           }}
         >
           <InfoField
-            icon={<CalendarToday fontSize="small" />}
+            icon={<CalendarTodayOutlined fontSize="small" />}
             label="Fecha"
             value={formatFecha(fecha)}
           />
           <InfoField
-            icon={<School fontSize="small" />}
+            icon={<SchoolOutlined fontSize="small" />}
             label="Actividad"
             value={actividad}
           />
@@ -111,17 +113,17 @@ export function DetallesGenerales({ pedido }: DetallesGeneralesProps) {
             value={laboratorio.nombre}
           />
           <InfoField
-            icon={<Schedule fontSize="small" />}
+            icon={<ScheduleOutlined fontSize="small" />}
             label="Jornada"
             value={getJornadaHorarioLabel(jornada)}
           />
           <InfoField
-            icon={<Groups fontSize="small" />}
+            icon={<GroupsOutlined fontSize="small" />}
             label="Cantidad de alumnos"
             value={cantidadAlumnos}
           />
           <InfoField
-            icon={<Person fontSize="small" />}
+            icon={<PersonOutlined fontSize="small" />}
             label="Profesor a cargo"
             value={docente.nombre}
           />

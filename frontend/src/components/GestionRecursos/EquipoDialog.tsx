@@ -118,8 +118,8 @@ export function EquipoDialog({ open, equipo, recursos, laboratorios, onClose, on
       fullScreen={isMobile}
       slotProps={{ transition: { onExited: () => { const lastActive = lastActiveRef.current; if (lastActive && document.contains(lastActive)) lastActive.focus(); } } }}
     >
-      <DialogTitle>{isEdit ? "Editar Equipo" : "Nuevo Equipo"}</DialogTitle>
-      <DialogContent>
+      <DialogTitle sx={{ fontWeight: 700, pb: 1 }}>{isEdit ? "Editar Equipo" : "Nuevo Equipo"}</DialogTitle>
+      <DialogContent sx={{ '& .MuiOutlinedInput-root fieldset': { borderColor: 'grey.300' }, '& .MuiOutlinedInput-root:hover fieldset': { borderColor: 'grey.400' }, '& .MuiOutlinedInput-root.Mui-focused fieldset': { borderColor: 'primary.main' }, '& .MuiOutlinedInput-input': { color: 'grey.700' }, '& .MuiInputLabel-root': { color: 'grey.400' }, '& .MuiInputLabel-root.Mui-focused': { color: 'primary.main' } }}>
         <Stack spacing={2.5} sx={{ mt: 1 }}>
           {!isEdit && (
             <Box sx={{ display: "flex", borderRadius: 1, border: "1px solid", borderColor: "divider", overflow: "hidden" }}>
@@ -257,9 +257,19 @@ export function EquipoDialog({ open, equipo, recursos, laboratorios, onClose, on
           />
         </Stack>
       </DialogContent>
-      <DialogActions>
-        <Button onClick={onClose} variant="outlined">Cancelar</Button>
-        <Button onClick={handleGuardar} variant="contained">
+      <DialogActions sx={{ px: 3, pb: 2 }}>
+        <Button
+          onClick={onClose}
+          variant="outlined"
+          sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'error.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}
+        >
+          Cancelar
+        </Button>
+        <Button
+          onClick={handleGuardar}
+          variant="outlined"
+          sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'primary.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}
+        >
           {isEdit ? "Guardar cambios" : "Crear"}
         </Button>
       </DialogActions>

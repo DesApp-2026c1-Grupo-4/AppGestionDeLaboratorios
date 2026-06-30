@@ -292,7 +292,7 @@ export function RecursoDialog({ open, tipoId, recurso, onClose, onGuardar, susta
                 sx={{ width: { xs: "100%", sm: 120 }, mr: 1, flexShrink: 0 }}
               />
               <IconButton edge="end" size="small" onClick={() => handleEliminarSustancia(i)} sx={{ flexShrink: 0, alignSelf: { xs: "flex-end", sm: "center" } }}>
-                <DeleteOutlined fontSize="small" />
+                <DeleteOutlined fontSize="small" color="error" />
               </IconButton>
             </ListItem>
           ))}
@@ -310,7 +310,7 @@ export function RecursoDialog({ open, tipoId, recurso, onClose, onGuardar, susta
       fullScreen={isMobile}
       slotProps={{ transition: { onExited: () => { const lastActive = lastActiveRef.current; if (lastActive && document.contains(lastActive)) lastActive.focus(); } } }}
     >
-      <DialogTitle>
+      <DialogTitle sx={{ fontWeight: 700, pb: 1 }}>
         {isEdit ? `Editar ${tipoLabel}` : `Nuevo ${tipoLabel}`}
       </DialogTitle>
       {showTabs && (
@@ -319,7 +319,7 @@ export function RecursoDialog({ open, tipoId, recurso, onClose, onGuardar, susta
           <Tab label="Sustancias básicas" />
         </Tabs>
       )}
-      <DialogContent>
+      <DialogContent sx={{ '& .MuiOutlinedInput-root fieldset': { borderColor: 'grey.300' }, '& .MuiOutlinedInput-root:hover fieldset': { borderColor: 'grey.400' }, '& .MuiOutlinedInput-root.Mui-focused fieldset': { borderColor: 'primary.main' }, '& .MuiOutlinedInput-input': { color: 'grey.700' }, '& .MuiInputLabel-root': { color: 'grey.400' }, '& .MuiInputLabel-root.Mui-focused': { color: 'primary.main' } }}>
         {showTabs ? (
           tab === 0 ? renderCamposBasicos() : renderSustancias()
         ) : (
@@ -329,9 +329,19 @@ export function RecursoDialog({ open, tipoId, recurso, onClose, onGuardar, susta
           </>
         )}
       </DialogContent>
-      <DialogActions>
-        <Button onClick={onClose} variant="outlined">Cancelar</Button>
-        <Button onClick={handleGuardar} variant="contained">
+      <DialogActions sx={{ px: 3, pb: 2 }}>
+        <Button
+          onClick={onClose}
+          variant="outlined"
+          sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'error.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}
+        >
+          Cancelar
+        </Button>
+        <Button
+          onClick={handleGuardar}
+          variant="outlined"
+          sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'primary.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}
+        >
           {isEdit ? "Guardar cambios" : "Crear"}
         </Button>
       </DialogActions>

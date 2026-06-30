@@ -2,6 +2,8 @@ export type AppUserRole = "Docente" | "Mantenimiento" | "Gestor";
 
 export interface AppUser {
   role: AppUserRole;
+  nombre?: string;
+  apellido?: string;
   docenteId?: number;
   docenteNombre?: string;
   personalMantenimientoId?: number;
@@ -16,9 +18,12 @@ export interface AuthResponse {
   user: {
     id: number;
     email: string;
+    nombre: string;
+    apellido: string;
     rol: string;
     docenteId?: number;
     personalMantenimientoId?: number;
+    personalMantenimiento?: { id: number; nombre: string };
     gestorNombre?: string;
   };
 }
@@ -45,8 +50,12 @@ function mapBackendUser(backendUser: AuthResponse['user']): AppUser {
     role: backendUser.rol as AppUserRole,
     id: backendUser.id,
     email: backendUser.email,
+    nombre: backendUser.nombre,
+    apellido: backendUser.apellido,
     docenteId: backendUser.docenteId,
+    docenteNombre: backendUser.nombre ? `${backendUser.nombre} ${backendUser.apellido}` : undefined,
     personalMantenimientoId: backendUser.personalMantenimientoId,
+    personalMantenimientoNombre: backendUser.personalMantenimiento?.nombre,
     gestorNombre: backendUser.gestorNombre,
   };
 }

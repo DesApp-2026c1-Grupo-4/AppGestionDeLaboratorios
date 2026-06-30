@@ -39,6 +39,7 @@ export class UsuarioService {
   async findByEmailWithPassword(email: string): Promise<Usuario | null> {
     return this.usuarioRepository.findOne({
       where: { email },
+      relations: ['personalMantenimiento'],
       select: [
         'id',
         'email',

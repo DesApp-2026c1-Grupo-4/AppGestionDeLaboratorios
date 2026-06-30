@@ -8,9 +8,8 @@ import {
   Paper,
   Typography,
   Alert,
-  useTheme,
 } from "@mui/material";
-import { Save } from "@mui/icons-material";
+import { SaveOutlined, PostAddOutlined } from "@mui/icons-material";
 import { useForm, useWatch } from "react-hook-form";
 import { getCurrentUser } from "../../utils/auth";
 import { apiDocentes, apiLaboratorios, apiRecursos, apiStock, apiPedidos, apiActividades, type Recurso, type RecursosAgrupados, type Actividad } from "../../services/api";
@@ -40,7 +39,6 @@ const DEFAULT_VALUES: FormPedidoFormValues = {
 
 export function FormPedido() {
   const navigate = useNavigate();
-  const theme = useTheme();
   const submitRef = useRef(false);
 
   const [loading, setLoading] = useState(true);
@@ -329,10 +327,13 @@ export function FormPedido() {
 
   return (
     <Container maxWidth="md" sx={{ py: 4 }}>
-      <Paper sx={{ p: 3, mb: 3 }}>
-        <Typography variant="h5" sx={{ mb: 3, fontWeight: 700 }}>
-          Nuevo Pedido de Laboratorio
-        </Typography>
+      <Paper sx={{ p: 4, mb: 3, borderRadius: 2 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 4 }}>
+          <PostAddOutlined color="primary" sx={{ fontSize: 28 }} />
+          <Typography variant="h5" sx={{ fontWeight: 700 }}>
+            Nuevo Pedido de Laboratorio
+          </Typography>
+        </Box>
 
         <form onSubmit={(e) => { e.preventDefault(); void handleSubmit(onSubmit, onInvalidSubmit)(e); }}>
           <InformacionPedido
@@ -370,10 +371,10 @@ export function FormPedido() {
               : (recursosAgrupados?.reactivos ?? []).filter((r) => !reactivosIdsEnUso.includes(r.id));
 
             const color = seccion.id === "equipo" 
-              ? theme.palette.equipos.main 
+              ? 'equipos.main'
               : seccion.id === "material" 
-              ? theme.palette.materiales.main 
-              : theme.palette.reactivos.main;
+              ? 'materiales.main'
+              : 'reactivos.main';
 
             const tipoKey = seccion.id === "equipo" ? "equipos" : seccion.id === "material" ? "materiales" : "reactivos";
 
@@ -405,14 +406,19 @@ export function FormPedido() {
           )}
 
           <Box sx={{ mt: 4, display: "flex", justifyContent: "flex-end", gap: 2 }}>
-            <Button variant="outlined" onClick={() => navigate("/pedidos")}>
+            <Button
+              variant="outlined"
+              onClick={() => navigate("/pedidos")}
+              sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'error.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}
+            >
               Cancelar
             </Button>
             <Button
               type="submit"
-              variant="contained"
-              startIcon={guardando ? <CircularProgress size={20} color="inherit" /> : <Save />}
+              variant="outlined"
+              startIcon={guardando ? <CircularProgress size={20} color="primary" /> : <SaveOutlined />}
               disabled={guardando || isSubmitting}
+              sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'primary.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}
             >
               {guardando ? "Creando..." : "Crear Pedido"}
             </Button>

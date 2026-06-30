@@ -11,7 +11,8 @@ import {
   alpha,
 } from "@mui/material";
 import {
-  CheckCircle,
+  CheckCircleOutlined,
+  BuildOutlined,
   DeleteOutlined,
   RadioButtonUnchecked,
   ScienceOutlined,
@@ -73,13 +74,15 @@ export function TareaItem({ tarea, numero, onToggle, onEliminar, sustancias, des
               checked={completada}
               onChange={() => onToggle(tarea.id)}
               icon={<RadioButtonUnchecked />}
-              checkedIcon={<CheckCircle />}
+              checkedIcon={<CheckCircleOutlined />}
               color="success"
               disabled={deshabilitado}
               sx={{ p: 0.5 }}
             />
           </span>
         </Tooltip>
+
+        <BuildOutlined fontSize="small" sx={{ color: completada ? 'grey.300' : 'grey.500', flexShrink: 0 }} />
 
         <Typography
           variant="body2"
@@ -99,22 +102,23 @@ export function TareaItem({ tarea, numero, onToggle, onEliminar, sustancias, des
           size="small"
           color={completada ? "success" : "warning"}
           variant="outlined"
-          sx={{ fontWeight: 600, display: { xs: "none", sm: "flex" }, flexShrink: 0 }}
+          sx={{ fontWeight: 700, borderRadius: 1.5, display: { xs: "none", sm: "flex" }, flexShrink: 0 }}
         />
 
+        {!deshabilitado && (
         <Tooltip title="Eliminar tarea">
           <span>
             <IconButton
               size="small"
               className="delete-btn"
               onClick={() => onEliminar(tarea.id)}
-              disabled={deshabilitado}
               sx={{ opacity: 0, transition: "opacity 0.15s", color: "error.main", flexShrink: 0 }}
             >
               <DeleteOutlined fontSize="small" />
             </IconButton>
           </span>
         </Tooltip>
+        )}
       </Box>
 
       {sustancias && sustancias.length > 0 && !completada && (

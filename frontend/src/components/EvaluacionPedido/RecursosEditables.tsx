@@ -10,7 +10,7 @@ import {
   Typography,
   useTheme,
 } from "@mui/material";
-import { Delete as DeleteIcon, Save } from "@mui/icons-material";
+import { DeleteOutlined as DeleteIcon, SaveOutlined } from "@mui/icons-material";
 import { PrecisionManufacturingOutlined, Inventory2Outlined, ScienceOutlined } from "@mui/icons-material";
 import type { RecursoItem, VerificacionEquipo, VerificacionMaterial, VerificacionReactivo } from "../../types";
 import { formatearCantidad, sugerirRedondeoMultiplos } from "../../utils/formatearCantidad";
@@ -161,7 +161,7 @@ export function RecursosEditables({
   return (
     <>
       {recursos.map((recurso) => (
-        <Paper key={recurso.label} variant="outlined" sx={{ p: 3, mb: 3, borderRadius: 2 }}>
+        <Paper key={recurso.label} variant="outlined" sx={{ p: 3, mb: 3, borderRadius: 2, borderColor: 'grey.300' }}>
           <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 2 }}>
             {recurso.icon}
             <Typography variant="subtitle1" sx={{ fontWeight: 700, color: recurso.color }}>
@@ -214,7 +214,7 @@ export function RecursosEditables({
                       p: 1.5,
                       borderRadius: 1,
                       bgcolor: suficiente ? "transparent" : "error.lighter",
-                      border: `1px solid ${suficiente ? theme.palette.divider : theme.palette.error.main}`,
+                      border: `1px solid ${suficiente ? 'grey.300' : theme.palette.error.main}`,
                     }}
                   >
                     <Box sx={{ display: "flex", alignItems: "center", gap: 2, flexWrap: "wrap" }}>
@@ -247,7 +247,7 @@ export function RecursosEditables({
                             }
                           }}
                           onBlur={() => syncDraft(item.id)}
-                          sx={{ width: 80 }}
+                          sx={{ width: 80, '& .MuiOutlinedInput-notchedOutline': { borderColor: 'grey.300' }, '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: 'grey.400' }, '&.Mui-focused .MuiOutlinedInput-notchedOutline': { borderColor: 'primary.main' } }}
                         />
                       </Box>
 
@@ -265,9 +265,8 @@ export function RecursosEditables({
                     <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mt: 0.5 }}>
                       <Button
                         size="small"
-                        variant="contained"
-                        color="primary"
-                        startIcon={guardandoId === item.id ? <CircularProgress size={16} color="inherit" /> : <Save fontSize="small" />}
+                        variant="outlined"
+                        startIcon={guardandoId === item.id ? <CircularProgress size={16} color="inherit" /> : <SaveOutlined fontSize="small" />}
                         disabled={!editable || guardandoId === item.id || item.cantidad === item.cantidadOriginal}
                         onClick={async () => {
                           if (!editable) return;
@@ -333,7 +332,7 @@ export function RecursosEditables({
                             }, 5000);
                           }
                         }}
-                        sx={{ textTransform: "none" }}
+                        sx={{ textTransform: "none", bgcolor: 'white', borderColor: 'grey.300', fontWeight: 700 }}
                       >
                         Guardar cambio
                       </Button>
@@ -394,7 +393,7 @@ export function RecursosEditables({
                                 }, 5000);
                               }
                             }}
-                            sx={{ textTransform: "none" }}
+                            sx={{ textTransform: "none", bgcolor: 'white' }}
                           >
                             Eliminar
                           </Button>

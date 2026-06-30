@@ -2,26 +2,115 @@
 
 ## Implementado
 
-- **Unificar error de recursos obligatorios**: Se reemplazaron los 3 alerts individuales (equipos, materiales, reactivos) por un único mensaje de error global debajo de las secciones. El error desaparece automáticamente al agregar cualquier recurso.
-- **Renombrar "Administrar Personas" a "Administrar Usuarios"**: Se actualizó el título de la página, el ítem del navbar y los comentarios en types.ts y api.ts.
-- **Ocultar campo Rol al editar usuario**: El selector de Rol ahora solo se muestra al crear un usuario nuevo, no al editar. También se eliminó `rol` del payload de edición.
-- **Stock por edificio en evaluación de pedidos**: Al evaluar un pedido, el stock de equipos, materiales y reactivos ahora se filtra por el edificio del laboratorio asignado. Los equipos movibles cuentan para todos los edificios. Se refetchea el stock al cambiar el laboratorio. Se agregó soporte de `edificioId` a los endpoints de disponibilidad de materiales y reactivos.
-- **Corregir stock en evaluación: materiales/reactivos usan stock total**: Se corrigió el backend (`pedido.service.ts`) y el frontend (`useDisponibilidad.ts`) para que el stock de materiales y reactivos en la evaluación de pedidos se calcule sobre el stock total (todos los edificios), no filtrado por edificio. Solo los equipos mantienen el filtro por edificio.
-- **Fix secuencias PostgreSQL**: La seed inserta IDs fijos con `INSERT INTO usuarios (id, ...) VALUES (1, ...)` pero no reseteaba las secuencias `usuarios_id_seq` ni `actividad_id_seq`. Al crear un usuario desde el frontend, TypeORM generaba un `INSERT` sin ID explícito, la secuencia devolvía 1, y chocaba con el registro existente. Se agregaron los `setval` faltantes en `seed.ts` y se creó un script `fix-sequences.ts` que resetea todas las secuencias consultando el `MAX(id)` de cada tabla, sin necesidad de reseedear. Se ejecuta con `npm run fix-sequences`.
-- **Eliminar pantallas de inicio y redirigir a lista de pedidos**: Se eliminaron las 3 pantallas de inicio (GestorHome, DocenteHome, MantenimientoHome). Ahora todos los roles inician directamente en su lista de pedidos al hacer login. `getRoleHome()` devuelve la ruta de pedidos correspondiente. Se eliminó el ítem "Inicio" del Navbar, y "Pedidos" es ahora la primera opción. El título del AppBar también navega a la lista de pedidos. Los botones "Volver" de todas las páginas (via `getRoleHome()`) ahora apuntan a la lista de pedidos.
-- **Eliminar ArrowBack de páginas accesibles desde Navbar**: Se removieron todos los botones "Volver al inicio" con ArrowBack de las páginas que son accesibles directamente desde el Navbar (ListaPedidos, FormPedido, CalendarioReservas, GestionRecursos, GestionUsuarios). La navegación ahora se hace exclusivamente mediante el Navbar. Se limpiaron los imports no utilizados resultantes (`ArrowBack`, `getRoleHome`, `Button`, `useNavigate`).
-- **Quitar rol Gestor del formulario de creación de usuarios**: Se eliminó la opción "Gestor" del selector de roles al crear un usuario, ya que solo debe existir un usuario con ese rol. El filtro de la lista de usuarios conserva las 3 opciones.
-- **Corregir stock en evaluación: materiales/reactivos usan stock total**: Se corrigió el backend (`pedido.service.ts`) y el frontend (`useDisponibilidad.ts`) para que el stock de materiales y reactivos en la evaluación de pedidos se calcule sobre el stock total (todos los edificios), no filtrado por edificio. Solo los equipos mantienen el filtro por edificio.
-- **Guardar cambios de tareas post-clase solo en frontend**: En `TareasPedido.tsx`, el botón "Guardar cambios" para tareas de tipo `post-clase` ya no llama a `apiTareas.updateBatchEstado()`. Solo actualiza el estado local (`setGuardado`, `setLocalEstados`), evitando side effects innecesarios en el backend.
-- **Corregir usosRestantes en historial de equipos**: En `equipo.service.ts::decrementarUsos`, se llamaba a `createUso(equipoId, pedidoId)` pero la firma de `createUso` es `(equipoId, usosRestantes, pedidoId?)`. El `pedidoId` se pasaba como `usosRestantes`, guardando el ID del pedido (ej: 22) en vez del valor real de usos restantes (ej: 7). Se corrigió a `createUso(equipoId, equipo.usosRestantes, pedidoId)`.
-- **Quitar rol Gestor del filtro de usuarios**: Se eliminó la opción "Gestor" del `RadioGroup` de filtro por rol en `FiltroUsuariosDialog.tsx`. El formulario de creación ya no lo incluía, ahora tampoco aparece como opción de filtro en la página Administrar Usuarios.
-- **Ocultar usuarios con rol Gestor de la lista**: En `GestionUsuarios.tsx`, se agregó `if (u.rol === "Gestor") return false` en el `useMemo` de `filtrados` para que los usuarios Gestor no se muestren en la tabla ni en las cards de la página Administrar Usuarios.
-- **Mejorar disposición de etiquetas en agenda de uso**: En `ListaReservasDia.tsx`, se separaron visualmente los bloques de hora (Inicia), actividad, laboratorio/jornada/estado, y docente. Se usó un `Stack` con más `spacing` y mejor alineación responsive. En `PanelMetricasDia.tsx`, se aumentaron los gaps y margins entre los bloques de métricas (OCUPACIÓN GENERAL, grid 2x2, OCUPACIÓN DEL DÍA, jornadas) para una mejor legibilidad.
-- **Corregir títulos y disposición del modal de detalle del pedido**: En `DetalleReservaDialog.tsx`, se movió el estado chip arriba con más separación. Se reemplazó el label "Turno" suelto por la jornada integrada en la misma línea que el laboratorio. Se aumentó el `gap` del `Stack` principal y el `padding` de los papers (`p: 1.5` → `p: 2`). Se agregó `mt` a los valores para mejor jerarquía visual.
-- **Mejorar responsive del formulario de sustancias básicas**: En `RecursoDialog.tsx`, el Autocomplete + cantidad + botón "Agregar" ahora se apila verticalmente en mobile (`direction={{ xs: "column", sm: "row" }}`). La lista de sustancias vinculadas usa `flexWrap` para que no se desborde en pantallas chicas. Los anchors se adaptan con `width: { xs: "100%", sm: ... }`.
-- **Mejorar disposición de botones/título de Administrar Usuarios en mobile**: En `GestionUsuarios.tsx`, el header ahora se apila verticalmente en mobile (`flexDirection: { xs: "column", sm: "row" }`). Los botones (Crear, Filtrar, Ordenar) ocupan todo el ancho en mobile. El campo de búsqueda también se adapta al ancho completo en pantallas chicas.
-- **Hacer responsive la tabla de Gestión de Recursos**: En las 4 tablas (`RecursosTabla.tsx`, `EquiposTabla.tsx`, `LaboratoriosTabla.tsx`, `EdificiosTabla.tsx`), se oculta la tabla `<Table>` en mobile y se muestra un layout de cards apiladas en su lugar. Los botones de acción (Nuevo, Editar, Eliminar) ocupan todo el ancho en mobile. Los filtros y la búsqueda también se apilan verticalmente.
-- **Hacer responsive la tabla de Historial de Stock**: En `HistorialStockView.tsx`, la tabla de movimientos (`HistorialStockTabla`) ahora muestra cards en mobile y tabla en desktop. El filtro por edificio también se apila verticalmente en mobile.
-- **Hacer responsive la tabla de Historial de Equipos**: En `HistorialEquipo.tsx`, la tabla de cambios de equipo ahora muestra cards en mobile y tabla en desktop. El filtro por tipo de movimiento también se apila verticalmente en mobile.
-- **Hacer responsive las tablas de Post-Clase**: En `MaterialesDescarteTable.tsx` y `EquiposEstadoTable.tsx`, las tablas de descartes de materiales y estado de equipos ahora muestran cards en mobile y tabla en desktop, manteniendo las mismas acciones (registrar descarte, reportar estado, completar mantenimiento).
-- **Hacer responsive los modales de Post-Clase**: En `EstadoEquipoDialog.tsx` y `DescarteDialog.tsx`, los títulos y las acciones ahora usan `flexWrap`, apilando los botones verticalmente en mobile y manteniendo la disposición horizontal en desktop.
+- **Rediseño Navbar**: Fondo blanco, borde inferior `primary.main` de 3px (sin sombra), logo con ScienceIcon sobre círculo azul + "GestionLab", links grises con active azul + indicador tipo punto, avatar con iniciales, menú perfil con "Cerrar sesión" en rojo, drawer mobile consistente.
+
+### FormPedido / EdicionPedido
+- **Labels de InformacionPedido**: Color normal `grey.400`, disabled `grey.200`.
+- **Botones Cancelar / Crear Pedido / Guardar Cambios**: `variant="outlined"`, fondo blanco, borde `grey.300`, bold, rojo/azul.
+- **FormPedido**: Título con icono `PostAddOutlined`, `Paper` con `p: 4`, `borderRadius: 2`.
+- **SeccionRecursosForm**: Cards `grey.300`/white con `borderRadius: 1.5`, botón "Agregar" outlined verde (`success.main`) con `size="small"` y `fontSize: '0.75rem'`, espaciado reducido.
+- **ModalAgregarRecurso**: Botones Cancelar/Agregar outlined `grey.300` (rojo/azul), título `fontWeight: 700`, inputs con borde `grey.300`.
+- **"Modo de creación"** en `primary.main`.
+- **Mensajes disabled**: "Seleccione fecha y jornada..." y "Seleccione un laboratorio..." como `Alert severity="info"` con `InfoOutlined`, compactos (`width: fit-content`, `py: 0`, `px: 0.75`).
+- **"Actividad Predefinida" select**: `value={selectedActividadId || ""}` para que label flote solo al interactuar; "Seleccionar actividad..." en `grey.400`.
+- **Botones "Agregar"**: `textTransform: 'none'` para evitar uppercase de MUI.
+- **Títulos de secciones** (Equipos Necesarios, Materiales, Reactivos): colores token (`equipos.main`, `materiales.main`, `reactivos.main`).
+
+### Autenticación
+- **Login backend**: Agregado `relations: ['personalMantenimiento']` en `findByEmailWithPassword`.
+- **Frontend auth**: Agregado `nombre`, `apellido` a `AuthResponse['user']` y `AppUser`. `docenteNombre` mapeado como `"${nombre} ${apellido}"`.
+
+### Navbar
+- Fondo blanco, borde inferior `primary.main` de 3px, sin sombra.
+- Active indicator: punto azul de 6px absolutamente posicionado (`bottom: 4, left: '50%', transform: 'translateX(-50%)'`).
+- Avatar redondo: iniciales del nombre+apellido (Docente/Mantenimiento) o "A" (Gestor), `primary.main`.
+- Menú perfil: "ADMIN" para Gestor, "Nombre Apellido" para Docente/Mantenimiento.
+- Drawer móvil: perfil + rol + "Cerrar sesión" en rojo.
+- `isActive` para `/docente/mis-pedidos`: solo coincide con esa ruta.
+
+### GestionUsuarios
+- Tabla con cabecera uppercase `primary.main`, `grey.50` row, stripes pares `grey.50`, bordes `grey.100`.
+- Botones Crear/Filtrar/Ordenar outlined con fondo blanco y borde `grey.300`.
+- `EditIcon` en `primary.main` (azul, luego cambiado a `secondary.main` violeta).
+- `VisibilityOffIcon`/`VisibilityIcon` en `error.main` (rojo).
+- `UserFormDialog`: ojos de contraseña en `primary.main` (azul).
+
+### GestionRecursos
+- Tablas con cabecera uppercase `primary.main`, stripes `grey.50`, bordes `grey.100`.
+- Chips con `borderColor: 'grey.300'`, stock chips `variant="outlined"` transparentes.
+- Botones +/- reemplazados por `AddOutlined`/`RemoveOutlined`.
+- RecursoDialog: `DeleteOutlined` en `color="error"` (rojo) en sustancias básicas.
+
+### ListaPedidos
+- Cabecera con fondo blanco, texto `primary.main`, borde inferior `grey.300`.
+
+### DetallePedido
+- Papers con `borderColor: 'grey.300'`, cabeceras fondo blanco/texto `primary.main`/borde `grey.300`.
+- Chips `borderRadius: 1.5`.
+- Labels de campos en `fontWeight: 600`.
+- Chips de ítems/unidades eliminados de cabecera "Recursos solicitados".
+
+### TareasPedido
+- Cabeceras fondo blanco/texto `primary.main`/borde `grey.300`.
+- Chips `borderRadius: 1.5`/`borderColor: grey.300`.
+- Botón Guardar outlined con fondo blanco.
+- Progreso Paper con borde `grey.300`.
+- Empty states en `grey.300`/`grey.500`.
+- "Guardar cambios" habilitado solo cuando **todas** las tareas están completadas.
+- Fila "Completar todas" al final de la checklist: checkbox azul, icono `BuildOutlined` azul, texto azul.
+- **"Completar todas" desaparece al guardar**: La fila se oculta completamente (`!guardado[tipoActivo]`) luego de guardar.
+- **Post-Clase**: Tooltip en Post-Clase deshabilitado solo para Mantenimiento. Gestor siempre ve Post-Clase habilitado.
+- **TareaItem**: Chips `borderRadius: 1.5`, `fontWeight: 700`. Icono `BuildOutlined` entre checkbox y descripción. Tacho de basura desaparece al guardar (`!deshabilitado`).
+
+### PostClase dashboard
+- Papers con `borderColor: "grey.300"`, cabeceras fondo blanco/texto `primary.main`/borde inferior `grey.300`.
+- Tablas con cabecera uppercase color `grey.700` sobre fondo blanco.
+- Chips con `borderRadius: 1.5` y `borderColor: "grey.300"`.
+- Botones outlined con fondo blanco y borde `grey.300`, `textTransform: 'none'`, `fontWeight: 700`.
+- Dialogs con `fontWeight: 700` en títulos.
+- **Columnas alineadas entre tablas**: `30%/10%/35%/25%` en `MaterialesDescarteTable` para coincidir con `EquiposEstadoTable`.
+
+### HistorialStock
+- Tabla uppercase `primary.main`, stripes `grey.50`.
+- Chips `borderRadius: 1.5`/`borderColor: grey.300`.
+- Paper `borderColor: grey.300`.
+- Botón "Descargar PDF" outlined + bold.
+- Filtro input `grey.300`.
+- Cards resumen `borderColor: grey.300`.
+- Desglose por edificio migrado de cards a tabla con cabecera `primary.main`, stripes `grey.50`.
+
+### HistorialEquipo
+- Breadcrumbs eliminados.
+- Botón "Descargar PDF" outlined + bold.
+- Cards info fondo blanco `grey.300`.
+- Filtro `grey.300`.
+- Tabla uppercase `primary.main` + stripes + chips.
+- Mobile cards chips `borderRadius: 1.5`.
+
+### HistorialCambios
+- Paper y borde header `grey.300`.
+
+### DetallesGenerales
+- Paper con `borderColor: 'grey.300'`, cabecera fondo blanco/texto `primary.main`.
+
+### ResumenTipos
+- `borderColor: grey.300`, chips `borderRadius: 1.5`/`borderColor: grey.300`, título `primary.main`.
+
+### SeccionRecursos
+- Sub-cabeceras con `borderRadius: 0`, `fontWeight: 700`.
+- Filas con `borderColor: 'grey.100'`.
+
+### EvaluacionPedido
+- Todos los sub-componentes con estética unificada:
+  - EncabezadoEvaluacionPedido: chip `borderRadius: 1.5`.
+  - SeccionDisponibilidadPedido: Paper `grey.300`, título `primary.main`.
+  - PanelDisponibilidad: Papers `grey.300`, chips `borderRadius: 1.5`, bordes `grey.300`.
+  - SelectorLaboratorio: Paper fondo blanco, input `grey.300`, botón "Guardar cambio" outlined.
+  - RecursosEditables: Papers `grey.300`, botones outlined, inputs `grey.300`.
+  - JustificacionEvaluacion: Paper/título/input con `grey.300`.
+  - AccionesEvaluacion: Paper `grey.300`, "Volver" outlined, `textTransform: 'none'` + bold.
+  - Modales: botones outlined `grey.300`, `textTransform: 'none'`.
+
+### EditOutlined violeta global
+- Todos los iconos de lápiz (`EditOutlined`/`EditIcon`) usan `secondary.main` (violeta) en: MaterialesDescarteTable, EquiposEstadoTable, DescarteDialog, HistorialCambios, RecursosTabla, EdificiosTabla, LaboratoriosTabla, EquiposTabla, SeccionRecursosForm, GestionUsuarios, UserTable. (ListaPedidos ya estaba en `secondary`.)
+

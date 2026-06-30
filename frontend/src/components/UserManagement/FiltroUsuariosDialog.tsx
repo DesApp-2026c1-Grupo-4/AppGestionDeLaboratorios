@@ -64,7 +64,7 @@ export function FiltroUsuariosDialog({
         },
       }}
     >
-      <DialogTitle>Filtrar usuarios</DialogTitle>
+      <DialogTitle sx={{ fontWeight: 700, pb: 1 }}>Filtrar usuarios</DialogTitle>
       <Divider />
       <DialogContent sx={{ pt: 3 }}>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
@@ -79,9 +79,10 @@ export function FiltroUsuariosDialog({
             row
             value={rolInput}
             onChange={(e) => setRolInput(e.target.value)}
+            sx={{ '& .MuiFormControlLabel-label': { fontWeight: 500, color: 'grey.600' } }}
           >
-            <FormControlLabel value="Docente" control={<Radio />} label="Docente" />
-            <FormControlLabel value="Mantenimiento" control={<Radio />} label="Mantenimiento" />
+            <FormControlLabel value="Docente" control={<Radio size="small" sx={{ '&.Mui-checked': { color: 'primary.main' } }} />} label="Docente" />
+            <FormControlLabel value="Mantenimiento" control={<Radio size="small" sx={{ '&.Mui-checked': { color: 'primary.main' } }} />} label="Mantenimiento" />
           </RadioGroup>
         </FormControl>
 
@@ -95,25 +96,34 @@ export function FiltroUsuariosDialog({
             row
             value={estadoInput}
             onChange={(e) => setEstadoInput(e.target.value)}
+            sx={{ '& .MuiFormControlLabel-label': { fontWeight: 500, color: 'grey.600' } }}
           >
-            <FormControlLabel value="activo" control={<Radio />} label="Activo" />
-            <FormControlLabel value="inactivo" control={<Radio />} label="Inactivo" />
+            <FormControlLabel value="activo" control={<Radio size="small" sx={{ '&.Mui-checked': { color: 'primary.main' } }} />} label="Activo" />
+            <FormControlLabel value="inactivo" control={<Radio size="small" sx={{ '&.Mui-checked': { color: 'primary.main' } }} />} label="Inactivo" />
           </RadioGroup>
         </FormControl>
       </DialogContent>
       <Divider />
       <DialogActions sx={{ px: 3, py: 2 }}>
-        <Button onClick={onClose} color="inherit" sx={{ textTransform: "none" }}>
+        <Button
+          onClick={onClose}
+          variant="outlined"
+          sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'error.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}
+        >
           Cancelar
         </Button>
-        <Button onClick={handleLimpiar} color="inherit" sx={{ textTransform: "none" }}>
+        <Button
+          onClick={handleLimpiar}
+          variant="outlined"
+          sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'grey.700', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}
+        >
           Limpiar
         </Button>
         <Button
           onClick={handleAplicar}
-          variant="contained"
-          sx={{ textTransform: "none" }}
+          variant="outlined"
           disabled={!rolInput && !estadoInput}
+          sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'primary.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}
         >
           Aplicar
         </Button>

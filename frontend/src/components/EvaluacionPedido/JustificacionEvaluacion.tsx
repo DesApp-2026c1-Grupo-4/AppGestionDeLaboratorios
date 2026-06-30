@@ -16,8 +16,8 @@ export function JustificacionEvaluacion({ justificacionInicial, accionPendiente,
   const showError = (accionPendiente === "rechazado" && !justificacionInicial.trim()) || errorSinJustificacion;
 
   return (
-    <Paper variant="outlined" sx={{ p: 3, mb: 4, borderRadius: 2 }}>
-      <Typography variant="h6" sx={{ mb: 2, fontWeight: 700 }}>
+    <Paper variant="outlined" sx={{ p: 3, mb: 4, borderRadius: 2, borderColor: 'grey.300' }}>
+      <Typography variant="subtitle1" sx={{ mb: 2, fontWeight: 700, color: 'primary.main' }}>
         Justificación de Evaluación
       </Typography>
       <Typography variant="body2" sx={{ color: "text.secondary", mb: 2 }}>
@@ -39,6 +39,7 @@ export function JustificacionEvaluacion({ justificacionInicial, accionPendiente,
             : ""
         }
         placeholder="Ej: El laboratorio seleccionado no cuenta con la capacidad suficiente..."
+        sx={{ '& .MuiOutlinedInput-notchedOutline': { borderColor: 'grey.300' }, '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: 'grey.400' }, '&.Mui-focused .MuiOutlinedInput-notchedOutline': { borderColor: 'primary.main' }, '& .MuiOutlinedInput-input': { color: 'grey.700' }, '& .MuiInputLabel-root': { color: 'grey.400' }, '& .MuiInputLabel-root.Mui-focused': { color: 'primary.main' } }}
       />
     </Paper>
   );

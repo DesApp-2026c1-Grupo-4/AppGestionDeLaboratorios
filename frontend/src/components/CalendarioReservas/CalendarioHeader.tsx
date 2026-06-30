@@ -1,8 +1,8 @@
 import {
-  ApartmentRounded,
-  ArrowBack,
-  ChevronLeft,
-  ChevronRight,
+  ArrowBackOutlined,
+  CalendarMonthOutlined,
+  ChevronLeftOutlined,
+  ChevronRightOutlined,
 } from "@mui/icons-material";
 import { Box, IconButton, Paper, Stack, Tooltip, Typography } from "@mui/material";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
@@ -30,17 +30,15 @@ export function CalendarioHeader({
         <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
           {onBack && (
             <IconButton size="small" onClick={onBack} sx={{ mr: 0.5 }}>
-              <ArrowBack />
+              <ArrowBackOutlined />
             </IconButton>
           )}
-          <Box sx={{ bgcolor: "primary.main", p: 1, borderRadius: 1, color: "white" }}>
-            <ApartmentRounded />
-          </Box>
+          <CalendarMonthOutlined color="primary" sx={{ fontSize: 28 }} />
           <Box>
-            <Typography variant="h6" sx={{ fontWeight: 700 }}>
+            <Typography variant="h6" sx={{ fontWeight: 700, lineHeight: 1.2 }}>
               Calendario de pedidos
             </Typography>
-            <Typography variant="caption" sx={{ color: "text.secondary" }}>
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
               {currentMonthName}
             </Typography>
           </Box>
@@ -59,7 +57,7 @@ export function CalendarioHeader({
           <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
             <Tooltip title="Semana anterior">
               <IconButton size="small" onClick={onPreviousWeek}>
-                <ChevronLeft />
+                <ChevronLeftOutlined />
               </IconButton>
             </Tooltip>
             <Box sx={{ px: 2, textAlign: "center", minWidth: 120 }}>
@@ -72,7 +70,7 @@ export function CalendarioHeader({
             </Box>
             <Tooltip title="Semana siguiente">
               <IconButton size="small" onClick={onNextWeek}>
-                <ChevronRight />
+                <ChevronRightOutlined />
               </IconButton>
             </Tooltip>
           </Stack>

@@ -1,5 +1,5 @@
 import { useNavigate, useParams } from "react-router-dom";
-import { Box, Breadcrumbs, Typography } from "@mui/material";
+import { Box } from "@mui/material";
 import { useState } from "react";
 import { useHistorialStock } from "../hooks/useHistorialStock";
 import { buildHistorialStockPdf } from "../utils/historialStock";
@@ -25,7 +25,6 @@ export function HistorialStock() {
   const esReactivoConPrep = historial.recurso?.requierePreparacion === true;
 
   const handleVolver = () => navigate("/gestion-recursos");
-  const handleInicio = () => navigate("/");
 
   const handleDescargarPdf = () => {
     if (!historial.recurso || !historial.esPermitido) return;
@@ -68,24 +67,6 @@ export function HistorialStock() {
 
   return (
     <Box sx={{ maxWidth: 980, mx: "auto", px: { xs: 2, sm: 3 }, py: 4 }}>
-      <Breadcrumbs sx={{ mb: 2 }}>
-        <Typography
-          color="inherit"
-          sx={{ cursor: "pointer", "&:hover": { textDecoration: "underline" } }}
-          onClick={handleInicio}
-        >
-          Inicio
-        </Typography>
-        <Typography
-          color="inherit"
-          sx={{ cursor: "pointer", "&:hover": { textDecoration: "underline" } }}
-          onClick={handleVolver}
-        >
-          Gestión de recursos
-        </Typography>
-        <Typography color="text.primary">Historial de stock</Typography>
-      </Breadcrumbs>
-
       <HistorialStockHeader
         recurso={historial.recurso}
         edificios={historial.edificiosDisponibles.map(e => e.nombre)}

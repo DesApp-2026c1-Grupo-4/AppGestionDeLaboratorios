@@ -13,15 +13,15 @@ import {
   useTheme,
 } from "@mui/material";
 import {
-  ArrowBack,
+  ArrowBackOutlined,
   BiotechOutlined,
-  CheckCircle,
-  ContentCopy,
+  CheckCircleOutlined,
+  ContentCopyOutlined,
   Inventory2Outlined,
   PrecisionManufacturingOutlined,
   ScienceOutlined,
-  AssignmentTurnedIn,
-  Build,
+  AssignmentTurnedInOutlined,
+  BuildOutlined,
 } from "@mui/icons-material";
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
@@ -158,18 +158,12 @@ export function DetallePedido() {
     },
   ];
 
-  const totalItems    = secciones.reduce((acc, s) => acc + (s.items?.length ?? 0), 0);
-  const totalUnidades = secciones.reduce(
-    (acc, s) => acc + s.items.reduce((a: number, r) => a + r.cantidad, 0),
-    0
-  );
-
   return (
     <Box sx={{ maxWidth: 900, mx: "auto", px: { xs: 2, sm: 3 }, py: 4 }}>
       <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mb: 3 }}>
         <Tooltip title="Volver">
-          <IconButton onClick={handleVolver} size="small" data-testid="volver-button">
-            <ArrowBack fontSize="small" />
+          <IconButton onClick={handleVolver} size="small" data-testid="volver-button" sx={{ color: 'grey.600' }}>
+            <ArrowBackOutlined fontSize="small" />
           </IconButton>
         </Tooltip>
 
@@ -182,12 +176,12 @@ export function DetallePedido() {
               label={estadoInfo.label}
               color={estadoInfo.color}
               size="small"
-              sx={{ fontWeight: 600 }}
+              sx={{ fontWeight: 700, borderRadius: 1.5 }}
             />
           </Box>
 
           <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, mt: 0.5 }}>
-            <Typography variant="caption" color="text.secondary">
+            <Typography variant="caption" color="grey.400">
               #{id}
             </Typography>
             <Tooltip title="Copiar ID">
@@ -196,7 +190,7 @@ export function DetallePedido() {
                 sx={{ p: 0.25 }}
                 onClick={() => void navigator.clipboard.writeText(String(id))}
               >
-                <ContentCopy sx={{ fontSize: 12 }} />
+                <ContentCopyOutlined sx={{ fontSize: 12, color: 'grey.400' }} />
               </IconButton>
             </Tooltip>
           </Box>
@@ -206,7 +200,7 @@ export function DetallePedido() {
       <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
         <DetallesGenerales pedido={pedido} />
         {mostrarPersonalMantenimiento && (
-          <Paper variant="outlined" sx={{ borderRadius: 2, overflow: "hidden" }}>
+          <Paper variant="outlined" sx={{ borderRadius: 2, overflow: "hidden", borderColor: 'grey.300' }}>
             <Box
               sx={{
                 px: 3,
@@ -218,7 +212,7 @@ export function DetallePedido() {
                 gap: 1,
               }}
             >
-              <Build fontSize="small" />
+              <BuildOutlined fontSize="small" />
               <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
                 Personal de Mantenimiento
               </Typography>
@@ -231,52 +225,52 @@ export function DetallePedido() {
           </Paper>
         )}
         {mostrarJustificacion && (
-          <Paper variant="outlined" sx={{ borderRadius: 2, overflow: "hidden" }}>
+          <Paper variant="outlined" sx={{ borderRadius: 2, overflow: "hidden", borderColor: 'grey.300' }}>
             <Box
               sx={{
                 px: 3,
                 py: 2,
-                bgcolor: "primary.main",
-                color: "primary.contrastText",
+                bgcolor: "white",
+                color: "primary.main",
                 display: "flex",
                 alignItems: "center",
                 gap: 1,
+                borderBottom: "1px solid",
+                borderColor: "grey.300",
               }}
             >
-              <AssignmentTurnedIn fontSize="small" />
+              <AssignmentTurnedInOutlined fontSize="small" />
               <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
                 Justificación de Evaluación
               </Typography>
             </Box>
             <Box sx={{ p: 3 }}>
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="body2" color="grey.700">
                 {pedido.justificacion}
               </Typography>
             </Box>
           </Paper>
         )}
 
-        <Paper variant="outlined" sx={{ borderRadius: 2, overflow: "hidden" }}>
+        <Paper variant="outlined" sx={{ borderRadius: 2, overflow: "hidden", borderColor: 'grey.300' }}>
           <Box
             sx={{
               px: 3,
               py: 2,
+              bgcolor: "white",
+              color: "primary.main",
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
               borderBottom: "1px solid",
-              borderColor: "divider",
+              borderColor: "grey.300",
             }}
           >
             <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-              <BiotechOutlined fontSize="small" color="action" />
+              <BiotechOutlined fontSize="small" />
               <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
                 Recursos solicitados
               </Typography>
-            </Box>
-            <Box sx={{ display: "flex", gap: 1 }}>
-              <Chip label={`${totalItems} ítems`}     size="small" variant="outlined" />
-              <Chip label={`${totalUnidades} unidades`} size="small" variant="outlined" color="primary" />
             </Box>
           </Box>
 
@@ -296,7 +290,7 @@ export function DetallePedido() {
               justifyContent: "flex-end",
               alignItems: "center",
               borderTop: "1px solid",
-              borderColor: "divider",
+              borderColor: "grey.300",
               bgcolor: "grey.50",
               gap: 3,
               flexWrap: "wrap",
@@ -305,7 +299,7 @@ export function DetallePedido() {
             {secciones.map((s) => (
               <Box key={s.titulo} sx={{ display: "flex", gap: 0.75, alignItems: "center" }}>
                 <Box sx={{ color: s.color, display: "flex" }}>{s.icon}</Box>
-                <Typography variant="caption" color="text.secondary">
+                <Typography variant="caption" color="grey.600" sx={{ fontWeight: 500 }}>
                   {s.titulo}:{" "}
                   <strong>{s.items.reduce((acc, r) => acc + r.cantidad, 0)} uds.</strong>
                 </Typography>
@@ -315,9 +309,9 @@ export function DetallePedido() {
             <Divider orientation="vertical" flexItem />
 
             <Box sx={{ display: "flex", gap: 0.75, alignItems: "center" }}>
-              <CheckCircle fontSize="small" color="success" />
-              <Typography variant="caption" color="text.secondary">
-                Total: <strong>{totalUnidades} uds.</strong>
+              <CheckCircleOutlined fontSize="small" color="success" />
+              <Typography variant="caption" color="grey.600" sx={{ fontWeight: 500 }}>
+                Total: <strong>{secciones.reduce((acc, s) => acc + s.items.reduce((a, r) => a + r.cantidad, 0), 0)} uds.</strong>
               </Typography>
             </Box>
           </Box>

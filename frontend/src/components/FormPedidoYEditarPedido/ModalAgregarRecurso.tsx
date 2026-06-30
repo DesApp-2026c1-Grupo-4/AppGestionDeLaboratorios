@@ -92,8 +92,10 @@ export function ModalAgregarRecurso({
         },
       }}
     >
-      <DialogTitle>Agregar {titulo}</DialogTitle>
-      <DialogContent>
+      <DialogTitle sx={{ fontWeight: 700, pb: 1 }}>
+        Agregar {titulo}
+      </DialogTitle>
+      <DialogContent sx={{ '& .MuiOutlinedInput-root fieldset': { borderColor: 'grey.300' }, '& .MuiOutlinedInput-root:hover fieldset': { borderColor: 'grey.400' } }}>
         <Box sx={{ display: "flex", flexDirection: "column", gap: 3, mt: 1 }}>
           <TextField
             select
@@ -119,7 +121,7 @@ export function ModalAgregarRecurso({
                     size="small" 
                     color={stockPorRecurso[r.id] ? "success" : "error"}
                     variant="outlined"
-                    sx={{ ml: 2 }}
+                    sx={{ ml: 2, fontWeight: 600, borderRadius: 1.5 }}
                   />
                 </Box>
               </MenuItem>
@@ -140,12 +142,19 @@ export function ModalAgregarRecurso({
           )}
         </Box>
       </DialogContent>
-      <DialogActions>
-        <Button onClick={handleClose}>Cancelar</Button>
+      <DialogActions sx={{ px: 3, pb: 2 }}>
+        <Button
+          onClick={handleClose}
+          variant="outlined"
+          sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'error.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}
+        >
+          Cancelar
+        </Button>
         <Button
           onClick={handleConfirm}
-          variant="contained"
+          variant="outlined"
           disabled={!recursoSeleccionado}
+          sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'primary.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}
         >
           Agregar
         </Button>
