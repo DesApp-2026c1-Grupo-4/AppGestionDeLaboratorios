@@ -196,6 +196,7 @@ export interface StockRecurso {
     sustanciaId: number;
     nombre: string;
     cantidadPorUnidad: number;
+    unidad?: string;
     stockActual: number;
   }[];
 }

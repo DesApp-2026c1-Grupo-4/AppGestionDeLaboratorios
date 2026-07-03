@@ -123,22 +123,24 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear
           searchValue={busqueda}
           onSearchChange={setBusqueda}
           searchPlaceholder={`Buscar ${tipoLabel.toLowerCase()}...`}
-          grupos={tipoId !== "sustancia_basica" ? [
-            {
-              titulo: "Preparación previa",
-              opciones: [
-                { label: "Con prep.", value: "con_prep" },
-                { label: "Sin prep.", value: "sin_prep" },
-              ],
-            },
-            ...(tipoId !== "reactivo" ? [{
-              titulo: "Reutilizable",
-              opciones: [
-                { label: "Reutilizable", value: "reutilizable" },
-                { label: "No reutilizable", value: "no_reutilizable" },
-              ],
-            }] : []),
-          ] : []}
+          grupos={tipoId === "material"
+            ? [{
+                titulo: "Reutilizable",
+                opciones: [
+                  { label: "Reutilizable", value: "reutilizable" },
+                  { label: "No reutilizable", value: "no_reutilizable" },
+                ],
+              }]
+            : tipoId === "reactivo"
+            ? [{
+                titulo: "Preparación previa",
+                opciones: [
+                  { label: "Con prep.", value: "con_prep" },
+                  { label: "Sin prep.", value: "sin_prep" },
+                ],
+              }]
+            : []
+          }
           valoresFiltros={[...filtroPrep, ...filtroReutilizable]}
           onFiltroChange={(vals) => {
             const prep = vals.filter(v => v === "con_prep" || v === "sin_prep");
@@ -167,7 +169,7 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear
             <TableHead>
               <TableRow sx={{ bgcolor: "grey.50" }}>
                 <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }}>Nombre</TableCell>
-                {tipoId !== "sustancia_basica" && <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }} align="center">Prep. previa</TableCell>}
+                {tipoId === "reactivo" && <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }} align="center">Prep. previa</TableCell>}
                 {tipoId !== "sustancia_basica" && tipoId !== "reactivo" && <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }} align="center">Reutilizable</TableCell>}
                 <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }} align="center">Stock</TableCell>
                 <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }} align="right">Acciones</TableCell>
@@ -176,7 +178,7 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear
             <TableBody>
               {filtrados.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={tipoId !== "sustancia_basica" ? 5 : 3} sx={{ textAlign: "center", py: 4, color: "text.secondary" }}>
+                  <TableCell colSpan={tipoId !== "sustancia_basica" ? 4 : 3} sx={{ textAlign: "center", py: 4, color: "text.secondary" }}>
                     Sin {tipoLabel.toLowerCase()}s registrados.
                   </TableCell>
                 </TableRow>
@@ -189,7 +191,7 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear
                         <Typography variant="body2" sx={{ fontWeight: 500 }}>{r.nombre}</Typography>
                         <Typography variant="caption" color="text.disabled">ID #{r.id}</Typography>
                       </TableCell>
-                      {tipoId !== "sustancia_basica" && (
+                      {tipoId === "reactivo" && (
                         <TableCell align="center">
                           {r.requiere_preparacion
                             ? <Chip label="Sí" size="small" color="warning" variant="outlined" sx={{ fontWeight: 700, borderRadius: 1.5, borderColor: 'grey.300' }} />
@@ -321,7 +323,7 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear
                   </Box>
                 </Box>
                 <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, alignItems: "center" }}>
-                  {tipoId !== "sustancia_basica" && (
+                  {tipoId === "reactivo" && (
                     r.requiere_preparacion
                       ? <Chip label="Con prep." size="small" color="warning" variant="outlined" />
                       : <Chip label="Sin prep." size="small" variant="outlined" />

@@ -69,20 +69,23 @@ export function GestionUsuarios() {
   const haySortActivo = sortField !== "creadoEn" || sortDirection !== "asc";
 
   useEffect(() => {
-    cargarUsuarios();
-  }, []);
-
-  async function cargarUsuarios() {
-    setLoading(true);
-    try {
-      const data = await apiUsuarios.getAll();
-      setUsuarios(data);
-    } catch {
-      mostrarSnackbar("Error al cargar usuarios", "error");
-    } finally {
-      setLoading(false);
-    }
-  }
+    let cancelled = false;
+    (async () => {
+      try {
+        const data = await apiUsuarios.getAll();
+        if (!cancelled) {
+          setUsuarios(data);
+          setLoading(false);
+        }
+      } catch {
+        if (!cancelled) {
+          mostrarSnackbar("Error al cargar usuarios", "error");
+          setLoading(false);
+        }
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [mostrarSnackbar]);
 
   const filtrados = useMemo(() => {
     return usuarios.filter((u) => {
@@ -130,20 +133,20 @@ export function GestionUsuarios() {
       const nuevo = await apiUsuarios.create(data);
       setUsuarios((prev) => [...prev, nuevo]);
       mostrarSnackbar("Usuario creado correctamente", "success");
-    } catch (err: any) {
-      const msg = err?.response?.data?.message || "Error al crear usuario";
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || "Error al crear usuario";
       mostrarSnackbar(msg, "error");
     }
   }
 
-  async function handleEditar(data: any, id?: number) {
+  async function handleEditar(data: Parameters<typeof apiUsuarios.create>[0], id?: number) {
     if (!id) return;
     try {
       const actualizado = await apiUsuarios.update(id, data);
       setUsuarios((prev) => prev.map((u) => (u.id === id ? actualizado : u)));
       mostrarSnackbar("Usuario actualizado correctamente", "success");
-    } catch (err: any) {
-      const raw = err?.response?.data?.message;
+    } catch (err: unknown) {
+      const raw = (err as { response?: { data?: { message?: string | string[] } } })?.response?.data?.message;
       const msg = Array.isArray(raw) ? raw.join(". ") : raw || "Error al actualizar usuario";
       mostrarSnackbar(msg, "error");
     }

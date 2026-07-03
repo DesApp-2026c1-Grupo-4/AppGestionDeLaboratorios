@@ -232,7 +232,7 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
       <Box sx={{ minHeight: "100vh", backgroundColor: "background.default", py: 5 }}>
         <Container maxWidth="lg">
           <Box sx={{ mb: 4 }}>
-            <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+              <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 1 }}>
               <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
                 <AssignmentOutlinedIcon color="primary" sx={{ fontSize: 28 }} />
                 <Box>

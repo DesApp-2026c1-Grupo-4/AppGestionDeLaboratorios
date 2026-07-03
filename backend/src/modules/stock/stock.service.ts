@@ -478,6 +478,7 @@ export class StockService {
                 sustanciaId: v.sustanciaId,
                 nombre: v.sustancia?.nombre,
                 cantidadPorUnidad: v.cantidad,
+                unidad: v.sustancia?.unidad ?? 'unidades',
                 stockActual: stockSustancia,
               };
             }),

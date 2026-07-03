@@ -120,8 +120,8 @@ function StockByEdificioDialogContent({ recurso, stockEntries, edificios, initia
                       {derivado.sustancias.map((s) => (
                         <TableRow key={s.sustanciaId}>
                           <TableCell>{s.nombre}</TableCell>
-                          <TableCell align="center">{s.cantidadPorUnidad}</TableCell>
-                          <TableCell align="right">{s.stockActual}</TableCell>
+                          <TableCell align="center">{s.cantidadPorUnidad} {s.unidad ?? ''}</TableCell>
+                          <TableCell align="right">{s.stockActual} {s.unidad ?? ''}</TableCell>
                         </TableRow>
                       ))}
                     </TableBody>

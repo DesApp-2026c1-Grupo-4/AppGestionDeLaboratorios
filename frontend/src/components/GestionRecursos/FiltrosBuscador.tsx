@@ -34,6 +34,7 @@ export function FiltrosBuscador({
 
   const handleOpenDialog = () => {
     setFiltrosSeleccionados(valoresFiltros);
+    (document.activeElement as HTMLElement)?.blur();
     setDialogOpen(true);
   };
 
@@ -152,18 +153,20 @@ export function FiltrosBuscador({
           ))}
         </DialogContent>
         <Divider />
-        <DialogActions sx={{ px: 3, py: 2 }}>
+        <DialogActions sx={{ px: 3, py: 2, flexDirection: { xs: "column", sm: "row" }, gap: 1, '& > :not(:last-child)': { sm: { mr: 1 } } }}>
           <Button
             onClick={handleLimpiarFiltros}
             variant="outlined"
+            fullWidth={true}
             sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'grey.700', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}
           >
             Limpiar todo
           </Button>
-          <Box sx={{ flex: 1 }} />
+          <Box sx={{ flex: 1, display: { xs: "none", sm: "block" } }} />
           <Button
             onClick={handleCloseDialog}
             variant="outlined"
+            fullWidth={true}
             sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'error.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}
           >
             Cancelar
@@ -171,6 +174,7 @@ export function FiltrosBuscador({
           <Button
             onClick={handleApply}
             variant="outlined"
+            fullWidth={true}
             sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'primary.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}
           >
             Aplicar filtros

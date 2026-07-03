@@ -9,6 +9,7 @@ import {
   ListItem,
   ListItemButton,
   ListItemText,
+  ListItemIcon,
   Box,
   Button,
   Avatar,
@@ -20,6 +21,11 @@ import {
 } from '@mui/material';
 import MenuIcon from '@mui/icons-material/MenuOutlined';
 import ScienceIcon from '@mui/icons-material/ScienceOutlined';
+import AssignmentOutlinedIcon from '@mui/icons-material/AssignmentOutlined';
+import AddCircleOutlineOutlinedIcon from '@mui/icons-material/AddCircleOutlineOutlined';
+import CalendarMonthOutlinedIcon from '@mui/icons-material/CalendarMonthOutlined';
+import Inventory2OutlinedIcon from '@mui/icons-material/Inventory2Outlined';
+import AdminPanelSettingsOutlinedIcon from '@mui/icons-material/AdminPanelSettingsOutlined';
 import LogoutOutlinedIcon from '@mui/icons-material/LogoutOutlined';
 import { useNavigate, useLocation, Link as RouterLink } from 'react-router-dom';
 import { getCurrentUser } from '../utils/auth';
@@ -59,23 +65,23 @@ export function Navbar() {
   const handleProfileClick = (event: React.MouseEvent<HTMLElement>) => setAnchorEl(event.currentTarget);
   const handleProfileClose = () => setAnchorEl(null);
 
-  const menuItems: NavItem[] = [];
+  const menuItems: (NavItem & { icon?: React.ReactNode })[] = [];
 
   if (currentUser) {
     if (currentUser.role === 'Docente') {
       menuItems.push(
-        { text: 'Pedidos', href: '/docente/mis-pedidos' },
-        { text: 'Nuevo Pedido', href: '/docente/nuevo' }
+        { text: 'Pedidos', href: '/docente/mis-pedidos', icon: <AssignmentOutlinedIcon /> },
+        { text: 'Nuevo Pedido', href: '/docente/nuevo', icon: <AddCircleOutlineOutlinedIcon /> }
       );
     } else if (currentUser.role === 'Mantenimiento') {
-      menuItems.push({ text: 'Pedidos', href: '/mantenimiento/pedidos' });
+      menuItems.push({ text: 'Pedidos', href: '/mantenimiento/pedidos', icon: <AssignmentOutlinedIcon /> });
     } else if (currentUser.role === 'Gestor') {
       menuItems.push(
-        { text: 'Pedidos', href: '/pedidos' },
-        { text: 'Nuevo Pedido', href: '/nuevo-pedido' },
-        { text: 'Calendario', href: '/reservas' },
-        { text: 'Gestión de Recursos', href: '/gestion-recursos' },
-        { text: 'Administrar Usuarios', href: '/gestion-usuarios' }
+        { text: 'Pedidos', href: '/pedidos', icon: <AssignmentOutlinedIcon /> },
+        { text: 'Nuevo Pedido', href: '/nuevo-pedido', icon: <AddCircleOutlineOutlinedIcon /> },
+        { text: 'Calendario', href: '/reservas', icon: <CalendarMonthOutlinedIcon /> },
+        { text: 'Gestión de Recursos', href: '/gestion-recursos', icon: <Inventory2OutlinedIcon /> },
+        { text: 'Administrar Usuarios', href: '/gestion-usuarios', icon: <AdminPanelSettingsOutlinedIcon /> }
       );
     }
   }
@@ -202,23 +208,59 @@ export function Navbar() {
       </AppBar>
       <Toolbar /> {/* spacer for fixed navbar */}
 
-      <Drawer anchor="right" open={drawerOpen} onClose={toggleDrawer(false)}>
-        <Box sx={{ width: 250 }} role="presentation" onClick={toggleDrawer(false)}>
-          <List>
+      <Drawer
+        anchor="right"
+        open={drawerOpen}
+        onClose={toggleDrawer(false)}
+        slotProps={{
+          paper: {
+            sx: { width: 280, borderTopLeftRadius: 0, borderBottomLeftRadius: 0 }
+          }
+        }}
+      >
+        <Box role="presentation" onClick={toggleDrawer(false)} sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+          {currentUser && (
+            <Box sx={{ bgcolor: 'primary.main', p: 3, color: 'white' }}>
+              <Avatar sx={{ width: 48, height: 48, bgcolor: 'primary.light', fontSize: 20, fontWeight: 700, mb: 1.5 }}>
+                {avatarLetter}
+              </Avatar>
+              <Typography variant="body1" sx={{ fontWeight: 600, lineHeight: 1.2 }}>
+                {profileNombre}
+              </Typography>
+              <Typography variant="caption" sx={{ opacity: 0.8 }}>
+                {profileRol}
+              </Typography>
+            </Box>
+          )}
+
+          <List sx={{ flex: 1, pt: 1 }}>
             {menuItems.map((item) => (
-              <ListItem key={item.text} disablePadding>
+              <ListItem key={item.text} disablePadding sx={{ mb: 0.25 }}>
                 <ListItemButton
                   component={RouterLink}
                   to={item.href ?? '#'}
                   selected={isActive(item.href)}
+                  sx={{
+                    mx: 1,
+                    borderRadius: 1.5,
+                    py: 1.25,
+                    '&.Mui-selected': {
+                      bgcolor: 'primary.light',
+                      '&:hover': { bgcolor: 'primary.light' },
+                    },
+                  }}
                 >
+                  <ListItemIcon sx={{ minWidth: 36, color: isActive(item.href) ? 'white' : 'grey.500' }}>
+                    {item.icon}
+                  </ListItemIcon>
                   <ListItemText
                     primary={item.text}
                     slotProps={{
                       primary: {
                         sx: {
                           fontWeight: isActive(item.href) ? 600 : 400,
-                          color: isActive(item.href) ? 'primary.main' : 'grey.600'
+                          color: isActive(item.href) ? 'white' : 'grey.700',
+                          fontSize: '0.9rem',
                         }
                       }
                     }}
@@ -226,20 +268,23 @@ export function Navbar() {
                 </ListItemButton>
               </ListItem>
             ))}
-            <Divider sx={{ my: 1 }} />
-            {currentUser && (
-              <Box sx={{ px: 2, py: 1 }}>
-                <Typography variant="body2" sx={{ color: 'grey.600' }}>Perfil: {profileNombre}</Typography>
-                <Typography variant="caption" sx={{ color: 'grey.600' }}>{profileRol}</Typography>
-              </Box>
-            )}
-            <ListItem disablePadding>
-              <ListItemButton onClick={handleLogout} sx={{ color: 'error.main' }}>
-                <LogoutOutlinedIcon fontSize="small" sx={{ mr: 1 }} />
-                <ListItemText primary="Cerrar sesión" slotProps={{ primary: { sx: { color: 'error.main' } } }} />
-              </ListItemButton>
-            </ListItem>
           </List>
+
+          <Divider />
+          <ListItem disablePadding sx={{ mb: 1 }}>
+            <ListItemButton
+              onClick={handleLogout}
+              sx={{ mx: 1, my: 0.5, borderRadius: 1.5, py: 1.25 }}
+            >
+              <ListItemIcon sx={{ minWidth: 36, color: 'error.main' }}>
+                <LogoutOutlinedIcon />
+              </ListItemIcon>
+              <ListItemText
+                primary="Cerrar sesión"
+                slotProps={{ primary: { sx: { color: 'error.main', fontWeight: 600, fontSize: '0.9rem' } } }}
+              />
+            </ListItemButton>
+          </ListItem>
         </Box>
       </Drawer>
     </>

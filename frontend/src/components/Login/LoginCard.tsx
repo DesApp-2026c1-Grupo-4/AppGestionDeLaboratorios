@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { Paper, TextField, Box, Typography, InputAdornment, IconButton, FormControlLabel, Checkbox, Link, Button, CircularProgress } from "@mui/material";
 import PersonIcon from "@mui/icons-material/PersonOutlined";
@@ -23,18 +23,11 @@ export function LoginCard({ onForgotPassword }: LoginCardProps) {
   const { mostrarSnackbar } = useSnackbar();
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [rememberEmail, setRememberEmail] = useState(false);
-  const { control, handleSubmit, setValue, formState: { errors } } = useForm<LoginFormValues>({
-    defaultValues: { email: "", password: "" },
+  const savedEmail = localStorage.getItem("remembered_email");
+  const [rememberEmail, setRememberEmail] = useState(!!savedEmail);
+  const { control, handleSubmit, formState: { errors } } = useForm<LoginFormValues>({
+    defaultValues: { email: savedEmail ?? "", password: "" },
   });
-
-  useEffect(() => {
-    const saved = localStorage.getItem("remembered_email");
-    if (saved) {
-      setValue("email", saved);
-      setRememberEmail(true);
-    }
-  }, [setValue]);
 
   const onSubmit = async (data: LoginFormValues) => {
     setLoading(true);

@@ -77,6 +77,7 @@ export interface Stock {
     sustanciaId: number;
     nombre: string;
     cantidadPorUnidad: number;
+    unidad?: string;
     stockActual: number;
   }[];
 }
