@@ -25,6 +25,7 @@ interface RecursoItem {
   recursoId?: number;
   nombre: string;
   cantidad: number;
+  unidad?: string;
 }
 
 export interface SeccionRecursosFormProps {
@@ -35,6 +36,7 @@ export interface SeccionRecursosFormProps {
   updateCantidad?: (index: number, cantidad: number) => void;
   recursosDisponibles?: Recurso[];
   stockPorRecurso?: Record<number, number>;
+  unidadMap?: Record<number, string>;
   color: string;
   modalOpen?: boolean;
   onOpenModal?: () => void;
@@ -57,6 +59,7 @@ export function SeccionRecursosForm({
   updateCantidad,
   recursosDisponibles = [],
   stockPorRecurso = {},
+  unidadMap = {},
   color,
   modalOpen,
   onOpenModal,
@@ -88,7 +91,7 @@ export function SeccionRecursosForm({
     const stock = stockPorRecurso[recursoId] ?? 0;
 
     if (nuevaCantidad > stock) {
-      mostrarSnackbar(`Stock insuficiente. Stock disponible: ${stock}`, "error");
+      mostrarSnackbar(`Stock insuficiente. Stock disponible: ${stock} ${unidadMap[recursoId] || "unidades"}`, "error");
       return;
     }
 
@@ -178,10 +181,10 @@ export function SeccionRecursosForm({
                     </Box>
                   ) : (
                     <Typography variant="body2" color="text.secondary">
-                      Cantidad: {formatearCantidad(item.cantidad)}
+                      Cantidad: {formatearCantidad(item.cantidad)} {unidadMap[item.recursoId ?? -1] || item.unidad || "unidades"}
                       {!cantidadValida && (
                         <Typography component="span" variant="caption" color="error" sx={{ ml: 1 }}>
-                          (Stock insuficiente: {stock})
+                          (Stock insuficiente: {stock} {unidadMap[recursoId] || "unidades"})
                         </Typography>
                       )}
                     </Typography>

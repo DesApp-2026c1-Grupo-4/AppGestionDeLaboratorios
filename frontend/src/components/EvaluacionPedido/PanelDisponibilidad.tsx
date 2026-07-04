@@ -116,7 +116,7 @@ export function PanelDisponibilidad({ verificacion }: PanelDisponibilidadProps) 
           </Box>
           <Box sx={{ display: "flex", flexWrap: "wrap", gap: 2 }}>
             {equipos.map((eq) => (
-              <Box key={eq.id} sx={{ flex: "1 1 calc(25% - 16px)", minWidth: 180, p: 1.5, borderRadius: 1, border: `1px solid ${eq.suficiente ? 'grey.300' : theme.palette.error.light}`, bgcolor: eq.suficiente ? "transparent" : "error.lighter" }}>
+              <Box key={eq.id} sx={{ flex: "1 1 calc(25% - 16px)", minWidth: 180, p: 1.5, borderRadius: 1, border: "1px solid", borderColor: eq.suficiente ? "grey.300" : "error.light", bgcolor: eq.suficiente ? "transparent" : "error.lighter" }}>
                 <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1 }}>
                   {eq.suficiente ? (
                     <CheckCircleOutlined fontSize="small" color="success" />
@@ -153,7 +153,7 @@ export function PanelDisponibilidad({ verificacion }: PanelDisponibilidadProps) 
           </Box>
           <Box sx={{ display: "flex", flexWrap: "wrap", gap: 2 }}>
             {materiales.map((mat) => (
-              <Box key={mat.id} sx={{ flex: "1 1 calc(25% - 16px)", minWidth: 180, p: 1.5, borderRadius: 1, border: `1px solid ${mat.suficiente ? 'grey.300' : theme.palette.error.light}`, bgcolor: mat.suficiente ? "transparent" : "error.lighter" }}>
+              <Box key={mat.id} sx={{ flex: "1 1 calc(25% - 16px)", minWidth: 180, p: 1.5, borderRadius: 1, border: "1px solid", borderColor: mat.suficiente ? "grey.300" : "error.light", bgcolor: mat.suficiente ? "transparent" : "error.lighter" }}>
                 <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1 }}>
                   {mat.suficiente ? (
                     <CheckCircleOutlined fontSize="small" color="success" />
@@ -187,7 +187,7 @@ export function PanelDisponibilidad({ verificacion }: PanelDisponibilidadProps) 
           </Box>
           <Box sx={{ display: "flex", flexWrap: "wrap", gap: 2 }}>
             {reactivos.map((rea) => (
-              <Box key={rea.id} sx={{ flex: "1 1 calc(25% - 16px)", minWidth: 180, p: 1.5, borderRadius: 1, border: `1px solid ${rea.suficiente ? 'grey.300' : theme.palette.error.light}`, bgcolor: rea.suficiente ? "transparent" : "error.lighter" }}>
+              <Box key={rea.id} sx={{ flex: "1 1 calc(25% - 16px)", minWidth: 180, p: 1.5, borderRadius: 1, border: "1px solid", borderColor: rea.suficiente ? "grey.300" : "error.light", bgcolor: rea.suficiente ? "transparent" : "error.lighter" }}>
                 <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1 }}>
                   {rea.suficiente ? (
                     <CheckCircleOutlined fontSize="small" color="success" />

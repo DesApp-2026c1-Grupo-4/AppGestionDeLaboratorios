@@ -54,7 +54,7 @@ const tipoCambioConfig: Record<
   },
   edicion: {
     label:     "Edición",
-    icon:      <EditOutlined fontSize="small" sx={{ color: "secondary.main" }} />,
+    icon:      <EditOutlined fontSize="small" />,
     chipColor: "primary",
     dotColor:  "#1565c0",
   },

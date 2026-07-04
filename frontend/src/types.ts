@@ -90,6 +90,7 @@ export interface RecursoItemForm {
   recursoId: number;
   nombre: string;
   cantidad: number;
+  unidad?: string;
 }
 
 // Para mostrar en las listas (mantener compatibilidad)

@@ -31,7 +31,7 @@ import { apiUsuarios } from "../services/api";
 import { UserFormDialog, FiltroUsuariosDialog, OrdenarUsuariosDialog } from "../components/UserManagement";
 import type { UsuarioSortField, UsuarioSortDirection, UsuarioSortConfig } from "../components/UserManagement/OrdenarUsuariosDialog";
 import { useSnackbar } from "../hooks/useSnackbar";
-import type { UsuarioAdmin } from "../types";
+import type { UsuarioAdmin, CreateUsuarioPayload } from "../types";
 
 const fieldLabels: Record<UsuarioSortField, string> = {
   nombre: "Nombre",
@@ -139,7 +139,7 @@ export function GestionUsuarios() {
     }
   }
 
-  async function handleEditar(data: Parameters<typeof apiUsuarios.create>[0], id?: number) {
+  async function handleEditar(data: Partial<CreateUsuarioPayload & { activo: boolean }>, id?: number) {
     if (!id) return;
     try {
       const actualizado = await apiUsuarios.update(id, data);

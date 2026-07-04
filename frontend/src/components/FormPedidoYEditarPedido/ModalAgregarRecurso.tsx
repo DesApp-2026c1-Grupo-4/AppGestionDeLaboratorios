@@ -62,7 +62,7 @@ export function ModalAgregarRecurso({
 
     const stock = stockPorRecurso[recursoSeleccionado.id] ?? 0;
     if (cantidadNum > stock) {
-      setError(`Stock insuficiente. Stock disponible: ${stock}`);
+      setError(`Stock insuficiente. Stock disponible: ${stock} ${recursoSeleccionado.unidad || "unidades"}`);
       return;
     }
 
@@ -117,7 +117,7 @@ export function ModalAgregarRecurso({
                 <Box sx={{ display: "flex", justifyContent: "space-between", width: "100%", alignItems: "center" }}>
                   <Typography>{r.nombre}</Typography>
                   <Chip 
-                    label={`Stock: ${formatearCantidad(stockPorRecurso[r.id] ?? 0)}`} 
+                    label={`Stock: ${formatearCantidad(stockPorRecurso[r.id] ?? 0)} ${r.unidad || "unidades"}`} 
                     size="small" 
                     color={stockPorRecurso[r.id] ? "success" : "error"}
                     variant="outlined"

@@ -214,7 +214,8 @@ export function RecursosEditables({
                       p: 1.5,
                       borderRadius: 1,
                       bgcolor: suficiente ? "transparent" : "error.lighter",
-                      border: `1px solid ${suficiente ? 'grey.300' : theme.palette.error.main}`,
+                      border: "1px solid",
+                      borderColor: suficiente ? "grey.300" : "error.main",
                     }}
                   >
                     <Box sx={{ display: "flex", alignItems: "center", gap: 2, flexWrap: "wrap" }}>

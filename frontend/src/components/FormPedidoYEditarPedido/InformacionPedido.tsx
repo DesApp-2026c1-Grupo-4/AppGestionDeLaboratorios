@@ -20,7 +20,7 @@ import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { AdapterDateFns } from "@mui/x-date-pickers/AdapterDateFns";
 import { format, parse } from "date-fns";
 import { es } from "date-fns/locale";
-import { Controller, type Control, type FieldErrors } from "react-hook-form";
+import { Controller, useWatch, type Control, type FieldErrors } from "react-hook-form";
 import { getCurrentUser } from "../../utils/auth";
 import { type Docente, type Actividad } from "../../types";
 import { type FormPedidoFormValues } from "../../pages/FormPedido/formPedidoConfig";
@@ -60,6 +60,7 @@ export function InformacionPedido({
   onActividadChange,
 }: InformacionPedidoProps) {
   const currentUser = getCurrentUser();
+  const watchedLaboratorioId = useWatch({ control, name: "laboratorioId" });
   return (
     <LocalizationProvider dateAdapter={AdapterDateFns} adapterLocale={es}>
       <Box sx={{ mb: 4,
@@ -252,7 +253,14 @@ export function InformacionPedido({
                   disabled={laboratorioDisabled}
                 >
                   {laboratorios.map((lab) => (
-                    <MenuItem key={lab.id} value={lab.id}>{lab.nombre}</MenuItem>
+                    <MenuItem key={lab.id} value={lab.id}>
+                      <Box>
+                        <Typography variant="body2">{lab.nombre}</Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          Capacidad: {lab.capacidad} alumnos
+                        </Typography>
+                      </Box>
+                    </MenuItem>
                   ))}
                 </Select>
                 {laboratorioDisabled && laboratorioDisabledMessage && (
@@ -270,7 +278,14 @@ export function InformacionPedido({
             control={control}
             rules={{
               required: "La cantidad de alumnos es obligatoria",
-              validate: (value) => (value && Number(value) >= 1) || "La cantidad debe ser al menos 1",
+              validate: (value) => {
+                if (!value || Number(value) < 1) return "La cantidad debe ser al menos 1";
+                const lab = laboratorios.find(l => l.id === watchedLaboratorioId);
+                if (lab && Number(value) > lab.capacidad) {
+                  return `La cantidad de alumnos (${value}) supera la capacidad del laboratorio (${lab.capacidad})`;
+                }
+                return true;
+              },
             }}
             render={({ field }) => (
               <TextField

@@ -50,6 +50,14 @@ export function FormPedido() {
   const [error, setError] = useState<string | null>(null);
   const { mostrarSnackbar } = useSnackbar();
 
+  const recursoUnidadMap = useMemo(() => {
+    const map: Record<number, string> = {};
+    for (const r of recursosAgrupados?.equipos ?? []) if (r.unidad) map[r.id] = r.unidad;
+    for (const r of recursosAgrupados?.materiales ?? []) if (r.unidad) map[r.id] = r.unidad;
+    for (const r of recursosAgrupados?.reactivos ?? []) if (r.unidad) map[r.id] = r.unidad;
+    return map;
+  }, [recursosAgrupados]);
+
   const [modoActividad, setModoActividad] = useState<"desde_cero" | "predefinida">("desde_cero");
   const [actividades, setActividades] = useState<Actividad[]>([]);
   const [selectedActividadId, setSelectedActividadId] = useState<number>(0);
@@ -131,6 +139,7 @@ export function FormPedido() {
     isSubmitted,
     stockPorRecurso: stockPorRecursoCombinado,
     validarStock: true,
+    unidadMap: recursoUnidadMap,
   });
 
   useEffect(() => {
@@ -202,10 +211,11 @@ export function FormPedido() {
       setValue("laboratorioId", actividad.laboratorioId);
 
       const recursoMap = new Map<number, string>();
+      const recursoUnidadMap = new Map<number, string | undefined>();
       if (recursosAgrupados) {
-        for (const r of recursosAgrupados.equipos) recursoMap.set(r.id, r.nombre);
-        for (const r of recursosAgrupados.materiales) recursoMap.set(r.id, r.nombre);
-        for (const r of recursosAgrupados.reactivos) recursoMap.set(r.id, r.nombre);
+        for (const r of recursosAgrupados.equipos) { recursoMap.set(r.id, r.nombre); recursoUnidadMap.set(r.id, r.unidad); }
+        for (const r of recursosAgrupados.materiales) { recursoMap.set(r.id, r.nombre); recursoUnidadMap.set(r.id, r.unidad); }
+        for (const r of recursosAgrupados.reactivos) { recursoMap.set(r.id, r.nombre); recursoUnidadMap.set(r.id, r.unidad); }
       }
 
       const equipos: RecursoItemForm[] = [];
@@ -213,7 +223,7 @@ export function FormPedido() {
       const reactivos: RecursoItemForm[] = [];
 
       for (const r of actividad.recursos) {
-        const item: RecursoItemForm = { recursoId: r.recursoId, nombre: recursoMap.get(r.recursoId) ?? "", cantidad: Number(r.cantidad) };
+        const item: RecursoItemForm = { recursoId: r.recursoId, nombre: recursoMap.get(r.recursoId) ?? "", cantidad: Number(r.cantidad), unidad: recursoUnidadMap.get(r.recursoId) ?? undefined };
         if (r.tipoId === 1) equipos.push(item);
         else if (r.tipoId === 2) materiales.push(item);
         else if (r.tipoId === 3) reactivos.push(item);
@@ -243,7 +253,7 @@ export function FormPedido() {
 
   const handleAgregarRecurso = async (tipo: "equipos" | "materiales" | "reactivos", recurso: Recurso, cantidad: number) => {
     const appendFn = tipo === "equipos" ? recursosPorSeccion.equipo.append : tipo === "materiales" ? recursosPorSeccion.material.append : recursosPorSeccion.reactivo.append;
-    const result = await appendFn({ recursoId: recurso.id, nombre: recurso.nombre, cantidad });
+    const result = await appendFn({ recursoId: recurso.id, nombre: recurso.nombre, cantidad, unidad: recurso.unidad });
     if (!result) {
       mostrarSnackbar("No se pudo agregar el recurso. Verifique que no esté duplicado y tenga stock disponible.", "error");
     }
@@ -388,6 +398,7 @@ export function FormPedido() {
                 updateCantidad={recursos.update}
                 recursosDisponibles={disponibles}
                 stockPorRecurso={seccion.id === "equipo" ? equiposStockPorRecurso : stockPorRecurso}
+                unidadMap={recursoUnidadMap}
                 color={color}
                 modalOpen={modalAbierto[tipoKey]}
                 onOpenModal={() => handleOpenModal(tipoKey)}
