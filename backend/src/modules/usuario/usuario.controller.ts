@@ -83,7 +83,7 @@ export class UsuarioController {
   }
 
   private verificarGestor(req: Request): void {
-    const user = (req as any).user;
+    const user = (req as Request & { user?: { rol: string } }).user;
     if (!user || user.rol !== 'Gestor') {
       throw new ForbiddenException(
         'Solo los gestores pueden administrar usuarios.',

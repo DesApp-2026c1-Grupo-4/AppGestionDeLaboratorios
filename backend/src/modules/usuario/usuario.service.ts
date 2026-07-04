@@ -135,8 +135,8 @@ export class UsuarioService {
           }),
         );
         data.docenteId = docente.id;
-        data.personalMantenimientoId = null as any;
-        data.gestorNombre = null as any;
+        data.personalMantenimientoId = null;
+        data.gestorNombre = null;
       } else if (data.rol === 'Mantenimiento') {
         const pm = await this.personalMantenimientoRepository.save(
           this.personalMantenimientoRepository.create({
@@ -144,12 +144,12 @@ export class UsuarioService {
           }),
         );
         data.personalMantenimientoId = pm.id;
-        data.docenteId = null as any;
-        data.gestorNombre = null as any;
+        data.docenteId = null;
+        data.gestorNombre = null;
       } else if (data.rol === 'Gestor') {
         data.gestorNombre = `${data.nombre || entity.nombre} ${data.apellido || entity.apellido}`;
-        data.docenteId = null as any;
-        data.personalMantenimientoId = null as any;
+        data.docenteId = null;
+        data.personalMantenimientoId = null;
       }
     }
 

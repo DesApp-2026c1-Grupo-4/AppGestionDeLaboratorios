@@ -35,6 +35,4 @@ export class PersonalMantenimientoController {
   findOne(@Param('id') id: string) {
     return this.personalMantenimientoService.findOne(+id);
   }
-
-
 }

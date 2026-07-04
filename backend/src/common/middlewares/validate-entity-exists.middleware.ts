@@ -1,11 +1,13 @@
 import { Injectable, NestMiddleware, NotFoundException } from '@nestjs/common';
 import { Request, Response, NextFunction } from 'express';
-import { Repository } from 'typeorm';
+import { Repository, FindOptionsWhere } from 'typeorm';
 
 @Injectable()
-export class ValidateEntityExistsMiddleware implements NestMiddleware {
+export class ValidateEntityExistsMiddleware<
+  Entity extends { id: number },
+> implements NestMiddleware {
   constructor(
-    private repository: Repository<any>,
+    private repository: Repository<Entity>,
     private entityName: string,
   ) {}
 
@@ -19,11 +21,13 @@ export class ValidateEntityExistsMiddleware implements NestMiddleware {
         return next();
       }
       if (method === 'GET' || method === 'PUT' || method === 'DELETE') {
-        const exists = await this.repository.findOneBy({ id: numericId });
+        const exists = await this.repository.findOneBy({
+          id: numericId,
+        } as FindOptionsWhere<Entity>);
         if (!exists) {
           throw new NotFoundException({
             statusCode: 404,
-            message: `${this.entityName} con ID ${id} no encontrado`,
+            message: `${this.entityName} con ID ${String(id)} no encontrado`,
             error: 'Not Found',
           });
         }

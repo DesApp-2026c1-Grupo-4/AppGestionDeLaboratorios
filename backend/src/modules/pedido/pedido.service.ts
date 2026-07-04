@@ -24,7 +24,6 @@ import {
   CreatePedidoDto,
   UpdatePedidoDto,
   QueryPedidoDto,
-  RecursoPedidoDto,
   RecursoEquipoDto,
   RecursoMaterialDto,
   RecursoReactivoDto,
@@ -57,14 +56,19 @@ export class PedidoService {
     private equipoService: EquipoService,
   ) {}
 
-  private excludeKeys(obj: any, keys: string[]): any {
+  private excludeKeys<T, K extends keyof T>(obj: T, keys: K[]): Omit<T, K> {
     if (!obj) return obj;
     const result = { ...obj };
     keys.forEach((key) => delete result[key]);
     return result;
   }
 
-  private excludePedidoKeys(pedido: any): any {
+  private excludePedidoKeys(
+    pedido: Pedido,
+  ): Omit<
+    Pedido,
+    'docenteId' | 'laboratorioId' | 'actividadId' | 'personalMantenimientoId'
+  > {
     return this.excludeKeys(pedido, [
       'docenteId',
       'laboratorioId',
@@ -73,8 +77,14 @@ export class PedidoService {
     ]);
   }
 
-  private excludePedidoRecursoKeys(pedidoRecurso: any): any {
-    return this.excludeKeys(pedidoRecurso, ['recursoId', 'tipoId', 'pedidoId']);
+  private excludePedidoRecursoKeys(
+    pedidoRecurso: PedidoRecurso,
+  ): PedidoRecurso {
+    return this.excludeKeys(pedidoRecurso, [
+      'recursoId',
+      'tipoId',
+      'pedidoId',
+    ]) as unknown as PedidoRecurso;
   }
 
   async create(createPedidoDto: CreatePedidoDto): Promise<Pedido> {
@@ -230,8 +240,8 @@ export class PedidoService {
     const data = pedidos.map((p) => {
       const cleaned = this.excludePedidoKeys(p);
       if (cleaned.pedidoRecursos) {
-        cleaned.pedidoRecursos = cleaned.pedidoRecursos.map((pr: any) =>
-          this.excludePedidoRecursoKeys(pr),
+        cleaned.pedidoRecursos = cleaned.pedidoRecursos.map(
+          (pr: PedidoRecurso) => this.excludePedidoRecursoKeys(pr),
         );
       }
       return cleaned;
@@ -264,11 +274,11 @@ export class PedidoService {
 
     const cleaned = this.excludePedidoKeys(pedido);
     if (cleaned.pedidoRecursos) {
-      cleaned.pedidoRecursos = cleaned.pedidoRecursos.map((pr: any) =>
+      cleaned.pedidoRecursos = cleaned.pedidoRecursos.map((pr: PedidoRecurso) =>
         this.excludePedidoRecursoKeys(pr),
       );
     }
-    return cleaned;
+    return cleaned as unknown as Pedido;
   }
 
   async update(id: number, updatePedidoDto: UpdatePedidoDto): Promise<Pedido> {
@@ -466,7 +476,7 @@ export class PedidoService {
     }
   }
 
-  async updateEstado(id: number, estado: string): Promise<Pedido> {
+  async updateEstado(id: number, estado: EstadoPedido): Promise<Pedido> {
     const pedido = await this.findOne(id);
     if (!pedido) {
       throw new NotFoundException({
@@ -485,7 +495,7 @@ export class PedidoService {
       });
     }
 
-    const estadoAnterior = pedido.estado;
+    const estadoAnterior = pedido.estado as EstadoPedido;
     await this.pedidoRepository.update(id, { estado });
 
     // Registrar primero el cambio de estado para que aparezca antes
@@ -739,7 +749,7 @@ export class PedidoService {
       });
     }
 
-    if (pedido.estado !== EstadoPedido.EN_CURSO) {
+    if ((pedido.estado as EstadoPedido) !== EstadoPedido.EN_CURSO) {
       throw new BadRequestException({
         statusCode: 400,
         message: `El pedido debe estar en estado "En Curso" para ser aprobado. Estado actual: "${pedido.estado}"`,
@@ -946,7 +956,7 @@ export class PedidoService {
       });
     }
 
-    if (pedido.estado !== EstadoPedido.EN_CURSO) {
+    if ((pedido.estado as EstadoPedido) !== EstadoPedido.EN_CURSO) {
       throw new BadRequestException({
         statusCode: 400,
         message: `El pedido debe estar en estado "En Curso" para ser rechazado. Estado actual: "${pedido.estado}"`,
@@ -976,9 +986,17 @@ export class PedidoService {
     return (await this.findOne(id))!;
   }
 
-  async getRecursosConStock(
-    pedidoId: number,
-  ): Promise<{ pedidoId: number; recursos: any[] }> {
+  async getRecursosConStock(pedidoId: number): Promise<{
+    pedidoId: number;
+    recursos: {
+      recursoId: number;
+      nombre: string;
+      tipo: string;
+      cantidadSolicitada: number;
+      stockActual: number;
+      tipoMovimiento: string;
+    }[];
+  }> {
     const pedido = await this.findOne(pedidoId);
     if (!pedido) {
       throw new NotFoundException({
@@ -1099,10 +1117,22 @@ export class PedidoService {
   ): Promise<{
     valido: boolean;
     conflictos: string[];
-    recursosInsuficientes: any[];
+    recursosInsuficientes: {
+      recursoId: number;
+      nombre: string;
+      tipo: string;
+      solicitado: number;
+      disponible: number;
+    }[];
   }> {
     const conflictos: string[] = [];
-    const recursosInsuficientes: any[] = [];
+    const recursosInsuficientes: {
+      recursoId: number;
+      nombre: string;
+      tipo: string;
+      solicitado: number;
+      disponible: number;
+    }[] = [];
 
     const pedido = await this.pedidoRepository.findOne({
       where: { id: pedidoId },
@@ -1117,7 +1147,7 @@ export class PedidoService {
       throw new NotFoundException(`Pedido con ID ${pedidoId} no encontrado`);
     }
 
-    if (pedido.estado !== EstadoPedido.EN_CURSO) {
+    if ((pedido.estado as EstadoPedido) !== EstadoPedido.EN_CURSO) {
       conflictos.push(
         'El pedido debe estar en estado "En Curso" para validar disponibilidad',
       );
@@ -1209,9 +1239,9 @@ export class PedidoService {
   async getRecursosAgrupados(pedidoId: number): Promise<{
     id: number;
     estado: string;
-    equipos: any[];
-    materiales: any[];
-    reactivos: any[];
+    equipos: Record<string, unknown>[];
+    materiales: Record<string, unknown>[];
+    reactivos: Record<string, unknown>[];
   }> {
     const pedido = await this.pedidoRepository.findOne({
       where: { id: pedidoId },
@@ -1237,9 +1267,9 @@ export class PedidoService {
       return map;
     }, new Map<number, number[]>());
 
-    const equipos: any[] = [];
-    const materiales: any[] = [];
-    const reactivos: any[] = [];
+    const equipos: Record<string, unknown>[] = [];
+    const materiales: Record<string, unknown>[] = [];
+    const reactivos: Record<string, unknown>[] = [];
 
     for (const pr of pedido.pedidoRecursos || []) {
       const item: Record<string, unknown> = {
@@ -1262,9 +1292,15 @@ export class PedidoService {
       }
     }
 
-    equipos.sort((a, b) => a.nombre.localeCompare(b.nombre));
-    materiales.sort((a, b) => a.nombre.localeCompare(b.nombre));
-    reactivos.sort((a, b) => a.nombre.localeCompare(b.nombre));
+    equipos.sort((a, b) =>
+      (a.nombre as string).localeCompare(b.nombre as string),
+    );
+    materiales.sort((a, b) =>
+      (a.nombre as string).localeCompare(b.nombre as string),
+    );
+    reactivos.sort((a, b) =>
+      (a.nombre as string).localeCompare(b.nombre as string),
+    );
 
     return {
       id: pedido.id,

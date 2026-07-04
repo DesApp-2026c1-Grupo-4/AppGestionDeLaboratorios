@@ -27,6 +27,4 @@ export class DocenteController {
   findOne(@Param('id') id: string) {
     return this.docenteService.findOne(+id);
   }
-
-
 }

@@ -17,7 +17,7 @@ export class RecursoService {
     private reactivoSustanciaRepository: Repository<ReactivoSustancia>,
   ) {}
 
-  private excludeKeys(obj: any, keys: string[]): any {
+  private excludeKeys<T, K extends keyof T>(obj: T, keys: K[]): Omit<T, K> {
     const result = { ...obj };
     keys.forEach((key) => delete result[key]);
     return result;
@@ -28,7 +28,9 @@ export class RecursoService {
       relations: ['tipo'],
       order: { nombre: 'ASC' },
     });
-    return recursos.map((r) => this.excludeKeys(r, ['tipoId']));
+    return recursos.map((r) =>
+      this.excludeKeys(r, ['tipoId']),
+    ) as unknown as Recurso[];
   }
 
   async findOne(id: number): Promise<Recurso | null> {
@@ -37,13 +39,13 @@ export class RecursoService {
       relations: ['tipo'],
     });
     if (!recurso) return null;
-    return this.excludeKeys(recurso, ['tipoId']);
+    return this.excludeKeys(recurso, ['tipoId']) as unknown as Recurso;
   }
 
   async create(data: Partial<Recurso> & { tipoId: number }): Promise<Recurso> {
     const recurso = this.recursoRepository.create(data);
     const saved = await this.recursoRepository.save(recurso);
-    return this.excludeKeys(saved, ['tipoId']);
+    return this.excludeKeys(saved, ['tipoId']) as unknown as Recurso;
   }
 
   async update(id: number, data: Partial<Recurso>): Promise<Recurso> {
@@ -97,7 +99,9 @@ export class RecursoService {
     const sustanciasBasicas: Recurso[] = [];
 
     for (const recurso of recursos) {
-      const mapped = this.excludeKeys(recurso, ['tipoId']);
+      const mapped = this.excludeKeys(recurso, [
+        'tipoId',
+      ]) as unknown as Recurso;
       const tipoNombre = recurso.tipo?.nombre;
       if (tipoNombre === 'equipo') {
         equipos.push(mapped);

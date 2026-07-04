@@ -13,7 +13,7 @@ import { TipoRecursoController } from './tipo-recurso.controller';
 import { ValidateEntityExistsMiddleware } from '../../common/middlewares/validate-entity-exists.middleware';
 
 @Injectable()
-export class TiposRecursoExistsMiddleware extends ValidateEntityExistsMiddleware {
+export class TiposRecursoExistsMiddleware extends ValidateEntityExistsMiddleware<TipoRecurso> {
   constructor(
     @InjectRepository(TipoRecurso)
     tipoRecursoRepository: Repository<TipoRecurso>,
@@ -32,8 +32,6 @@ export class TipoRecursoModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
     consumer
       .apply(TiposRecursoExistsMiddleware)
-      .forRoutes(
-        { path: 'tipos-recurso/:id', method: RequestMethod.GET },
-      );
+      .forRoutes({ path: 'tipos-recurso/:id', method: RequestMethod.GET });
   }
 }

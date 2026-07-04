@@ -28,7 +28,6 @@ import {
   UpdateLaboratorioEvaluacionDto,
   UpdateCantidadRecursoDto,
   UpdateJustificacionDto,
-  EvaluacionResponseDto,
   AprobarPedidoDto,
   ValidarDisponibilidadDto,
 } from './dto/pedido.dto';

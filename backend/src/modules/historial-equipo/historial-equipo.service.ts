@@ -222,7 +222,8 @@ export class HistorialEquipoService {
       .where('eh.equipoId = :equipoId', { equipoId })
       .groupBy('eh.tipo');
 
-    const rows = await query.getRawMany();
+    const rows: Array<{ tipo: string; total: string }> =
+      await query.getRawMany();
 
     const result: Record<string, number> = {
       uso: 0,
@@ -239,11 +240,11 @@ export class HistorialEquipoService {
 
   private async actualizarEstadoEquipo(
     equipoId: number,
-    estadoNuevo: string,
+    estadoNuevo: EstadoEquipo,
   ): Promise<void> {
     const equipo = await this.equipoRepository.findOneBy({ id: equipoId });
     if (equipo) {
-      equipo.estado = estadoNuevo as EstadoEquipo;
+      equipo.estado = estadoNuevo;
       equipo.usosRestantes = equipo.cantidadUsos;
       await this.equipoRepository.save(equipo);
     }

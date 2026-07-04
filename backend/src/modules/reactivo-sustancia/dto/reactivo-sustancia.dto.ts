@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsNumber, IsNotEmpty, Min, IsOptional } from 'class-validator';
+import { IsNumber, IsNotEmpty, Min } from 'class-validator';
 
 export class CreateReactivoSustanciaDto {
   @ApiProperty({ description: 'ID del reactivo', example: 11 })

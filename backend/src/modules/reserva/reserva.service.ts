@@ -319,7 +319,7 @@ export class ReservaService {
 
     const equipos = await this.equipoRepository.find({
       where: {
-        estado: 'disponible' as any,
+        estado: EstadoEquipo.DISPONIBLE,
         esMovible: true,
       },
       relations: ['laboratorio'],
@@ -420,7 +420,7 @@ export class ReservaService {
         const equiposDisponibles = await this.equipoRepository.find({
           where: {
             recursoId: er.recursoId,
-            estado: 'disponible' as any,
+            estado: EstadoEquipo.DISPONIBLE,
           },
           take: er.cantidad,
         });
@@ -518,7 +518,7 @@ export class ReservaService {
     }
 
     const recursosConEquipos = await this.pedidoRepository.manager
-      .createQueryBuilder('recurso', 'recurso')
+      .createQueryBuilder(Recurso, 'recurso')
       .innerJoin('recurso.tipo', 'tipo')
       .leftJoinAndSelect('recurso.equipos', 'equipo')
       .leftJoinAndSelect('equipo.laboratorio', 'laboratorio')
@@ -528,7 +528,7 @@ export class ReservaService {
 
     const equiposPorRecurso = new Map<number, number>();
     for (const recurso of recursosConEquipos) {
-      const disponibles = (recurso.equipos ?? []).filter((e: any) => {
+      const disponibles = (recurso.equipos ?? []).filter((e: Equipo) => {
         if (e.estado !== EstadoEquipo.DISPONIBLE) return false;
         if (!edificioId) return true;
         if (e.esMovible) return true;
@@ -712,7 +712,7 @@ export class ReservaService {
     }[] = [];
 
     for (const recurso of recursosReactivos) {
-      const stockActual = (recurso as any).requierePreparacion
+      const stockActual = recurso.requierePreparacion
         ? await this.stockService.getCantidadDisponible(recurso.id)
         : stockPorRecurso.get(recurso.id) || 0;
       const comprometido = comprometidosPorRecurso.get(recurso.id) || 0;

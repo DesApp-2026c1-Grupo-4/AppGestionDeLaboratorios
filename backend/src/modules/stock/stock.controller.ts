@@ -23,7 +23,6 @@ import { StockService } from './stock.service';
 import {
   CreateMovimientoStockDto,
   UpdateMovimientoStockDto,
-  EstadisticasRecursoDto,
   EstadisticasRecursoEdificioDto,
 } from './dto/stock.dto';
 import { TipoMovimiento } from './movimiento-stock.entity';

@@ -10,7 +10,7 @@ export class LaboratorioService {
     private laboratorioRepository: Repository<Laboratorio>,
   ) {}
 
-  private excludeKeys(obj: any, keys: string[]): any {
+  private excludeKeys<T, K extends keyof T>(obj: T, keys: K[]): Omit<T, K> {
     const result = { ...obj };
     keys.forEach((key) => delete result[key]);
     return result;
@@ -54,5 +54,4 @@ export class LaboratorioService {
       throw new NotFoundException(`Laboratorio con ID ${id} no encontrado`);
     }
   }
-
 }

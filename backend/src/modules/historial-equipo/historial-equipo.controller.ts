@@ -107,5 +107,4 @@ export class HistorialEquipoController {
   getEstadisticasPorTipo(@Query('equipoId') equipoId: string) {
     return this.historialEquipoService.getEstadisticasPorTipo(+equipoId);
   }
-
 }

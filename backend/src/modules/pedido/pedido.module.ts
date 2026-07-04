@@ -17,9 +17,7 @@ import { PersonalMantenimiento } from '../personal-mantenimiento/personal-manten
 import { Stock } from '../stock/stock.entity';
 import { StockModule } from '../stock/stock.module';
 import { HistorialModule } from '../historial/historial.module';
-import { HistorialService } from '../historial/historial.service';
 import { ReservaModule } from '../reserva/reserva.module';
-import { ReservaService } from '../reserva/reserva.service';
 import { TareaModule } from '../tarea/tarea.module';
 import { ActividadModule } from '../actividad/actividad.module';
 import { EquipoModule } from '../equipo/equipo.module';
@@ -32,7 +30,7 @@ import { ValidateTransicionEstadoMiddleware } from './pedido.middlewares';
 import { ValidateRecursosMiddleware } from './pedido.middlewares';
 
 @Injectable()
-export class PedidoDocenteIdMiddleware extends ValidateForeignKeyMiddleware {
+export class PedidoDocenteIdMiddleware extends ValidateForeignKeyMiddleware<Docente> {
   constructor(
     @InjectRepository(Docente) docenteRepository: Repository<Docente>,
   ) {
@@ -41,7 +39,7 @@ export class PedidoDocenteIdMiddleware extends ValidateForeignKeyMiddleware {
 }
 
 @Injectable()
-export class PedidoLaboratorioIdMiddleware extends ValidateForeignKeyMiddleware {
+export class PedidoLaboratorioIdMiddleware extends ValidateForeignKeyMiddleware<Laboratorio> {
   constructor(
     @InjectRepository(Laboratorio)
     laboratorioRepository: Repository<Laboratorio>,

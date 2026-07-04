@@ -21,6 +21,4 @@ export class TipoRecursoController {
   findOne(@Param('id') id: string) {
     return this.tipoRecursoService.findOne(+id);
   }
-
-
 }
