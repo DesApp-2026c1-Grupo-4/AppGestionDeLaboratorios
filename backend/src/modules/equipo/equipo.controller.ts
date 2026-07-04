@@ -128,42 +128,6 @@ export class EquipoController {
     return this.equipoService.findByEdificio(+edificioId, incluir);
   }
 
-  @Get('disponibilidad')
-  @ApiOperation({ summary: 'Verificar disponibilidad de equipos por edificio' })
-  @ApiQuery({
-    name: 'laboratorioId',
-    type: Number,
-    description: 'ID del laboratorio',
-  })
-  @ApiQuery({ name: 'recursoId', type: Number, description: 'ID del recurso' })
-  @ApiQuery({
-    name: 'cantidad',
-    type: Number,
-    description: 'Cantidad solicitada',
-  })
-  @ApiResponse({
-    status: 200,
-    description: 'Disponibilidad del equipo',
-    schema: {
-      type: 'object',
-      example: {
-        disponible: true,
-        mensaje: 'Equipos disponibles',
-        edificios: ['Edificio A', 'Edificio B'],
-      },
-    },
-  })
-  verificarDisponibilidad(
-    @Query('laboratorioId') laboratorioId: string,
-    @Query('recursoId') recursoId: string,
-    @Query('cantidad') cantidad: string,
-  ) {
-    return this.equipoService.verificarDisponibilidadPorEdificio(
-      +laboratorioId,
-      +recursoId,
-      +cantidad,
-    );
-  }
   @Get(':id')
   @ApiOperation({ summary: 'Obtener un equipo por ID' })
   @ApiResponse({

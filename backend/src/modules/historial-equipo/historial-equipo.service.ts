@@ -237,29 +237,6 @@ export class HistorialEquipoService {
     return result;
   }
 
-  async getEstadisticasPorEquipo(tipo?: string): Promise<any[]> {
-    const query = this.historialRepository
-      .createQueryBuilder('eh')
-      .innerJoin(Equipo, 'eq', 'eq.id = eh.equipoId')
-      .innerJoin('eq.recurso', 'r')
-      .select('eh.equipoId', 'equipoId')
-      .addSelect('r.nombre', 'recurso')
-      .addSelect('eq.estado', 'estadoActual')
-      .addSelect('COUNT(eh.id)', 'total');
-
-    if (tipo) {
-      query.where('eh.tipo = :tipo', { tipo });
-    }
-
-    query
-      .groupBy('eh.equipoId')
-      .addGroupBy('r.nombre')
-      .addGroupBy('eq.estado')
-      .orderBy('r.nombre');
-
-    return query.getRawMany();
-  }
-
   private async actualizarEstadoEquipo(
     equipoId: number,
     estadoNuevo: string,

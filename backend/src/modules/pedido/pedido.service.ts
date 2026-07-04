@@ -455,19 +455,6 @@ export class PedidoService {
     return (await this.findOne(id))!;
   }
 
-  async contarPorFechaYJornada(
-    fecha: string,
-    jornada: string,
-    personalMantenimientoId?: number,
-  ): Promise<number> {
-    await this.autoExpiarVencidos();
-    const where: any = { fecha, jornada };
-    if (personalMantenimientoId !== undefined) {
-      where.personalMantenimientoId = personalMantenimientoId;
-    }
-    return this.pedidoRepository.count({ where });
-  }
-
   async delete(id: number): Promise<void> {
     const result = await this.pedidoRepository.softDelete(id);
     if (result.affected === 0) {

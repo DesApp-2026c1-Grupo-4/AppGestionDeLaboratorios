@@ -38,8 +38,6 @@ export class PersonalMantenimientoModule implements NestModule {
       .apply(PersonalMantenimientoExistsMiddleware)
       .forRoutes(
         { path: 'personal-mantenimiento/:id', method: RequestMethod.GET },
-        { path: 'personal-mantenimiento/:id', method: RequestMethod.PUT },
-        { path: 'personal-mantenimiento/:id', method: RequestMethod.DELETE },
       );
   }
 }

@@ -7,7 +7,6 @@ export type { Docente, Laboratorio, Recurso, RecursoInput, EquipoInput, Laborato
 
 export const apiDocentes = {
   getAll: () => api.get<Docente[]>('/docentes').then(r => r.data),
-  getById: (id: number) => api.get<Docente>(`/docentes/${id}`).then(r => r.data),
 };
 
 // --- Edificios ---
@@ -40,7 +39,6 @@ export const apiLaboratorios = {
 
 export const apiTiposRecurso = {
   getAll: () => api.get<TipoRecurso[]>('/tipos-recurso').then(r => r.data),
-  getById: (id: number) => api.get<TipoRecurso>(`/tipos-recurso/${id}`).then(r => r.data),
 };
 
 // --- Recursos ---
@@ -120,9 +118,6 @@ export const apiPedidos = {
   update: (id: number, payload: Partial<PedidoCreacionPayload>) =>
     api.put<PedidoResponse>(`/pedidos/${id}`, payload).then(r => r.data),
 
-  delete: (id: number) =>
-    api.delete<void>(`/pedidos/${id}`).then(r => r.data),
-
   updateEstado: (id: number, estado: string) =>
     api.patch<PedidoResponse>(`/pedidos/${id}/estado`, { estado }).then(r => r.data),
 
@@ -195,14 +190,11 @@ export const apiPedidos = {
 
 export const apiPersonalMantenimiento = {
   getAll: () => api.get<PersonalMantenimiento[]>('/personal-mantenimiento').then(r => r.data),
-  getById: (id: number) => api.get<PersonalMantenimiento>(`/personal-mantenimiento/${id}`).then(r => r.data),
 };
 
 // --- Stock ---
 
 export const apiStock = {
-  getAll: () => api.get<StockRecurso[]>('/stock').then(r => r.data),
-
   getAgrupados: () => api.get<StockAgrupadoResponse>('/stock/agrupados').then(r => r.data),
 
   getByRecursoId: (recursoId: number) =>

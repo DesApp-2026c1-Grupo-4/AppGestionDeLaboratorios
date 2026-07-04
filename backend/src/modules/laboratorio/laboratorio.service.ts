@@ -55,18 +55,4 @@ export class LaboratorioService {
     }
   }
 
-  async getDisponiblesPorCapacidad(
-    cantidadAlumnos: number,
-  ): Promise<Laboratorio[]> {
-    const cantidad = Number(cantidadAlumnos) || 0;
-    const labs = await this.laboratorioRepository
-      .createQueryBuilder('laboratorio')
-      .leftJoinAndSelect('laboratorio.edificio', 'edificio')
-      .where('laboratorio.capacidad >= :cantidad', { cantidad })
-      .andWhere('laboratorio.deletedAt IS NULL')
-      .orderBy('laboratorio.nombre', 'ASC')
-      .getMany();
-
-    return labs.map((l) => this.excludeKeys(l, ['edificioId']));
-  }
 }

@@ -34,8 +34,6 @@ export class TipoRecursoModule implements NestModule {
       .apply(TiposRecursoExistsMiddleware)
       .forRoutes(
         { path: 'tipos-recurso/:id', method: RequestMethod.GET },
-        { path: 'tipos-recurso/:id', method: RequestMethod.PUT },
-        { path: 'tipos-recurso/:id', method: RequestMethod.DELETE },
       );
   }
 }

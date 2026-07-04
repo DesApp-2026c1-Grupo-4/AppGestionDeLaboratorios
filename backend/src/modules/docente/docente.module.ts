@@ -34,8 +34,6 @@ export class DocenteModule implements NestModule {
       .apply(DocentesExistsMiddleware)
       .forRoutes(
         { path: 'docentes/:id', method: RequestMethod.GET },
-        { path: 'docentes/:id', method: RequestMethod.PUT },
-        { path: 'docentes/:id', method: RequestMethod.DELETE },
       );
   }
 }
