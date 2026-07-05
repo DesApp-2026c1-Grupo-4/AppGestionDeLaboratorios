@@ -1,5 +1,5 @@
 import { Box, Typography } from "@mui/material";
-import ScienceIcon from "@mui/icons-material/Science";
+import ScienceIcon from "@mui/icons-material/ScienceOutlined";
 
 export function LoginHeader() {
   return (

@@ -13,7 +13,7 @@ import {
   useMediaQuery,
   useTheme,
 } from "@mui/material";
-import { Visibility, VisibilityOff } from "@mui/icons-material";
+import { VisibilityOutlined, VisibilityOffOutlined } from "@mui/icons-material";
 import type { UsuarioAdmin, CreateUsuarioPayload } from "../../types";
 
 interface UserFormDialogProps {
@@ -120,8 +120,8 @@ export function UserFormDialog({ open, user, onClose, onSave }: UserFormDialogPr
         },
       }}
     >
-      <DialogTitle>{isEdit ? "Editar Usuario" : "Crear Usuario"}</DialogTitle>
-      <DialogContent>
+      <DialogTitle sx={{ fontWeight: 700, pb: 1 }}>{isEdit ? "Editar Usuario" : "Crear Usuario"}</DialogTitle>
+      <DialogContent sx={{ '& .MuiOutlinedInput-root fieldset': { borderColor: 'grey.300' }, '& .MuiOutlinedInput-root:hover fieldset': { borderColor: 'grey.400' }, '& .MuiOutlinedInput-root.Mui-focused fieldset': { borderColor: 'primary.main' }, '& .MuiOutlinedInput-input': { color: 'grey.700' }, '& .MuiInputLabel-root': { color: 'grey.400' }, '& .MuiInputLabel-root.Mui-focused': { color: 'primary.main' } }}>
         <Stack spacing={2.5} sx={{ mt: 1 }}>
           <TextField
             label="Nombre"
@@ -167,7 +167,7 @@ export function UserFormDialog({ open, user, onClose, onSave }: UserFormDialogPr
                     endAdornment: (
                       <InputAdornment position="end">
                         <IconButton onClick={() => setShowPassword((p) => !p)} edge="end" size="small">
-                          {showPassword ? <VisibilityOff /> : <Visibility />}
+                          {showPassword ? <VisibilityOffOutlined sx={{ color: 'primary.main' }} /> : <VisibilityOutlined sx={{ color: 'primary.main' }} />}
                         </IconButton>
                       </InputAdornment>
                     ),
@@ -188,7 +188,7 @@ export function UserFormDialog({ open, user, onClose, onSave }: UserFormDialogPr
                     endAdornment: (
                       <InputAdornment position="end">
                         <IconButton onClick={() => setShowConfirmPassword((p) => !p)} edge="end" size="small">
-                          {showConfirmPassword ? <VisibilityOff /> : <Visibility />}
+                          {showConfirmPassword ? <VisibilityOffOutlined sx={{ color: 'primary.main' }} /> : <VisibilityOutlined sx={{ color: 'primary.main' }} />}
                         </IconButton>
                       </InputAdornment>
                     ),
@@ -212,11 +212,19 @@ export function UserFormDialog({ open, user, onClose, onSave }: UserFormDialogPr
 
         </Stack>
       </DialogContent>
-      <DialogActions>
-        <Button onClick={onClose} variant="outlined">
+      <DialogActions sx={{ px: 3, pb: 2 }}>
+        <Button
+          onClick={onClose}
+          variant="outlined"
+          sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'error.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}
+        >
           Cancelar
         </Button>
-        <Button onClick={handleGuardar} variant="contained">
+        <Button
+          onClick={handleGuardar}
+          variant="outlined"
+          sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'primary.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}
+        >
           {isEdit ? "Guardar cambios" : "Crear"}
         </Button>
       </DialogActions>

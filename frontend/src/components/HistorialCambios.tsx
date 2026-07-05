@@ -13,7 +13,7 @@ import {
   EditOutlined,
   Inventory2Outlined,
   MeetingRoomOutlined,
-  SwapHoriz,
+  SwapHorizOutlined,
   TaskOutlined,
 } from "@mui/icons-material";
 import type { TipoCambio, HistorialPedido } from "../types";
@@ -36,7 +36,7 @@ const tipoCambioConfig: Record<
   },
   cambio_estado: {
     label:     "Cambio de estado",
-    icon:      <SwapHoriz fontSize="small" />,
+    icon:      <SwapHorizOutlined fontSize="small" />,
     chipColor: "warning",
     dotColor:  "#ed6c02",
   },
@@ -131,22 +131,24 @@ export function HistorialCambios({ pedidoId }: HistorialCambiosProps) {
   );
 
   return (
-    <Paper variant="outlined" sx={{ borderRadius: 2, overflow: "hidden" }}>
+    <Paper variant="outlined" sx={{ borderRadius: 2, overflow: "hidden", borderColor: 'grey.300' }}>
       <Box
         sx={{
           px: 3,
           py: 2,
-          borderBottom: "1px solid",
-          borderColor: "divider",
+          bgcolor: "white",
+          color: "primary.main",
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
           gap: 1,
           flexWrap: "wrap",
+          borderBottom: "1px solid",
+          borderColor: "grey.300",
         }}
       >
         <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-          <SwapHoriz fontSize="small" color="action" />
+          <SwapHorizOutlined fontSize="small" />
           <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
             Historial de cambios
           </Typography>
@@ -156,6 +158,7 @@ export function HistorialCambios({ pedidoId }: HistorialCambiosProps) {
             label={`${sortedHistorial.length} registros`}
             size="small"
             variant="outlined"
+            sx={{ borderRadius: 1.5, borderColor: 'grey.300' }}
           />
         )}
       </Box>

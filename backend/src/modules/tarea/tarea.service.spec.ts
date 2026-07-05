@@ -14,8 +14,6 @@ import { NotFoundException } from '@nestjs/common';
 
 describe('TareaService', () => {
   let service: TareaService;
-  let tareaRepository: Repository<Tarea>;
-  let historialService: HistorialService;
 
   const mockTareaRepository = {
     find: jest.fn(),
@@ -96,8 +94,8 @@ describe('TareaService', () => {
     }).compile();
 
     service = module.get<TareaService>(TareaService);
-    tareaRepository = module.get<Repository<Tarea>>(getRepositoryToken(Tarea));
-    historialService = module.get<HistorialService>(HistorialService);
+    module.get<Repository<Tarea>>(getRepositoryToken(Tarea));
+    module.get<HistorialService>(HistorialService);
 
     jest.clearAllMocks();
   });
@@ -248,7 +246,7 @@ describe('TareaService', () => {
       ];
 
       mockPedidoRepository.findOneBy.mockResolvedValue(mockPedido);
-      mockTareaRepository.create.mockImplementation((data) => data);
+      mockTareaRepository.create.mockImplementation((data) => data as Tarea);
       mockTareaRepository.save.mockResolvedValue(mockTareas);
 
       const result = await service.createBatch(createBatchDto);
@@ -573,7 +571,7 @@ describe('TareaService', () => {
       mockReservaEquipoRepository.find.mockResolvedValue(mockReservas);
       mockMovimientoStockRepository.find.mockResolvedValue([]);
       mockReactivoSustanciaRepository.find.mockResolvedValue([]);
-      mockTareaRepository.create.mockImplementation((data) => data);
+      mockTareaRepository.create.mockImplementation((data) => data as Tarea);
       mockTareaRepository.save.mockResolvedValue(mockTareasCreadas);
 
       const result = await service.createFromPedido(42);
@@ -628,11 +626,16 @@ describe('TareaService', () => {
       ]);
       mockMovimientoStockRepository.find.mockResolvedValue([]);
       mockReactivoSustanciaRepository.find.mockResolvedValue([]);
+      mockTareaRepository.create.mockImplementation((data) => data as Tarea);
+      mockTareaRepository.save.mockImplementation((data) =>
+        Promise.resolve(data),
+      );
 
       const result = await service.createFromPedido(42);
 
-      expect(result).toHaveLength(0);
-      expect(mockTareaRepository.create).not.toHaveBeenCalled();
+      expect(result).toHaveLength(1);
+      expect(result[0].tipo).toBe('pre-clase');
+      expect(result[0].descripcion).toContain('Preparar');
     });
 
     it('should create pre-clase for reactivos without post-clase', async () => {
@@ -665,7 +668,7 @@ describe('TareaService', () => {
       mockReservaEquipoRepository.find.mockResolvedValue([]);
       mockMovimientoStockRepository.find.mockResolvedValue([]);
       mockReactivoSustanciaRepository.find.mockResolvedValue([]);
-      mockTareaRepository.create.mockImplementation((data) => data);
+      mockTareaRepository.create.mockImplementation((data) => data as Tarea);
       mockTareaRepository.save.mockResolvedValue(mockTareasCreadas);
 
       const result = await service.createFromPedido(42);
@@ -718,7 +721,7 @@ describe('TareaService', () => {
       mockReservaEquipoRepository.find.mockResolvedValue([]);
       mockMovimientoStockRepository.find.mockResolvedValue([]);
       mockReactivoSustanciaRepository.find.mockResolvedValue([]);
-      mockTareaRepository.create.mockImplementation((data) => data);
+      mockTareaRepository.create.mockImplementation((data) => data as Tarea);
       mockTareaRepository.save.mockResolvedValue(mockTareasCreadas);
 
       const result = await service.createFromPedido(42);
@@ -758,7 +761,7 @@ describe('TareaService', () => {
       mockReservaEquipoRepository.find.mockResolvedValue([]);
       mockMovimientoStockRepository.find.mockResolvedValue([]);
       mockReactivoSustanciaRepository.find.mockResolvedValue([]);
-      mockTareaRepository.create.mockImplementation((data) => data);
+      mockTareaRepository.create.mockImplementation((data) => data as Tarea);
       mockTareaRepository.save.mockResolvedValue(mockTareasCreadas);
 
       const result = await service.createFromPedido(42);
@@ -826,7 +829,7 @@ describe('TareaService', () => {
       mockReservaEquipoRepository.find.mockResolvedValue([]);
       mockMovimientoStockRepository.find.mockResolvedValue(mockMovimientos);
       mockReactivoSustanciaRepository.find.mockResolvedValue([]);
-      mockTareaRepository.create.mockImplementation((data) => data);
+      mockTareaRepository.create.mockImplementation((data) => data as Tarea);
       mockTareaRepository.save.mockResolvedValue(mockTareasCreadas);
 
       const result = await service.createFromPedido(42);

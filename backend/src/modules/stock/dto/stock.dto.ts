@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsNumber, IsString, IsOptional, IsEnum, Min } from 'class-validator';
+import { IsNumber, IsOptional, IsEnum, Min } from 'class-validator';
 import { IsMultiploDe025 } from '../../../common/validators/is-multiplo-de-025.validator';
 
 export class CreateMovimientoStockDto {

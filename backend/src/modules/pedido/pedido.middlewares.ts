@@ -10,7 +10,10 @@ import { Repository } from 'typeorm';
 import { Pedido } from './pedido.entity';
 import { EstadoPedido } from './pedido.entity';
 import { Recurso } from '../recurso/recurso.entity';
-import { RecursoPedidoDto } from './dto/pedido.dto';
+
+interface RequestWithPedido extends Request {
+  pedido?: Pedido;
+}
 
 @Injectable()
 export class ValidatePedidoExistsMiddleware implements NestMiddleware {
@@ -34,11 +37,11 @@ export class ValidatePedidoExistsMiddleware implements NestMiddleware {
       if (!exists) {
         throw new NotFoundException({
           statusCode: 404,
-          message: `Pedido con ID ${id} no encontrado`,
+          message: `Pedido con ID ${String(id)} no encontrado`,
           error: 'Not Found',
         });
       }
-      (req as any).pedido = exists;
+      (req as RequestWithPedido).pedido = exists;
     }
 
     next();
@@ -49,12 +52,13 @@ export class ValidatePedidoExistsMiddleware implements NestMiddleware {
 export class ValidatePedidoEditableMiddleware implements NestMiddleware {
   use(req: Request, res: Response, next: NextFunction) {
     const { method } = req;
-    const pedido = (req as any).pedido;
+    const pedido = (req as RequestWithPedido).pedido;
 
     if (method === 'PUT' && pedido) {
+      const estado = pedido.estado as EstadoPedido;
       if (
-        pedido.estado === EstadoPedido.ACEPTADO ||
-        pedido.estado === EstadoPedido.RECHAZADO
+        estado === EstadoPedido.ACEPTADO ||
+        estado === EstadoPedido.RECHAZADO
       ) {
         throw new BadRequestException({
           statusCode: 400,
@@ -72,12 +76,13 @@ export class ValidatePedidoEditableMiddleware implements NestMiddleware {
 @Injectable()
 export class ValidateTransicionEstadoMiddleware implements NestMiddleware {
   use(req: Request, res: Response, next: NextFunction) {
-    const { method, body } = req;
-    const pedido = (req as any).pedido;
+    const method = req.method;
+    const body = req.body as Record<string, unknown>;
+    const pedido = (req as RequestWithPedido).pedido;
 
     if (method === 'PATCH' && req.path.includes('estado') && pedido) {
-      const estadoActual = pedido.estado;
-      const nuevoEstado = body.estado;
+      const estadoActual = pedido.estado as EstadoPedido;
+      const nuevoEstado = body.estado as EstadoPedido | undefined;
 
       switch (estadoActual) {
         case EstadoPedido.PENDIENTE:
@@ -124,23 +129,27 @@ export class ValidateRecursosMiddleware implements NestMiddleware {
   ) {}
 
   async use(req: Request, res: Response, next: NextFunction) {
-    const { method, body } = req;
+    const method = req.method;
+    const body = req.body as Record<string, unknown>;
 
     if (method === 'POST' || method === 'PUT') {
-      const allRecursos = [
-        ...(body.equipos || []),
-        ...(body.materiales || []),
-        ...(body.reactivos || []),
-      ];
+      const equipos = (body.equipos as Array<Record<string, unknown>>) || [];
+      const materiales =
+        (body.materiales as Array<Record<string, unknown>>) || [];
+      const reactivos =
+        (body.reactivos as Array<Record<string, unknown>>) || [];
+      const allRecursos = [...equipos, ...materiales, ...reactivos];
 
       for (const r of allRecursos) {
+        const recursoId = r.recursoId as number | undefined;
+        if (!recursoId) continue;
         const exists = await this.recursoRepository.findOneBy({
-          id: r.recursoId,
+          id: recursoId,
         });
         if (!exists) {
           throw new NotFoundException({
             statusCode: 404,
-            message: `Recurso con ID ${r.recursoId} no encontrado`,
+            message: `Recurso con ID ${String(recursoId)} no encontrado`,
             error: 'Not Found',
           });
         }

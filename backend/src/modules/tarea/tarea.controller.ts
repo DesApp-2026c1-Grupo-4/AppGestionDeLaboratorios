@@ -2,7 +2,6 @@ import {
   Controller,
   Get,
   Post,
-  Put,
   Delete,
   Body,
   Param,
@@ -18,7 +17,7 @@ import {
   ApiBody,
   ApiParam,
 } from '@nestjs/swagger';
-import { TareaService, ProgresoTareas } from './tarea.service';
+import { TareaService } from './tarea.service';
 import { Tarea } from './tarea.entity';
 import {
   CreateTareaDto,

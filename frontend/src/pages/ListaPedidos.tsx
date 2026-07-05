@@ -22,13 +22,13 @@ import FiltroPedidosDialog from "../components/FiltroPedidosDialog";
 import { OrdenarPedidosDialog, type SortConfig, type SortField, type SortDirection } from "../components/OrdenarPedidosDialog";
 import { useRef, useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import FilterListIcon from "@mui/icons-material/FilterList";
-import SortIcon from "@mui/icons-material/Sort";
-import VisibilityIcon from "@mui/icons-material/Visibility";
-import EditIcon from "@mui/icons-material/Edit";
-import AssignmentIcon from "@mui/icons-material/Assignment";
-import RateReviewIcon from "@mui/icons-material/RateReview";
-import AssignmentReturnedIcon from "@mui/icons-material/AssignmentReturned";
+import FilterListOutlinedIcon from "@mui/icons-material/FilterListOutlined";
+import SortOutlinedIcon from "@mui/icons-material/SortOutlined";
+import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
+import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
+import AssignmentOutlinedIcon from "@mui/icons-material/AssignmentOutlined";
+import RateReviewOutlinedIcon from "@mui/icons-material/RateReviewOutlined";
+import AssignmentReturnedOutlinedIcon from "@mui/icons-material/AssignmentReturnedOutlined";
 
 import { mapEstadoToBackend } from "../types";
 import { apiPedidos, apiTareas, type PedidoResponse } from "../services/api";
@@ -213,12 +213,12 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
     }
   };
 
-  const getJornadaColor = (jornada: string) => {
+  const getJornadaSx = (jornada: string) => {
     switch (jornada) {
-      case "Mañana": return "primary";
-      case "Tarde": return "info";
-      case "Noche": return "secondary";
-      default: return "default";
+      case "Mañana": return { color: '#ca8a04', borderColor: '#ca8a04' };
+      case "Tarde": return { color: '#ea580c', borderColor: '#ea580c' };
+      case "Noche": return { color: '#1e40af', borderColor: '#1e40af' };
+      default: return {};
     }
   };
 
@@ -231,31 +231,43 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
     <LocalizationProvider dateAdapter={AdapterDateFns}>
       <Box sx={{ minHeight: "100vh", backgroundColor: "background.default", py: 5 }}>
         <Container maxWidth="lg">
-          <Box sx={{ mb: 4, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-            <Typography variant="h4" component="h1">
-              {title ?? "Listado de pedidos"}
-            </Typography>
-            {!hideFilters && (
-              <Box sx={{ display: "flex", gap: 1 }}>
-                <Button
-                  variant="outlined"
-                  startIcon={<FilterListIcon />}
-                  onClick={handleAbrirModal}
-                  sx={{ textTransform: "none" }}
-                >
-                  Filtrar
-                </Button>
-                <Button
-                  variant="outlined"
-                  startIcon={<SortIcon />}
-                  onClick={handleAbrirSortModal}
-                  sx={{ textTransform: "none" }}
-                  color={haySortActivo ? "primary" : "inherit"}
-                >
-                  Ordenar
-                </Button>
+          <Box sx={{ mb: 4 }}>
+              <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 1 }}>
+              <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
+                <AssignmentOutlinedIcon color="primary" sx={{ fontSize: 28 }} />
+                <Box>
+                  <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                    <Typography variant="h5" sx={{ fontWeight: 700, lineHeight: 1.2 }}>
+                      {title ?? "Listado de pedidos"}
+                    </Typography>
+                    <Chip label={total} size="small" sx={{ height: 20, fontSize: "0.7rem", fontWeight: 700 }} />
+                  </Box>
+                  <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
+                    Visualizá y gestioná todos los pedidos del sistema.
+                  </Typography>
+                </Box>
               </Box>
-            )}
+              {!hideFilters && (
+                <Box sx={{ display: "flex", gap: 1 }}>
+                  <Button
+                    variant="outlined"
+                    startIcon={<FilterListOutlinedIcon />}
+                    onClick={handleAbrirModal}
+                    sx={{ textTransform: "none", fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', borderRadius: 1.5 }}
+                  >
+                    Filtrar
+                  </Button>
+                  <Button
+                    variant="outlined"
+                    startIcon={<SortOutlinedIcon />}
+                    onClick={handleAbrirSortModal}
+                    sx={{ textTransform: "none", fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', borderRadius: 1.5, color: haySortActivo ? 'primary.main' : 'grey.700' }}
+                  >
+                    Ordenar
+                  </Button>
+                </Box>
+              )}
+            </Box>
           </Box>
 
           {(!hideFilters && (hayFiltrosActivos || haySortActivo)) && (
@@ -302,54 +314,57 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
           ) : (
             <>
               <Box sx={{ display: { xs: "none", md: "block" } }}>
-                <TableContainer component={Paper} elevation={2}>
-                  <Table>
-                    <TableHead sx={{ backgroundColor: "primary.main" }}>
-                      <TableRow>
-                        <TableCell sx={{ color: "primary.contrastText", fontWeight: 700 }} align="center">Profesor</TableCell>
-                        <TableCell sx={{ color: "primary.contrastText", fontWeight: 700 }} align="center">Fecha</TableCell>
-                        <TableCell sx={{ color: "primary.contrastText", fontWeight: 700 }} align="center">Jornada</TableCell>
-                        <TableCell sx={{ color: "primary.contrastText", fontWeight: 700 }} align="center">Laboratorio</TableCell>
-                        <TableCell sx={{ color: "primary.contrastText", fontWeight: 700 }} align="center">Estado</TableCell>
-                        <TableCell sx={{ color: "primary.contrastText", fontWeight: 700 }} align="center">Acciones</TableCell>
+                <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
+                  <Table size="small">
+                    <TableHead>
+                      <TableRow sx={{ bgcolor: "white", '& th': { borderBottom: '1px solid', borderBottomColor: 'grey.300' } }}>
+                        <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5 }} align="center">Profesor</TableCell>
+                        <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5 }} align="center">Fecha</TableCell>
+                        <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5 }} align="center">Jornada</TableCell>
+                        <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5 }} align="center">Laboratorio</TableCell>
+                        <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5 }} align="center">Estado</TableCell>
+                        <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5 }} align="center">Acciones</TableCell>
                       </TableRow>
                     </TableHead>
                     <TableBody>
                       { (pedidosOrdenados.length > 0) ? (
-                          pedidosOrdenados.map((pedido, index) => (
+                          pedidosOrdenados.map((pedido) => (
                           <TableRow 
                             key={pedido.id} 
+                            hover
                             sx={{ 
-                              backgroundColor: index % 2 === 0 ? "#fff" : "#f5f5f5",
-                              "&:hover": { backgroundColor: "#d5d5d5" },
+                              '&:nth-of-type(even)': { bgcolor: 'grey.50' },
+                              '& .MuiTableCell-root': { borderColor: 'grey.100' },
                               ...(isMantenimiento && pedido.fecha !== hoyStr && { opacity: 0.45 }),
                             }}
                           >
-                            <TableCell align="center">
-                              <Typography variant="body2" color="text.primary">{pedido.docente?.nombre ?? "—"}</Typography>
+                            <TableCell align="center" sx={{ py: 2 }}>
+                              <Typography variant="body2" color="grey.500">{pedido.docente?.nombre ?? "—"}</Typography>
                             </TableCell>
-                            <TableCell align="center">
+                            <TableCell align="center" sx={{ py: 2 }}>
                               <Typography variant="body2">{pedido.fecha ? formatFecha(pedido.fecha) : "—"}</Typography>
                             </TableCell>
-                            <TableCell align="center">
+                            <TableCell align="center" sx={{ py: 2 }}>
                               <Chip
                                 label={pedido.jornada}
-                                color={getJornadaColor(pedido.jornada)}
                                 size="small"
                                 variant="outlined"
+                                sx={{ fontWeight: 700, borderRadius: 1.5, ...getJornadaSx(pedido.jornada) }}
                               />
                             </TableCell>
-                            <TableCell align="center">
+                            <TableCell align="center" sx={{ py: 2 }}>
                               <Typography variant="body2">{pedido.laboratorio?.nombre ?? "—"}</Typography>
                             </TableCell>
-                            <TableCell align="center">
+                            <TableCell align="center" sx={{ py: 2 }}>
                               <Chip
                                 label={pedido.estado}
                                 color={getEstadoColor(pedido.estado)}
                                 size="small"
+                                variant="outlined"
+                                sx={{ fontWeight: 700, borderRadius: 1.5 }}
                               />
                             </TableCell>
-                            <TableCell align="center">
+                            <TableCell align="center" sx={{ py: 2 }}>
                               <Tooltip title={isMantenimiento && pedido.fecha !== hoyStr ? "Solo disponible para pedidos de hoy" : "Ver detalle"}>
                                 <span>
                                   <IconButton
@@ -358,7 +373,7 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
                                     onClick={() => navigate(`/pedidos/${pedido.id}`)}
                                     disabled={isMantenimiento && pedido.fecha !== hoyStr}
                                   >
-                                    <VisibilityIcon fontSize="small" />
+                                    <VisibilityOutlinedIcon fontSize="small" />
                                   </IconButton>
                                 </span>
                               </Tooltip>
@@ -370,7 +385,7 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
                                     onClick={() => navigate(`/pedidos/${pedido.id}/editar`)}
                                     sx={{ ml: 1 }}
                                   >
-                                    <EditIcon fontSize="small" />
+                                    <EditOutlinedIcon fontSize="small" />
                                   </IconButton>
                                 </Tooltip>
                               )}
@@ -386,7 +401,7 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
                                     {updatingPedidoId === pedido.id ? (
                                       <CircularProgress size={20} />
                                     ) : (
-                                      <RateReviewIcon fontSize="small" />
+                                      <RateReviewOutlinedIcon fontSize="small" />
                                     )}
                                   </IconButton>
                                 </Tooltip>
@@ -401,7 +416,7 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
                                       disabled={isMantenimiento && pedido.fecha !== hoyStr}
                                       sx={{ ml: 1 }}
                                     >
-                                      <AssignmentIcon fontSize="small" />
+                                      <AssignmentOutlinedIcon fontSize="small" />
                                     </IconButton>
                                   </span>
                                 </Tooltip>
@@ -422,7 +437,7 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
                                       }}
                                       sx={{ ml: 1 }}
                                     >
-                                      <AssignmentReturnedIcon fontSize="small" />
+                                      <AssignmentReturnedOutlinedIcon fontSize="small" />
                                     </IconButton>
                                   </span>
                                 </Tooltip>
@@ -451,7 +466,7 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
                       <Paper key={pedido.id} elevation={2} sx={{ p: 2, backgroundColor: "#fff", ...(isMantenimiento && pedido.fecha !== hoyStr && { opacity: 0.45 }) }}>
                         <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
                           <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                            <Typography variant="body2" color="text.secondary" sx={{ fontWeight: "bold" }}>
+                            <Typography variant="body2" color="grey.500" sx={{ fontWeight: "bold" }}>
                               {pedido.docente?.nombre ?? "—"}
                             </Typography>
                             <Box sx={{ display: "flex", gap: 0.5 }}>
@@ -463,7 +478,7 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
                                     onClick={() => navigate(`/pedidos/${pedido.id}`)}
                                     disabled={isMantenimiento && pedido.fecha !== hoyStr}
                                   >
-                                    <VisibilityIcon fontSize="small" />
+                                    <VisibilityOutlinedIcon fontSize="small" />
                                   </IconButton>
                                 </span>
                               </Tooltip>
@@ -474,7 +489,7 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
                                     color="secondary"
                                     onClick={() => navigate(`/pedidos/${pedido.id}/editar`)}
                                   >
-                                    <EditIcon fontSize="small" />
+                                    <EditOutlinedIcon fontSize="small" />
                                   </IconButton>
                                 </Tooltip>
                               )}
@@ -489,7 +504,7 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
                                     {updatingPedidoId === pedido.id ? (
                                       <CircularProgress size={20} />
                                     ) : (
-                                      <RateReviewIcon fontSize="small" />
+                                      <RateReviewOutlinedIcon fontSize="small" />
                                     )}
                                   </IconButton>
                                 </Tooltip>
@@ -503,7 +518,7 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
                                       onClick={() => navigate(`/pedidos/${pedido.id}/tareas`)}
                                       disabled={isMantenimiento && pedido.fecha !== hoyStr}
                                     >
-                                      <AssignmentIcon fontSize="small" />
+                                      <AssignmentOutlinedIcon fontSize="small" />
                                     </IconButton>
                                   </span>
                                 </Tooltip>
@@ -523,7 +538,7 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
                                         }
                                       }}
                                     >
-                                      <AssignmentReturnedIcon fontSize="small" />
+                                      <AssignmentReturnedOutlinedIcon fontSize="small" />
                                     </IconButton>
                                   </span>
                                 </Tooltip>
@@ -544,9 +559,9 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
                               </Typography>
                               <Chip
                                 label={pedido.jornada}
-                                color={getJornadaColor(pedido.jornada)}
                                 size="small"
                                 variant="outlined"
+                                sx={{ fontWeight: 700, borderRadius: 1.5, ...getJornadaSx(pedido.jornada) }}
                               />
                             </Box>
                             <Box>
@@ -563,6 +578,8 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
                                 label={pedido.estado}
                                 color={getEstadoColor(pedido.estado)}
                                 size="small"
+                                variant="outlined"
+                                sx={{ fontWeight: 700, borderRadius: 1.5 }}
                               />
                             </Box>
                           </Box>
@@ -580,7 +597,7 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
               </Box>
 
               {total > 0 && (
-                <Box sx={{ display: "flex", justifyContent: "center", mt: 3, overflowX: "hidden" }}>
+                <Paper variant="outlined" sx={{ mt: 3, borderRadius: 2, overflow: "hidden" }}>
                   <TablePagination
                     component="div"
                     count={total}
@@ -597,35 +614,60 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
                     labelDisplayedRows={({ from, to, count }) => `${from}–${to} de ${count !== -1 ? count : `más de ${to}`}`}
                     sx={{
                       width: "100%",
-                      maxWidth: "100%",
-                      overflowX: "hidden",
                       "& .MuiTablePagination-toolbar": {
                         flexWrap: "wrap",
                         justifyContent: "center",
-                        gap: 1,
-                        px: 1,
+                        gap: 1.5,
+                        px: 2,
+                        py: 1.5,
+                        minHeight: "auto",
                       },
                       "& .MuiTablePagination-spacer": {
                         display: "none",
                       },
-                      "& .MuiTablePagination-selectLabel, & .MuiTablePagination-displayedRows": {
+                      "& .MuiTablePagination-selectLabel": {
                         margin: 0,
+                        fontWeight: 600,
+                        fontSize: "0.8125rem",
+                        color: "grey.700",
+                      },
+                      "& .MuiTablePagination-displayedRows": {
+                        margin: 0,
+                        fontWeight: 600,
+                        fontSize: "0.8125rem",
+                        color: "grey.700",
                       },
                       "& .MuiTablePagination-actions": {
                         marginLeft: 0,
+                        "& .MuiIconButton-root": {
+                          color: "primary.main",
+                        },
+                      },
+                      "& .MuiInputBase-root": {
+                        fontSize: "0.8125rem",
+                        fontWeight: 600,
+                        color: "grey.700",
+                        "&:before, &:after": {
+                          display: "none",
+                        },
+                      },
+                      "& .MuiNativeSelect-select": {
+                        py: 0.5,
+                        px: 1.5,
+                        borderRadius: 1,
+                        border: "1px solid",
+                        borderColor: "grey.300",
+                        bgcolor: "white",
+                        fontWeight: 600,
+                        fontSize: "0.8125rem",
                       },
                     }}
                   />
-                </Box>
+                </Paper>
               )}
             </>
           )}
 
-          <Box sx={{ mt: 2 }}>
-            <Typography variant="caption" color="text.secondary">
-              Total de pedidos: {total}
-            </Typography>
-          </Box>
         </Container>
 
         <FiltroPedidosDialog

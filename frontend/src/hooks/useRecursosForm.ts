@@ -33,6 +33,7 @@ type UseRecursosFormParams = {
   isSubmitted: boolean;
   stockPorRecurso?: Record<number, number>;
   validarStock?: boolean;
+  unidadMap?: Record<number, string>;
 };
 
 type AppendRecursoFn = (recurso?: RecursoItemForm) => Promise<boolean>;
@@ -67,6 +68,7 @@ export function useRecursosForm({
   isSubmitted,
   stockPorRecurso = {},
   validarStock = false,
+  unidadMap = {},
 }: UseRecursosFormParams) {
   const seccionValidando = useRef<SeccionRecurso | null>(null);
   const errorsRef = useRef(errors);
@@ -176,7 +178,7 @@ export function useRecursosForm({
       if (validarStock && stockPorRecurso) {
         const stock = stockPorRecurso[nuevo.recursoId];
         if (stock !== undefined && nuevo.cantidad > stock) {
-          setError(campoBorrador, { type: "manual", message: `Stock insuficiente. Stock disponible: ${stock}` });
+          setError(campoBorrador, { type: "manual", message: `Stock insuficiente. Stock disponible: ${stock} ${unidadMap[nuevo.recursoId] || "unidades"}` });
           return false;
         }
       }
@@ -188,7 +190,7 @@ export function useRecursosForm({
       clearErrors([nombreCampo, cantidadCampo, recursoIdCampo]);
       return true;
     },
-    [clearErrors, getValues, setValue, setError, trigger, stockPorRecurso, validarStock]
+    [clearErrors, getValues, setValue, setError, trigger, stockPorRecurso, validarStock, unidadMap]
   );
 
   const removeRecurso = useCallback(

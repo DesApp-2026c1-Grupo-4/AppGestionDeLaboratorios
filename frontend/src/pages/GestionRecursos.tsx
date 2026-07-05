@@ -92,12 +92,17 @@ export function GestionRecursos() {
   return (
     <Box sx={{ maxWidth: 1100, mx: "auto", px: { xs: 2, sm: 3 }, py: 4 }}>
       <Box sx={{ mb: 3 }}>
-        <Typography variant="h5" sx={{ fontWeight: 700 }}>
-          Gestión de recursos
-        </Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-          Administrá materiales, reactivos, sustancias básicas, equipos y laboratorios del sistema.
-        </Typography>
+        <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
+          <Inventory2Outlined color="primary" sx={{ fontSize: 28 }} />
+          <Box>
+            <Typography variant="h5" sx={{ fontWeight: 700, lineHeight: 1.2 }}>
+              Gestión de recursos
+            </Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
+              Administrá materiales, reactivos, sustancias básicas, equipos y laboratorios del sistema.
+            </Typography>
+          </Box>
+        </Box>
       </Box>
 
       <Paper variant="outlined" sx={{ borderRadius: 2, overflow: "hidden" }}>
@@ -118,7 +123,7 @@ export function GestionRecursos() {
                     <Chip
                       label={counts[i]}
                       size="small"
-                      sx={{ height: 18, fontSize: "0.65rem", ml: 0.5 }}
+                      sx={{ height: 18, fontSize: "0.65rem", ml: 0.5, fontWeight: 600, borderRadius: 1.5 }}
                     />
                   </Box>
                 }

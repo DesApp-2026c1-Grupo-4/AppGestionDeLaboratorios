@@ -1,7 +1,7 @@
 import {
-  Assessment,
-  ChevronRight,
-  WarningRounded,
+  AssessmentOutlined,
+  ChevronRightOutlined,
+  WarningOutlined,
 } from "@mui/icons-material";
 import {
   Alert,
@@ -205,7 +205,7 @@ export function DetalleReservaDialog({
               </Box>
 
               {(esReserva(selectedReserva) || selectedReserva.estado?.toLowerCase() === 'aceptado') && (
-                <Alert severity="info" icon={<WarningRounded />}>
+                <Alert severity="info" icon={<WarningOutlined />}>
                   <Typography variant="caption">
                     <strong>Recordatorio:</strong> Esta reserva incluye 1 hora de preparación previa y 30 minutos de limpieza posterior.
                   </Typography>
@@ -220,17 +220,17 @@ export function DetalleReservaDialog({
             </Button>
 
             {esReserva(selectedReserva) ? (
-              <Button onClick={handleGoToDetalle} variant="contained" color="success" startIcon={<ChevronRight />}>
+              <Button onClick={handleGoToDetalle} variant="contained" color="success" startIcon={<ChevronRightOutlined />}>
                 Ver Detalle del Pedido
               </Button>
             ) : null}
 
             {esPedido(selectedReserva) && selectedReserva.estado?.toLowerCase() === "pendiente" ? (
               <>
-                <Button onClick={handleGoToDetalle} variant="contained" color="warning" startIcon={<ChevronRight />}>
+                <Button onClick={handleGoToDetalle} variant="contained" color="warning" startIcon={<ChevronRightOutlined />}>
                   Ver Detalle
                 </Button>
-                <Button onClick={handleGoToEvaluacion} variant="contained" color="warning" startIcon={<Assessment />}>
+                <Button onClick={handleGoToEvaluacion} variant="contained" color="warning" startIcon={<AssessmentOutlined />}>
                   Evaluar Pedido
                 </Button>
               </>
@@ -238,10 +238,10 @@ export function DetalleReservaDialog({
 
             {esPedido(selectedReserva) && selectedReserva.estado?.toLowerCase() === "en curso" ? (
               <>
-                <Button onClick={handleGoToDetalle} variant="contained" color="info" startIcon={<ChevronRight />}>
+                <Button onClick={handleGoToDetalle} variant="contained" color="info" startIcon={<ChevronRightOutlined />}>
                   Ver Detalle
                 </Button>
-                <Button onClick={handleGoToEvaluacion} variant="contained" color="info" startIcon={<Assessment />}>
+                <Button onClick={handleGoToEvaluacion} variant="contained" color="info" startIcon={<AssessmentOutlined />}>
                   Continuar Evaluación
                 </Button>
               </>
@@ -252,7 +252,7 @@ export function DetalleReservaDialog({
                 onClick={handleGoToDetalle}
                 variant="contained"
                 color={selectedReserva.estado?.toLowerCase() === "rechazado" ? "error" : "success"}
-                startIcon={<ChevronRight />}
+                startIcon={<ChevronRightOutlined />}
               >
                 Ver Detalle
               </Button>

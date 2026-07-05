@@ -1,12 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { HistorialService } from './historial.service';
-import {
-  HistorialPedido,
-  EventoPedido,
-  EventoTarea,
-  TipoCambio,
-} from './historial-pedido.entity';
+import { HistorialPedido, EventoPedido } from './historial-pedido.entity';
 
 describe('HistorialService', () => {
   let service: HistorialService;
@@ -187,7 +182,13 @@ describe('HistorialService', () => {
 
       mockHistorialRepository.find.mockResolvedValue(mockHistorial);
 
-      const result = await service.obtenerPorPedidoConDetalles(42);
+      const result = (await service.obtenerPorPedidoConDetalles(42)) as {
+        fecha: string;
+        tipoCambio: string;
+        descripcion: string;
+        id: number;
+        pedidoId: number;
+      }[];
 
       expect(result).toHaveLength(1);
       expect(result[0].fecha).toBe(fecha.toISOString());

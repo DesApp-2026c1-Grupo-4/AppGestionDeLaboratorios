@@ -43,7 +43,7 @@ export function ModalErrorAprobacion({ open, errores, lastActiveRef, onClose }: 
         </Alert>
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose} variant="contained" color="error">
+        <Button onClick={onClose} variant="outlined" color="error" sx={{ bgcolor: 'white', borderColor: 'grey.300', textTransform: 'none', fontWeight: 700 }}>
           Cerrar
         </Button>
       </DialogActions>

@@ -10,9 +10,9 @@ import {
   IconButton,
   Tooltip,
 } from "@mui/material";
-import EditIcon from "@mui/icons-material/Edit";
-import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
-import VisibilityIcon from "@mui/icons-material/Visibility";
+import EditIcon from "@mui/icons-material/EditOutlined";
+import VisibilityOffIcon from "@mui/icons-material/VisibilityOffOutlined";
+import VisibilityIcon from "@mui/icons-material/VisibilityOutlined";
 import type { UsuarioAdmin } from "../../types";
 
 interface UserTableProps {
@@ -68,19 +68,21 @@ export function UserTable({ usuarios, onEdit, onToggleStatus }: UserTableProps) 
               <TableCell>{user.apellido}</TableCell>
               <TableCell>{user.email}</TableCell>
               <TableCell>
-                <Chip label={user.rol} size="small" color="primary" variant="outlined" />
+                <Chip label={user.rol} size="small" color="primary" variant="outlined" sx={{ fontWeight: 700, borderRadius: 1.5 }} />
               </TableCell>
               <TableCell>
                 <Chip
                   label={user.activo ? "Activo" : "Inactivo"}
                   color={user.activo ? "success" : "error"}
                   size="small"
+                  variant="outlined"
+                  sx={{ fontWeight: 700, borderRadius: 1.5 }}
                 />
               </TableCell>
               <TableCell>
                 <Tooltip title="Editar">
                   <IconButton size="small" onClick={() => onEdit(user)}>
-                    <EditIcon fontSize="small" />
+                    <EditIcon fontSize="small" sx={{ color: "secondary.main" }} />
                   </IconButton>
                 </Tooltip>
                 <Tooltip title={user.activo ? "Desactivar" : "Activar"}>

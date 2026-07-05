@@ -1,12 +1,11 @@
 import {
   Injectable,
   NotFoundException,
-  BadRequestException,
   Inject,
   forwardRef,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Repository, FindOptionsWhere } from 'typeorm';
 import { Tarea } from './tarea.entity';
 import { Pedido } from '../pedido/pedido.entity';
 import { Recurso } from '../recurso/recurso.entity';
@@ -51,15 +50,15 @@ export class TareaService {
     private readonly equipoService: EquipoService,
   ) {}
 
-  private excludeKeys(obj: any, keys: string[]): any {
+  private excludeKeys<T, K extends keyof T>(obj: T, keys: K[]): Omit<T, K> {
     if (!obj) return obj;
     const result = { ...obj };
     keys.forEach((key) => delete result[key]);
     return result;
   }
 
-  private excludeTareaKeys(tarea: any): any {
-    return this.excludeKeys(tarea, ['pedidoId']);
+  private excludeTareaKeys(tarea: Tarea): Tarea {
+    return this.excludeKeys(tarea, ['pedidoId']) as unknown as Tarea;
   }
 
   async findByPedido(pedidoId: number): Promise<Tarea[]> {
@@ -189,7 +188,7 @@ export class TareaService {
       });
     }
 
-    const estadoAnterior = tarea.estado;
+    const estadoAnterior = tarea.estado as EstadoTarea;
 
     if (updateDto.descripcion) {
       tarea.descripcion = updateDto.descripcion;
@@ -236,7 +235,7 @@ export class TareaService {
     return this.excludeTareaKeys(updatedTarea);
   }
 
-  async updateEstado(id: number, estado: string): Promise<Tarea> {
+  async updateEstado(id: number, estado: EstadoTarea): Promise<Tarea> {
     const tarea = await this.tareaRepository.findOne({ where: { id } });
     if (!tarea) {
       throw new NotFoundException({
@@ -246,7 +245,7 @@ export class TareaService {
       });
     }
 
-    const estadoAnterior = tarea.estado;
+    const estadoAnterior = tarea.estado as EstadoTarea;
     tarea.estado = estado;
 
     const updatedTarea = await this.tareaRepository.save(tarea);
@@ -344,18 +343,18 @@ export class TareaService {
 
       if (
         nuevoEstado === EstadoTarea.COMPLETADA &&
-        tarea.estado !== EstadoTarea.COMPLETADA
+        (tarea.estado as EstadoTarea) !== EstadoTarea.COMPLETADA
       ) {
         await this.decrementarEquiposPorTarea(tarea);
       } else if (
-        tarea.estado === EstadoTarea.COMPLETADA &&
+        (tarea.estado as EstadoTarea) === EstadoTarea.COMPLETADA &&
         nuevoEstado !== EstadoTarea.COMPLETADA
       ) {
         await this.incrementarEquiposPorTarea(tarea);
       }
     }
 
-    const where: any = { pedidoId };
+    const where: FindOptionsWhere<Tarea> = { pedidoId };
     if (tipo) where.tipo = tipo;
 
     const result = await this.tareaRepository.update(where, {
@@ -376,7 +375,7 @@ export class TareaService {
 
     const total = tareas.length;
     const completadas = tareas.filter(
-      (t) => t.estado === EstadoTarea.COMPLETADA,
+      (t) => (t.estado as EstadoTarea) === EstadoTarea.COMPLETADA,
     ).length;
     const pendientes = total - completadas;
     const porcentaje = total > 0 ? Math.round((completadas / total) * 100) : 0;
@@ -394,7 +393,7 @@ export class TareaService {
 
     const total = tareas.length;
     const completadas = tareas.filter(
-      (t) => t.estado === EstadoTarea.COMPLETADA,
+      (t) => (t.estado as EstadoTarea) === EstadoTarea.COMPLETADA,
     ).length;
     const pendientes = total - completadas;
     const porcentaje = total > 0 ? Math.round((completadas / total) * 100) : 0;

@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { Add, DeleteOutlined, Edit } from "@mui/icons-material";
+import { AddOutlined, DeleteOutlined, EditOutlined } from "@mui/icons-material";
 import { Box, Button, IconButton, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tooltip, Typography } from "@mui/material";
 import type { Edificio } from "../../utils/transformaciones";
 import { EdificioDialog } from "./EdificioDialog";
@@ -46,7 +46,7 @@ export function EdificiosTabla({ edificios, onCrear, onEditar, onEliminar }: Edi
           searchPlaceholder="Buscar edificio..."
           grupos={[]}
         />
-        <Button variant="contained" startIcon={<Add />} onClick={handleNuevo} sx={{ width: { xs: "100%", sm: "auto" } }}>
+        <Button variant="outlined" startIcon={<AddOutlined />} onClick={handleNuevo} sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'primary.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' }, width: { xs: "100%", sm: "auto" } }}>
           Nuevo Edificio
         </Button>
       </Box>
@@ -57,9 +57,9 @@ export function EdificiosTabla({ edificios, onCrear, onEditar, onEliminar }: Edi
           <Table size="small">
             <TableHead>
               <TableRow sx={{ bgcolor: "grey.50" }}>
-                <TableCell sx={{ fontWeight: 600 }}>Nombre</TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>Ubicación</TableCell>
-                <TableCell sx={{ fontWeight: 600 }} align="right">Acciones</TableCell>
+                <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }}>Nombre</TableCell>
+                <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }}>Ubicación</TableCell>
+                <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }} align="right">Acciones</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -71,7 +71,7 @@ export function EdificiosTabla({ edificios, onCrear, onEditar, onEliminar }: Edi
                 </TableRow>
               ) : (
                 filtrados.map(e => (
-                  <TableRow key={e.id} hover>
+                  <TableRow key={e.id} hover sx={{ '&:nth-of-type(even)': { bgcolor: 'grey.50' }, '& .MuiTableCell-root': { borderColor: 'grey.100', py: 2 } }}>
                     <TableCell>
                       <Typography variant="body2" sx={{ fontWeight: 500 }}>{e.nombre}</Typography>
                     </TableCell>
@@ -81,8 +81,8 @@ export function EdificiosTabla({ edificios, onCrear, onEditar, onEliminar }: Edi
                     <TableCell align="right">
                       <Box sx={{ display: "flex", gap: 0.5, justifyContent: "flex-end" }}>
                         <Tooltip title="Editar">
-                          <IconButton size="small" color="primary" onClick={() => handleEditar(e)}>
-                            <Edit fontSize="small" />
+<IconButton size="small" color="secondary" onClick={() => handleEditar(e)}>
+                             <EditOutlined fontSize="small" />
                           </IconButton>
                         </Tooltip>
                         <Tooltip title="Eliminar">
@@ -114,7 +114,7 @@ export function EdificiosTabla({ edificios, onCrear, onEditar, onEliminar }: Edi
                 <Box sx={{ display: "flex", gap: 0.25 }}>
                   <Tooltip title="Editar">
                     <IconButton size="small" color="primary" onClick={() => handleEditar(e)}>
-                      <Edit fontSize="small" />
+                      <EditOutlined fontSize="small" />
                     </IconButton>
                   </Tooltip>
                   <Tooltip title="Eliminar">

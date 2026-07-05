@@ -8,13 +8,13 @@ import {
   useTheme,
 } from "@mui/material";
 import {
-  CheckCircle,
-  Warning,
-  Error as ErrorIcon,
+  CheckCircleOutlined,
+  WarningOutlined,
+  ErrorOutlined as ErrorIcon,
   ScienceOutlined,
   PrecisionManufacturingOutlined,
   Inventory2Outlined,
-  Apartment,
+  ApartmentOutlined,
 } from "@mui/icons-material";
 import type { VerificacionDisponibilidad } from "../../types";
 import { formatearCantidad } from "../../utils/formatearCantidad";
@@ -46,7 +46,7 @@ export function PanelDisponibilidad({ verificacion }: PanelDisponibilidadProps) 
       )}
 
       {advertencias.length > 0 && !erroresCriticos.length && (
-        <Alert severity="warning" icon={<Warning />}>
+        <Alert severity="warning" icon={<WarningOutlined />}>
           <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
             Advertencias de disponibilidad
           </Typography>
@@ -61,7 +61,7 @@ export function PanelDisponibilidad({ verificacion }: PanelDisponibilidadProps) 
       )}
 
       {esAprobable && erroresCriticos.length === 0 && (
-        <Alert severity="success" icon={<CheckCircle />}>
+        <Alert severity="success" icon={<CheckCircleOutlined />}>
           <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
             Todos los recursos están disponibles
           </Typography>
@@ -77,13 +77,13 @@ export function PanelDisponibilidad({ verificacion }: PanelDisponibilidadProps) 
         sx={{ 
           p: 2, 
           borderRadius: 2,
-          borderColor: laboratorio.capacidadSuficiente ? theme.palette.divider : theme.palette.error.main,
+          borderColor: laboratorio.capacidadSuficiente ? 'grey.300' : theme.palette.error.main,
           bgcolor: laboratorio.capacidadSuficiente ? "transparent" : "error.lighter"
         }}
       >
         <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 2 }}>
-          <Apartment fontSize="small" sx={{ color: "primary.main" }} />
-          <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
+          <ApartmentOutlined fontSize="small" sx={{ color: "primary.main" }} />
+          <Typography variant="subtitle1" sx={{ fontWeight: 700, color: 'primary.main' }}>
             Laboratorio
           </Typography>
           <Box sx={{ ml: "auto" }}>
@@ -91,6 +91,7 @@ export function PanelDisponibilidad({ verificacion }: PanelDisponibilidadProps) 
               label={laboratorio.capacidadSuficiente ? "Capacidad OK" : "Capacidad insuficiente"}
               size="small"
               color={laboratorio.capacidadSuficiente ? "success" : "error"}
+              sx={{ borderRadius: 1.5, borderColor: 'grey.300' }}
             />
           </Box>
         </Box>
@@ -106,7 +107,7 @@ export function PanelDisponibilidad({ verificacion }: PanelDisponibilidadProps) 
 
       {/* Equipos */}
       {equipos.length > 0 && (
-        <Paper variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
+        <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, borderColor: 'grey.300' }}>
           <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 2 }}>
             <PrecisionManufacturingOutlined fontSize="small" sx={{ color: theme.palette.equipos.main }} />
             <Typography variant="subtitle1" sx={{ fontWeight: 700, color: theme.palette.equipos.main }}>
@@ -115,10 +116,10 @@ export function PanelDisponibilidad({ verificacion }: PanelDisponibilidadProps) 
           </Box>
           <Box sx={{ display: "flex", flexWrap: "wrap", gap: 2 }}>
             {equipos.map((eq) => (
-              <Box key={eq.id} sx={{ flex: "1 1 calc(25% - 16px)", minWidth: 180, p: 1.5, borderRadius: 1, border: `1px solid ${eq.suficiente ? theme.palette.divider : theme.palette.error.light}`, bgcolor: eq.suficiente ? "transparent" : "error.lighter" }}>
+              <Box key={eq.id} sx={{ flex: "1 1 calc(25% - 16px)", minWidth: 180, p: 1.5, borderRadius: 1, border: "1px solid", borderColor: eq.suficiente ? "grey.300" : "error.light", bgcolor: eq.suficiente ? "transparent" : "error.lighter" }}>
                 <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1 }}>
                   {eq.suficiente ? (
-                    <CheckCircle fontSize="small" color="success" />
+                    <CheckCircleOutlined fontSize="small" color="success" />
                   ) : (
                     <ErrorIcon fontSize="small" color="error" />
                   )}
@@ -143,7 +144,7 @@ export function PanelDisponibilidad({ verificacion }: PanelDisponibilidadProps) 
 
       {/* Materiales */}
       {materiales.length > 0 && (
-        <Paper variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
+        <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, borderColor: 'grey.300' }}>
           <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 2 }}>
             <Inventory2Outlined fontSize="small" sx={{ color: theme.palette.materiales.main }} />
             <Typography variant="subtitle1" sx={{ fontWeight: 700, color: theme.palette.materiales.main }}>
@@ -152,10 +153,10 @@ export function PanelDisponibilidad({ verificacion }: PanelDisponibilidadProps) 
           </Box>
           <Box sx={{ display: "flex", flexWrap: "wrap", gap: 2 }}>
             {materiales.map((mat) => (
-              <Box key={mat.id} sx={{ flex: "1 1 calc(25% - 16px)", minWidth: 180, p: 1.5, borderRadius: 1, border: `1px solid ${mat.suficiente ? theme.palette.divider : theme.palette.error.light}`, bgcolor: mat.suficiente ? "transparent" : "error.lighter" }}>
+              <Box key={mat.id} sx={{ flex: "1 1 calc(25% - 16px)", minWidth: 180, p: 1.5, borderRadius: 1, border: "1px solid", borderColor: mat.suficiente ? "grey.300" : "error.light", bgcolor: mat.suficiente ? "transparent" : "error.lighter" }}>
                 <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1 }}>
                   {mat.suficiente ? (
-                    <CheckCircle fontSize="small" color="success" />
+                    <CheckCircleOutlined fontSize="small" color="success" />
                   ) : (
                     <ErrorIcon fontSize="small" color="error" />
                   )}
@@ -177,7 +178,7 @@ export function PanelDisponibilidad({ verificacion }: PanelDisponibilidadProps) 
 
       {/* Reactivos */}
       {reactivos.length > 0 && (
-        <Paper variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
+        <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, borderColor: 'grey.300' }}>
           <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 2 }}>
             <ScienceOutlined fontSize="small" sx={{ color: theme.palette.reactivos.main }} />
             <Typography variant="subtitle1" sx={{ fontWeight: 700, color: theme.palette.reactivos.main }}>
@@ -186,10 +187,10 @@ export function PanelDisponibilidad({ verificacion }: PanelDisponibilidadProps) 
           </Box>
           <Box sx={{ display: "flex", flexWrap: "wrap", gap: 2 }}>
             {reactivos.map((rea) => (
-              <Box key={rea.id} sx={{ flex: "1 1 calc(25% - 16px)", minWidth: 180, p: 1.5, borderRadius: 1, border: `1px solid ${rea.suficiente ? theme.palette.divider : theme.palette.error.light}`, bgcolor: rea.suficiente ? "transparent" : "error.lighter" }}>
+              <Box key={rea.id} sx={{ flex: "1 1 calc(25% - 16px)", minWidth: 180, p: 1.5, borderRadius: 1, border: "1px solid", borderColor: rea.suficiente ? "grey.300" : "error.light", bgcolor: rea.suficiente ? "transparent" : "error.lighter" }}>
                 <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1 }}>
                   {rea.suficiente ? (
-                    <CheckCircle fontSize="small" color="success" />
+                    <CheckCircleOutlined fontSize="small" color="success" />
                   ) : (
                     <ErrorIcon fontSize="small" color="error" />
                   )}

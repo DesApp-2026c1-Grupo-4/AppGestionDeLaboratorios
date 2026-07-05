@@ -51,47 +51,6 @@ export class ReservaController {
     return this.reservaService.findByFecha(fecha);
   }
 
-  @Get('fecha/:fecha/detallada')
-  @ApiOperation({ summary: 'Obtener reservas detalladas por fecha' })
-  @ApiParam({
-    name: 'fecha',
-    description: 'Fecha en formato YYYY-MM-DD',
-    example: '2026-05-15',
-  })
-  @ApiResponse({
-    status: 200,
-    description: 'Reservas detalladas obtenidas',
-    schema: {
-      type: 'array',
-      example: [
-        {
-          id: 1,
-          pedidoId: 1,
-          fecha: '2026-05-01',
-          jornada: 'Mañana',
-          laboratorio: {
-            id: 1,
-            nombre: 'Laboratorio de Química',
-            edificio: 'Edificio A',
-          },
-          docente: { id: 1, nombre: 'Dr. Juan Pérez' },
-          actividad: 'Práctica de Química',
-          cantidadAlumnos: 30,
-          recursos: [
-            { nombre: 'Tubos de ensayo', tipo: 'material', cantidad: 20 },
-          ],
-          equipos: [
-            { nombre: 'Microscopio', cantidad: 2, estado: 'disponible' },
-          ],
-        },
-      ],
-    },
-  })
-  @ApiResponse({ status: 400, description: 'Formato de fecha inválido' })
-  async findByFechaDetallada(@Param('fecha') fecha: string) {
-    return this.reservaService.findByFechaDetallada(fecha);
-  }
-
   @Get('rango')
   @ApiOperation({ summary: 'Obtener reservas por rango de fechas' })
   @ApiQuery({
@@ -387,45 +346,6 @@ export class ReservaController {
       jornada,
       pedidoId,
     );
-  }
-
-  @Get('laboratorio/disponibilidad')
-  @ApiOperation({
-    summary: 'Verificar disponibilidad de laboratorio para fecha y jornada',
-  })
-  @ApiQuery({
-    name: 'laboratorioId',
-    description: 'ID del laboratorio',
-    example: 1,
-    type: Number,
-  })
-  @ApiQuery({
-    name: 'fecha',
-    description: 'Fecha en formato YYYY-MM-DD',
-    example: '2026-05-15',
-  })
-  @ApiQuery({
-    name: 'jornada',
-    description: 'Jornada: Mañana, Tarde, Noche',
-    example: 'Mañana',
-  })
-  @ApiResponse({
-    status: 200,
-    description: 'Disponibilidad del laboratorio',
-    schema: { example: { disponible: false } },
-  })
-  async verificarDisponibilidad(
-    @Query('laboratorioId') laboratorioId: number,
-    @Query('fecha') fecha: string,
-    @Query('jornada') jornada: string,
-  ): Promise<{ disponible: boolean }> {
-    const hayConflicto =
-      await this.reservaService.verificarDisponibilidadLaboratorio(
-        laboratorioId,
-        fecha,
-        jornada,
-      );
-    return { disponible: !hayConflicto };
   }
 
   @Post('crear')

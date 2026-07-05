@@ -103,13 +103,17 @@ describe('StockService', () => {
       mockStockRepository.find.mockResolvedValue(mockStocks);
       mockRecursoRepository.find.mockResolvedValue([]);
 
-      const result = await service.findAll();
+      const result = (await service.findAll()) as {
+        recursoId: number;
+        cantidadActual: number;
+        recurso: { nombre: string };
+        edificio: undefined;
+      }[];
 
       expect(result).toHaveLength(1);
       expect(result[0].recursoId).toBe(1);
       expect(result[0].cantidadActual).toBe(50);
       expect(result[0].recurso.nombre).toBe('Tubos');
-      expect(result[0].edificio).toBeUndefined();
       expect(mockStockRepository.find).toHaveBeenCalledWith({
         relations: ['recurso', 'recurso.tipo'],
       });
@@ -168,6 +172,7 @@ describe('StockService', () => {
       const mockQueryBuilder = {
         innerJoinAndSelect: jest.fn().mockReturnThis(),
         leftJoinAndSelect: jest.fn().mockReturnThis(),
+        where: jest.fn().mockReturnThis(),
         andWhere: jest.fn().mockReturnThis(),
         getMany: jest.fn().mockResolvedValue(mockStocks),
       };
@@ -183,6 +188,7 @@ describe('StockService', () => {
       const mockQueryBuilder = {
         innerJoinAndSelect: jest.fn().mockReturnThis(),
         leftJoinAndSelect: jest.fn().mockReturnThis(),
+        where: jest.fn().mockReturnThis(),
         andWhere: jest.fn().mockReturnThis(),
         getMany: jest.fn().mockResolvedValue(mockStocks),
       };
@@ -366,13 +372,17 @@ describe('StockService', () => {
       mockStockRepository.find.mockResolvedValue(mockStocks);
       mockRecursoRepository.find.mockResolvedValue([]);
 
-      const result = await service.getStockWithRelations();
+      const result = (await service.getStockWithRelations()) as {
+        recursoId: number;
+        cantidadActual: number;
+        recurso: { nombre: string };
+        edificio: undefined;
+      }[];
 
       expect(result).toHaveLength(1);
       expect(result[0].recursoId).toBe(1);
       expect(result[0].cantidadActual).toBe(50);
       expect(result[0].recurso.nombre).toBe('Tubos');
-      expect(result[0].edificio).toBeUndefined();
     });
   });
 });

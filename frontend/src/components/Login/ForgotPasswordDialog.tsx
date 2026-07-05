@@ -9,7 +9,7 @@ import {
   Typography,
   CircularProgress,
 } from "@mui/material";
-import LockResetIcon from "@mui/icons-material/LockReset";
+import LockResetIcon from "@mui/icons-material/LockResetOutlined";
 import { useSnackbar } from "../../hooks/useSnackbar";
 import { forgotPassword, resetPassword } from "../../utils/auth";
 

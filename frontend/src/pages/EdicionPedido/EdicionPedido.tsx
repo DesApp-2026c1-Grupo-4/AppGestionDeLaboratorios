@@ -10,7 +10,7 @@ import {
   Alert,
   useTheme,
 } from "@mui/material";
-import { ArrowBack, Save } from "@mui/icons-material";
+import { ArrowBackOutlined, SaveOutlined } from "@mui/icons-material";
 import { useForm, useWatch } from "react-hook-form";
 import { useSnackbar } from "../../hooks/useSnackbar";
 import { getCurrentUser } from "../../utils/auth";
@@ -112,6 +112,14 @@ export function EdicionPedido() {
     onLaboratorioNoDisponibleRemovido: handleLaboratorioNoDisponibleRemovido,
   });
 
+  const recursoUnidadMap = useMemo(() => {
+    const map: Record<number, string> = {};
+    for (const r of recursosAgrupados?.equipos ?? []) if (r.unidad) map[r.id] = r.unidad;
+    for (const r of recursosAgrupados?.materiales ?? []) if (r.unidad) map[r.id] = r.unidad;
+    for (const r of recursosAgrupados?.reactivos ?? []) if (r.unidad) map[r.id] = r.unidad;
+    return map;
+  }, [recursosAgrupados]);
+
   const stockPorRecursoCombinado = useMemo(() => ({
     ...stockPorRecurso,
     ...equiposStockPorRecurso,
@@ -133,6 +141,7 @@ export function EdicionPedido() {
     isSubmitted,
     stockPorRecurso: stockPorRecursoCombinado,
     validarStock: true,
+    unidadMap: recursoUnidadMap,
   });
 
   useEffect(() => {
@@ -158,13 +167,13 @@ export function EdicionPedido() {
 
         const equiposPedido = pedidoData.pedidoRecursos
           .filter((pr) => pr.recurso.tipo.nombre === "equipo")
-          .map((pr) => ({ recursoId: pr.recurso.id, nombre: pr.recurso.nombre, cantidad: Number(pr.cantidad) }));
+          .map((pr) => ({ recursoId: pr.recurso.id, nombre: pr.recurso.nombre, cantidad: Number(pr.cantidad), unidad: pr.recurso.unidad }));
         const materialesPedido = pedidoData.pedidoRecursos
           .filter((pr) => pr.recurso.tipo.nombre === "material")
-          .map((pr) => ({ recursoId: pr.recurso.id, nombre: pr.recurso.nombre, cantidad: Number(pr.cantidad) }));
+          .map((pr) => ({ recursoId: pr.recurso.id, nombre: pr.recurso.nombre, cantidad: Number(pr.cantidad), unidad: pr.recurso.unidad }));
         const reactivosPedido = pedidoData.pedidoRecursos
           .filter((pr) => pr.recurso.tipo.nombre === "reactivo")
-          .map((pr) => ({ recursoId: pr.recurso.id, nombre: pr.recurso.nombre, cantidad: Number(pr.cantidad) }));
+          .map((pr) => ({ recursoId: pr.recurso.id, nombre: pr.recurso.nombre, cantidad: Number(pr.cantidad), unidad: pr.recurso.unidad }));
 
         reset({
           ...DEFAULT_VALUES,
@@ -223,7 +232,7 @@ export function EdicionPedido() {
 
   const handleAgregarRecurso = async (tipo: "equipos" | "materiales" | "reactivos", recurso: Recurso, cantidad: number) => {
     const appendFn = tipo === "equipos" ? recursosPorSeccion.equipo.append : tipo === "materiales" ? recursosPorSeccion.material.append : recursosPorSeccion.reactivo.append;
-    const result = await appendFn({ recursoId: recurso.id, nombre: recurso.nombre, cantidad });
+    const result = await appendFn({ recursoId: recurso.id, nombre: recurso.nombre, cantidad, unidad: recurso.unidad });
     if (!result) {
       mostrarSnackbar("No se pudo agregar el recurso. Verifique que no esté duplicado y tenga stock disponible.", "error");
     }
@@ -281,7 +290,7 @@ export function EdicionPedido() {
     return (
       <Container maxWidth="md" sx={{ py: 4 }}>
         <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>
-        <Button startIcon={<ArrowBack />} onClick={() => navigate(-1)}>
+        <Button startIcon={<ArrowBackOutlined />} onClick={() => navigate(-1)}>
           Volver
         </Button>
       </Container>
@@ -294,7 +303,7 @@ export function EdicionPedido() {
 
   return (
     <Container maxWidth="md" sx={{ py: 4 }}>
-      <Button startIcon={<ArrowBack />} onClick={() => navigate(backToList)} sx={{ mb: 2 }}>
+      <Button startIcon={<ArrowBackOutlined />} onClick={() => navigate(backToList)} sx={{ mb: 2 }}>
         Volver a la lista
       </Button>
 
@@ -343,6 +352,7 @@ export function EdicionPedido() {
                 updateCantidad={recursos.update}
                 recursosDisponibles={disponibles}
                 stockPorRecurso={seccion.id === "equipo" ? equiposStockPorRecurso : stockPorRecurso}
+                unidadMap={recursoUnidadMap}
                 color={color}
                 cantidadMinima={cantidadMinima}
                 modalOpen={modalAbierto[tipoKey]}
@@ -362,14 +372,19 @@ export function EdicionPedido() {
           )}
 
           <Box sx={{ mt: 4, display: "flex", justifyContent: "flex-end", gap: 2 }}>
-            <Button variant="outlined" onClick={() => navigate(backToList)}>
+            <Button
+              variant="outlined"
+              onClick={() => navigate(backToList)}
+              sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'error.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}
+            >
               Cancelar
             </Button>
             <Button
               type="submit"
-              variant="contained"
-              startIcon={guardando ? <CircularProgress size={20} color="inherit" /> : <Save />}
+              variant="outlined"
+              startIcon={guardando ? <CircularProgress size={20} color="primary" /> : <SaveOutlined />}
               disabled={guardando || isSubmitting}
+              sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'primary.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}
             >
               {guardando ? "Guardando..." : "Guardar Cambios"}
             </Button>

@@ -43,17 +43,17 @@ export class Usuario {
 
   @ApiProperty({ description: 'ID del docente asociado (solo rol Docente)' })
   @Column({ type: 'int', nullable: true })
-  docenteId?: number;
+  docenteId?: number | null;
 
   @ApiProperty({
     description: 'ID del personal de mantenimiento (solo rol Mantenimiento)',
   })
   @Column({ type: 'int', nullable: true })
-  personalMantenimientoId?: number;
+  personalMantenimientoId?: number | null;
 
   @ApiProperty({ description: 'Nombre del gestor (solo rol Gestor)' })
-  @Column({ length: 255, nullable: true })
-  gestorNombre?: string;
+  @Column({ type: 'varchar', length: 255, nullable: true })
+  gestorNombre?: string | null;
 
   @ApiProperty({ description: 'Fecha de creación' })
   @CreateDateColumn()

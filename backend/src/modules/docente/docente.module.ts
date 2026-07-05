@@ -3,7 +3,6 @@ import {
   NestModule,
   MiddlewareConsumer,
   RequestMethod,
-  Inject,
   Injectable,
 } from '@nestjs/common';
 import { TypeOrmModule, InjectRepository } from '@nestjs/typeorm';
@@ -14,7 +13,7 @@ import { DocenteController } from './docente.controller';
 import { ValidateEntityExistsMiddleware } from '../../common/middlewares/validate-entity-exists.middleware';
 
 @Injectable()
-export class DocentesExistsMiddleware extends ValidateEntityExistsMiddleware {
+export class DocentesExistsMiddleware extends ValidateEntityExistsMiddleware<Docente> {
   constructor(
     @InjectRepository(Docente) docenteRepository: Repository<Docente>,
   ) {
@@ -32,10 +31,6 @@ export class DocenteModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
     consumer
       .apply(DocentesExistsMiddleware)
-      .forRoutes(
-        { path: 'docentes/:id', method: RequestMethod.GET },
-        { path: 'docentes/:id', method: RequestMethod.PUT },
-        { path: 'docentes/:id', method: RequestMethod.DELETE },
-      );
+      .forRoutes({ path: 'docentes/:id', method: RequestMethod.GET });
   }
 }

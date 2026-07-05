@@ -5,7 +5,9 @@ import {
   IsString,
   IsNotEmpty,
   IsIn,
+  IsEnum,
 } from 'class-validator';
+import { EstadoEquipo } from '../../equipo/equipo.entity';
 
 const TIPOS_HISTORIAL = [
   'uso',
@@ -31,11 +33,13 @@ export class CreateEquipoHistorialDto {
 
   @ApiProperty({
     description: 'Nuevo estado del equipo',
+    enum: EstadoEquipo,
     example: 'mantenimiento',
   })
   @IsString()
+  @IsEnum(EstadoEquipo)
   @IsNotEmpty()
-  estadoNuevo!: string;
+  estadoNuevo!: EstadoEquipo;
 
   @ApiPropertyOptional({
     description: 'Tipo de cambio',
@@ -97,12 +101,14 @@ export class EstadisticasEquipoHistorialPorTipoDto {
 export class UpdateEquipoHistorialDto {
   @ApiPropertyOptional({
     description: 'Nuevo estado del equipo',
+    enum: EstadoEquipo,
     example: 'disponible',
   })
   @IsOptional()
   @IsString()
+  @IsEnum(EstadoEquipo)
   @IsNotEmpty()
-  estadoNuevo?: string;
+  estadoNuevo?: EstadoEquipo;
 
   @ApiPropertyOptional({
     description: 'Tipo de cambio',

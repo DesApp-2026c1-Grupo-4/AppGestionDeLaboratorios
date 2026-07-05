@@ -38,11 +38,12 @@ export class AuthService {
       throw new UnauthorizedException('Credenciales inválidas');
     }
     console.log(`[Auth] Login exitoso: "${email}" rol=${user.rol}`);
-    const { password: _, ...result } = user;
+    const { password, ...result } = user;
+    void password;
     return result;
   }
 
-  async login(user: Omit<Usuario, 'password'>) {
+  login(user: Omit<Usuario, 'password'>) {
     const payload = {
       sub: user.id,
       email: user.email,

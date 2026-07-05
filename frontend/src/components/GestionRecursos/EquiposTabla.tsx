@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { Add, DeleteOutlined, Edit, History } from "@mui/icons-material";
+import { AddOutlined, DeleteOutlined, EditOutlined, HistoryOutlined } from "@mui/icons-material";
 import { Box, Button, Chip, IconButton, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tooltip, Typography } from "@mui/material";
 import type { EquipoDetallado, Edificio } from "../../types";
 import type { Equipo, Recurso, Laboratorio } from "../../utils/transformaciones";
@@ -133,7 +133,7 @@ export function EquiposTabla({ equiposDetallados, recursos, laboratorios, edific
             setFiltroMovible(mov);
           }}
         />
-        <Button variant="contained" startIcon={<Add />} onClick={handleNuevo} sx={{ width: { xs: "100%", sm: "auto" } }}>
+        <Button variant="outlined" startIcon={<AddOutlined />} onClick={handleNuevo} sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'primary.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' }, width: { xs: "100%", sm: "auto" } }}>
           Nuevo Equipo
         </Button>
       </Box>
@@ -144,13 +144,13 @@ export function EquiposTabla({ equiposDetallados, recursos, laboratorios, edific
           <Table size="small">
             <TableHead>
               <TableRow sx={{ bgcolor: "grey.50" }}>
-                <TableCell sx={{ fontWeight: 600 }}>Tipo</TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>Estado</TableCell>
-                <TableCell sx={{ fontWeight: 600 }} align="center">Usos restantes</TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>Laboratorio</TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>Edificio</TableCell>
-                <TableCell sx={{ fontWeight: 600 }} align="center">Movible</TableCell>
-                <TableCell sx={{ fontWeight: 600 }} align="right">Acciones</TableCell>
+                <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }}>Tipo</TableCell>
+                <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }}>Estado</TableCell>
+                <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }} align="center">Usos restantes</TableCell>
+                <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }}>Laboratorio</TableCell>
+                <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }}>Edificio</TableCell>
+                <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }} align="center">Movible</TableCell>
+                <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }} align="right">Acciones</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -164,7 +164,7 @@ export function EquiposTabla({ equiposDetallados, recursos, laboratorios, edific
                 filtrados.map(eq => {
                   const estadoCfg = estadoEquipoConfig[eq.estado];
                   return (
-                    <TableRow key={eq.id} hover>
+                    <TableRow key={eq.id} hover sx={{ '&:nth-of-type(even)': { bgcolor: 'grey.50' }, '& .MuiTableCell-root': { borderColor: 'grey.100', py: 2 } }}>
                       <TableCell>
                         <Typography variant="body2" sx={{ fontWeight: 500 }}>
                           {eq.recurso?.nombre ?? `Recurso ${eq.recurso?.id}`}
@@ -172,7 +172,7 @@ export function EquiposTabla({ equiposDetallados, recursos, laboratorios, edific
                         <Typography variant="caption" color="text.disabled">ID inst. #{eq.id}</Typography>
                       </TableCell>
                       <TableCell>
-                        <Chip label={estadoCfg.label} size="small" color={estadoCfg.color} />
+                        <Chip label={estadoCfg.label} size="small" color={estadoCfg.color} variant="outlined" sx={{ fontWeight: 700, borderRadius: 1.5 }} />
                       </TableCell>
                       <TableCell align="center">
                         <Typography variant="body2" sx={{ fontWeight: 600 }}>
@@ -196,19 +196,19 @@ export function EquiposTabla({ equiposDetallados, recursos, laboratorios, edific
                       </TableCell>
                       <TableCell align="center">
                         {eq.esMovible
-                          ? <Chip label="Sí" size="small" color="primary" variant="outlined" />
-                          : <Chip label="No" size="small" variant="outlined" />}
+                          ? <Chip label="Sí" size="small" color="primary" variant="outlined" sx={{ fontWeight: 700, borderRadius: 1.5 }} />
+                          : <Chip label="No" size="small" variant="outlined" sx={{ fontWeight: 700, borderRadius: 1.5 }} />}
                       </TableCell>
                       <TableCell align="right">
                         <Box sx={{ display: "flex", gap: 0.5, justifyContent: "flex-end" }}>
                           <Tooltip title="Ver historial">
                             <IconButton size="small" color="secondary" onClick={() => navigate(`/equipos/${eq.id}/historial`)}>
-                              <History fontSize="small" />
+                              <HistoryOutlined fontSize="small" />
                             </IconButton>
                           </Tooltip>
                           <Tooltip title="Editar">
-                            <IconButton size="small" color="primary" onClick={() => handleEditar(eq)}>
-                              <Edit fontSize="small" />
+<IconButton size="small" color="secondary" onClick={() => handleEditar(eq)}>
+                               <EditOutlined fontSize="small" />
                             </IconButton>
                           </Tooltip>
                           <Tooltip title="Eliminar">
@@ -256,12 +256,12 @@ export function EquiposTabla({ equiposDetallados, recursos, laboratorios, edific
                   <Box sx={{ display: "flex", gap: 0.25 }}>
                     <Tooltip title="Ver historial">
                       <IconButton size="small" color="secondary" onClick={() => navigate(`/equipos/${eq.id}/historial`)}>
-                        <History fontSize="small" />
+                        <HistoryOutlined fontSize="small" />
                       </IconButton>
                     </Tooltip>
                     <Tooltip title="Editar">
                       <IconButton size="small" color="primary" onClick={() => handleEditar(eq)}>
-                        <Edit fontSize="small" />
+                        <EditOutlined fontSize="small" />
                       </IconButton>
                     </Tooltip>
                     <Tooltip title="Eliminar">

@@ -3,7 +3,6 @@ import {
   NestModule,
   MiddlewareConsumer,
   RequestMethod,
-  Inject,
   Injectable,
 } from '@nestjs/common';
 import { TypeOrmModule, InjectRepository } from '@nestjs/typeorm';
@@ -14,7 +13,7 @@ import { PersonalMantenimientoController } from './personal-mantenimiento.contro
 import { ValidateEntityExistsMiddleware } from '../../common/middlewares/validate-entity-exists.middleware';
 
 @Injectable()
-export class PersonalMantenimientoExistsMiddleware extends ValidateEntityExistsMiddleware {
+export class PersonalMantenimientoExistsMiddleware extends ValidateEntityExistsMiddleware<PersonalMantenimiento> {
   constructor(
     @InjectRepository(PersonalMantenimiento)
     personalMantenimientoRepository: Repository<PersonalMantenimiento>,
@@ -34,12 +33,9 @@ export class PersonalMantenimientoExistsMiddleware extends ValidateEntityExistsM
 })
 export class PersonalMantenimientoModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
-    consumer
-      .apply(PersonalMantenimientoExistsMiddleware)
-      .forRoutes(
-        { path: 'personal-mantenimiento/:id', method: RequestMethod.GET },
-        { path: 'personal-mantenimiento/:id', method: RequestMethod.PUT },
-        { path: 'personal-mantenimiento/:id', method: RequestMethod.DELETE },
-      );
+    consumer.apply(PersonalMantenimientoExistsMiddleware).forRoutes({
+      path: 'personal-mantenimiento/:id',
+      method: RequestMethod.GET,
+    });
   }
 }

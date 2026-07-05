@@ -1,4 +1,4 @@
-import { WarningAmber } from "@mui/icons-material";
+import { WarningAmberOutlined } from "@mui/icons-material";
 import { useEffect, useRef } from "react";
 import { Button, Dialog, DialogActions, DialogContent, DialogTitle, Typography, useMediaQuery, useTheme } from "@mui/material";
 
@@ -37,7 +37,7 @@ export function DeleteDialog({ open, nombre, onConfirm, onClose }: DeleteDialogP
       }}
     >
       <DialogTitle sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-        <WarningAmber color="error" />
+        <WarningAmberOutlined color="error" />
         Eliminar
       </DialogTitle>
       <DialogContent>

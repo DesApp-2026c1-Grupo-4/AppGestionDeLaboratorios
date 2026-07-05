@@ -107,20 +107,4 @@ export class HistorialEquipoController {
   getEstadisticasPorTipo(@Query('equipoId') equipoId: string) {
     return this.historialEquipoService.getEstadisticasPorTipo(+equipoId);
   }
-
-  @Get('historial/estadisticas/equipos')
-  @ApiOperation({
-    summary:
-      'Obtener cantidad de registros agrupados por equipo (filtrable por tipo)',
-  })
-  @ApiQuery({
-    name: 'tipo',
-    required: false,
-    enum: ['uso', 'desperfecto', 'mantenimiento', 'arreglo', 'ingreso'],
-    description: 'Filtrar por tipo',
-  })
-  @ApiResponse({ status: 200, description: 'Estadísticas por equipo' })
-  getEstadisticasPorEquipo(@Query('tipo') tipo?: string) {
-    return this.historialEquipoService.getEstadisticasPorEquipo(tipo);
-  }
 }

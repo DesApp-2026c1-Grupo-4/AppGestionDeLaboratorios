@@ -8,9 +8,8 @@ import {
   Paper,
   Typography,
   Alert,
-  useTheme,
 } from "@mui/material";
-import { Save } from "@mui/icons-material";
+import { SaveOutlined, PostAddOutlined } from "@mui/icons-material";
 import { useForm, useWatch } from "react-hook-form";
 import { getCurrentUser } from "../../utils/auth";
 import { apiDocentes, apiLaboratorios, apiRecursos, apiStock, apiPedidos, apiActividades, type Recurso, type RecursosAgrupados, type Actividad } from "../../services/api";
@@ -40,7 +39,6 @@ const DEFAULT_VALUES: FormPedidoFormValues = {
 
 export function FormPedido() {
   const navigate = useNavigate();
-  const theme = useTheme();
   const submitRef = useRef(false);
 
   const [loading, setLoading] = useState(true);
@@ -51,6 +49,14 @@ export function FormPedido() {
   const [stockPorRecurso, setStockPorRecurso] = useState<Record<number, number>>({});
   const [error, setError] = useState<string | null>(null);
   const { mostrarSnackbar } = useSnackbar();
+
+  const recursoUnidadMap = useMemo(() => {
+    const map: Record<number, string> = {};
+    for (const r of recursosAgrupados?.equipos ?? []) if (r.unidad) map[r.id] = r.unidad;
+    for (const r of recursosAgrupados?.materiales ?? []) if (r.unidad) map[r.id] = r.unidad;
+    for (const r of recursosAgrupados?.reactivos ?? []) if (r.unidad) map[r.id] = r.unidad;
+    return map;
+  }, [recursosAgrupados]);
 
   const [modoActividad, setModoActividad] = useState<"desde_cero" | "predefinida">("desde_cero");
   const [actividades, setActividades] = useState<Actividad[]>([]);
@@ -133,6 +139,7 @@ export function FormPedido() {
     isSubmitted,
     stockPorRecurso: stockPorRecursoCombinado,
     validarStock: true,
+    unidadMap: recursoUnidadMap,
   });
 
   useEffect(() => {
@@ -204,10 +211,11 @@ export function FormPedido() {
       setValue("laboratorioId", actividad.laboratorioId);
 
       const recursoMap = new Map<number, string>();
+      const recursoUnidadMap = new Map<number, string | undefined>();
       if (recursosAgrupados) {
-        for (const r of recursosAgrupados.equipos) recursoMap.set(r.id, r.nombre);
-        for (const r of recursosAgrupados.materiales) recursoMap.set(r.id, r.nombre);
-        for (const r of recursosAgrupados.reactivos) recursoMap.set(r.id, r.nombre);
+        for (const r of recursosAgrupados.equipos) { recursoMap.set(r.id, r.nombre); recursoUnidadMap.set(r.id, r.unidad); }
+        for (const r of recursosAgrupados.materiales) { recursoMap.set(r.id, r.nombre); recursoUnidadMap.set(r.id, r.unidad); }
+        for (const r of recursosAgrupados.reactivos) { recursoMap.set(r.id, r.nombre); recursoUnidadMap.set(r.id, r.unidad); }
       }
 
       const equipos: RecursoItemForm[] = [];
@@ -215,7 +223,7 @@ export function FormPedido() {
       const reactivos: RecursoItemForm[] = [];
 
       for (const r of actividad.recursos) {
-        const item: RecursoItemForm = { recursoId: r.recursoId, nombre: recursoMap.get(r.recursoId) ?? "", cantidad: Number(r.cantidad) };
+        const item: RecursoItemForm = { recursoId: r.recursoId, nombre: recursoMap.get(r.recursoId) ?? "", cantidad: Number(r.cantidad), unidad: recursoUnidadMap.get(r.recursoId) ?? undefined };
         if (r.tipoId === 1) equipos.push(item);
         else if (r.tipoId === 2) materiales.push(item);
         else if (r.tipoId === 3) reactivos.push(item);
@@ -245,7 +253,7 @@ export function FormPedido() {
 
   const handleAgregarRecurso = async (tipo: "equipos" | "materiales" | "reactivos", recurso: Recurso, cantidad: number) => {
     const appendFn = tipo === "equipos" ? recursosPorSeccion.equipo.append : tipo === "materiales" ? recursosPorSeccion.material.append : recursosPorSeccion.reactivo.append;
-    const result = await appendFn({ recursoId: recurso.id, nombre: recurso.nombre, cantidad });
+    const result = await appendFn({ recursoId: recurso.id, nombre: recurso.nombre, cantidad, unidad: recurso.unidad });
     if (!result) {
       mostrarSnackbar("No se pudo agregar el recurso. Verifique que no esté duplicado y tenga stock disponible.", "error");
     }
@@ -329,10 +337,13 @@ export function FormPedido() {
 
   return (
     <Container maxWidth="md" sx={{ py: 4 }}>
-      <Paper sx={{ p: 3, mb: 3 }}>
-        <Typography variant="h5" sx={{ mb: 3, fontWeight: 700 }}>
-          Nuevo Pedido de Laboratorio
-        </Typography>
+      <Paper sx={{ p: 4, mb: 3, borderRadius: 2 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 4 }}>
+          <PostAddOutlined color="primary" sx={{ fontSize: 28 }} />
+          <Typography variant="h5" sx={{ fontWeight: 700 }}>
+            Nuevo Pedido de Laboratorio
+          </Typography>
+        </Box>
 
         <form onSubmit={(e) => { e.preventDefault(); void handleSubmit(onSubmit, onInvalidSubmit)(e); }}>
           <InformacionPedido
@@ -370,10 +381,10 @@ export function FormPedido() {
               : (recursosAgrupados?.reactivos ?? []).filter((r) => !reactivosIdsEnUso.includes(r.id));
 
             const color = seccion.id === "equipo" 
-              ? theme.palette.equipos.main 
+              ? 'equipos.main'
               : seccion.id === "material" 
-              ? theme.palette.materiales.main 
-              : theme.palette.reactivos.main;
+              ? 'materiales.main'
+              : 'reactivos.main';
 
             const tipoKey = seccion.id === "equipo" ? "equipos" : seccion.id === "material" ? "materiales" : "reactivos";
 
@@ -387,6 +398,7 @@ export function FormPedido() {
                 updateCantidad={recursos.update}
                 recursosDisponibles={disponibles}
                 stockPorRecurso={seccion.id === "equipo" ? equiposStockPorRecurso : stockPorRecurso}
+                unidadMap={recursoUnidadMap}
                 color={color}
                 modalOpen={modalAbierto[tipoKey]}
                 onOpenModal={() => handleOpenModal(tipoKey)}
@@ -405,14 +417,19 @@ export function FormPedido() {
           )}
 
           <Box sx={{ mt: 4, display: "flex", justifyContent: "flex-end", gap: 2 }}>
-            <Button variant="outlined" onClick={() => navigate("/pedidos")}>
+            <Button
+              variant="outlined"
+              onClick={() => navigate("/pedidos")}
+              sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'error.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}
+            >
               Cancelar
             </Button>
             <Button
               type="submit"
-              variant="contained"
-              startIcon={guardando ? <CircularProgress size={20} color="inherit" /> : <Save />}
+              variant="outlined"
+              startIcon={guardando ? <CircularProgress size={20} color="primary" /> : <SaveOutlined />}
               disabled={guardando || isSubmitting}
+              sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'primary.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}
             >
               {guardando ? "Creando..." : "Crear Pedido"}
             </Button>

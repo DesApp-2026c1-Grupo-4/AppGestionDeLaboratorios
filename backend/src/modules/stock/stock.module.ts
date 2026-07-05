@@ -1,6 +1,5 @@
 import { Module, MiddlewareConsumer, RequestMethod } from '@nestjs/common';
-import { TypeOrmModule, InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { TypeOrmModule } from '@nestjs/typeorm';
 import { Stock } from './stock.entity';
 import { MovimientoStock } from './movimiento-stock.entity';
 import { Recurso } from '../recurso/recurso.entity';

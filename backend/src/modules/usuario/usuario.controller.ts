@@ -31,15 +31,6 @@ export class UsuarioController {
     return this.usuarioService.findAll();
   }
 
-  @Get(':id')
-  @ApiOperation({ summary: 'Obtener un usuario por ID' })
-  @ApiResponse({ status: 200, description: 'Usuario encontrado' })
-  @ApiResponse({ status: 404, description: 'Usuario no encontrado' })
-  async findOne(@Param('id') id: string, @Req() req: Request) {
-    this.verificarGestor(req);
-    return this.usuarioService.findOne(+id);
-  }
-
   @Post()
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Crear un nuevo usuario' })
@@ -92,7 +83,7 @@ export class UsuarioController {
   }
 
   private verificarGestor(req: Request): void {
-    const user = (req as any).user;
+    const user = (req as Request & { user?: { rol: string } }).user;
     if (!user || user.rol !== 'Gestor') {
       throw new ForbiddenException(
         'Solo los gestores pueden administrar usuarios.',

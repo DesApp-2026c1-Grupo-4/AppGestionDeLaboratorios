@@ -18,7 +18,7 @@ import {
   Select,
   MenuItem,
 } from "@mui/material";
-import { Add, Edit, Business, DeleteSweep, WarningAmber, Close, Delete } from "@mui/icons-material";
+import { AddOutlined, EditOutlined, BusinessOutlined, DeleteSweepOutlined, WarningAmberOutlined, CloseOutlined, DeleteOutlined } from "@mui/icons-material";
 import { formatearCantidad, sugerirRedondeoMultiplos } from "../../utils/formatearCantidad";
 
 interface EntradaDescarte {
@@ -129,13 +129,13 @@ export function DescarteDialog({
   if (step === "elegir") {
     return (
       <Dialog open={open} onClose={handleClose} maxWidth="xs" fullWidth>
-        <DialogTitle sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
+        <DialogTitle sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap", fontWeight: 700 }}>
           <IconButton size="small" onClick={handleClose} sx={{ mr: -0.5 }}>
-            <Close fontSize="small" />
+            <CloseOutlined fontSize="small" />
           </IconButton>
-          <Business color="action" />
+          <BusinessOutlined color="action" />
           Gestionar{" "}
-          <Chip label={tipo === "expirado" ? "Expirado" : "Rotura"} size="small" color={tipo === "rotura" ? "error" : "default"} />
+          <Chip label={tipo === "expirado" ? "Expirado" : "Rotura"} size="small" color={tipo === "rotura" ? "error" : "default"} sx={{ borderRadius: 1.5 }} />
           <Typography variant="body2" color="text.secondary" sx={{ ml: { xs: 0, sm: "auto" } }}>{recursoNombre}</Typography>
         </DialogTitle>
         <DialogContent>
@@ -198,7 +198,7 @@ export function DescarteDialog({
                       cursor: "pointer", "&:hover": { bgcolor: "action.hover" },
                     }}
                   >
-                    {modo === "eliminar" ? <Delete fontSize="small" color="error" /> : <Business fontSize="small" color="action" />}
+                    {modo === "eliminar" ? <DeleteOutlined fontSize="small" color="error" /> : <BusinessOutlined fontSize="small" color="action" />}
                     <Box sx={{ flex: 1 }}>
                       <Typography variant="body2" sx={{ fontWeight: 500 }}>{ed.nombre}</Typography>
                       <Typography variant="caption" color="text.secondary">
@@ -208,9 +208,9 @@ export function DescarteDialog({
                         }
                       </Typography>
                     </Box>
-                    {modo === "crear" && <Add fontSize="small" color="primary" />}
-                    {modo === "editar" && <Edit fontSize="small" color="primary" />}
-                    {modo === "eliminar" && <Delete fontSize="small" color="error" />}
+                    {modo === "crear" && <AddOutlined fontSize="small" color="primary" />}
+                    {modo === "editar" && <EditOutlined fontSize="small" color="secondary" />}
+                    {modo === "eliminar" && <DeleteOutlined fontSize="small" color="error" />}
                   </Box>
                 );
               })}
@@ -224,17 +224,17 @@ export function DescarteDialog({
 
   return (
     <Dialog open={open} onClose={handleClose} maxWidth="xs" fullWidth>
-      <DialogTitle sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
+      <DialogTitle sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap", fontWeight: 700 }}>
         <IconButton size="small" onClick={handleClose} sx={{ mr: -0.5 }}>
-          <Close fontSize="small" />
+          <CloseOutlined fontSize="small" />
         </IconButton>
-        {modo === "editar" ? <Edit color="primary" /> : <DeleteSweep color={tipo === "rotura" ? "error" : "action"} />}
+        {modo === "editar" ? <EditOutlined color="secondary" /> : <DeleteSweepOutlined color={tipo === "rotura" ? "error" : "action"} />}
         {modo === "editar" ? "Editar" : "Crear"} —{" "}
         <Chip
           label={tipo === "expirado" ? "Expirado" : "Rotura"}
           size="small"
           color={tipo === "rotura" ? "error" : "default"}
-          sx={{ ml: 0.5 }}
+          sx={{ ml: 0.5, borderRadius: 1.5 }}
         />
       </DialogTitle>
       <DialogContent>
@@ -244,7 +244,7 @@ export function DescarteDialog({
             <Typography variant="body2" sx={{ fontWeight: 600 }}>{recursoNombre}</Typography>
             {edificioSeleccionado && (
               <Typography variant="caption" color="text.secondary" sx={{ display: "flex", alignItems: "center", gap: 0.5, mt: 0.5 }}>
-                <Business fontSize="inherit" />
+                <BusinessOutlined fontSize="inherit" />
                 Edificio: {edificioSeleccionado.nombre}
               </Typography>
             )}
@@ -254,7 +254,7 @@ export function DescarteDialog({
             {modo === "crear" && (
               <Box sx={{ mt: 0.5, display: "flex", flexWrap: "wrap", gap: 0.5 }}>
                 {edificiosFiltrados.map((ed) => (
-                  <Chip key={ed.id} label={`${ed.nombre}: ${formatearCantidad(ed.total ?? ed.cantidad)} ${recursoUnidad}`} size="small" variant="outlined" />
+                  <Chip key={ed.id} label={`${ed.nombre}: ${formatearCantidad(ed.total ?? ed.cantidad)} ${recursoUnidad}`} size="small" variant="outlined" sx={{ borderRadius: 1.5, borderColor: "grey.300" }} />
                 ))}
               </Box>
             )}
@@ -270,14 +270,14 @@ export function DescarteDialog({
               >
                 <MenuItem value="" disabled>
                   <Box sx={{ display: "flex", alignItems: "center", gap: 1, color: "text.secondary" }}>
-                    <Business fontSize="small" />
+                      <BusinessOutlined fontSize="small" />
                     Seleccionar edificio
                   </Box>
                 </MenuItem>
                 {edificiosFiltrados.map((ed) => (
                   <MenuItem key={ed.id} value={ed.id}>
                     <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                      <Business fontSize="small" sx={{ color: "text.secondary" }} />
+                      <BusinessOutlined fontSize="small" sx={{ color: "text.secondary" }} />
                       <Box>
                         <Typography variant="body2">{ed.nombre}</Typography>
                         <Typography variant="caption" color="text.secondary">{formatearCantidad(ed.total ?? ed.cantidad)} {recursoUnidad}</Typography>
@@ -301,12 +301,12 @@ export function DescarteDialog({
 
           {!closing && errorMsg && (
             <Chip
-              icon={<WarningAmber />}
+              icon={<WarningAmberOutlined />}
               label={errorMsg}
               color="error"
               size="small"
               variant="outlined"
-              sx={{ alignSelf: "flex-start", height: "auto", "& .MuiChip-label": { whiteSpace: "normal", display: "block" } }}
+              sx={{ alignSelf: "flex-start", height: "auto", borderRadius: 1.5, borderColor: "grey.300", "& .MuiChip-label": { whiteSpace: "normal", display: "block" } }}
             />
           )}
 
@@ -315,13 +315,13 @@ export function DescarteDialog({
               label={`Máx. ${formatearCantidad(maxDelEdificio)} ${recursoUnidad}`}
               size="small"
               variant="outlined"
-              sx={{ alignSelf: "flex-start" }}
+              sx={{ alignSelf: "flex-start", borderRadius: 1.5, borderColor: "grey.300" }}
             />
           )}
         </Stack>
       </DialogContent>
       <DialogActions sx={{ flexDirection: { xs: "column", sm: "row" }, gap: 1 }}>
-        <Button onClick={() => { setStep("elegir"); setCantidad(""); setEdificioId(""); }} color="inherit" fullWidth>
+        <Button onClick={() => { setStep("elegir"); setCantidad(""); setEdificioId(""); }} color="inherit" fullWidth sx={{ textTransform: "none", fontWeight: 700, bgcolor: "white", borderColor: "grey.300" }} variant="outlined">
           Volver
         </Button>
         <Button
@@ -330,6 +330,7 @@ export function DescarteDialog({
           color={modo === "editar" ? "primary" : tipo === "rotura" ? "error" : "inherit"}
           disabled={!isValid}
           fullWidth
+          sx={{ textTransform: "none", fontWeight: 700 }}
         >
           {modo === "editar" ? "Guardar cambios" : "Registrar"}
         </Button>

@@ -1,10 +1,10 @@
 import { forwardRef } from "react";
 import {
-  ApartmentRounded,
-  Assessment,
-  CheckCircle,
-  ChevronRight,
-  Group,
+  ApartmentOutlined,
+  AssessmentOutlined,
+  CheckCircleOutlined,
+  ChevronRightOutlined,
+  GroupOutlined,
 } from "@mui/icons-material";
 import { Box, Card, Chip, Stack, Typography, useTheme } from "@mui/material";
 import type { PedidoResponse } from "../../services/api";
@@ -77,7 +77,7 @@ export const DiaCalendarioCard = forwardRef<HTMLDivElement, DiaCalendarioCardPro
           </Box>
           {isSelected ? (
             <Box sx={{ bgcolor: "primary.main", color: "white", p: 1, borderRadius: "50%" }}>
-              <CheckCircle fontSize="small" />
+              <CheckCircleOutlined fontSize="small" />
             </Box>
           ) : null}
         </Box>
@@ -99,7 +99,7 @@ export const DiaCalendarioCard = forwardRef<HTMLDivElement, DiaCalendarioCardPro
                 <Chip
                   label="Detalle"
                   size="small"
-                  icon={<ChevronRight />}
+                  icon={<ChevronRightOutlined />}
                   onClick={(event) => {
                     event.stopPropagation();
                     onGoToDetalle(pedido);
@@ -112,7 +112,7 @@ export const DiaCalendarioCard = forwardRef<HTMLDivElement, DiaCalendarioCardPro
                 {pedido.actividad}
               </Typography>
               <Typography variant="caption" sx={{ color: "text.secondary", display: "flex", alignItems: "center", gap: 0.5 }}>
-                <ApartmentRounded fontSize="small" /> {pedido.laboratorio?.nombre || "Sin laboratorio"}
+                <ApartmentOutlined fontSize="small" /> {pedido.laboratorio?.nombre || "Sin laboratorio"}
               </Typography>
             </PedidoResumenChip>
           )}
@@ -136,7 +136,7 @@ export const DiaCalendarioCard = forwardRef<HTMLDivElement, DiaCalendarioCardPro
                   <Chip
                     label="Evaluar"
                     size="small"
-                    icon={<Assessment fontSize="small" />}
+                    icon={<AssessmentOutlined fontSize="small" />}
                     onClick={(event) => {
                       event.stopPropagation();
                       onGoToEvaluacion(pedido);
@@ -146,7 +146,7 @@ export const DiaCalendarioCard = forwardRef<HTMLDivElement, DiaCalendarioCardPro
                   <Chip
                     label="Detalle"
                     size="small"
-                    icon={<ChevronRight />}
+                    icon={<ChevronRightOutlined />}
                     onClick={(event) => {
                       event.stopPropagation();
                       onGoToDetalle(pedido);
@@ -160,7 +160,7 @@ export const DiaCalendarioCard = forwardRef<HTMLDivElement, DiaCalendarioCardPro
                 {pedido.actividad}
               </Typography>
               <Typography variant="caption" sx={{ color: "text.secondary", display: "flex", alignItems: "center", gap: 0.5 }}>
-                <Group fontSize="small" /> {pedido.cantidadAlumnos} alumnos
+                <GroupOutlined fontSize="small" /> {pedido.cantidadAlumnos} alumnos
               </Typography>
             </PedidoResumenChip>
           )}
@@ -184,7 +184,7 @@ export const DiaCalendarioCard = forwardRef<HTMLDivElement, DiaCalendarioCardPro
                   <Chip
                     label="Evaluar"
                     size="small"
-                    icon={<Assessment fontSize="small" />}
+                    icon={<AssessmentOutlined fontSize="small" />}
                     onClick={async (event) => {
                       event.stopPropagation();
                       try {
@@ -199,7 +199,7 @@ export const DiaCalendarioCard = forwardRef<HTMLDivElement, DiaCalendarioCardPro
                   <Chip
                     label="Detalle"
                     size="small"
-                    icon={<ChevronRight />}
+                    icon={<ChevronRightOutlined />}
                     onClick={(event) => {
                       event.stopPropagation();
                       onGoToDetalle(pedido);
@@ -213,7 +213,7 @@ export const DiaCalendarioCard = forwardRef<HTMLDivElement, DiaCalendarioCardPro
                 {pedido.actividad}
               </Typography>
               <Typography variant="caption" sx={{ color: "text.secondary", display: "flex", alignItems: "center", gap: 0.5 }}>
-                <Group fontSize="small" /> {pedido.cantidadAlumnos} alumnos
+                <GroupOutlined fontSize="small" /> {pedido.cantidadAlumnos} alumnos
               </Typography>
             </PedidoResumenChip>
           )}
@@ -236,7 +236,7 @@ export const DiaCalendarioCard = forwardRef<HTMLDivElement, DiaCalendarioCardPro
                 <Chip
                   label="Detalle"
                   size="small"
-                  icon={<ChevronRight />}
+                  icon={<ChevronRightOutlined />}
                   onClick={(event) => {
                     event.stopPropagation();
                     onGoToDetalle(pedido);
@@ -249,7 +249,7 @@ export const DiaCalendarioCard = forwardRef<HTMLDivElement, DiaCalendarioCardPro
                 {pedido.actividad}
               </Typography>
               <Typography variant="caption" sx={{ color: "text.secondary", display: "flex", alignItems: "center", gap: 0.5 }}>
-                <ApartmentRounded fontSize="small" /> {pedido.laboratorio?.nombre || "Sin laboratorio"}
+                <ApartmentOutlined fontSize="small" /> {pedido.laboratorio?.nombre || "Sin laboratorio"}
               </Typography>
             </PedidoResumenChip>
           )}

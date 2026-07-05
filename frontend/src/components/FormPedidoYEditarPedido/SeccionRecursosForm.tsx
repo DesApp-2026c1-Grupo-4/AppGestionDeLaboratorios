@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useSnackbar } from "../../hooks/useSnackbar";
 import {
+  Alert,
   Box,
   Button,
   Card,
@@ -13,7 +14,7 @@ import {
   type SxProps,
   type Theme,
 } from "@mui/material";
-import { Delete as DeleteIcon, Add as AddIcon, Edit as EditIcon, Check as CheckIcon, Close as CloseIcon } from "@mui/icons-material";
+import { DeleteOutlined as DeleteIcon, AddOutlined as AddIcon, EditOutlined as EditIcon, CheckOutlined as CheckIcon, CloseOutlined as CloseIcon, InfoOutlined } from "@mui/icons-material";
 import type { Recurso } from "../../services/api";
 import { type SeccionRecurso } from "../../pages/FormPedido/formPedidoConfig";
 import { ModalAgregarRecurso } from "./ModalAgregarRecurso";
@@ -24,6 +25,7 @@ interface RecursoItem {
   recursoId?: number;
   nombre: string;
   cantidad: number;
+  unidad?: string;
 }
 
 export interface SeccionRecursosFormProps {
@@ -34,6 +36,7 @@ export interface SeccionRecursosFormProps {
   updateCantidad?: (index: number, cantidad: number) => void;
   recursosDisponibles?: Recurso[];
   stockPorRecurso?: Record<number, number>;
+  unidadMap?: Record<number, string>;
   color: string;
   modalOpen?: boolean;
   onOpenModal?: () => void;
@@ -56,6 +59,7 @@ export function SeccionRecursosForm({
   updateCantidad,
   recursosDisponibles = [],
   stockPorRecurso = {},
+  unidadMap = {},
   color,
   modalOpen,
   onOpenModal,
@@ -87,7 +91,7 @@ export function SeccionRecursosForm({
     const stock = stockPorRecurso[recursoId] ?? 0;
 
     if (nuevaCantidad > stock) {
-      mostrarSnackbar(`Stock insuficiente. Stock disponible: ${stock}`, "error");
+      mostrarSnackbar(`Stock insuficiente. Stock disponible: ${stock} ${unidadMap[recursoId] || "unidades"}`, "error");
       return;
     }
 
@@ -107,10 +111,10 @@ export function SeccionRecursosForm({
 
   return (
     <Box sx={sx}>
-      <Divider sx={{ mt: 3, mb:2 }} />
-      <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1 }}>
+      <Divider sx={{ mt: 4, mb: 2 }} />
+      <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1.5 }}>
         {icon}
-        <Typography variant="subtitle1" sx={{ fontWeight: 700, color }}>
+        <Typography sx={{ fontWeight: 700, color }}>
           {titulo}
           {seccion?.obligatorio && !esSoloLectura && (
             <Typography component="span" variant="caption" color="text.secondary"> (obligatorio)</Typography>
@@ -122,7 +126,7 @@ export function SeccionRecursosForm({
           </Typography>
         )}
       </Box>
-      <Stack spacing={1} sx={{ mb: 2 }}>
+      <Stack spacing={1.5} sx={{ mb: 0.5 }}>
         {items.map((item, index) => {
           const recursoId = item.recursoId ?? 0;
           const stock = stockPorRecurso[recursoId] ?? 0;
@@ -130,8 +134,9 @@ export function SeccionRecursosForm({
 
           return (
             <Card key={item.id} variant="outlined" sx={{ 
-              borderColor: cantidadValida ? "divider" : "error.main",
-              bgcolor: cantidadValida ? "transparent" : "error.lighter"
+              borderColor: cantidadValida ? "grey.300" : "error.main",
+              bgcolor: cantidadValida ? "white" : "error.lighter",
+              borderRadius: 1.5,
             }}>
               <CardContent sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", py: 1.5, "&:last-child": { pb: 1.5 } }}>
                 <Box sx={{ flex: 1 }}>
@@ -176,10 +181,10 @@ export function SeccionRecursosForm({
                     </Box>
                   ) : (
                     <Typography variant="body2" color="text.secondary">
-                      Cantidad: {formatearCantidad(item.cantidad)}
+                      Cantidad: {formatearCantidad(item.cantidad)} {unidadMap[item.recursoId ?? -1] || item.unidad || "unidades"}
                       {!cantidadValida && (
                         <Typography component="span" variant="caption" color="error" sx={{ ml: 1 }}>
-                          (Stock insuficiente: {stock})
+                          (Stock insuficiente: {stock} {unidadMap[recursoId] || "unidades"})
                         </Typography>
                       )}
                     </Typography>
@@ -190,7 +195,7 @@ export function SeccionRecursosForm({
                     {updateCantidad && (
                       <IconButton
                         size="small"
-                        color="primary"
+                        color="secondary"
                         onClick={() => handleEditar(index, item.cantidad)}
                         sx={{ mr: 0.5 }}
                       >
@@ -217,20 +222,23 @@ export function SeccionRecursosForm({
 
       {tieneModal && (
         <>
-          <Button
-            variant="outlined"
-            startIcon={<AddIcon />}
-            onClick={onOpenModal}
-            disabled={agregarDisabled}
-            sx={{ textTransform: "none", mt: 1, pb: 1 }}
-          >
-            Agregar {titulo.toLowerCase()}
-          </Button>
-          {agregarDisabled && agregarDisabledMessage && (
-            <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: "block" }}>
-              {agregarDisabledMessage}
-            </Typography>
-          )}
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+            <Button
+              variant="outlined"
+              size="small"
+              startIcon={<AddIcon />}
+              onClick={onOpenModal}
+              disabled={agregarDisabled}
+              sx={{ fontWeight: 700, fontSize: '0.75rem', textTransform: 'none', bgcolor: 'white', borderColor: 'grey.300', color: 'success.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}
+            >
+              Agregar {titulo.toLowerCase()}
+            </Button>
+            {agregarDisabled && agregarDisabledMessage && (
+              <Alert severity="info" icon={<InfoOutlined fontSize="small" />} sx={{ width: 'fit-content', py: 0, px: 0.75, '& .MuiAlert-message': { py: 0, px: 0 }, '& .MuiAlert-icon': { py: 0, mr: 0.5 } }}>
+                <Typography variant="caption">{agregarDisabledMessage}</Typography>
+              </Alert>
+            )}
+          </Stack>
 
           <ModalAgregarRecurso
             open={modalOpen}

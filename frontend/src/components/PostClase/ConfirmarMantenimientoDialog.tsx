@@ -6,7 +6,7 @@ import {
   DialogTitle,
   Typography,
 } from "@mui/material";
-import { CheckCircle, Delete, Undo } from "@mui/icons-material";
+import { CheckCircleOutlined, DeleteOutlined, UndoOutlined } from "@mui/icons-material";
 import { type EquipoInstancia } from "../../services/api";
 
 interface ConfirmarMantenimientoDialogProps {
@@ -32,8 +32,8 @@ export function ConfirmarMantenimientoDialog({
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth>
-      <DialogTitle sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-        {modo === "completar" ? <CheckCircle color="success" /> : <Undo color="secondary" />}
+      <DialogTitle sx={{ display: "flex", alignItems: "center", gap: 1, fontWeight: 700 }}>
+        {modo === "completar" ? <CheckCircleOutlined color="success" /> : <UndoOutlined color="secondary" />}
         {modo === "completar" ? "Completar mantenimiento" : "Deshacer mantenimiento"}
       </DialogTitle>
       <DialogContent>
@@ -44,12 +44,12 @@ export function ConfirmarMantenimientoDialog({
         </Typography>
       </DialogContent>
       <DialogActions sx={{ justifyContent: "flex-end", gap: 1, px: 3, pb: 2 }}>
-        <Button onClick={onClose} color="inherit">Cancelar</Button>
+        <Button onClick={onClose} variant="outlined" sx={{ textTransform: "none", fontWeight: 700, bgcolor: "white", borderColor: "grey.300", color: "error.main" }}>Cancelar</Button>
         {modo === "completar" ? (
           <Button
             variant="contained"
             color="success"
-            startIcon={<CheckCircle />}
+            startIcon={<CheckCircleOutlined />}
             onClick={() => onConfirmar(instancia.id)}
           >
             Confirmar mantenimiento
@@ -58,7 +58,7 @@ export function ConfirmarMantenimientoDialog({
           <Button
             variant="contained"
             color="error"
-            startIcon={<Delete />}
+            startIcon={<DeleteOutlined />}
             onClick={() => onEliminar(instancia.id)}
           >
             Eliminar registro

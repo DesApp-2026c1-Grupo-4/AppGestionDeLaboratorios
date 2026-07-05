@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { Add, DeleteOutlined, Edit } from "@mui/icons-material";
+import { AddOutlined, DeleteOutlined, EditOutlined } from "@mui/icons-material";
 import { Box, Button, Chip, IconButton, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tooltip, Typography } from "@mui/material";
 import type { Laboratorio, Edificio } from "../../utils/transformaciones";
 import { LaboratorioDialog } from "./LaboratorioDialog";
@@ -60,7 +60,7 @@ export function LaboratoriosTabla({ laboratorios, edificios, onCrear, onEditar, 
           valoresFiltros={filtrosEdificio}
           onFiltroChange={setFiltrosEdificio}
         />
-        <Button variant="contained" startIcon={<Add />} onClick={handleNuevo} sx={{ width: { xs: "100%", sm: "auto" } }}>
+        <Button variant="outlined" startIcon={<AddOutlined />} onClick={handleNuevo} sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'primary.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' }, width: { xs: "100%", sm: "auto" } }}>
           Nuevo Laboratorio
         </Button>
       </Box>
@@ -71,10 +71,10 @@ export function LaboratoriosTabla({ laboratorios, edificios, onCrear, onEditar, 
           <Table size="small">
             <TableHead>
               <TableRow sx={{ bgcolor: "grey.50" }}>
-                <TableCell sx={{ fontWeight: 600 }}>Nombre</TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>Edificio</TableCell>
-                <TableCell sx={{ fontWeight: 600 }} align="center">Capacidad</TableCell>
-                <TableCell sx={{ fontWeight: 600 }} align="right">Acciones</TableCell>
+                <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }}>Nombre</TableCell>
+                <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }}>Edificio</TableCell>
+                <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }} align="center">Capacidad</TableCell>
+                <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }} align="right">Acciones</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -88,7 +88,7 @@ export function LaboratoriosTabla({ laboratorios, edificios, onCrear, onEditar, 
                 filtrados.map(l => {
                   const edificio = getEdificio(l.edificio_id);
                   return (
-                    <TableRow key={l.id} hover>
+                    <TableRow key={l.id} hover sx={{ '&:nth-of-type(even)': { bgcolor: 'grey.50' }, '& .MuiTableCell-root': { borderColor: 'grey.100', py: 2 } }}>
                       <TableCell>
                         <Typography variant="body2" sx={{ fontWeight: 500 }}>{l.nombre}</Typography>
                       </TableCell>
@@ -103,13 +103,13 @@ export function LaboratoriosTabla({ laboratorios, edificios, onCrear, onEditar, 
                         </Box>
                       </TableCell>
                       <TableCell align="center">
-                        <Chip label={`${l.capacidad} alumnos`} size="small" variant="outlined" />
+                        <Chip label={`${l.capacidad} alumnos`} size="small" variant="outlined" sx={{ fontWeight: 700, borderRadius: 1.5 }} />
                       </TableCell>
                       <TableCell align="right">
                         <Box sx={{ display: "flex", gap: 0.5, justifyContent: "flex-end" }}>
                           <Tooltip title="Editar">
-                            <IconButton size="small" color="primary" onClick={() => handleEditar(l)}>
-                              <Edit fontSize="small" />
+<IconButton size="small" color="secondary" onClick={() => handleEditar(l)}>
+                               <EditOutlined fontSize="small" />
                             </IconButton>
                           </Tooltip>
                           <Tooltip title="Eliminar">
@@ -144,7 +144,7 @@ export function LaboratoriosTabla({ laboratorios, edificios, onCrear, onEditar, 
                   <Box sx={{ display: "flex", gap: 0.25 }}>
                     <Tooltip title="Editar">
                       <IconButton size="small" color="primary" onClick={() => handleEditar(l)}>
-                        <Edit fontSize="small" />
+                        <EditOutlined fontSize="small" />
                       </IconButton>
                     </Tooltip>
                     <Tooltip title="Eliminar">

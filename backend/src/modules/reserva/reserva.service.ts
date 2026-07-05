@@ -124,74 +124,6 @@ export class ReservaService {
     return result;
   }
 
-  async findByFechaDetallada(fecha: string): Promise<any[]> {
-    const reservas = await this.reservaLaboratorioRepo.find({
-      where: { fecha },
-      relations: [
-        'laboratorio',
-        'laboratorio.edificio',
-        'pedido',
-        'pedido.docente',
-      ],
-      order: { jornada: 'ASC' },
-    });
-
-    const result: any[] = [];
-
-    for (const reserva of reservas) {
-      const recursos = await this.reservaRecursoRepo.find({
-        where: { pedidoId: reserva.pedidoId },
-        relations: ['recurso', 'recurso.tipo'],
-      });
-
-      const equipos = await this.reservaEquipoRepo.find({
-        where: { pedidoId: reserva.pedidoId },
-        relations: ['equipo', 'equipo.recurso', 'equipo.laboratorio'],
-      });
-
-      const equiposAgrupados = new Map<
-        string,
-        { nombre: string; cantidad: number; estado: string }
-      >();
-      for (const e of equipos) {
-        const nombre = e.equipo?.recurso?.nombre || '';
-        const estado = e.equipo?.estado || '';
-        const existing = equiposAgrupados.get(nombre);
-        if (existing) {
-          existing.cantidad += 1;
-        } else {
-          equiposAgrupados.set(nombre, { nombre, cantidad: 1, estado });
-        }
-      }
-
-      result.push({
-        id: reserva.id,
-        pedidoId: reserva.pedidoId,
-        fecha: reserva.fecha,
-        jornada: reserva.jornada,
-        laboratorio: {
-          id: reserva.laboratorio?.id || 0,
-          nombre: reserva.laboratorio?.nombre || '',
-          edificio: reserva.laboratorio?.edificio?.nombre || '',
-        },
-        docente: {
-          id: reserva.pedido?.docente?.id || 0,
-          nombre: reserva.pedido?.docente?.nombre || '',
-        },
-        actividad: reserva.pedido?.actividad || '',
-        cantidadAlumnos: reserva.pedido?.cantidadAlumnos || 0,
-        recursos: recursos.map((r) => ({
-          nombre: r.recurso?.nombre || '',
-          tipo: r.recurso?.tipo?.nombre || '',
-          cantidad: r.cantidad,
-        })),
-        equipos: Array.from(equiposAgrupados.values()),
-      });
-    }
-
-    return result;
-  }
-
   async findByRango(
     fechaInicio: string,
     fechaFin: string,
@@ -387,7 +319,7 @@ export class ReservaService {
 
     const equipos = await this.equipoRepository.find({
       where: {
-        estado: 'disponible' as any,
+        estado: EstadoEquipo.DISPONIBLE,
         esMovible: true,
       },
       relations: ['laboratorio'],
@@ -488,7 +420,7 @@ export class ReservaService {
         const equiposDisponibles = await this.equipoRepository.find({
           where: {
             recursoId: er.recursoId,
-            estado: 'disponible' as any,
+            estado: EstadoEquipo.DISPONIBLE,
           },
           take: er.cantidad,
         });
@@ -586,7 +518,7 @@ export class ReservaService {
     }
 
     const recursosConEquipos = await this.pedidoRepository.manager
-      .createQueryBuilder('recurso', 'recurso')
+      .createQueryBuilder(Recurso, 'recurso')
       .innerJoin('recurso.tipo', 'tipo')
       .leftJoinAndSelect('recurso.equipos', 'equipo')
       .leftJoinAndSelect('equipo.laboratorio', 'laboratorio')
@@ -596,7 +528,7 @@ export class ReservaService {
 
     const equiposPorRecurso = new Map<number, number>();
     for (const recurso of recursosConEquipos) {
-      const disponibles = (recurso.equipos ?? []).filter((e: any) => {
+      const disponibles = (recurso.equipos ?? []).filter((e: Equipo) => {
         if (e.estado !== EstadoEquipo.DISPONIBLE) return false;
         if (!edificioId) return true;
         if (e.esMovible) return true;
@@ -780,7 +712,7 @@ export class ReservaService {
     }[] = [];
 
     for (const recurso of recursosReactivos) {
-      const stockActual = (recurso as any).requierePreparacion
+      const stockActual = recurso.requierePreparacion
         ? await this.stockService.getCantidadDisponible(recurso.id)
         : stockPorRecurso.get(recurso.id) || 0;
       const comprometido = comprometidosPorRecurso.get(recurso.id) || 0;

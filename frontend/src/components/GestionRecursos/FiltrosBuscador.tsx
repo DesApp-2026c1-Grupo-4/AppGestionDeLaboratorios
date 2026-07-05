@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { Search, FilterList, Close } from "@mui/icons-material";
+import { SearchOutlined, FilterListOutlined, CloseOutlined } from "@mui/icons-material";
 import { Box, Button, TextField, InputAdornment, Dialog, DialogTitle, DialogContent, DialogActions, Checkbox, FormControlLabel, FormLabel, Paper, Grid, Divider, Typography, IconButton } from "@mui/material";
 
 export interface FiltroOpcion {
@@ -34,6 +34,7 @@ export function FiltrosBuscador({
 
   const handleOpenDialog = () => {
     setFiltrosSeleccionados(valoresFiltros);
+    (document.activeElement as HTMLElement)?.blur();
     setDialogOpen(true);
   };
 
@@ -66,12 +67,12 @@ export function FiltrosBuscador({
         placeholder={searchPlaceholder}
         value={searchValue}
         onChange={e => onSearchChange(e.target.value)}
-        sx={{ minWidth: 250 }}
+        sx={{ minWidth: 250, '& .MuiOutlinedInput-root fieldset': { borderColor: 'grey.300' }, '& .MuiOutlinedInput-root:hover fieldset': { borderColor: 'grey.400' }, '& .MuiOutlinedInput-root.Mui-focused fieldset': { borderColor: 'primary.main' }, '& .MuiOutlinedInput-input': { color: 'grey.700' } }}
         slotProps={{
           input: {
             startAdornment: (
               <InputAdornment position="start">
-                <Search fontSize="small" color="action" />
+                <SearchOutlined fontSize="small" color="action" />
               </InputAdornment>
             ),
           },
@@ -79,11 +80,11 @@ export function FiltrosBuscador({
       />
       {totalOpciones > 0 && (
         <Button
-          variant={tieneFiltrosActivos ? "contained" : "outlined"}
+          variant="outlined"
           size="small"
-          startIcon={<FilterList />}
+          startIcon={<FilterListOutlined />}
           onClick={handleOpenDialog}
-          color={tieneFiltrosActivos ? "primary" : "inherit"}
+          sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: tieneFiltrosActivos ? 'primary.main' : 'grey.700', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}
         >
           Filtrar {tieneFiltrosActivos ? `(${valoresFiltros.length})` : ""}
         </Button>
@@ -101,11 +102,11 @@ export function FiltrosBuscador({
       >
         <DialogTitle sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", pb: 1 }}>
           <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-            <FilterList color="primary" />
+            <FilterListOutlined color="primary" />
             <Typography variant="h6" sx={{ fontWeight: 600 }}>Filtros</Typography>
           </Box>
           <IconButton size="small" onClick={handleCloseDialog}>
-            <Close fontSize="small" />
+            <CloseOutlined fontSize="small" />
           </IconButton>
         </DialogTitle>
         <Divider />
@@ -152,19 +153,30 @@ export function FiltrosBuscador({
           ))}
         </DialogContent>
         <Divider />
-        <DialogActions sx={{ px: 3, py: 2 }}>
+        <DialogActions sx={{ px: 3, py: 2, flexDirection: { xs: "column", sm: "row" }, gap: 1, '& > :not(:last-child)': { sm: { mr: 1 } } }}>
           <Button
             onClick={handleLimpiarFiltros}
-            color="inherit"
-            sx={{ mr: 1 }}
+            variant="outlined"
+            fullWidth={true}
+            sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'grey.700', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}
           >
             Limpiar todo
           </Button>
-          <Box sx={{ flex: 1 }} />
-          <Button onClick={handleCloseDialog} sx={{ mr: 1 }}>
+          <Box sx={{ flex: 1, display: { xs: "none", sm: "block" } }} />
+          <Button
+            onClick={handleCloseDialog}
+            variant="outlined"
+            fullWidth={true}
+            sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'error.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}
+          >
             Cancelar
           </Button>
-          <Button onClick={handleApply} variant="contained" disableElevation>
+          <Button
+            onClick={handleApply}
+            variant="outlined"
+            fullWidth={true}
+            sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'primary.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}
+          >
             Aplicar filtros
           </Button>
         </DialogActions>

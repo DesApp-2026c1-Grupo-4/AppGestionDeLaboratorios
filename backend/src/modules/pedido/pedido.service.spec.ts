@@ -12,6 +12,7 @@ import { HistorialService } from '../historial/historial.service';
 import { ReservaService } from '../reserva/reserva.service';
 import { TareaService } from '../tarea/tarea.service';
 import { ActividadService } from '../actividad/actividad.service';
+import { EquipoService } from '../equipo/equipo.service';
 import { NotFoundException, BadRequestException } from '@nestjs/common';
 
 describe('PedidoService - Evaluación', () => {
@@ -85,6 +86,8 @@ describe('PedidoService - Evaluación', () => {
       .mockResolvedValue({ id: 1, nombre: 'Test Actividad', recursos: [] }),
   };
 
+  const mockEquipoService = {};
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -112,6 +115,7 @@ describe('PedidoService - Evaluación', () => {
         { provide: ReservaService, useValue: mockReservaService },
         { provide: TareaService, useValue: mockTareaService },
         { provide: ActividadService, useValue: mockActividadService },
+        { provide: EquipoService, useValue: mockEquipoService },
       ],
     }).compile();
 

@@ -1,7 +1,7 @@
 import { Box, Card, CardContent, Container, Grid, Typography } from "@mui/material";
-import AnalyticsIcon from "@mui/icons-material/Analytics";
-import AssignmentIcon from "@mui/icons-material/Assignment";
-import BuildIcon from "@mui/icons-material/Build";
+import AnalyticsIcon from "@mui/icons-material/AnalyticsOutlined";
+import AssignmentIcon from "@mui/icons-material/AssignmentOutlined";
+import BuildIcon from "@mui/icons-material/BuildOutlined";
 import { useNavigate } from "react-router-dom";
 
 export function Inicio() {

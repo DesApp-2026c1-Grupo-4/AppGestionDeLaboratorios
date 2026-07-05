@@ -2,7 +2,6 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
-  ConflictException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -17,6 +16,59 @@ import { ReactivoSustancia } from '../reactivo-sustancia/reactivo-sustancia.enti
 import { TipoRecurso } from '../tipo-recurso/tipo-recurso.entity';
 import { Edificio } from '../edificio/edificio.entity';
 import { Pedido } from '../pedido/pedido.entity';
+
+export interface StockGroupedItem {
+  recursoId: number;
+  cantidadActual: number;
+  recurso?: {
+    id: number;
+    nombre: string;
+    tipo?: { id: number; nombre: string };
+  };
+}
+
+interface RawEstadisticaRow {
+  recursoId: string;
+  nombre: string;
+  tipo: string;
+  edificioId: string | null;
+  edificio: string | null;
+  total: string;
+}
+
+interface RawEstadisticaEdificioRow {
+  recursoId: string;
+  recurso: string;
+  edificioId: string | null;
+  edificio: string | null;
+  [key: string]: string | null | undefined;
+}
+
+export interface EstadisticaRecursoItem {
+  recursoId: number;
+  nombre: string;
+  tipo: string;
+  total: number;
+  porEdificio: Array<{
+    edificioId: number;
+    edificio: string | null;
+    total: number;
+  }>;
+}
+
+export interface EstadisticaRecursoEdificioItem {
+  recursoId: number;
+  recurso: string;
+  edificioId: number | null;
+  edificio: string | null;
+  [key: string]: number | string | null | undefined;
+}
+
+export interface AgrupadoItem {
+  recursoId: number;
+  recurso: { nombre: string | undefined };
+  cantidadActual: number;
+}
 
 @Injectable()
 export class StockService {
@@ -33,12 +85,12 @@ export class StockService {
     private reactivoSustanciaRepository: Repository<ReactivoSustancia>,
   ) {}
 
-  async findAll(): Promise<any[]> {
+  async findAll(): Promise<StockGroupedItem[]> {
     const stocks = await this.stockRepository.find({
       relations: ['recurso', 'recurso.tipo'],
     });
 
-    const grouped = new Map<number, any>();
+    const grouped = new Map<number, StockGroupedItem>();
     for (const s of stocks) {
       const existing = grouped.get(s.recursoId);
       if (existing) {
@@ -89,7 +141,7 @@ export class StockService {
     recursoId: number,
     edificioId?: number,
   ): Promise<Stock[]> {
-    const where: any = { recursoId };
+    const where: { recursoId: number; edificioId?: number } = { recursoId };
     if (edificioId !== undefined) {
       where.edificioId = edificioId;
     }
@@ -243,7 +295,12 @@ export class StockService {
         tipoEnum === TipoMovimiento.EXPIRADO) &&
       dto.pedidoId
     ) {
-      const where: any = {
+      const where: {
+        recursoId: number;
+        pedidoId: number;
+        tipo: TipoMovimiento;
+        edificioId?: number;
+      } = {
         recursoId: dto.recursoId,
         pedidoId: dto.pedidoId,
         tipo: tipoEnum,
@@ -315,9 +372,9 @@ export class StockService {
     pedidoId: number,
     tipo?: string,
   ): Promise<MovimientoStock[]> {
-    const where: any = { pedidoId };
+    const where: { pedidoId: number; tipo?: TipoMovimiento } = { pedidoId };
     if (tipo) {
-      where.tipo = tipo;
+      where.tipo = tipo as TipoMovimiento;
     }
     return this.movimientoStockRepository.find({
       where,
@@ -429,7 +486,7 @@ export class StockService {
     recursoId: number,
     edificioId?: number,
   ): Promise<MovimientoStock[]> {
-    const where: any = { recursoId };
+    const where: { recursoId: number; edificioId?: number } = { recursoId };
     if (edificioId !== undefined) {
       where.edificioId = edificioId;
     }
@@ -440,7 +497,7 @@ export class StockService {
   }
 
   async getStockConDetalles(recursoId: number, edificioId?: number) {
-    const where: any = { recursoId };
+    const where: { recursoId: number; edificioId?: number } = { recursoId };
     if (edificioId !== undefined) {
       where.edificioId = edificioId;
     }
@@ -478,6 +535,7 @@ export class StockService {
                 sustanciaId: v.sustanciaId,
                 nombre: v.sustancia?.nombre,
                 cantidadPorUnidad: v.cantidad,
+                unidad: v.sustancia?.unidad ?? 'unidades',
                 stockActual: stockSustancia,
               };
             }),
@@ -515,12 +573,12 @@ export class StockService {
     }));
   }
 
-  async getStockWithRelations(): Promise<any[]> {
+  async getStockWithRelations(): Promise<StockGroupedItem[]> {
     const stocks = await this.stockRepository.find({
       relations: ['recurso', 'recurso.tipo'],
     });
 
-    const grouped = new Map<number, any>();
+    const grouped = new Map<number, StockGroupedItem>();
     for (const s of stocks) {
       const existing = grouped.get(s.recursoId);
       if (existing) {
@@ -581,7 +639,8 @@ export class StockService {
 
     query.groupBy('ms.tipo');
 
-    const rows = await query.getRawMany();
+    const rows: Array<{ tipo: string; total: string }> =
+      await query.getRawMany();
 
     const result: Record<string, number> = {};
     for (const t of Object.values(TipoMovimiento)) {
@@ -607,7 +666,7 @@ export class StockService {
   async getEstadisticasPorRecurso(
     tipo?: string,
     edificioId?: number,
-  ): Promise<any[]> {
+  ): Promise<EstadisticaRecursoItem[]> {
     this.validateTipoMovimiento(tipo);
 
     const query = this.movimientoStockRepository
@@ -637,9 +696,9 @@ export class StockService {
       .addGroupBy('e.nombre')
       .orderBy('r.nombre');
 
-    const rows = await query.getRawMany();
+    const rows: RawEstadisticaRow[] = await query.getRawMany();
 
-    const recursoMap = new Map<number, any>();
+    const recursoMap = new Map<number, EstadisticaRecursoItem>();
     for (const row of rows) {
       const recursoId = parseInt(row.recursoId, 10);
       if (!recursoMap.has(recursoId)) {
@@ -651,12 +710,13 @@ export class StockService {
           porEdificio: [],
         });
       }
-      const item = recursoMap.get(recursoId);
+      const item = recursoMap.get(recursoId)!;
       const edificioTotal = Number(row.total) || 0;
       item.total += edificioTotal;
       if (row.edificioId !== null) {
+        const edificioIdNum = parseInt(row.edificioId, 10);
         item.porEdificio.push({
-          edificioId: parseInt(row.edificioId, 10),
+          edificioId: isNaN(edificioIdNum) ? 0 : edificioIdNum,
           edificio: row.edificio || null,
           total: edificioTotal,
         });
@@ -669,7 +729,7 @@ export class StockService {
   async getEstadisticasPorRecursoEdificio(
     tipo?: string,
     edificioId?: number,
-  ): Promise<any[]> {
+  ): Promise<EstadisticaRecursoEdificioItem[]> {
     this.validateTipoMovimiento(tipo);
 
     const query = this.movimientoStockRepository
@@ -706,10 +766,10 @@ export class StockService {
       .addGroupBy('e.nombre')
       .orderBy('r.nombre');
 
-    const rows = await query.getRawMany();
+    const rows: RawEstadisticaEdificioRow[] = await query.getRawMany();
 
-    return rows.map((row: any) => {
-      const item: any = {
+    return rows.map((row: RawEstadisticaEdificioRow) => {
+      const item: EstadisticaRecursoEdificioItem = {
         recursoId: parseInt(row.recursoId, 10),
         recurso: row.recurso,
         edificioId: row.edificioId ? parseInt(row.edificioId, 10) : null,
@@ -727,9 +787,9 @@ export class StockService {
   }
 
   async getAgrupadosPorTipo(): Promise<{
-    materiales: any[];
-    reactivos: any[];
-    sustanciasBasicas: any[];
+    materiales: AgrupadoItem[];
+    reactivos: AgrupadoItem[];
+    sustanciasBasicas: AgrupadoItem[];
   }> {
     const stocks = await this.stockRepository.find({
       relations: ['recurso', 'recurso.tipo'],
@@ -758,9 +818,9 @@ export class StockService {
       }
     }
 
-    const materiales: any[] = [];
-    const reactivos: any[] = [];
-    const sustanciasBasicas: any[] = [];
+    const materiales: AgrupadoItem[] = [];
+    const reactivos: AgrupadoItem[] = [];
+    const sustanciasBasicas: AgrupadoItem[] = [];
 
     const { map: derivedMap, recursos: derivedRecursos } =
       await this.getDerivedStockData();

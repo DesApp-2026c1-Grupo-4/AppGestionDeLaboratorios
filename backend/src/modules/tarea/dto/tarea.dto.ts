@@ -105,7 +105,7 @@ export class UpdateTareaDto {
   @IsOptional()
   @IsString()
   @IsEnum(EstadoTarea)
-  estado?: string;
+  estado?: EstadoTarea;
 
   @ApiPropertyOptional({
     description: 'Tipo de tarea: pre-clase o post-clase',
@@ -124,7 +124,7 @@ export class UpdateEstadoTareaDto {
   })
   @IsString()
   @IsEnum(EstadoTarea)
-  estado!: string;
+  estado!: EstadoTarea;
 }
 
 export class UpdateTareasBatchEstadoDto {
@@ -135,7 +135,7 @@ export class UpdateTareasBatchEstadoDto {
   })
   @IsString()
   @IsEnum(EstadoTarea)
-  estado!: string;
+  estado!: EstadoTarea;
 
   @ApiPropertyOptional({
     description: 'Tipo de tarea a filtrar: pre-clase o post-clase',

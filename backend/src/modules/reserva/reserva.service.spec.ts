@@ -481,12 +481,18 @@ describe('ReservaService', () => {
       ]);
       mockReservaRecursoRepo.createQueryBuilder.mockReturnValueOnce({
         innerJoin: jest.fn().mockReturnThis(),
+        innerJoinAndSelect: jest.fn().mockReturnThis(),
+        leftJoinAndSelect: jest.fn().mockReturnThis(),
         where: jest.fn().mockReturnThis(),
         andWhere: jest.fn().mockReturnThis(),
+        select: jest.fn().mockReturnThis(),
+        addSelect: jest.fn().mockReturnThis(),
+        groupBy: jest.fn().mockReturnThis(),
         getMany: jest.fn().mockResolvedValue([
           { recursoId: 1, cantidad: 3 },
           { recursoId: 2, cantidad: 5 },
         ]),
+        getRawMany: jest.fn().mockResolvedValue([]),
       });
       mockRecursoRepository.createQueryBuilder.mockReturnValueOnce({
         innerJoin: jest.fn().mockReturnThis(),
@@ -494,10 +500,13 @@ describe('ReservaService', () => {
         leftJoinAndSelect: jest.fn().mockReturnThis(),
         where: jest.fn().mockReturnThis(),
         andWhere: jest.fn().mockReturnThis(),
+        select: jest.fn().mockReturnThis(),
+        addSelect: jest.fn().mockReturnThis(),
         getMany: jest.fn().mockResolvedValue([
           { id: 1, nombre: 'Material reusable', esReutilizable: true },
           { id: 2, nombre: 'Material no reusable', esReutilizable: false },
         ]),
+        getRawMany: jest.fn().mockResolvedValue([]),
       });
 
       const result = await service.getMaterialesDisponibles(
@@ -532,12 +541,18 @@ describe('ReservaService', () => {
       ]);
       mockReservaRecursoRepo.createQueryBuilder.mockReturnValueOnce({
         innerJoin: jest.fn().mockReturnThis(),
+        innerJoinAndSelect: jest.fn().mockReturnThis(),
+        leftJoinAndSelect: jest.fn().mockReturnThis(),
         where: jest.fn().mockReturnThis(),
         andWhere: jest.fn().mockReturnThis(),
+        select: jest.fn().mockReturnThis(),
+        addSelect: jest.fn().mockReturnThis(),
+        groupBy: jest.fn().mockReturnThis(),
         getMany: jest.fn().mockResolvedValue([
           { recursoId: 3, cantidad: 2 },
           { recursoId: 4, cantidad: 4 },
         ]),
+        getRawMany: jest.fn().mockResolvedValue([]),
       });
       mockRecursoRepository.createQueryBuilder.mockReturnValueOnce({
         innerJoin: jest.fn().mockReturnThis(),
@@ -545,11 +560,13 @@ describe('ReservaService', () => {
         leftJoinAndSelect: jest.fn().mockReturnThis(),
         where: jest.fn().mockReturnThis(),
         andWhere: jest.fn().mockReturnThis(),
+        select: jest.fn().mockReturnThis(),
         addSelect: jest.fn().mockReturnThis(),
         getMany: jest.fn().mockResolvedValue([
           { id: 3, nombre: 'Reactivo reusable', esReutilizable: true },
           { id: 4, nombre: 'Reactivo no reusable', esReutilizable: false },
         ]),
+        getRawMany: jest.fn().mockResolvedValue([]),
       });
 
       const result = await service.getReactivosDisponibles(

@@ -45,12 +45,12 @@ export function SeccionRecursos({
           px: 2,
           py: 1,
           bgcolor: bgColor,
-          borderRadius: 1,
+          borderRadius: 0,
           alignItems: "center",
         }}
       >
         <Box sx={{ color, display: "flex", alignItems: "center" }}>{icon}</Box>
-        <Typography variant="subtitle2" sx={{ fontWeight: 600, color }}>
+        <Typography variant="subtitle2" sx={{ fontWeight: 700, color }}>
           {titulo}
         </Typography>
         <Chip
@@ -59,6 +59,7 @@ export function SeccionRecursos({
           sx={{
             height: 18,
             fontSize: 11,
+            fontWeight: 700,
             bgcolor: color,
             color: "#fff",
             ml: "auto",
@@ -70,7 +71,7 @@ export function SeccionRecursos({
       {/* Tabla de ítems o mensaje vacío */}
       {items.length === 0 ? (
         <Box sx={{ py: 2.5, textAlign: "center", bgcolor: "grey.50" }}>
-          <Typography variant="caption" color="text.disabled">
+          <Typography variant="caption" color="grey.400">
             Sin ítems en esta categoría
           </Typography>
         </Box>
@@ -83,12 +84,13 @@ export function SeccionRecursos({
                 hover
                 sx={{
                   bgcolor: index % 2 === 0 ? "transparent" : "grey.50",
+                  '& .MuiTableCell-root': { borderColor: 'grey.100' },
                   "&:last-child td": { borderBottom: 0 },
                 }}
               >
                 {/* Número de fila */}
                 <TableCell
-                  sx={{ width: 40, color: "text.disabled", fontSize: 12 }}
+                  sx={{ width: 40, color: "grey.400", fontSize: 12 }}
                 >
                   {index + 1}
                 </TableCell>
@@ -96,7 +98,7 @@ export function SeccionRecursos({
                 {/* Nombre + ID */}
                 <TableCell>
                   <Typography variant="body2">{recurso.nombre}</Typography>
-                  <Typography variant="caption" color="text.disabled">
+                  <Typography variant="caption" color="grey.400">
                     ID: {recurso.id}
                   </Typography>
                 </TableCell>
@@ -108,7 +110,7 @@ export function SeccionRecursos({
                     size="small"
                     color={chipColor}
                     variant="outlined"
-                    sx={{ minWidth: 44, fontWeight: 600 }}
+                    sx={{ minWidth: 44, fontWeight: 700, borderColor: 'grey.300' }}
                   />
                 </TableCell>
               </TableRow>

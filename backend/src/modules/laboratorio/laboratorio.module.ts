@@ -14,7 +14,7 @@ import { ValidateEntityExistsMiddleware } from '../../common/middlewares/validat
 import { ValidateForeignKeyMiddleware } from '../../common/middlewares/validate-foreign-key.middleware';
 
 @Injectable()
-export class LaboratoriosExistsMiddleware extends ValidateEntityExistsMiddleware {
+export class LaboratoriosExistsMiddleware extends ValidateEntityExistsMiddleware<Laboratorio> {
   constructor(
     @InjectRepository(Laboratorio)
     laboratorioRepository: Repository<Laboratorio>,
@@ -24,7 +24,7 @@ export class LaboratoriosExistsMiddleware extends ValidateEntityExistsMiddleware
 }
 
 @Injectable()
-export class LaboratorioEdificioIdMiddleware extends ValidateForeignKeyMiddleware {
+export class LaboratorioEdificioIdMiddleware extends ValidateForeignKeyMiddleware<Edificio> {
   constructor(
     @InjectRepository(Edificio) edificioRepository: Repository<Edificio>,
   ) {

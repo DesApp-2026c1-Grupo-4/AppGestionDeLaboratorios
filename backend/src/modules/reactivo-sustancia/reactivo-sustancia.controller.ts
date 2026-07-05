@@ -15,8 +15,6 @@ import {
   CreateReactivoSustanciaDto,
   UpdateReactivoSustanciaDto,
 } from './dto/reactivo-sustancia.dto';
-import { ReactivoSustancia } from './reactivo-sustancia.entity';
-
 @ApiTags('Reactivos-Sustancias')
 @Controller('reactivos-sustancias')
 export class ReactivoSustanciaController {
@@ -24,26 +22,11 @@ export class ReactivoSustanciaController {
     private readonly reactivoSustanciaService: ReactivoSustanciaService,
   ) {}
 
-  @Get()
-  @ApiOperation({ summary: 'Obtener todos los vínculos reactivo-sustancia' })
-  @ApiResponse({ status: 200, description: 'Lista de vínculos' })
-  findAll() {
-    return this.reactivoSustanciaService.findAll();
-  }
-
   @Get('reactivo/:reactivoId')
   @ApiOperation({ summary: 'Obtener sustancias de un reactivo' })
   @ApiResponse({ status: 200, description: 'Sustancias del reactivo' })
   findByReactivo(@Param('reactivoId') reactivoId: string) {
     return this.reactivoSustanciaService.findByReactivo(+reactivoId);
-  }
-
-  @Get(':id')
-  @ApiOperation({ summary: 'Obtener un vínculo por ID' })
-  @ApiResponse({ status: 200, description: 'Vínculo encontrado' })
-  @ApiResponse({ status: 404, description: 'Vínculo no encontrado' })
-  findOne(@Param('id') id: string) {
-    return this.reactivoSustanciaService.findOne(+id);
   }
 
   @Post()

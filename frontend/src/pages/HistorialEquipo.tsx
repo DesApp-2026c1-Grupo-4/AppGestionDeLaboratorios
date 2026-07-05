@@ -2,7 +2,6 @@ import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import {
   Box,
-  Breadcrumbs,
   Button,
   Chip,
   CircularProgress,
@@ -22,13 +21,13 @@ import {
   Typography,
 } from "@mui/material";
 import {
-  ArrowBack,
+  ArrowBackOutlined,
   DownloadOutlined,
   PrecisionManufacturingOutlined,
-  CheckCircle,
+  CheckCircleOutlined,
   ScienceOutlined,
-  Build,
-  Autorenew,
+  BuildOutlined,
+  AutorenewOutlined,
 } from "@mui/icons-material";
 import { ResumenTipos } from "../components/ResumenTipos";
 import { apiEquipos } from "../services/api";
@@ -135,28 +134,10 @@ export function HistorialEquipo() {
 
   return (
     <Box sx={{ maxWidth: 980, mx: "auto", px: { xs: 2, sm: 3 }, py: 4 }}>
-      <Breadcrumbs sx={{ mb: 2 }}>
-        <Typography
-          color="inherit"
-          sx={{ cursor: "pointer", "&:hover": { textDecoration: "underline" } }}
-          onClick={() => navigate("/")}
-        >
-          Inicio
-        </Typography>
-        <Typography
-          color="inherit"
-          sx={{ cursor: "pointer", "&:hover": { textDecoration: "underline" } }}
-          onClick={() => navigate("/gestion-recursos")}
-        >
-          Gestión de recursos
-        </Typography>
-        <Typography color="text.primary">Historial de cambios</Typography>
-      </Breadcrumbs>
-
       <Box sx={{ display: "flex", alignItems: "flex-start", gap: 1.5, mb: 3, flexWrap: "wrap" }}>
         <Tooltip title="Volver">
           <IconButton onClick={() => navigate("/gestion-recursos")} size="small" sx={{ mt: 0.25 }}>
-            <ArrowBack fontSize="small" />
+            <ArrowBackOutlined fontSize="small" />
           </IconButton>
         </Tooltip>
         <PrecisionManufacturingOutlined fontSize="small" color="primary" sx={{ mt: 0.5 }} />
@@ -169,17 +150,18 @@ export function HistorialEquipo() {
           </Typography>
         </Box>
         <Button
-          variant="contained"
+          variant="outlined"
           startIcon={<DownloadOutlined />}
           onClick={handleDescargarPdf}
           disabled={descargandoPdf}
+          sx={{ bgcolor: 'white', borderColor: 'grey.300', fontWeight: 700, textTransform: 'none' }}
         >
           {descargandoPdf ? "Generando PDF..." : "Descargar PDF"}
         </Button>
       </Box>
 
       {equipo && (
-        <Paper variant="outlined" sx={{ p: 2.5, mb: 3, borderRadius: 2, bgcolor: "grey.50" }}>
+        <Paper variant="outlined" sx={{ p: 2.5, mb: 3, borderRadius: 2, bgcolor: "white", borderColor: 'grey.300' }}>
           <Box
             sx={{
               display: "grid",
@@ -187,18 +169,19 @@ export function HistorialEquipo() {
               gap: 2,
             }}
           >
-            <Paper sx={{ p: 2, borderRadius: 2, textAlign: "center", boxShadow: "none" }}>
-              <CheckCircle sx={{ fontSize: 24, color: `${estadoColorMap[equipo.estado] ?? "grey"}.main`, mb: 0.5 }} />
+            <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, textAlign: "center", borderColor: 'grey.300' }}>
+              <CheckCircleOutlined sx={{ fontSize: 24, color: `${estadoColorMap[equipo.estado] ?? "grey"}.main`, mb: 0.5 }} />
               <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>Estado actual</Typography>
               <Box sx={{ mt: 0.5 }}>
                 <Chip
                   label={estadoLabelMap[equipo.estado] ?? equipo.estado}
                   size="small"
                   color={estadoColorMap[equipo.estado] ?? "default"}
+                  sx={{ borderRadius: 1.5, borderColor: 'grey.300' }}
                 />
               </Box>
             </Paper>
-            <Paper sx={{ p: 2, borderRadius: 2, textAlign: "center", boxShadow: "none" }}>
+            <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, textAlign: "center", borderColor: 'grey.300' }}>
               <ScienceOutlined sx={{ fontSize: 24, color: "secondary.main", mb: 0.5 }} />
               <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>Laboratorio</Typography>
               <Typography variant="body2" sx={{ fontWeight: 700, mt: 0.25 }}>
@@ -210,15 +193,15 @@ export function HistorialEquipo() {
                 </Typography>
               )}
             </Paper>
-            <Paper sx={{ p: 2, borderRadius: 2, textAlign: "center", boxShadow: "none" }}>
-              <Build sx={{ fontSize: 24, color: "warning.main", mb: 0.5 }} />
+            <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, textAlign: "center", borderColor: 'grey.300' }}>
+              <BuildOutlined sx={{ fontSize: 24, color: "warning.main", mb: 0.5 }} />
               <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>Usos restantes</Typography>
               <Typography variant="h6" sx={{ fontWeight: 700, mt: 0.25, color: "warning.main" }}>
                 {equipo.usosRestantes ?? "—"}
               </Typography>
             </Paper>
-            <Paper sx={{ p: 2, borderRadius: 2, textAlign: "center", boxShadow: "none" }}>
-              <Autorenew sx={{ fontSize: 24, color: equipo.esMovible ? "info.main" : "text.disabled", mb: 0.5 }} />
+            <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, textAlign: "center", borderColor: 'grey.300' }}>
+              <AutorenewOutlined sx={{ fontSize: 24, color: equipo.esMovible ? "info.main" : "text.disabled", mb: 0.5 }} />
               <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>Movible</Typography>
               <Typography variant="body2" sx={{ fontWeight: 700, mt: 0.25 }}>
                 {equipo.esMovible ? "Sí" : "No"}
@@ -242,12 +225,13 @@ export function HistorialEquipo() {
           Filtrar por:
         </Typography>
         <FormControl size="small" sx={{ width: { xs: "100%", sm: 200 } }}>
-          <InputLabel id="filtro-tipo-label">Tipo de movimiento</InputLabel>
+          <InputLabel id="filtro-tipo-label" sx={{ color: 'grey.400', '&.Mui-focused': { color: 'primary.main' } }}>Tipo de movimiento</InputLabel>
           <Select
             labelId="filtro-tipo-label"
             value={filtroTipo}
             label="Tipo de movimiento"
             onChange={(e) => setFiltroTipo(e.target.value)}
+            sx={{ '& .MuiOutlinedInput-notchedOutline': { borderColor: 'grey.300' } }}
           >
             <MenuItem value="">Todos los tipos</MenuItem>
             {TIPOS.filter(Boolean).map((t) => (
@@ -271,21 +255,21 @@ export function HistorialEquipo() {
       ) : (
         <>
           <Box sx={{ display: { xs: "none", sm: "block" } }}>
-            <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
+            <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2, borderColor: 'grey.300' }}>
               <Table size="small">
                 <TableHead>
                   <TableRow sx={{ bgcolor: "grey.50" }}>
-                    <TableCell sx={{ fontWeight: 600, whiteSpace: "nowrap" }}>Fecha</TableCell>
-                    <TableCell sx={{ fontWeight: 600 }}>Estado nuevo</TableCell>
-                    <TableCell sx={{ fontWeight: 600 }}>Tipo</TableCell>
-                    <TableCell sx={{ fontWeight: 600 }}>Usos restantes</TableCell>
-                    <TableCell sx={{ fontWeight: 600 }}>Pedido</TableCell>
-                    <TableCell sx={{ fontWeight: 600 }}>Comentario</TableCell>
+                    <TableCell sx={{ fontWeight: 700, color: 'primary.main', textTransform: 'uppercase', fontSize: '0.75rem', whiteSpace: "nowrap" }}>Fecha</TableCell>
+                    <TableCell sx={{ fontWeight: 700, color: 'primary.main', textTransform: 'uppercase', fontSize: '0.75rem' }}>Estado nuevo</TableCell>
+                    <TableCell sx={{ fontWeight: 700, color: 'primary.main', textTransform: 'uppercase', fontSize: '0.75rem' }}>Tipo</TableCell>
+                    <TableCell sx={{ fontWeight: 700, color: 'primary.main', textTransform: 'uppercase', fontSize: '0.75rem' }}>Usos restantes</TableCell>
+                    <TableCell sx={{ fontWeight: 700, color: 'primary.main', textTransform: 'uppercase', fontSize: '0.75rem' }}>Pedido</TableCell>
+                    <TableCell sx={{ fontWeight: 700, color: 'primary.main', textTransform: 'uppercase', fontSize: '0.75rem' }}>Comentario</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
                   {historialFiltrado.map((h) => (
-                    <TableRow key={h.id} hover>
+                    <TableRow key={h.id} hover sx={{ '&:nth-of-type(even)': { bgcolor: 'grey.50' } }}>
                       <TableCell sx={{ whiteSpace: "nowrap" }}>
                         <Typography variant="body2">
                           {new Date(h.createdAt).toLocaleString("es-AR", {
@@ -303,6 +287,7 @@ export function HistorialEquipo() {
                           label={estadoLabelMap[h.estadoNuevo] ?? h.estadoNuevo}
                           size="small"
                           color={estadoColorMap[h.estadoNuevo] ?? "default"}
+                          sx={{ borderRadius: 1.5, borderColor: 'grey.300' }}
                         />
                       </TableCell>
                       <TableCell>
@@ -312,7 +297,7 @@ export function HistorialEquipo() {
                             size="small"
                             color={tipoColorMap[h.tipo] ?? "default"}
                             variant="outlined"
-                            sx={{ fontWeight: 500 }}
+                            sx={{ fontWeight: 500, borderRadius: 1.5, borderColor: 'grey.300' }}
                           />
                         ) : (
                           <Typography variant="body2" color="text.disabled">—</Typography>
@@ -325,7 +310,7 @@ export function HistorialEquipo() {
                       </TableCell>
                       <TableCell>
                         {h.pedidoId != null ? (
-                          <Chip label={`#${h.pedidoId}`} size="small" variant="outlined" />
+                          <Chip label={`#${h.pedidoId}`} size="small" variant="outlined" sx={{ borderRadius: 1.5, borderColor: 'grey.300' }} />
                         ) : (
                           <Typography variant="body2" color="text.disabled">—</Typography>
                         )}
@@ -344,7 +329,7 @@ export function HistorialEquipo() {
 
           <Box sx={{ display: { xs: "flex", sm: "none" }, flexDirection: "column", gap: 1.5 }}>
             {historialFiltrado.map((h) => (
-              <Paper key={h.id} variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
+              <Paper key={h.id} variant="outlined" sx={{ p: 2, borderRadius: 2, borderColor: 'grey.300' }}>
                 <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", mb: 1 }}>
                   <Typography variant="caption" color="text.secondary">
                     {new Date(h.createdAt).toLocaleString("es-AR", {
@@ -360,6 +345,7 @@ export function HistorialEquipo() {
                     label={estadoLabelMap[h.estadoNuevo] ?? h.estadoNuevo}
                     size="small"
                     color={estadoColorMap[h.estadoNuevo] ?? "default"}
+                    sx={{ borderRadius: 1.5, borderColor: 'grey.300' }}
                   />
                 </Box>
                 <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, alignItems: "center", mb: 0.5 }}>
@@ -369,7 +355,7 @@ export function HistorialEquipo() {
                       size="small"
                       color={tipoColorMap[h.tipo] ?? "default"}
                       variant="outlined"
-                      sx={{ fontWeight: 500 }}
+                      sx={{ fontWeight: 500, borderRadius: 1.5, borderColor: 'grey.300' }}
                     />
                   ) : null}
                   {h.usosRestantes != null && (
@@ -378,7 +364,7 @@ export function HistorialEquipo() {
                     </Typography>
                   )}
                   {h.pedidoId != null && (
-                    <Chip label={`Pedido #${h.pedidoId}`} size="small" variant="outlined" />
+                    <Chip label={`Pedido #${h.pedidoId}`} size="small" variant="outlined" sx={{ borderRadius: 1.5, borderColor: 'grey.300' }} />
                   )}
                 </Box>
                 {h.comentario && (
