@@ -95,6 +95,9 @@ export const apiEquipos = {
 
   completarMantenimiento: (id: number, pedidoId?: number) =>
     api.patch<Equipo>(`/equipos/${id}/completar-mantenimiento${pedidoId ? `?pedidoId=${pedidoId}` : ''}`).then(r => r.data),
+
+  arreglarEquipo: (id: number) =>
+    api.patch<Equipo>(`/equipos/${id}/arreglar`).then(r => r.data),
 };
 
 // --- Pedidos ---
