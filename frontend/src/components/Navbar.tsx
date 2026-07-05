@@ -43,7 +43,10 @@ export function Navbar() {
         { text: 'Nuevo Pedido', href: '/docente/nuevo' }
       );
     } else if (currentUser.role === 'Mantenimiento') {
-      menuItems.push({ text: 'Pedidos', href: '/mantenimiento/pedidos' });
+      menuItems.push(
+        { text: 'Pedidos', href: '/mantenimiento/pedidos' },
+        { text: 'Equipos', href: '/mantenimiento/equipos' },
+      );
     } else if (currentUser.role === 'Gestor') {
       menuItems.push(
         { text: 'Pedidos', href: '/pedidos' },

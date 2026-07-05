@@ -19,6 +19,7 @@ import { EdicionPedido } from "./pages/EdicionPedido/EdicionPedido";
 import { PostClase } from "./pages/PostClase";
 import { Login } from "./pages/Login";
 import { MantenimientoPedidos } from "./pages/MantenimientoPedidos";
+import { EquiposMantenimiento } from "./pages/EquiposMantenimiento";
 import { MisPedidos } from "./pages/MisPedidos";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 
@@ -89,6 +90,14 @@ function App() {
             element={
               <ProtectedRoute allowedRoles="Mantenimiento">
                 <TareasPedido />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/mantenimiento/equipos"
+            element={
+              <ProtectedRoute allowedRoles="Mantenimiento">
+                <EquiposMantenimiento />
               </ProtectedRoute>
             }
           />
