@@ -20,6 +20,8 @@ import { PostClase } from "./pages/PostClase";
 import { Login } from "./pages/Login";
 import { MantenimientoPedidos } from "./pages/MantenimientoPedidos";
 import { EquiposMantenimiento } from "./pages/EquiposMantenimiento";
+import { ListaActividades } from "./pages/ListaActividades";
+import { FormActividad } from "./pages/FormActividad";
 import { MisPedidos } from "./pages/MisPedidos";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 
@@ -210,6 +212,30 @@ function App() {
             element={
               <ProtectedRoute allowedRoles="Gestor">
                 <GestionUsuarios />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/actividades"
+            element={
+              <ProtectedRoute allowedRoles="Gestor">
+                <ListaActividades />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/actividades/nueva"
+            element={
+              <ProtectedRoute allowedRoles="Gestor">
+                <FormActividad />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/actividades/:id/editar"
+            element={
+              <ProtectedRoute allowedRoles="Gestor">
+                <FormActividad />
               </ProtectedRoute>
             }
           />
