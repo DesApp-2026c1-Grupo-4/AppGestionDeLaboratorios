@@ -10,7 +10,7 @@ import type { Actividad } from "../services/api";
 export function ListaActividades() {
   const navigate = useNavigate();
   const { mostrarSnackbar } = useSnackbar();
-  const { loading, inicializar, actividades, eliminarActividad } = useActividades();
+  const { inicializar, actividades, eliminarActividad } = useActividades();
   const [deleteTarget, setDeleteTarget] = useState<Actividad | null>(null);
 
   useEffect(() => { inicializar(); }, [inicializar]);

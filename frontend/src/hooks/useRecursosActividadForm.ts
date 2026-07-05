@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { useFieldArray, type Control, type UseFormGetValues, type UseFormSetValue, type UseFormTrigger, type FieldErrors } from "react-hook-form";
+import { useFieldArray, type Control, type UseFormGetValues } from "react-hook-form";
 import type { RecursoItemForm } from "../types";
 import { useSnackbar } from "./useSnackbar";
 
@@ -15,17 +15,11 @@ export type FormActividadValues = {
 type UseRecursosActividadFormParams = {
   control: Control<FormActividadValues>;
   getValues: UseFormGetValues<FormActividadValues>;
-  setValue: UseFormSetValue<FormActividadValues>;
-  trigger: UseFormTrigger<FormActividadValues>;
-  errors: FieldErrors<FormActividadValues>;
 };
 
 export function useRecursosActividadForm({
   control,
   getValues,
-  setValue,
-  trigger,
-  errors,
 }: UseRecursosActividadFormParams) {
   const { mostrarSnackbar } = useSnackbar();
 

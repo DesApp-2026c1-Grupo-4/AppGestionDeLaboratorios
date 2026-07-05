@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
   Box,
@@ -19,7 +19,6 @@ import { Save } from "@mui/icons-material";
 import { useForm, Controller } from "react-hook-form";
 import { apiActividades, apiEquipos, apiLaboratorios, apiRecursos, type Recurso, type RecursosAgrupados } from "../services/api";
 import type { ActividadRecursoPayload, CreateActividadPayload, UpdateActividadPayload } from "../types";
-import { toLocalLaboratorio } from "../utils/transformaciones";
 import { useRecursosActividadForm, type FormActividadValues } from "../hooks/useRecursosActividadForm";
 import { useSnackbar } from "../hooks/useSnackbar";
 import { SeccionRecursosForm } from "../components/FormPedidoYEditarPedido/SeccionRecursosForm";
@@ -74,7 +73,7 @@ export function FormActividad() {
     appendRecurso,
     removeRecurso,
     updateCantidad,
-  } = useRecursosActividadForm({ control, getValues, setValue, trigger: () => Promise.resolve(true), errors });
+  } = useRecursosActividadForm({ control, getValues });
 
   const equiposDisponibles = useMemo(() => {
     if (!laboratorioSeleccionado?.edificio?.id) return [];

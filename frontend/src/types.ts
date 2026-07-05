@@ -629,6 +629,12 @@ export interface Actividad {
   nombre: string;
   descripcion?: string;
   laboratorioId?: number;
+  laboratorio?: {
+    id: number;
+    nombre: string;
+    capacidad: number;
+    edificio: { id: number; nombre: string; ubicacion: string };
+  };
   recursos: ActividadRecurso[];
 }
 
