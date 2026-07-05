@@ -193,17 +193,6 @@ export function EquipoDialog({ open, equipo, recursos, laboratorios, onClose, on
             </TextField>
           )}
 
-          {isEdit && estadoInicial === "fuera_servicio" && (
-            <FormControlLabel
-              control={
-                <Checkbox
-                  checked={inst.estado === "disponible"}
-                  onChange={e => setInst(f => ({ ...f, estado: e.target.checked ? "disponible" as Equipo["estado"] : "fuera_servicio" as Equipo["estado"] }))}
-                />
-              }
-              label="Disponible"
-            />
-          )}
           {isEdit && estadoInicial && inst.estado !== estadoInicial && (
             <TextField
               label="Comentario sobre el cambio de estado"

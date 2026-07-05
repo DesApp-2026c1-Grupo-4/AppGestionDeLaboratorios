@@ -1,11 +1,12 @@
 import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { Add, DeleteOutlined, Edit, History } from "@mui/icons-material";
+import { Add, CheckCircleOutline, DeleteOutlined, Edit, History } from "@mui/icons-material";
 import { Box, Button, Chip, IconButton, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tooltip, Typography } from "@mui/material";
 import type { EquipoDetallado, Edificio } from "../../types";
 import type { Equipo, Recurso, Laboratorio } from "../../utils/transformaciones";
 import { EquipoDialog } from "./EquipoDialog";
 import { DeleteDialog } from "./DeleteDialog";
+import { DisponibleDialog } from "./DisponibleDialog";
 import { FiltrosBuscador } from "./FiltrosBuscador";
 
 const estadoEquipoConfig: Record<string, { color: "success" | "warning" | "error"; label: string }> = {
@@ -26,6 +27,7 @@ interface EquiposTablaProps {
     recursoData: Pick<Recurso, "nombre" | "unidad" | "requiere_preparacion"> & { tipo_nombre: string },
     equipoData: Omit<Equipo, "id" | "recurso_id">
   ) => void;
+  onArreglarEquipo?: (id: number) => void;
 }
 
 function toLocalEquipo(detallado: EquipoDetallado): Equipo {
@@ -39,7 +41,7 @@ function toLocalEquipo(detallado: EquipoDetallado): Equipo {
   };
 }
 
-export function EquiposTabla({ equiposDetallados, recursos, laboratorios, edificios, onCrear, onEditar, onEliminar, onCrearConNuevoRecurso }: EquiposTablaProps) {
+export function EquiposTabla({ equiposDetallados, recursos, laboratorios, edificios, onCrear, onEditar, onEliminar, onCrearConNuevoRecurso, onArreglarEquipo }: EquiposTablaProps) {
   const navigate = useNavigate();
   const [busqueda, setBusqueda] = useState("");
   const [filtrosEstado, setFiltrosEstado] = useState<string[]>([]);
@@ -49,6 +51,7 @@ export function EquiposTabla({ equiposDetallados, recursos, laboratorios, edific
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<Equipo | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<EquipoDetallado | null>(null);
+  const [arreglarTarget, setArreglarTarget] = useState<EquipoDetallado | null>(null);
 
   const filtrosEstadoOpciones = [
     { label: "Disponible", value: "disponible" },
@@ -201,6 +204,13 @@ export function EquiposTabla({ equiposDetallados, recursos, laboratorios, edific
                       </TableCell>
                       <TableCell align="right">
                         <Box sx={{ display: "flex", gap: 0.5, justifyContent: "flex-end" }}>
+                          {onArreglarEquipo && eq.estado === "fuera_servicio" && (
+                            <Tooltip title="Volver a disponible">
+                              <IconButton size="small" color="success" onClick={() => setArreglarTarget(eq)}>
+                                <CheckCircleOutline fontSize="small" />
+                              </IconButton>
+                            </Tooltip>
+                          )}
                           <Tooltip title="Ver historial">
                             <IconButton size="small" color="secondary" onClick={() => navigate(`/equipos/${eq.id}/historial`)}>
                               <History fontSize="small" />
@@ -254,6 +264,13 @@ export function EquiposTabla({ equiposDetallados, recursos, laboratorios, edific
                     <Typography variant="caption" color="text.disabled">ID inst. #{eq.id}</Typography>
                   </Box>
                   <Box sx={{ display: "flex", gap: 0.25 }}>
+                    {onArreglarEquipo && eq.estado === "fuera_servicio" && (
+                      <Tooltip title="Volver a disponible">
+                        <IconButton size="small" color="success" onClick={() => setArreglarTarget(eq)}>
+                          <CheckCircleOutline fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
+                    )}
                     <Tooltip title="Ver historial">
                       <IconButton size="small" color="secondary" onClick={() => navigate(`/equipos/${eq.id}/historial`)}>
                         <History fontSize="small" />
@@ -294,6 +311,13 @@ export function EquiposTabla({ equiposDetallados, recursos, laboratorios, edific
         laboratorios={laboratorios}
         onClose={() => setDialogOpen(false)}
         onGuardar={handleGuardar}
+      />
+
+      <DisponibleDialog
+        open={!!arreglarTarget}
+        nombre={arreglarTarget ? (arreglarTarget.recurso?.nombre ?? "Equipo") + ` #${arreglarTarget.id}` : ""}
+        onConfirm={() => { if (arreglarTarget) { onArreglarEquipo?.(arreglarTarget.id); setArreglarTarget(null); } }}
+        onClose={() => setArreglarTarget(null)}
       />
 
       <DeleteDialog
