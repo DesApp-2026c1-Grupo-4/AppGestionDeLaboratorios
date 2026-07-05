@@ -83,6 +83,7 @@ export class EquipoModule {
         { path: 'equipos/:id', method: RequestMethod.GET },
         { path: 'equipos/:id', method: RequestMethod.PUT },
         { path: 'equipos/:id', method: RequestMethod.DELETE },
+        { path: 'equipos/:id/arreglar', method: RequestMethod.PATCH },
       );
   }
 }
