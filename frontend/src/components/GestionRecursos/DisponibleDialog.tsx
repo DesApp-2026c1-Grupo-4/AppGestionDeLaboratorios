@@ -1,4 +1,4 @@
-import { CheckCircleOutline } from "@mui/icons-material";
+import { CheckCircleOutlined } from "@mui/icons-material";
 import { useEffect, useRef } from "react";
 import { Button, Dialog, DialogActions, DialogContent, DialogTitle, Typography, useMediaQuery, useTheme } from "@mui/material";
 
@@ -38,7 +38,7 @@ export function DisponibleDialog({ open, nombre, onConfirm, onClose }: Disponibl
       }}
     >
       <DialogTitle sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-        <CheckCircleOutline color="success" />
+        <CheckCircleOutlined color="success" />
         Volver a disponible
       </DialogTitle>
       <DialogContent>

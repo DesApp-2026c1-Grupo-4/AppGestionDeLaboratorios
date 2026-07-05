@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { Add, CheckCircleOutline, DeleteOutlined, Edit, History } from "@mui/icons-material";
+import { Add, CheckCircleOutlined, DeleteOutlined, Edit, History } from "@mui/icons-material";
 import { Box, Button, Chip, IconButton, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tooltip, Typography } from "@mui/material";
 import type { EquipoDetallado, Edificio } from "../../types";
 import type { Equipo, Recurso, Laboratorio } from "../../utils/transformaciones";
@@ -207,7 +207,7 @@ export function EquiposTabla({ equiposDetallados, recursos, laboratorios, edific
                           {onArreglarEquipo && eq.estado === "fuera_servicio" && (
                             <Tooltip title="Volver a disponible">
                               <IconButton size="small" color="success" onClick={() => setArreglarTarget(eq)}>
-                                <CheckCircleOutline fontSize="small" />
+                                <CheckCircleOutlined fontSize="small" />
                               </IconButton>
                             </Tooltip>
                           )}
@@ -267,7 +267,7 @@ export function EquiposTabla({ equiposDetallados, recursos, laboratorios, edific
                     {onArreglarEquipo && eq.estado === "fuera_servicio" && (
                       <Tooltip title="Volver a disponible">
                         <IconButton size="small" color="success" onClick={() => setArreglarTarget(eq)}>
-                          <CheckCircleOutline fontSize="small" />
+                          <CheckCircleOutlined fontSize="small" />
                         </IconButton>
                       </Tooltip>
                     )}

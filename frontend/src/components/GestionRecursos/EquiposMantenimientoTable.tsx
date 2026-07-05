@@ -1,9 +1,8 @@
 import { useState, useMemo } from "react";
-import { CheckCircleOutline } from "@mui/icons-material";
+import { CheckCircleOutlined } from "@mui/icons-material";
 import { Box, Chip, IconButton, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tooltip, Typography } from "@mui/material";
 import type { EquipoDetallado, Edificio } from "../../types";
 import type { Laboratorio } from "../../utils/transformaciones";
-import { DeleteDialog } from "./DeleteDialog";
 import { DisponibleDialog } from "./DisponibleDialog";
 import { FiltrosBuscador } from "./FiltrosBuscador";
 
@@ -141,7 +140,7 @@ export function EquiposMantenimientoTable({ equiposDetallados, laboratorios, edi
                           {eq.estado === "fuera_servicio" && (
                             <Tooltip title="Volver a disponible">
                               <IconButton size="small" color="success" onClick={() => setArreglarTarget(eq)}>
-                                <CheckCircleOutline fontSize="small" />
+                                <CheckCircleOutlined fontSize="small" />
                               </IconButton>
                             </Tooltip>
                           )}
@@ -186,7 +185,7 @@ export function EquiposMantenimientoTable({ equiposDetallados, laboratorios, edi
                     {eq.estado === "fuera_servicio" && (
                       <Tooltip title="Volver a disponible">
                         <IconButton size="small" color="success" onClick={() => setArreglarTarget(eq)}>
-                          <CheckCircleOutline fontSize="small" />
+                          <CheckCircleOutlined fontSize="small" />
                         </IconButton>
                       </Tooltip>
                     )}

@@ -1,8 +1,9 @@
 import { useState, useCallback, useMemo } from "react";
-import { apiEquipos } from "../services/api";
-import { apiEdificios } from "../services/api";
+import { apiEquipos, apiEdificios, apiLaboratorios } from "../services/api";
+import { toLocalLaboratorio } from "../utils/transformaciones";
 import { useSnackbar } from "./useSnackbar";
-import type { EquipoDetallado, Edificio, Laboratorio } from "../services/api";
+import type { EquipoDetallado, Edificio } from "../types";
+import type { Laboratorio } from "../utils/transformaciones";
 
 export function useEquiposMantenimiento() {
   const { mostrarSnackbar } = useSnackbar();
@@ -17,22 +18,11 @@ export function useEquiposMantenimiento() {
       const [equiposRes, edificiosRes, labsRes] = await Promise.all([
         apiEquipos.getDetallados(),
         apiEdificios.getAll(),
-        [] as Laboratorio[],
+        apiLaboratorios.getAll(),
       ]);
       setEquiposDetallados(equiposRes);
       setEdificios(edificiosRes);
-      const laboratorioIds = new Set(equiposRes.map(eq => eq.laboratorio?.id).filter(Boolean));
-      setLaboratorios(equiposRes
-        .map(eq => eq.laboratorio)
-        .filter((lab): lab is { id: number; nombre: string; edificio: { id: number; nombre: string } } => !!lab)
-        .filter((lab, idx, arr) => arr.findIndex(l => l.id === lab.id) === idx)
-        .map(lab => ({
-          id: lab.id,
-          nombre: lab.nombre,
-          capacidad: 0,
-          edificio: lab.edificio,
-        }))
-      );
+      setLaboratorios(labsRes.map(toLocalLaboratorio));
     } catch (error) {
       console.error("Error al cargar equipos de mantenimiento:", error);
     } finally {
