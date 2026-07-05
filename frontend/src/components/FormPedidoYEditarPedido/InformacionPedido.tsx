@@ -34,6 +34,7 @@ interface InformacionPedidoProps {
   laboratorioDisabled?: boolean;
   laboratorioDisabledMessage?: string;
   laboratorioError?: string;
+  laboratorioCapacidad?: number;
   modoActividad?: "desde_cero" | "predefinida";
   onModoActividadChange?: (val: "desde_cero" | "predefinida") => void;
   actividades?: Actividad[];
@@ -50,6 +51,7 @@ export function InformacionPedido({
   nombreDocente,
   laboratorioDisabled = false,
   laboratorioDisabledMessage,
+  laboratorioCapacidad,
   modoActividad = "desde_cero",
   onModoActividadChange,
   actividades = [],
@@ -252,7 +254,13 @@ export function InformacionPedido({
             control={control}
             rules={{
               required: "La cantidad de alumnos es obligatoria",
-              validate: (value) => (value && Number(value) >= 1) || "La cantidad debe ser al menos 1",
+              validate: (value) => {
+                if (!value || Number(value) < 1) return "La cantidad debe ser al menos 1";
+                if (laboratorioCapacidad && Number(value) > laboratorioCapacidad) {
+                  return `Capacidad máxima del laboratorio: ${laboratorioCapacidad} alumnos`;
+                }
+                return true;
+              },
             }}
             render={({ field }) => (
               <TextField
@@ -262,7 +270,7 @@ export function InformacionPedido({
                 type="number"
                 error={!!errors.cantidadAlumnos}
                 helperText={errors.cantidadAlumnos?.message as string}
-                slotProps={{ htmlInput: { min: 1 } }}
+                slotProps={{ htmlInput: { min: 1, max: laboratorioCapacidad ?? undefined } }}
               />
             )}
           />

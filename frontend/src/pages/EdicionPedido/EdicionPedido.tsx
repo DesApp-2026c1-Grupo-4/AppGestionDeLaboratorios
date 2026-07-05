@@ -112,6 +112,11 @@ export function EdicionPedido() {
     onLaboratorioNoDisponibleRemovido: handleLaboratorioNoDisponibleRemovido,
   });
 
+  const laboratorioCapacidad = useMemo(() => {
+    const lab = laboratoriosDisponibles.find(l => l.id === watchedLaboratorioId);
+    return lab?.capacidad;
+  }, [laboratoriosDisponibles, watchedLaboratorioId]);
+
   const stockPorRecursoCombinado = useMemo(() => ({
     ...stockPorRecurso,
     ...equiposStockPorRecurso,
@@ -313,6 +318,7 @@ export function EdicionPedido() {
             laboratorioDisabled={laboratorioDisabled}
             laboratorioDisabledMessage={laboratorioDisabledMessage}
             laboratorioError={laboratorioError}
+            laboratorioCapacidad={laboratorioCapacidad}
           />
 
           {SECCIONES_RECURSOS.map((seccion) => {
