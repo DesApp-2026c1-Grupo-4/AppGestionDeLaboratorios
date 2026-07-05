@@ -346,6 +346,8 @@ export function FormPedido() {
             laboratorios={laboratoriosDisponibles}
             docentes={docentes}
             modo="crear"
+            setValue={setValue}
+            getValues={getValues}
             modoActividad={modoActividad}
             onModoActividadChange={(val) => {
               setModoActividad(val);

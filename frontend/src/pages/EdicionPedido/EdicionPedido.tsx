@@ -315,6 +315,8 @@ export function EdicionPedido() {
             laboratorios={laboratoriosDisponibles}
             modo="editar"
             nombreDocente={pedido?.docente.nombre || ""}
+            setValue={setValue}
+            getValues={getValues}
             laboratorioDisabled={laboratorioDisabled}
             laboratorioDisabledMessage={laboratorioDisabledMessage}
             laboratorioError={laboratorioError}

@@ -17,7 +17,8 @@ import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { AdapterDateFns } from "@mui/x-date-pickers/AdapterDateFns";
 import { format, parse } from "date-fns";
 import { es } from "date-fns/locale";
-import { Controller, type Control, type FieldErrors } from "react-hook-form";
+import { useEffect } from "react";
+import { Controller, useWatch, type Control, type FieldErrors, type UseFormSetValue } from "react-hook-form";
 import { getCurrentUser } from "../../utils/auth";
 import { type Docente, type Actividad } from "../../types";
 import { type FormPedidoFormValues } from "../../pages/FormPedido/formPedidoConfig";
@@ -35,6 +36,8 @@ interface InformacionPedidoProps {
   laboratorioDisabledMessage?: string;
   laboratorioError?: string;
   laboratorioCapacidad?: number;
+  setValue: UseFormSetValue<FormPedidoFormValues>;
+  getValues: () => FormPedidoFormValues;
   modoActividad?: "desde_cero" | "predefinida";
   onModoActividadChange?: (val: "desde_cero" | "predefinida") => void;
   actividades?: Actividad[];
@@ -52,6 +55,8 @@ export function InformacionPedido({
   laboratorioDisabled = false,
   laboratorioDisabledMessage,
   laboratorioCapacidad,
+  setValue,
+  getValues,
   modoActividad = "desde_cero",
   onModoActividadChange,
   actividades = [],
@@ -59,6 +64,15 @@ export function InformacionPedido({
   onActividadChange,
 }: InformacionPedidoProps) {
   const currentUser = getCurrentUser();
+  const watchedLaboratorioId = useWatch({ control, name: "laboratorioId" });
+
+  useEffect(() => {
+    if (!laboratorioCapacidad) return;
+    const current = Number(getValues().cantidadAlumnos);
+    if (current > laboratorioCapacidad) {
+      setValue("cantidadAlumnos", laboratorioCapacidad, { shouldValidate: true });
+    }
+  }, [watchedLaboratorioId, laboratorioCapacidad, setValue, getValues]);
   return (
     <LocalizationProvider dateAdapter={AdapterDateFns} adapterLocale={es}>
       <Box sx={{ mb: 4 }}>
