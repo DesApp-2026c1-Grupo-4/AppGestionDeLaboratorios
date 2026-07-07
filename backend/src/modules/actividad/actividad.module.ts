@@ -5,6 +5,8 @@ import { Repository } from 'typeorm';
 import { Actividad } from './actividad.entity';
 import { ActividadRecurso } from './actividad-recurso.entity';
 import { Laboratorio } from '../laboratorio/laboratorio.entity';
+import { Recurso } from '../recurso/recurso.entity';
+import { Equipo } from '../equipo/equipo.entity';
 import { ActividadService } from './actividad.service';
 import { ActividadController } from './actividad.controller';
 import { StockModule } from '../stock/stock.module';
@@ -31,7 +33,7 @@ export class ActividadLaboratorioIdMiddleware extends ValidateForeignKeyMiddlewa
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Actividad, ActividadRecurso, Laboratorio]),
+    TypeOrmModule.forFeature([Actividad, ActividadRecurso, Laboratorio, Recurso, Equipo]),
     StockModule,
   ],
   providers: [

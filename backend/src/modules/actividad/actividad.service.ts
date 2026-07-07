@@ -5,6 +5,8 @@ import { Actividad } from './actividad.entity';
 import { ActividadRecurso } from './actividad-recurso.entity';
 import { CreateActividadDto, UpdateActividadDto } from './dto/actividad.dto';
 import { StockService } from '../stock/stock.service';
+import { Recurso } from '../recurso/recurso.entity';
+import { Equipo, EstadoEquipo } from '../equipo/equipo.entity';
 
 @Injectable()
 export class ActividadService {
@@ -13,15 +15,32 @@ export class ActividadService {
     private actividadRepository: Repository<Actividad>,
     @InjectRepository(ActividadRecurso)
     private actividadRecursoRepository: Repository<ActividadRecurso>,
+    @InjectRepository(Recurso)
+    private recursoRepository: Repository<Recurso>,
+    @InjectRepository(Equipo)
+    private equipoRepository: Repository<Equipo>,
     private stockService: StockService,
   ) {}
 
   private async validarStockRecursos(recursos: { recursoId: number; cantidad: number }[]): Promise<void> {
     for (const r of recursos) {
-      const disponible = await this.stockService.getCantidadDisponible(r.recursoId);
+      const recurso = await this.recursoRepository.findOne({ where: { id: r.recursoId }, relations: ['tipo'] });
+      if (!recurso) {
+        throw new NotFoundException(`Recurso ID ${r.recursoId} no encontrado`);
+      }
+
+      let disponible: number;
+      if (recurso.tipo?.nombre === 'equipo') {
+        disponible = await this.equipoRepository.count({
+          where: { recursoId: r.recursoId, estado: EstadoEquipo.DISPONIBLE },
+        });
+      } else {
+        disponible = await this.stockService.getCantidadDisponible(r.recursoId);
+      }
+
       if (disponible < r.cantidad) {
         throw new BadRequestException(
-          `Stock insuficiente para el recurso ID ${r.recursoId}. Disponible: ${disponible}, requerido: ${r.cantidad}`,
+          `Stock insuficiente para el recurso ${recurso.nombre} (ID ${r.recursoId}). Disponible: ${disponible}, requerido: ${r.cantidad}`,
         );
       }
     }
