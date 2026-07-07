@@ -631,6 +631,7 @@ export interface Actividad {
   nombre: string;
   descripcion?: string;
   laboratorioId?: number;
+  laboratorio?: { id: number; nombre: string };
   recursos: ActividadRecurso[];
 }
 
