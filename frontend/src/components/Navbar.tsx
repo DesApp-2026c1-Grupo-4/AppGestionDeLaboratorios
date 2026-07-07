@@ -20,6 +20,7 @@ import {
   useMediaQuery
 } from '@mui/material';
 import MenuIcon from '@mui/icons-material/MenuOutlined';
+import BiotechOutlinedIcon from '@mui/icons-material/BiotechOutlined';
 import ScienceIcon from '@mui/icons-material/ScienceOutlined';
 import AssignmentOutlinedIcon from '@mui/icons-material/AssignmentOutlined';
 import AddCircleOutlineOutlinedIcon from '@mui/icons-material/AddCircleOutlineOutlined';
@@ -82,7 +83,7 @@ export function Navbar() {
         { text: 'Calendario', href: '/reservas', icon: <CalendarMonthOutlinedIcon /> },
         { text: 'Gestión de Recursos', href: '/gestion-recursos', icon: <Inventory2OutlinedIcon /> },
         { text: 'Administrar Usuarios', href: '/gestion-usuarios', icon: <AdminPanelSettingsOutlinedIcon /> },
-        { text: 'Actividades', href: '/actividades', icon: <ScienceIcon /> }
+        { text: 'Actividades', href: '/actividades', icon: <BiotechOutlinedIcon /> }
       );
     }
   }

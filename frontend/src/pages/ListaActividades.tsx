@@ -1,6 +1,7 @@
 import {
   Box,
   Button,
+  Chip,
   CircularProgress,
   Dialog,
   DialogActions,
@@ -14,93 +15,215 @@ import {
   TableCell,
   TableContainer,
   TableHead,
+  TablePagination,
   TableRow,
+  TextField,
   Tooltip,
   Typography,
 } from "@mui/material";
 import {
   AddOutlined,
+  BiotechOutlined,
   DeleteOutlined,
   EditOutlined,
-  ScienceOutlined,
+  SearchOutlined,
 } from "@mui/icons-material";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useActividades } from "../hooks/useActividades";
+import { apiActividades } from "../services/api";
+import { useSnackbar } from "../hooks/useSnackbar";
+import type { Actividad } from "../types";
+
+const ROWS_PER_PAGE = 10;
 
 export function ListaActividades() {
   const navigate = useNavigate();
-  const { actividades, loading, fetchActividades, deleteActividad } = useActividades();
+  const { mostrarSnackbar } = useSnackbar();
+  const [actividades, setActividades] = useState<Actividad[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(0);
   const [deleteId, setDeleteId] = useState<number | null>(null);
 
   useEffect(() => {
-    fetchActividades();
-  }, [fetchActividades]);
+    let mounted = true;
+    (async () => {
+      try {
+        const data = await apiActividades.getAll();
+        if (mounted) setActividades(data);
+      } catch {
+        mostrarSnackbar("No se pudieron cargar las actividades.", "error");
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    })();
+    return () => { mounted = false; };
+  }, [mostrarSnackbar]);
+
+  const filtered = useMemo(
+    () =>
+      actividades.filter((a) =>
+        a.nombre.toLowerCase().includes(search.toLowerCase()),
+      ),
+    [actividades, search],
+  );
+
+  const pageData = useMemo(
+    () => filtered.slice(page * ROWS_PER_PAGE, (page + 1) * ROWS_PER_PAGE),
+    [filtered, page],
+  );
 
   const handleDelete = async () => {
     if (deleteId === null) return;
-    const ok = await deleteActividad(deleteId);
-    if (ok) setDeleteId(null);
+    try {
+      await apiActividades.delete(deleteId);
+      mostrarSnackbar("Actividad eliminada correctamente.", "success");
+      setActividades((prev) => prev.filter((a) => a.id !== deleteId));
+    } catch {
+      mostrarSnackbar("No se pudo eliminar la actividad.", "error");
+    } finally {
+      setDeleteId(null);
+    }
   };
 
   return (
     <Box sx={{ p: 3 }}>
-      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 3 }}>
+      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 3, flexWrap: "wrap", gap: 2 }}>
         <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-          <ScienceOutlined color="primary" />
+          <BiotechOutlined color="primary" sx={{ fontSize: 28 }} />
           <Typography variant="h5">Actividades</Typography>
+          {!loading && (
+            <Chip
+              label={`${actividades.length} total`}
+              size="small"
+              variant="outlined"
+              sx={{ fontWeight: 600, borderRadius: 1.5, ml: 1 }}
+            />
+          )}
         </Box>
-        <Button variant="contained" startIcon={<AddOutlined />} onClick={() => navigate("/actividades/nueva")}>
+        <Button
+          variant="contained"
+          startIcon={<AddOutlined />}
+          onClick={() => navigate("/actividades/nueva")}
+          sx={{ textTransform: "none", fontWeight: 700, borderRadius: 1.5 }}
+        >
           Nueva Actividad
         </Button>
       </Box>
+
+      {!loading && (
+        <TextField
+          size="small"
+          placeholder="Buscar por nombre..."
+          value={search}
+          onChange={(e) => { setSearch(e.target.value); setPage(0); }}
+          slotProps={{ input: { startAdornment: <SearchOutlined sx={{ mr: 1, color: "text.secondary", fontSize: 20 }} /> } }}
+          sx={{ mb: 2, maxWidth: 350 }}
+        />
+      )}
 
       {loading ? (
         <Box sx={{ display: "flex", justifyContent: "center", py: 4 }}>
           <CircularProgress />
         </Box>
-      ) : actividades.length === 0 ? (
+      ) : pageData.length === 0 ? (
         <Paper sx={{ p: 4, textAlign: "center" }}>
-          <Typography color="text.secondary">No hay actividades registradas.</Typography>
+          <Typography color="text.secondary">
+            {search ? "No se encontraron actividades con ese nombre." : "No hay actividades registradas."}
+          </Typography>
         </Paper>
       ) : (
-        <TableContainer component={Paper}>
-          <Table>
-            <TableHead>
-              <TableRow>
-                <TableCell>Nombre</TableCell>
-                <TableCell>Descripción</TableCell>
-                <TableCell>Laboratorio</TableCell>
-                <TableCell>Recursos</TableCell>
-                <TableCell align="right">Acciones</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {actividades.map((a) => (
-                <TableRow key={a.id} hover>
-                  <TableCell>{a.nombre}</TableCell>
-                  <TableCell sx={{ maxWidth: 300, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                    {a.descripcion || "-"}
-                  </TableCell>
-                  <TableCell>{a.laboratorio?.nombre || "-"}</TableCell>
-                  <TableCell>{a.recursos?.length ?? 0}</TableCell>
-                  <TableCell align="right">
-                    <Tooltip title="Editar">
-                      <IconButton size="small" onClick={() => navigate(`/actividades/${a.id}/editar`)}>
-                        <EditOutlined fontSize="small" />
-                      </IconButton>
-                    </Tooltip>
-                    <Tooltip title="Eliminar">
-                      <IconButton size="small" color="error" onClick={() => setDeleteId(a.id)}>
-                        <DeleteOutlined fontSize="small" />
-                      </IconButton>
-                    </Tooltip>
-                  </TableCell>
+        <>
+          <TableContainer component={Paper} sx={{ display: { xs: "none", md: "block" } }}>
+            <Table>
+              <TableHead>
+                <TableRow>
+                  <TableCell sx={{ textTransform: "uppercase", letterSpacing: "0.05em", fontSize: "0.75rem", color: "primary.main", fontWeight: 700 }}>Nombre</TableCell>
+                  <TableCell sx={{ textTransform: "uppercase", letterSpacing: "0.05em", fontSize: "0.75rem", color: "primary.main", fontWeight: 700 }}>Descripción</TableCell>
+                  <TableCell sx={{ textTransform: "uppercase", letterSpacing: "0.05em", fontSize: "0.75rem", color: "primary.main", fontWeight: 700 }}>Laboratorio</TableCell>
+                  <TableCell sx={{ textTransform: "uppercase", letterSpacing: "0.05em", fontSize: "0.75rem", color: "primary.main", fontWeight: 700 }} align="center">Recursos</TableCell>
+                  <TableCell sx={{ textTransform: "uppercase", letterSpacing: "0.05em", fontSize: "0.75rem", color: "primary.main", fontWeight: 700 }} align="right">Acciones</TableCell>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </TableContainer>
+              </TableHead>
+              <TableBody>
+                {pageData.map((a) => (
+                  <TableRow
+                    key={a.id}
+                    hover
+                    sx={{ "&:nth-of-type(even)": { bgcolor: "grey.50" } }}
+                  >
+                    <TableCell sx={{ fontWeight: 600 }}>{a.nombre}</TableCell>
+                    <TableCell sx={{ maxWidth: 300, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      {a.descripcion || "-"}
+                    </TableCell>
+                    <TableCell>{a.laboratorio?.nombre || "-"}</TableCell>
+                    <TableCell align="center">
+                      <Chip label={a.recursos?.length ?? 0} size="small" variant="outlined" sx={{ fontWeight: 600, borderRadius: 1.5 }} />
+                    </TableCell>
+                    <TableCell align="right">
+                      <Tooltip title="Editar">
+                        <span>
+                          <IconButton size="small" onClick={() => navigate(`/actividades/${a.id}/editar`)}>
+                            <EditOutlined fontSize="small" />
+                          </IconButton>
+                        </span>
+                      </Tooltip>
+                      <Tooltip title="Eliminar">
+                        <span>
+                          <IconButton size="small" color="error" onClick={() => setDeleteId(a.id)}>
+                            <DeleteOutlined fontSize="small" />
+                          </IconButton>
+                        </span>
+                      </Tooltip>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableContainer>
+
+          <Box sx={{ display: { xs: "block", md: "none" } }}>
+            {pageData.map((a) => (
+              <Paper key={a.id} variant="outlined" sx={{ p: 2, mb: 1.5, borderRadius: 1.5 }}>
+                <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+                  <Box>
+                    <Typography sx={{ fontWeight: 600 }}>{a.nombre}</Typography>
+                    <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                      {a.laboratorio?.nombre ? `Laboratorio: ${a.laboratorio.nombre}` : "Sin laboratorio"}
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      Recursos: {a.recursos?.length ?? 0}
+                    </Typography>
+                  </Box>
+                  <Box sx={{ display: "flex", gap: 0.5 }}>
+                    <IconButton size="small" onClick={() => navigate(`/actividades/${a.id}/editar`)}>
+                      <EditOutlined fontSize="small" />
+                    </IconButton>
+                    <IconButton size="small" color="error" onClick={() => setDeleteId(a.id)}>
+                      <DeleteOutlined fontSize="small" />
+                    </IconButton>
+                  </Box>
+                </Box>
+              </Paper>
+            ))}
+          </Box>
+
+          <TablePagination
+            component="div"
+            count={filtered.length}
+            page={page}
+            onPageChange={(_, p) => setPage(p)}
+            rowsPerPage={ROWS_PER_PAGE}
+            rowsPerPageOptions={[ROWS_PER_PAGE]}
+            sx={{
+              ".MuiTablePagination-toolbar": { justifyContent: "center" },
+              ".MuiTablePagination-spacer": { display: "none" },
+              ".MuiTablePagination-selectLabel": { display: "none" },
+              ".MuiTablePagination-select": { display: "none" },
+              ".MuiTablePagination-displayedRows": { fontWeight: 600, fontSize: "0.875rem" },
+            }}
+          />
+        </>
       )}
 
       <Dialog open={deleteId !== null} onClose={() => setDeleteId(null)}>
@@ -111,8 +234,8 @@ export function ListaActividades() {
           </DialogContentText>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setDeleteId(null)}>Cancelar</Button>
-          <Button onClick={handleDelete} color="error" variant="contained">Eliminar</Button>
+          <Button onClick={() => setDeleteId(null)} sx={{ textTransform: "none", fontWeight: 700 }}>Cancelar</Button>
+          <Button onClick={handleDelete} color="error" variant="contained" sx={{ textTransform: "none", fontWeight: 700 }}>Eliminar</Button>
         </DialogActions>
       </Dialog>
     </Box>
