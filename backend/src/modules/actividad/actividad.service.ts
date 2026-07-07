@@ -1,9 +1,10 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Actividad } from './actividad.entity';
 import { ActividadRecurso } from './actividad-recurso.entity';
 import { CreateActividadDto, UpdateActividadDto } from './dto/actividad.dto';
+import { StockService } from '../stock/stock.service';
 
 @Injectable()
 export class ActividadService {
@@ -12,7 +13,19 @@ export class ActividadService {
     private actividadRepository: Repository<Actividad>,
     @InjectRepository(ActividadRecurso)
     private actividadRecursoRepository: Repository<ActividadRecurso>,
+    private stockService: StockService,
   ) {}
+
+  private async validarStockRecursos(recursos: { recursoId: number; cantidad: number }[]): Promise<void> {
+    for (const r of recursos) {
+      const disponible = await this.stockService.getCantidadDisponible(r.recursoId);
+      if (disponible < r.cantidad) {
+        throw new BadRequestException(
+          `Stock insuficiente para el recurso ID ${r.recursoId}. Disponible: ${disponible}, requerido: ${r.cantidad}`,
+        );
+      }
+    }
+  }
 
   async findAll(): Promise<Actividad[]> {
     return this.actividadRepository.find({
@@ -32,6 +45,7 @@ export class ActividadService {
   }
 
   async create(data: CreateActividadDto): Promise<Actividad> {
+    await this.validarStockRecursos(data.recursos);
     const actividad = this.actividadRepository.create({
       nombre: data.nombre,
       descripcion: data.descripcion,
@@ -46,6 +60,9 @@ export class ActividadService {
   }
 
   async update(id: number, data: UpdateActividadDto): Promise<Actividad> {
+    if (data.recursos) {
+      await this.validarStockRecursos(data.recursos);
+    }
     const actividad = await this.findOne(id);
     if (data.nombre !== undefined) actividad.nombre = data.nombre;
     if (data.descripcion !== undefined) actividad.descripcion = data.descripcion;

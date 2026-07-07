@@ -7,6 +7,7 @@ import { ActividadRecurso } from './actividad-recurso.entity';
 import { Laboratorio } from '../laboratorio/laboratorio.entity';
 import { ActividadService } from './actividad.service';
 import { ActividadController } from './actividad.controller';
+import { StockModule } from '../stock/stock.module';
 import { ValidateEntityExistsMiddleware } from '../../common/middlewares/validate-entity-exists.middleware';
 import { ValidateForeignKeyMiddleware } from '../../common/middlewares/validate-foreign-key.middleware';
 
@@ -31,6 +32,7 @@ export class ActividadLaboratorioIdMiddleware extends ValidateForeignKeyMiddlewa
 @Module({
   imports: [
     TypeOrmModule.forFeature([Actividad, ActividadRecurso, Laboratorio]),
+    StockModule,
   ],
   providers: [
     ActividadService,
