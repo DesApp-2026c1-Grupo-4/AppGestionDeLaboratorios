@@ -20,12 +20,13 @@ import { type SeccionRecurso } from "../../pages/FormPedido/formPedidoConfig";
 import { ModalAgregarRecurso } from "./ModalAgregarRecurso";
 import { formatearCantidad, sugerirRedondeoMultiplos } from "../../utils/formatearCantidad";
 
-interface RecursoItem {
+export interface RecursoItem {
   id: string;
   recursoId?: number;
   nombre: string;
   cantidad: number;
   unidad?: string;
+  tipoNombre?: string;
 }
 
 export interface SeccionRecursosFormProps {
@@ -85,9 +86,10 @@ export function SeccionRecursosForm({
   };
 
   const handleGuardarEdicion = (index: number) => {
-    const esReactivo = seccion.id === "reactivo";
+    const item = items[index];
+    const esReactivo = item?.tipoNombre === "reactivo" || seccion.id === "reactivo";
     const nuevaCantidad = esReactivo ? parseFloat(cantidadEditada) : parseInt(cantidadEditada, 10);
-    const recursoId = items[index]?.recursoId ?? 0;
+    const recursoId = item?.recursoId ?? 0;
     const stock = stockPorRecurso[recursoId] ?? 0;
 
     if (nuevaCantidad > stock) {
@@ -131,6 +133,7 @@ export function SeccionRecursosForm({
           const recursoId = item.recursoId ?? 0;
           const stock = stockPorRecurso[recursoId] ?? 0;
           const cantidadValida = item.cantidad <= stock;
+          const esReactivo = item.tipoNombre === "reactivo" || seccion.id === "reactivo";
 
           return (
             <Card key={item.id} variant="outlined" sx={{ 
@@ -148,25 +151,25 @@ export function SeccionRecursosForm({
                         type="number"
                         value={cantidadEditada}
                         onChange={(e) => setCantidadEditada(e.target.value)}
-                        slotProps={{ htmlInput: { min: seccion.id === "reactivo" ? 0.25 : 1, step: seccion.id === "reactivo" ? 0.25 : 1, style: { width: 80 } } }}
+                        slotProps={{ htmlInput: { min: esReactivo ? 0.25 : 1, step: esReactivo ? 0.25 : 1, style: { width: 80 } } }}
                         error={
                           cantidadEditada !== "" && (
-                            seccion.id === "reactivo"
+                            esReactivo
                               ? parseFloat(cantidadEditada) < 0.25 || parseFloat(cantidadEditada) > stock || parseFloat(cantidadEditada) % 0.25 !== 0
                               : parseInt(cantidadEditada, 10) < 1 || parseInt(cantidadEditada, 10) > stock
                           )
                         }
                         helperText={
                           cantidadEditada !== "" ? (
-                            seccion.id === "reactivo" && parseFloat(cantidadEditada) > stock
+                            esReactivo && parseFloat(cantidadEditada) > stock
                               ? `Stock: ${stock}`
-                              : seccion.id === "reactivo" && parseFloat(cantidadEditada) < 0.25
+                              : esReactivo && parseFloat(cantidadEditada) < 0.25
                                 ? "Debe ser al menos 0.25"
-                                : seccion.id === "reactivo" && parseFloat(cantidadEditada) % 0.25 !== 0
+                                : esReactivo && parseFloat(cantidadEditada) % 0.25 !== 0
                                   ? `La cantidad debe ser múltiplo de 0.25. ${sugerirRedondeoMultiplos(parseFloat(cantidadEditada))}`
-                                  : !(seccion.id === "reactivo") && parseInt(cantidadEditada, 10) > stock
+                                  : !esReactivo && parseInt(cantidadEditada, 10) > stock
                                     ? `Stock: ${stock}`
-                                    : !(seccion.id === "reactivo") && parseInt(cantidadEditada, 10) < 1
+                                    : !esReactivo && parseInt(cantidadEditada, 10) < 1
                                       ? "Debe ser al menos 1"
                                       : ""
                           ) : ""
