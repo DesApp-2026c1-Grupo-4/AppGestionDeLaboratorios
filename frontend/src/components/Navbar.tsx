@@ -81,7 +81,8 @@ export function Navbar() {
         { text: 'Nuevo Pedido', href: '/nuevo-pedido', icon: <AddCircleOutlineOutlinedIcon /> },
         { text: 'Calendario', href: '/reservas', icon: <CalendarMonthOutlinedIcon /> },
         { text: 'Gestión de Recursos', href: '/gestion-recursos', icon: <Inventory2OutlinedIcon /> },
-        { text: 'Administrar Usuarios', href: '/gestion-usuarios', icon: <AdminPanelSettingsOutlinedIcon /> }
+        { text: 'Administrar Usuarios', href: '/gestion-usuarios', icon: <AdminPanelSettingsOutlinedIcon /> },
+        { text: 'Actividades', href: '/actividades', icon: <ScienceIcon /> }
       );
     }
   }

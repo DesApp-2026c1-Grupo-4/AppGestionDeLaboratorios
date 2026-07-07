@@ -15,6 +15,8 @@ import { DetalleRecurso } from "./pages/DetalleRecurso";
 import { HistorialStock } from "./pages/HistorialStock";
 import { HistorialEquipo } from "./pages/HistorialEquipo";
 import { GestionUsuarios } from "./pages/GestionUsuarios";
+import { ListaActividades } from "./pages/ListaActividades";
+import { FormActividad } from "./pages/FormActividad";
 import { EdicionPedido } from "./pages/EdicionPedido/EdicionPedido";
 import { PostClase } from "./pages/PostClase";
 import { Login } from "./pages/Login";
@@ -213,6 +215,30 @@ function App() {
               element={
                 <ProtectedRoute allowedRoles="Gestor">
                   <GestionUsuarios />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/actividades"
+              element={
+                <ProtectedRoute allowedRoles="Gestor">
+                  <ListaActividades />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/actividades/nueva"
+              element={
+                <ProtectedRoute allowedRoles="Gestor">
+                  <FormActividad />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/actividades/:id/editar"
+              element={
+                <ProtectedRoute allowedRoles="Gestor">
+                  <FormActividad />
                 </ProtectedRoute>
               }
             />
