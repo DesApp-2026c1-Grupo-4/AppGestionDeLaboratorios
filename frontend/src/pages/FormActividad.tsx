@@ -10,29 +10,17 @@ import {
   Paper,
   Select,
   Stack,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
   TextField,
-  Tooltip,
   Typography,
 } from "@mui/material";
-import { AddOutlined, ArrowBackOutlined, DeleteOutlined } from "@mui/icons-material";
-import { useEffect, useState } from "react";
+import { ArrowBackOutlined, BiotechOutlined } from "@mui/icons-material";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Controller, useForm } from "react-hook-form";
-import { apiActividades, apiLaboratorios, apiRecursos, apiTiposRecurso } from "../services/api";
+import { apiActividades, apiLaboratorios, apiRecursos, apiStock } from "../services/api";
+import { SeccionRecursosForm, type RecursoItem } from "../components/FormPedidoYEditarPedido/SeccionRecursosForm";
 import { useSnackbar } from "../hooks/useSnackbar";
-import type { TipoRecurso, Recurso } from "../types";
-
-interface RecursoRow {
-  recursoId: number;
-  tipoId: number;
-  cantidad: number;
-}
+import type { Recurso, StockRecurso } from "../types";
 
 interface FormValues {
   nombre: string;
@@ -47,15 +35,15 @@ export function FormActividad() {
   const { mostrarSnackbar } = useSnackbar();
 
   const [laboratorios, setLaboratorios] = useState<{ id: number; nombre: string }[]>([]);
-  const [tipos, setTipos] = useState<TipoRecurso[]>([]);
-  const [recursos, setRecursos] = useState<Recurso[]>([]);
-  const [recursosActividad, setRecursosActividad] = useState<RecursoRow[]>([]);
+  const [allRecursos, setAllRecursos] = useState<Recurso[]>([]);
+  const [stockMap, setStockMap] = useState<Record<number, number>>({});
+  const [recursosData, setRecursosData] = useState<{
+    id: string; recursoId: number; tipoId: number;
+    nombre: string; tipoNombre: string; cantidad: number;
+  }[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-
-  const [selectedTipo, setSelectedTipo] = useState("");
-  const [selectedRecurso, setSelectedRecurso] = useState("");
-  const [selectedCantidad, setSelectedCantidad] = useState("1");
+  const [modalOpen, setModalOpen] = useState(false);
 
   const {
     control,
@@ -67,14 +55,24 @@ export function FormActividad() {
   useEffect(() => {
     const init = async () => {
       try {
-        const [labs, tiposData, recursosData] = await Promise.all([
+        const [labs, recursos, stock] = await Promise.all([
           apiLaboratorios.getAll(),
-          apiTiposRecurso.getAll(),
           apiRecursos.getAll(),
+          apiStock.getAgrupados(),
         ]);
         setLaboratorios(labs);
-        setTipos(tiposData);
-        setRecursos(recursosData);
+        setAllRecursos(recursos);
+
+        const map: Record<number, number> = {};
+        const flatStock: StockRecurso[] = [
+          ...stock.materiales,
+          ...stock.reactivos,
+          ...(stock.sustanciasBasicas ?? []),
+        ];
+        for (const s of flatStock) {
+          map[s.recursoId] = (map[s.recursoId] ?? 0) + s.cantidadActual;
+        }
+        setStockMap(map);
 
         if (isEditing) {
           const actividad = await apiActividades.getById(Number(id));
@@ -83,12 +81,18 @@ export function FormActividad() {
             descripcion: actividad.descripcion ?? "",
             laboratorioId: actividad.laboratorioId ?? 0,
           });
-          setRecursosActividad(
-            actividad.recursos.map((r) => ({
-              recursoId: r.recursoId,
-              tipoId: r.tipoId,
-              cantidad: r.cantidad,
-            }))
+          setRecursosData(
+            actividad.recursos.map((r) => {
+              const recurso = recursos.find((re) => re.id === r.recursoId);
+              return {
+                id: crypto.randomUUID(),
+                recursoId: r.recursoId,
+                tipoId: r.tipoId,
+                nombre: recurso?.nombre ?? `Recurso #${r.recursoId}`,
+                tipoNombre: recurso?.tipo?.nombre ?? "",
+                cantidad: r.cantidad,
+              };
+            })
           );
         }
       } catch {
@@ -100,32 +104,56 @@ export function FormActividad() {
     init();
   }, [id, isEditing, reset, mostrarSnackbar]);
 
-  const filteredRecursos = selectedTipo
-    ? recursos.filter((r) => r.tipo.id === Number(selectedTipo))
-    : [];
+  const recursosItems: RecursoItem[] = useMemo(
+    () =>
+      recursosData.map((r) => ({
+        id: r.id,
+        recursoId: r.recursoId,
+        nombre: r.nombre,
+        cantidad: r.cantidad,
+        tipoNombre: r.tipoNombre,
+      })),
+    [recursosData],
+  );
 
-  const agregarRecurso = () => {
-    const recursoId = Number(selectedRecurso);
-    const tipoId = Number(selectedTipo);
-    const cantidad = Number(selectedCantidad);
+  const recursosDisponibles = useMemo(
+    () => allRecursos.filter((r) => !recursosData.some((rd) => rd.recursoId === r.id)),
+    [allRecursos, recursosData],
+  );
 
-    if (!recursoId || !tipoId || cantidad < 1) return;
-    if (recursosActividad.some((r) => r.recursoId === recursoId)) {
-      mostrarSnackbar("El recurso ya fue agregado.", "error");
-      return;
-    }
+  const handleOpenModal = useCallback(() => setModalOpen(true), []);
+  const handleCloseModal = useCallback(() => setModalOpen(false), []);
 
-    setRecursosActividad((prev) => [...prev, { recursoId, tipoId, cantidad }]);
-    setSelectedRecurso("");
-    setSelectedCantidad("1");
-  };
+  const handleConfirmAdd = useCallback(
+    (recurso: Recurso, cantidad: number) => {
+      setRecursosData((prev) => [
+        ...prev,
+        {
+          id: crypto.randomUUID(),
+          recursoId: recurso.id,
+          tipoId: recurso.tipo?.id ?? 0,
+          nombre: recurso.nombre,
+          tipoNombre: recurso.tipo?.nombre ?? "",
+          cantidad,
+        },
+      ]);
+      setModalOpen(false);
+    },
+    [],
+  );
 
-  const quitarRecurso = (index: number) => {
-    setRecursosActividad((prev) => prev.filter((_, i) => i !== index));
-  };
+  const handleRemove = useCallback((index: number) => {
+    setRecursosData((prev) => prev.filter((_, i) => i !== index));
+  }, []);
+
+  const handleUpdateCantidad = useCallback((index: number, cantidad: number) => {
+    setRecursosData((prev) =>
+      prev.map((item, i) => (i === index ? { ...item, cantidad } : item)),
+    );
+  }, []);
 
   const onSubmit = async (data: FormValues) => {
-    if (recursosActividad.length === 0) {
+    if (recursosData.length === 0) {
       mostrarSnackbar("Debe agregar al menos un recurso.", "error");
       return;
     }
@@ -135,7 +163,11 @@ export function FormActividad() {
         nombre: data.nombre,
         descripcion: data.descripcion || undefined,
         laboratorioId: data.laboratorioId,
-        recursos: recursosActividad,
+        recursos: recursosData.map((r) => ({
+          recursoId: r.recursoId,
+          tipoId: r.tipoId,
+          cantidad: r.cantidad,
+        })),
       };
 
       if (isEditing) {
@@ -152,9 +184,6 @@ export function FormActividad() {
       setSaving(false);
     }
   };
-
-  const getRecursoNombre = (recursoId: number) => recursos.find((r) => r.id === recursoId)?.nombre ?? "-";
-  const getTipoNombre = (tipoId: number) => tipos.find((t) => t.id === tipoId)?.nombre ?? "-";
 
   if (loading) {
     return (
@@ -176,14 +205,25 @@ export function FormActividad() {
       <form onSubmit={handleSubmit(onSubmit)}>
         <Stack spacing={3}>
           <Paper sx={{ p: 3 }}>
-            <Typography variant="subtitle1" sx={{ mb: 2, fontWeight: 600 }}>Información general</Typography>
+            <Typography variant="subtitle1" sx={{ mb: 2, fontWeight: 600 }}>
+              Información general
+            </Typography>
             <Stack spacing={2}>
               <Controller
                 name="nombre"
                 control={control}
-                rules={{ required: "El nombre es obligatorio", minLength: { value: 3, message: "Mínimo 3 caracteres" } }}
+                rules={{
+                  required: "El nombre es obligatorio",
+                  minLength: { value: 3, message: "Mínimo 3 caracteres" },
+                }}
                 render={({ field }) => (
-                  <TextField {...field} label="Nombre" error={!!errors.nombre} helperText={errors.nombre?.message} required />
+                  <TextField
+                    {...field}
+                    label="Nombre"
+                    error={!!errors.nombre}
+                    helperText={errors.nombre?.message}
+                    required
+                  />
                 )}
               />
               <Controller
@@ -196,17 +236,25 @@ export function FormActividad() {
               <Controller
                 name="laboratorioId"
                 control={control}
-                rules={{ validate: (v) => v > 0 || "Debe seleccionar un laboratorio" }}
+                rules={{
+                  validate: (v) => v > 0 || "Debe seleccionar un laboratorio",
+                }}
                 render={({ field }) => (
                   <FormControl error={!!errors.laboratorioId}>
                     <InputLabel>Laboratorio</InputLabel>
                     <Select {...field} label="Laboratorio" value={field.value || ""}>
-                      <MenuItem value={0} disabled>Seleccionar laboratorio...</MenuItem>
+                      <MenuItem value={0} disabled>
+                        Seleccionar laboratorio...
+                      </MenuItem>
                       {laboratorios.map((l) => (
-                        <MenuItem key={l.id} value={l.id}>{l.nombre}</MenuItem>
+                        <MenuItem key={l.id} value={l.id}>
+                          {l.nombre}
+                        </MenuItem>
                       ))}
                     </Select>
-                    {errors.laboratorioId && <FormHelperText>{errors.laboratorioId.message}</FormHelperText>}
+                    {errors.laboratorioId && (
+                      <FormHelperText>{errors.laboratorioId.message}</FormHelperText>
+                    )}
                   </FormControl>
                 )}
               />
@@ -214,90 +262,29 @@ export function FormActividad() {
           </Paper>
 
           <Paper sx={{ p: 3 }}>
-            <Typography variant="subtitle1" sx={{ mb: 2, fontWeight: 600 }}>Recursos</Typography>
-
-            <Stack direction="row" spacing={2} sx={{ mb: 2 }} alignItems="flex-end">
-              <FormControl size="small" sx={{ minWidth: 150 }}>
-                <InputLabel>Tipo</InputLabel>
-                <Select
-                  value={selectedTipo}
-                  label="Tipo"
-                  onChange={(e) => { setSelectedTipo(e.target.value); setSelectedRecurso(""); }}
-                >
-                  <MenuItem value="">Seleccionar...</MenuItem>
-                  {tipos.map((t) => (
-                    <MenuItem key={t.id} value={t.id}>{t.nombre}</MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-              <FormControl size="small" sx={{ minWidth: 200 }} disabled={!selectedTipo}>
-                <InputLabel>Recurso</InputLabel>
-                <Select
-                  value={selectedRecurso}
-                  label="Recurso"
-                  onChange={(e) => setSelectedRecurso(e.target.value)}
-                >
-                  <MenuItem value="">Seleccionar...</MenuItem>
-                  {filteredRecursos.map((r) => (
-                    <MenuItem key={r.id} value={r.id}>{r.nombre}</MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-              <TextField
-                size="small"
-                label="Cantidad"
-                type="number"
-                value={selectedCantidad}
-                onChange={(e) => setSelectedCantidad(e.target.value)}
-                slotProps={{ htmlInput: { min: 1 } }}
-                sx={{ width: 100 }}
-              />
-              <Button
-                variant="outlined"
-                startIcon={<AddOutlined />}
-                onClick={agregarRecurso}
-                disabled={!selectedRecurso || !selectedTipo || Number(selectedCantidad) < 1}
-              >
-                Agregar
-              </Button>
-            </Stack>
-
-            {recursosActividad.length === 0 ? (
-              <Typography color="text.secondary" variant="body2">No hay recursos agregados.</Typography>
-            ) : (
-              <TableContainer>
-                <Table size="small">
-                  <TableHead>
-                    <TableRow>
-                      <TableCell>Recurso</TableCell>
-                      <TableCell>Tipo</TableCell>
-                      <TableCell align="right">Cantidad</TableCell>
-                      <TableCell align="right" width={50}></TableCell>
-                    </TableRow>
-                  </TableHead>
-                  <TableBody>
-                    {recursosActividad.map((row, i) => (
-                      <TableRow key={i}>
-                        <TableCell>{getRecursoNombre(row.recursoId)}</TableCell>
-                        <TableCell>{getTipoNombre(row.tipoId)}</TableCell>
-                        <TableCell align="right">{row.cantidad}</TableCell>
-                        <TableCell align="right">
-                          <Tooltip title="Quitar">
-                            <IconButton size="small" color="error" onClick={() => quitarRecurso(i)}>
-                              <DeleteOutlined fontSize="small" />
-                            </IconButton>
-                          </Tooltip>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </TableContainer>
-            )}
+            <SeccionRecursosForm
+              seccion={{ id: "actividad", titulo: "Recursos Necesarios", obligatorio: false }}
+              titulo="Recursos"
+              items={recursosItems}
+              remove={recursosItems.length > 0 ? handleRemove : undefined}
+              updateCantidad={handleUpdateCantidad}
+              recursosDisponibles={recursosDisponibles}
+              stockPorRecurso={stockMap}
+              unidadMap={{}}
+              color="primary.main"
+              icon={<BiotechOutlined color="primary" />}
+              chipColor="primary"
+              modalOpen={modalOpen}
+              onOpenModal={handleOpenModal}
+              onCloseModal={handleCloseModal}
+              onConfirmAdd={handleConfirmAdd}
+            />
           </Paper>
 
           <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 2 }}>
-            <Button variant="outlined" onClick={() => navigate("/actividades")}>Cancelar</Button>
+            <Button variant="outlined" onClick={() => navigate("/actividades")}>
+              Cancelar
+            </Button>
             <Button type="submit" variant="contained" disabled={saving}>
               {saving ? "Guardando..." : isEditing ? "Actualizar" : "Crear"}
             </Button>

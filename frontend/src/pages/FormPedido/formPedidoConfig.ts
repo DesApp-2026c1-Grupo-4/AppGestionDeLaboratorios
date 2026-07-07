@@ -6,7 +6,7 @@ type NuevoRecurso = {
   cantidad: string;
 };
 
-type SeccionRecurso = "equipo" | "material" | "reactivo" | "actividad";
+type SeccionRecurso = "equipo" | "material" | "reactivo";
 
 type NombreArrayRecurso = "equipos" | "materiales" | "reactivos";
 

@@ -16,7 +16,7 @@ import {
 } from "@mui/material";
 import { DeleteOutlined as DeleteIcon, AddOutlined as AddIcon, EditOutlined as EditIcon, CheckOutlined as CheckIcon, CloseOutlined as CloseIcon, InfoOutlined } from "@mui/icons-material";
 import type { Recurso } from "../../services/api";
-import { type SeccionRecurso } from "../../pages/FormPedido/formPedidoConfig";
+
 import { ModalAgregarRecurso } from "./ModalAgregarRecurso";
 import { formatearCantidad, sugerirRedondeoMultiplos } from "../../utils/formatearCantidad";
 
@@ -30,7 +30,7 @@ export interface RecursoItem {
 }
 
 export interface SeccionRecursosFormProps {
-  seccion: { id: SeccionRecurso; titulo: string; obligatorio: boolean };
+  seccion: { id: string; titulo: string; obligatorio: boolean };
   titulo: string;
   items: RecursoItem[];
   remove?: (index: number) => void;
