@@ -18,7 +18,7 @@ import { ArrowBackOutlined } from "@mui/icons-material";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Controller, useFieldArray, useForm } from "react-hook-form";
-import { apiActividades, apiLaboratorios, apiRecursos, apiStock } from "../services/api";
+import { apiActividades, apiLaboratorios, apiRecursos, apiStock, apiEquipos } from "../services/api";
 import { SeccionRecursosForm, type RecursoItem } from "../components/FormPedidoYEditarPedido/SeccionRecursosForm";
 import { useSnackbar } from "../hooks/useSnackbar";
 import type { Recurso, StockRecurso } from "../types";
@@ -108,10 +108,11 @@ export function FormActividad() {
     let mounted = true;
     const init = async () => {
       try {
-        const [labs, recursos, stock] = await Promise.all([
+        const [labs, recursos, stock, equiposDetallados] = await Promise.all([
           apiLaboratorios.getAll(),
           apiRecursos.getAll(),
           apiStock.getAgrupados(),
+          apiEquipos.getDetallados(),
         ]);
         if (!mounted) return;
         setLaboratorios(labs);
@@ -125,6 +126,11 @@ export function FormActividad() {
         ];
         for (const s of flatStock) {
           map[s.recursoId] = (map[s.recursoId] ?? 0) + s.cantidadActual;
+        }
+        for (const eq of equiposDetallados) {
+          if (eq.estado === 'disponible') {
+            map[eq.recurso.id] = (map[eq.recurso.id] ?? 0) + 1;
+          }
         }
         setStockMap(map);
 

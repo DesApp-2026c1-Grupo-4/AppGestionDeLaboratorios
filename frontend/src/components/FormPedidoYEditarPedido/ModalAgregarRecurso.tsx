@@ -133,7 +133,7 @@ export function ModalAgregarRecurso({
             type="number"
             value={cantidad}
             onChange={(e) => setCantidad(e.target.value === "" ? "" : Number(e.target.value))}
-            slotProps={{ htmlInput: { min: minCant, step: esReactivo ? 0.25 : 1 } }}
+            slotProps={{ htmlInput: { min: minCant, max: recursoSeleccionado ? stockPorRecurso[recursoSeleccionado.id] ?? Infinity : Infinity, step: esReactivo ? 0.25 : 1 } }}
             fullWidth
           />
 
