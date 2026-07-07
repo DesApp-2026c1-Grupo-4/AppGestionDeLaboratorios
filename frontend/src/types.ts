@@ -634,6 +634,27 @@ export interface Actividad {
   recursos: ActividadRecurso[];
 }
 
+
+export interface ActividadRecursoPayload {
+  recursoId: number;
+  tipoId: number;
+  cantidad: number;
+}
+
+export interface CreateActividadPayload {
+  nombre: string;
+  descripcion?: string;
+  laboratorioId: number;
+  recursos: ActividadRecursoPayload[];
+}
+
+export interface UpdateActividadPayload {
+  nombre?: string;
+  descripcion?: string;
+  laboratorioId: number;
+  recursos?: ActividadRecursoPayload[];
+}
+
   // --- Administrar Usuarios ---
 
 export interface UsuarioAdmin {

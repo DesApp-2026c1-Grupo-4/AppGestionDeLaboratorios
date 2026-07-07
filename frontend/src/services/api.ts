@@ -342,6 +342,13 @@ export const apiDisponibilidad = {
 
 export const apiActividades = {
   getAll: () => api.get<Actividad[]>('/actividades').then(r => r.data),
+  getById: (id: number) => api.get<Actividad>(`/actividades/${id}`).then(r => r.data),
+  create: (data: CreateActividadPayload) =>
+    api.post<Actividad>('/actividades', data).then(r => r.data),
+  update: (id: number, data: UpdateActividadPayload) =>
+    api.put<Actividad>(`/actividades/${id}`, data).then(r => r.data),
+  delete: (id: number) =>
+    api.delete<void>(`/actividades/${id}`).then(r => r.data),
 };
 
   // --- Administrar Usuarios ---
