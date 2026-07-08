@@ -132,13 +132,16 @@ export function FormActividad() {
         ...data.materiales.map((r) => r.id),
         ...data.reactivos.map((r) => r.id),
       ]);
-      const keepEquipos = equiposFields.filter((f) => nuevosIds.has(f.recursoId));
-      const keepMateriales = materialesFields.filter((f) => nuevosIds.has(f.recursoId));
-      const keepReactivos = reactivosFields.filter((f) => nuevosIds.has(f.recursoId));
+      const currentEquipos: ActividadRecursoFormItem[] = watch("equipos") ?? [];
+      const currentMateriales: ActividadRecursoFormItem[] = watch("materiales") ?? [];
+      const currentReactivos: ActividadRecursoFormItem[] = watch("reactivos") ?? [];
+      const keepEquipos = currentEquipos.filter((f) => nuevosIds.has(f.recursoId));
+      const keepMateriales = currentMateriales.filter((f) => nuevosIds.has(f.recursoId));
+      const keepReactivos = currentReactivos.filter((f) => nuevosIds.has(f.recursoId));
       if (
-        keepEquipos.length !== equiposFields.length ||
-        keepMateriales.length !== materialesFields.length ||
-        keepReactivos.length !== reactivosFields.length
+        keepEquipos.length !== currentEquipos.length ||
+        keepMateriales.length !== currentMateriales.length ||
+        keepReactivos.length !== currentReactivos.length
       ) {
         const valoresActuales = watch();
         reset({
