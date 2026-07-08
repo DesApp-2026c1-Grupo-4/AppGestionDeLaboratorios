@@ -11,6 +11,7 @@ import {
   Chip,
 } from "@mui/material";
 import { AddOutlined, DeleteOutlined } from "@mui/icons-material";
+import { formatearCantidad } from "../utils/formatearCantidad";
 import type { Recurso } from "../types";
 
 interface SelectedItem {
@@ -69,7 +70,7 @@ export function SeccionRecursosActividad({
               <TableRow key={item.id}>
                 <TableCell>{item.nombre}</TableCell>
                 <TableCell>
-                  <Typography>{item.cantidad}</Typography>
+                  <Typography>{formatearCantidad(item.cantidad)}</Typography>
                 </TableCell>
                 <TableCell>
                   <IconButton size="small" color="error" onClick={() => onRemove(index)}>
