@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from "react";
-import { Box, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, Divider, FormControlLabel, MenuItem, Paper, Stack, Switch, TextField, Typography, useMediaQuery, useTheme } from "@mui/material";
+import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Divider, FormControlLabel, MenuItem, Paper, Stack, Switch, TextField, Typography, useMediaQuery, useTheme } from "@mui/material";
 import type { Equipo, Recurso, Laboratorio } from "../../utils/transformaciones";
 
 interface EquipoDialogProps {
@@ -193,17 +193,6 @@ export function EquipoDialog({ open, equipo, recursos, laboratorios, onClose, on
             </TextField>
           )}
 
-          {isEdit && estadoInicial === "fuera_servicio" && (
-            <FormControlLabel
-              control={
-                <Checkbox
-                  checked={inst.estado === "disponible"}
-                  onChange={e => setInst(f => ({ ...f, estado: e.target.checked ? "disponible" as Equipo["estado"] : "fuera_servicio" as Equipo["estado"] }))}
-                />
-              }
-              label="Disponible"
-            />
-          )}
           {isEdit && estadoInicial && inst.estado !== estadoInicial && (
             <TextField
               label="Comentario sobre el cambio de estado"

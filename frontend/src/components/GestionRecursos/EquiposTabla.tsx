@@ -1,11 +1,12 @@
 import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { AddOutlined, DeleteOutlined, EditOutlined, HistoryOutlined } from "@mui/icons-material";
+import { AddOutlined, BuildCircleOutlined, DeleteOutlined, EditOutlined, HistoryOutlined } from "@mui/icons-material";
 import { Box, Button, Chip, IconButton, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tooltip, Typography } from "@mui/material";
 import type { EquipoDetallado, Edificio } from "../../types";
 import type { Equipo, Recurso, Laboratorio } from "../../utils/transformaciones";
 import { EquipoDialog } from "./EquipoDialog";
 import { DeleteDialog } from "./DeleteDialog";
+import { ConfirmDialog } from "./ConfirmDialog";
 import { FiltrosBuscador } from "./FiltrosBuscador";
 
 const estadoEquipoConfig: Record<string, { color: "success" | "warning" | "error"; label: string }> = {
@@ -26,6 +27,7 @@ interface EquiposTablaProps {
     recursoData: Pick<Recurso, "nombre" | "unidad" | "requiere_preparacion"> & { tipo_nombre: string },
     equipoData: Omit<Equipo, "id" | "recurso_id">
   ) => void;
+  onArreglarEquipo?: (id: number) => void;
 }
 
 function toLocalEquipo(detallado: EquipoDetallado): Equipo {
@@ -39,7 +41,7 @@ function toLocalEquipo(detallado: EquipoDetallado): Equipo {
   };
 }
 
-export function EquiposTabla({ equiposDetallados, recursos, laboratorios, edificios, onCrear, onEditar, onEliminar, onCrearConNuevoRecurso }: EquiposTablaProps) {
+export function EquiposTabla({ equiposDetallados, recursos, laboratorios, edificios, onCrear, onEditar, onEliminar, onCrearConNuevoRecurso, onArreglarEquipo }: EquiposTablaProps) {
   const navigate = useNavigate();
   const [busqueda, setBusqueda] = useState("");
   const [filtrosEstado, setFiltrosEstado] = useState<string[]>([]);
@@ -49,6 +51,8 @@ export function EquiposTabla({ equiposDetallados, recursos, laboratorios, edific
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<Equipo | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<EquipoDetallado | null>(null);
+const [arreglarConfirmOpen, setArreglarConfirmOpen] = useState(false);
+const [arreglarTarget, setArreglarTarget] = useState<EquipoDetallado | null>(null);
 
   const filtrosEstadoOpciones = [
     { label: "Disponible", value: "disponible" },
@@ -199,16 +203,23 @@ export function EquiposTabla({ equiposDetallados, recursos, laboratorios, edific
                           ? <Chip label="Sí" size="small" color="primary" variant="outlined" sx={{ fontWeight: 700, borderRadius: 1.5 }} />
                           : <Chip label="No" size="small" variant="outlined" sx={{ fontWeight: 700, borderRadius: 1.5 }} />}
                       </TableCell>
-                      <TableCell align="right">
+<TableCell align="right">
                         <Box sx={{ display: "flex", gap: 0.5, justifyContent: "flex-end" }}>
+                          {eq.estado === "fuera_servicio" && onArreglarEquipo && (
+                            <Tooltip title="Volver a disponible">
+                              <IconButton size="small" color="success" onClick={() => { setArreglarTarget(eq); setArreglarConfirmOpen(true); }}>
+                                <BuildCircleOutlined fontSize="small" />
+                              </IconButton>
+                            </Tooltip>
+                          )}
                           <Tooltip title="Ver historial">
                             <IconButton size="small" color="secondary" onClick={() => navigate(`/equipos/${eq.id}/historial`)}>
                               <HistoryOutlined fontSize="small" />
                             </IconButton>
                           </Tooltip>
                           <Tooltip title="Editar">
-<IconButton size="small" color="secondary" onClick={() => handleEditar(eq)}>
-                               <EditOutlined fontSize="small" />
+                            <IconButton size="small" color="secondary" onClick={() => handleEditar(eq)}>
+                              <EditOutlined fontSize="small" />
                             </IconButton>
                           </Tooltip>
                           <Tooltip title="Eliminar">
@@ -254,6 +265,13 @@ export function EquiposTabla({ equiposDetallados, recursos, laboratorios, edific
                     <Typography variant="caption" color="text.disabled">ID inst. #{eq.id}</Typography>
                   </Box>
                   <Box sx={{ display: "flex", gap: 0.25 }}>
+                    {eq.estado === "fuera_servicio" && onArreglarEquipo && (
+                      <Tooltip title="Volver a disponible">
+                        <IconButton size="small" color="success" onClick={() => { setArreglarTarget(eq); setArreglarConfirmOpen(true); }}>
+                          <BuildCircleOutlined fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
+                    )}
                     <Tooltip title="Ver historial">
                       <IconButton size="small" color="secondary" onClick={() => navigate(`/equipos/${eq.id}/historial`)}>
                         <HistoryOutlined fontSize="small" />
@@ -301,6 +319,23 @@ export function EquiposTabla({ equiposDetallados, recursos, laboratorios, edific
         nombre={deleteTarget ? (deleteTarget.recurso?.nombre ?? "Equipo") + ` #${deleteTarget.id}` : ""}
         onConfirm={() => { if (deleteTarget) { onEliminar(deleteTarget.id); setDeleteTarget(null); } }}
         onClose={() => setDeleteTarget(null)}
+      />
+
+      <ConfirmDialog
+        open={arreglarConfirmOpen}
+        titulo="Volver a disponible"
+        mensaje={`¿Seguro que querés volver a poner disponible el equipo "${arreglarTarget ? (arreglarTarget.recurso?.nombre ?? `Equipo #${arreglarTarget.id}`) : ""}"?`}
+        icono={<BuildCircleOutlined color="success" />}
+        botonConfirmar="Confirmar"
+        colorConfirmar="success"
+        onConfirm={() => {
+          if (arreglarTarget && onArreglarEquipo) {
+            onArreglarEquipo(arreglarTarget.id);
+          }
+          setArreglarConfirmOpen(false);
+          setArreglarTarget(null);
+        }}
+        onClose={() => setArreglarConfirmOpen(false)}
       />
     </>
   );

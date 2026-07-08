@@ -318,6 +318,17 @@ export function useGestionRecursos() {
     }
   };
 
+  const arreglarEquipo = async (id: number) => {
+    try {
+      await apiEquipos.arreglarEquipo(id);
+      await refreshEquiposDetallados();
+      mostrarSnackbar("Equipo vuelto a disponible correctamente", "success");
+    } catch (error) {
+      console.error("Error al arreglar equipo:", error);
+      mostrarSnackbar("Error al volver a disponible el equipo", "error");
+    }
+  };
+
   const crearEquipoConNuevoRecurso = async (
     recursoData: Pick<Recurso, "nombre" | "unidad" | "requiere_preparacion"> & { tipo_nombre: string },
     equipoData: Omit<Equipo, "id" | "recurso_id">
@@ -475,6 +486,7 @@ export function useGestionRecursos() {
     crearEquipo,
     editarEquipo,
     eliminarEquipo,
+    arreglarEquipo,
     crearEquipoConNuevoRecurso,
     crearLaboratorio,
     editarLaboratorio,
