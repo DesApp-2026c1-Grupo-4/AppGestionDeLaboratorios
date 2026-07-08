@@ -18,7 +18,7 @@ import { ArrowBackOutlined } from "@mui/icons-material";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Controller, useFieldArray, useForm } from "react-hook-form";
-import { apiActividades, apiLaboratorios } from "../services/api";
+import { apiActividades, apiLaboratorios, apiRecursos } from "../services/api";
 import { SeccionRecursosActividad } from "../components/SeccionRecursosActividad";
 import { useSnackbar } from "../hooks/useSnackbar";
 import type { Recurso, RecursosPorEdificio } from "../types";
@@ -92,11 +92,11 @@ export function FormActividad() {
 
   const laboratorioId = watch("laboratorioId");
 
-  const { fields: equiposFields, append: appendEquipo, remove: removeEquipo, update: updateEquipo } =
+  const { fields: equiposFields, append: appendEquipo, remove: removeEquipo } =
     useFieldArray({ control, name: "equipos" });
-  const { fields: materialesFields, append: appendMaterial, remove: removeMaterial, update: updateMaterial } =
+  const { fields: materialesFields, append: appendMaterial, remove: removeMaterial } =
     useFieldArray({ control, name: "materiales" });
-  const { fields: reactivosFields, append: appendReactivo, remove: removeReactivo, update: updateReactivo } =
+  const { fields: reactivosFields, append: appendReactivo, remove: removeReactivo } =
     useFieldArray({ control, name: "reactivos" });
 
   const fieldsPorSeccion: Record<SeccionKey, typeof equiposFields> = {
@@ -109,10 +109,6 @@ export function FormActividad() {
 
   const removePorSeccion: Record<SeccionKey, (index: number) => void> = {
     equipos: removeEquipo, materiales: removeMaterial, reactivos: removeReactivo,
-  };
-
-  const updatePorSeccion: Record<SeccionKey, (index: number, item: ActividadRecursoFormItem) => void> = {
-    equipos: updateEquipo, materiales: updateMaterial, reactivos: updateReactivo,
   };
 
   const laboratorioSeleccionado = useMemo(
@@ -137,9 +133,17 @@ export function FormActividad() {
     let mounted = true;
     const init = async () => {
       try {
-        const labs = await apiLaboratorios.getAll();
+        const [labs, allRecursos] = await Promise.all([
+          apiLaboratorios.getAll(),
+          apiRecursos.getAll(),
+        ]);
         if (!mounted) return;
         setLaboratorios(labs);
+
+        const nameMap: Record<number, string> = {};
+        for (const rec of allRecursos) {
+          nameMap[rec.id] = rec.nombre;
+        }
 
         if (isEditing) {
           const actividad = await apiActividades.getById(Number(id));
@@ -155,7 +159,7 @@ export function FormActividad() {
               recursoId: r.recursoId,
               tipoId: r.tipoId,
               cantidad: r.cantidad,
-              nombre: `Recurso #${r.recursoId}`,
+              nombre: nameMap[r.recursoId] ?? `Recurso #${r.recursoId}`,
               tipoNombre: r.tipoId === 1 ? "equipo" : r.tipoId === 2 ? "material" : "reactivo",
             };
             if (r.tipoId === 1) equipos.push(item);
@@ -209,14 +213,6 @@ export function FormActividad() {
   const handleRemove = useCallback(
     (tipo: SeccionKey, index: number) => {
       removePorSeccion[tipo](index);
-    },
-    [], // eslint-disable-line react-hooks/exhaustive-deps
-  );
-
-  const handleUpdateCantidad = useCallback(
-    (tipo: SeccionKey, index: number, cantidad: number) => {
-      const fields = fieldsPorSeccion[tipo];
-      updatePorSeccion[tipo](index, { ...fields[index], cantidad } as ActividadRecursoFormItem);
     },
     [], // eslint-disable-line react-hooks/exhaustive-deps
   );
@@ -351,7 +347,6 @@ export function FormActividad() {
                   cantidadPorDefecto={CANTIDAD_POR_DEFECTO[key]}
                   onAdd={(r, c) => handleAdd(key, r, c)}
                   onRemove={(index) => handleRemove(key, index)}
-                  onUpdateCantidad={(index, cantidad) => handleUpdateCantidad(key, index, cantidad)}
                 />
               </Paper>
             );

@@ -7,7 +7,6 @@ import {
   TableCell,
   TableHead,
   TableRow,
-  TextField,
   Typography,
   Chip,
 } from "@mui/material";
@@ -31,7 +30,6 @@ interface SeccionRecursosActividadProps {
   cantidadPorDefecto: number;
   onAdd: (recurso: Recurso, cantidad: number) => void;
   onRemove: (index: number) => void;
-  onUpdateCantidad: (index: number, cantidad: number) => void;
 }
 
 export function SeccionRecursosActividad({
@@ -43,7 +41,6 @@ export function SeccionRecursosActividad({
   cantidadPorDefecto,
   onAdd,
   onRemove,
-  onUpdateCantidad,
 }: SeccionRecursosActividadProps) {
   return (
     <Box>
@@ -61,7 +58,7 @@ export function SeccionRecursosActividad({
           <TableHead>
             <TableRow>
               <TableCell sx={{ fontWeight: 600, color }}>Recurso</TableCell>
-              <TableCell sx={{ fontWeight: 600, color }} width={140}>
+              <TableCell sx={{ fontWeight: 600, color }} width={100}>
                 Cantidad
               </TableCell>
               <TableCell width={60} />
@@ -72,21 +69,7 @@ export function SeccionRecursosActividad({
               <TableRow key={item.id}>
                 <TableCell>{item.nombre}</TableCell>
                 <TableCell>
-                  <TextField
-                    type="number"
-                    size="small"
-                    value={item.cantidad}
-                    onChange={(e) =>
-                      onUpdateCantidad(index, Math.max(0.001, Number(e.target.value)))
-                    }
-                    slotProps={{
-                      htmlInput: {
-                        min: cantidadPorDefecto,
-                        step: chipColor === "secondary" ? 0.001 : 1,
-                      },
-                    }}
-                    sx={{ width: 100 }}
-                  />
+                  <Typography>{item.cantidad}</Typography>
                 </TableCell>
                 <TableCell>
                   <IconButton size="small" color="error" onClick={() => onRemove(index)}>
