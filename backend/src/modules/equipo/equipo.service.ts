@@ -171,6 +171,35 @@ export class EquipoService {
     await this.equipoRepository.save(equipo);
   }
 
+  async arreglarEquipo(equipoId: number): Promise<Equipo> {
+    const equipo = await this.equipoRepository.findOne({
+      where: { id: equipoId },
+      relations: ['recurso', 'laboratorio'],
+    });
+    if (!equipo) {
+      throw new NotFoundException(`Equipo con ID ${equipoId} no encontrado`);
+    }
+    if (equipo.estado !== EstadoEquipo.FUERA_SERVICIO) {
+      throw new BadRequestException('El equipo no está en estado fuera de servicio');
+    }
+
+    equipo.estado = EstadoEquipo.DISPONIBLE;
+    equipo.usosRestantes = equipo.cantidadUsos;
+    const saved = await this.equipoRepository.save(equipo);
+
+    await this.historialEquipoService.create({
+      equipoId,
+      estadoNuevo: EstadoEquipo.DISPONIBLE,
+      comentario: 'Equipo reparado y vuelto a disponible',
+      tipo: 'arreglo',
+    });
+
+    return this.excludeKeys(saved, [
+      'recursoId',
+      'laboratorioId',
+    ]) as unknown as Equipo;
+  }
+
   async completarMantenimiento(
     equipoId: number,
     pedidoId?: number,
