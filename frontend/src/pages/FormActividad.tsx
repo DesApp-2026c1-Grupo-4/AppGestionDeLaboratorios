@@ -218,6 +218,10 @@ export function FormActividad() {
   );
 
   const onSubmit = async (data: FormActividadValues) => {
+    if (!data.laboratorioId || data.laboratorioId <= 0) {
+      mostrarSnackbar("Debe seleccionar un laboratorio.", "error");
+      return;
+    }
     const totalItems = data.equipos.length + data.materiales.length + data.reactivos.length;
     if (totalItems === 0) {
       mostrarSnackbar("Debe agregar al menos un recurso.", "error");
