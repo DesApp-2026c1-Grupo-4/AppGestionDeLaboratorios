@@ -92,11 +92,11 @@ export function FormActividad() {
 
   const laboratorioId = watch("laboratorioId");
 
-  const { fields: equiposFields, append: appendEquipo, remove: removeEquipo } =
+  const { fields: equiposFields, append: appendEquipo, remove: removeEquipo, replace: replaceEquipo } =
     useFieldArray({ control, name: "equipos" });
-  const { fields: materialesFields, append: appendMaterial, remove: removeMaterial } =
+  const { fields: materialesFields, append: appendMaterial, remove: removeMaterial, replace: replaceMaterial } =
     useFieldArray({ control, name: "materiales" });
-  const { fields: reactivosFields, append: appendReactivo, remove: removeReactivo } =
+  const { fields: reactivosFields, append: appendReactivo, remove: removeReactivo, replace: replaceReactivo } =
     useFieldArray({ control, name: "reactivos" });
 
   const fieldsPorSeccion: Record<SeccionKey, typeof equiposFields> = {
@@ -136,22 +136,18 @@ export function FormActividad() {
       const currentMateriales: ActividadRecursoFormItem[] = watch("materiales") ?? [];
       const currentReactivos: ActividadRecursoFormItem[] = watch("reactivos") ?? [];
       const keepEquipos = currentEquipos.filter((f) => nuevosIds.has(f.recursoId));
-      const keepMateriales = currentMateriales.filter((f) => nuevosIds.has(f.recursoId));
-      const keepReactivos = currentReactivos.filter((f) => nuevosIds.has(f.recursoId));
-      if (
-        keepEquipos.length !== currentEquipos.length ||
-        keepMateriales.length !== currentMateriales.length ||
-        keepReactivos.length !== currentReactivos.length
-      ) {
-        const valoresActuales = watch();
-        reset({
-          ...valoresActuales,
-          equipos: keepEquipos,
-          materiales: keepMateriales,
-          reactivos: keepReactivos,
-        });
-        mostrarSnackbar("Se eliminaron recursos no disponibles en el nuevo laboratorio.", "success");
-      }
+const keepMateriales = currentMateriales.filter((f) => nuevosIds.has(f.recursoId));
+const keepReactivos = currentReactivos.filter((f) => nuevosIds.has(f.recursoId));
+if (
+  keepEquipos.length !== currentEquipos.length ||
+  keepMateriales.length !== currentMateriales.length ||
+  keepReactivos.length !== currentReactivos.length
+) {
+  replaceEquipo(keepEquipos);
+  replaceMaterial(keepMateriales);
+  replaceReactivo(keepReactivos);
+  mostrarSnackbar("Se eliminaron recursos no disponibles en el nuevo laboratorio.", "success");
+}
     });
     return () => { mounted = false; };
   }, [laboratorioSeleccionado]);
