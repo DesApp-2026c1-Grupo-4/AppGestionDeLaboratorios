@@ -177,12 +177,14 @@ export function FormActividad() {
           const materiales: ActividadRecursoFormItem[] = [];
           const reactivos: ActividadRecursoFormItem[] = [];
 
+          const CANTIDAD_MIN: Record<number, number> = { 1: 1, 2: 1, 3: 0.001 };
           for (const r of actividad.recursos) {
+            const cantidadMinima = CANTIDAD_MIN[r.tipoId] ?? 0.001;
             const item: ActividadRecursoFormItem = {
               id: `existing_${r.id}`,
               recursoId: r.recursoId,
               tipoId: r.tipoId,
-              cantidad: r.cantidad,
+              cantidad: r.cantidad >= 0.001 ? r.cantidad : cantidadMinima,
               nombre: nameMap[r.recursoId] ?? `Recurso #${r.recursoId}`,
               tipoNombre: r.tipoId === 1 ? "equipo" : r.tipoId === 2 ? "material" : "reactivo",
             };
@@ -249,6 +251,11 @@ export function FormActividad() {
     const totalItems = data.equipos.length + data.materiales.length + data.reactivos.length;
     if (totalItems === 0) {
       mostrarSnackbar("Debe agregar al menos un recurso.", "error");
+      return;
+    }
+    const recursoInvalido = [...data.equipos, ...data.materiales, ...data.reactivos].find((r) => r.cantidad < 0.001);
+    if (recursoInvalido) {
+      mostrarSnackbar(`El recurso "${recursoInvalido.nombre}" debe tener una cantidad mínima de ${recursoInvalido.tipoId === 3 ? "0.001" : "1"}.`, "error");
       return;
     }
     setSaving(true);
