@@ -21,6 +21,7 @@ import {
 } from '@mui/material';
 import MenuIcon from '@mui/icons-material/MenuOutlined';
 import BiotechOutlinedIcon from '@mui/icons-material/BiotechOutlined';
+import PrecisionManufacturingOutlinedIcon from '@mui/icons-material/PrecisionManufacturingOutlined';
 import ScienceIcon from '@mui/icons-material/ScienceOutlined';
 import AssignmentOutlinedIcon from '@mui/icons-material/AssignmentOutlined';
 import AddCircleOutlineOutlinedIcon from '@mui/icons-material/AddCircleOutlineOutlined';
@@ -75,7 +76,10 @@ export function Navbar() {
         { text: 'Nuevo Pedido', href: '/docente/nuevo', icon: <AddCircleOutlineOutlinedIcon /> }
       );
     } else if (currentUser.role === 'Mantenimiento') {
-      menuItems.push({ text: 'Pedidos', href: '/mantenimiento/pedidos', icon: <AssignmentOutlinedIcon /> });
+      menuItems.push(
+        { text: 'Pedidos', href: '/mantenimiento/pedidos', icon: <AssignmentOutlinedIcon /> },
+        { text: 'Equipos', href: '/mantenimiento/equipos', icon: <PrecisionManufacturingOutlinedIcon /> },
+      );
     } else if (currentUser.role === 'Gestor') {
       menuItems.push(
         { text: 'Pedidos', href: '/pedidos', icon: <AssignmentOutlinedIcon /> },

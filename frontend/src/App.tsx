@@ -19,6 +19,7 @@ import { ListaActividades } from "./pages/ListaActividades";
 import { FormActividad } from "./pages/FormActividad";
 import { EdicionPedido } from "./pages/EdicionPedido/EdicionPedido";
 import { PostClase } from "./pages/PostClase";
+import { EquiposMantenimiento } from "./pages/EquiposMantenimiento";
 import { Login } from "./pages/Login";
 import { MantenimientoPedidos } from "./pages/MantenimientoPedidos";
 import { MisPedidos } from "./pages/MisPedidos";
@@ -95,6 +96,14 @@ function App() {
               element={
                 <ProtectedRoute allowedRoles="Mantenimiento">
                   <MantenimientoPedidos />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/mantenimiento/equipos"
+              element={
+                <ProtectedRoute allowedRoles="Mantenimiento">
+                  <EquiposMantenimiento />
                 </ProtectedRoute>
               }
             />
