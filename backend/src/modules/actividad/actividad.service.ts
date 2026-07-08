@@ -22,7 +22,23 @@ export class ActividadService {
     private stockService: StockService,
   ) {}
 
-  private async validarStockRecursos(recursos: { recursoId: number; cantidad: number }[]): Promise<void> {
+  private async validarStockRecursos(
+    recursos: { recursoId: number; cantidad: number }[],
+    actividadId?: number,
+  ): Promise<void> {
+    let currentMap = new Map<number, number>();
+    if (actividadId !== undefined) {
+      const current = await this.actividadRepository.findOne({
+        where: { id: actividadId },
+        relations: ['recursos'],
+      });
+      if (current?.recursos) {
+        for (const ar of current.recursos) {
+          currentMap.set(ar.recursoId, Number(ar.cantidad));
+        }
+      }
+    }
+
     for (const r of recursos) {
       const recurso = await this.recursoRepository.findOne({ where: { id: r.recursoId }, relations: ['tipo'] });
       if (!recurso) {
@@ -38,9 +54,12 @@ export class ActividadService {
         disponible = await this.stockService.getCantidadDisponible(r.recursoId);
       }
 
-      if (disponible < r.cantidad) {
+      const actual = currentMap.get(r.recursoId) ?? 0;
+      const incremento = r.cantidad - actual;
+
+      if (incremento > 0 && disponible < incremento) {
         throw new BadRequestException(
-          `Stock insuficiente para el recurso ${recurso.nombre} (ID ${r.recursoId}). Disponible: ${disponible}, requerido: ${r.cantidad}`,
+          `Stock insuficiente para el recurso ${recurso.nombre} (ID ${r.recursoId}). Disponible: ${disponible}, requerido adicional: ${incremento}`,
         );
       }
     }
@@ -80,7 +99,7 @@ export class ActividadService {
 
   async update(id: number, data: UpdateActividadDto): Promise<Actividad> {
     if (data.recursos) {
-      await this.validarStockRecursos(data.recursos);
+      await this.validarStockRecursos(data.recursos, id);
     }
     const actividad = await this.findOne(id);
     if (data.nombre !== undefined) actividad.nombre = data.nombre;
