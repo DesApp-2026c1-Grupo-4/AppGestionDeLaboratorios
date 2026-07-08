@@ -1,12 +1,12 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Repository, IsNull } from 'typeorm';
 import { Actividad } from './actividad.entity';
 import { ActividadRecurso } from './actividad-recurso.entity';
 import { CreateActividadDto, UpdateActividadDto } from './dto/actividad.dto';
 import { StockService } from '../stock/stock.service';
 import { Recurso } from '../recurso/recurso.entity';
-import { Equipo, EstadoEquipo } from '../equipo/equipo.entity';
+import { Equipo } from '../equipo/equipo.entity';
 
 @Injectable()
 export class ActividadService {
@@ -22,45 +22,11 @@ export class ActividadService {
     private stockService: StockService,
   ) {}
 
-  private async validarStockRecursos(
-    recursos: { recursoId: number; cantidad: number }[],
-    actividadId?: number,
-  ): Promise<void> {
-    let currentMap = new Map<number, number>();
-    if (actividadId !== undefined) {
-      const current = await this.actividadRepository.findOne({
-        where: { id: actividadId },
-        relations: ['recursos'],
-      });
-      if (current?.recursos) {
-        for (const ar of current.recursos) {
-          currentMap.set(ar.recursoId, Number(ar.cantidad));
-        }
-      }
-    }
-
+  private async validarRecursosExisten(recursos: { recursoId: number }[]): Promise<void> {
     for (const r of recursos) {
-      const recurso = await this.recursoRepository.findOne({ where: { id: r.recursoId }, relations: ['tipo'] });
+      const recurso = await this.recursoRepository.findOne({ where: { id: r.recursoId } });
       if (!recurso) {
         throw new NotFoundException(`Recurso ID ${r.recursoId} no encontrado`);
-      }
-
-      let disponible: number;
-      if (recurso.tipo?.nombre === 'equipo') {
-        disponible = await this.equipoRepository.count({
-          where: { recursoId: r.recursoId, estado: EstadoEquipo.DISPONIBLE },
-        });
-      } else {
-        disponible = await this.stockService.getCantidadDisponible(r.recursoId);
-      }
-
-      const actual = currentMap.get(r.recursoId) ?? 0;
-      const incremento = r.cantidad - actual;
-
-      if (incremento > 0 && disponible < incremento) {
-        throw new BadRequestException(
-          `Stock insuficiente para el recurso ${recurso.nombre} (ID ${r.recursoId}). Disponible: ${disponible}, requerido adicional: ${incremento}`,
-        );
       }
     }
   }
@@ -83,7 +49,7 @@ export class ActividadService {
   }
 
   async create(data: CreateActividadDto): Promise<Actividad> {
-    await this.validarStockRecursos(data.recursos);
+    await this.validarRecursosExisten(data.recursos);
     const actividad = this.actividadRepository.create({
       nombre: data.nombre,
       descripcion: data.descripcion,
@@ -99,7 +65,7 @@ export class ActividadService {
 
   async update(id: number, data: UpdateActividadDto): Promise<Actividad> {
     if (data.recursos) {
-      await this.validarStockRecursos(data.recursos, id);
+      await this.validarRecursosExisten(data.recursos);
     }
     const actividad = await this.findOne(id);
     if (data.nombre !== undefined) actividad.nombre = data.nombre;
@@ -122,5 +88,39 @@ export class ActividadService {
   async softDelete(id: number): Promise<void> {
     const actividad = await this.findOne(id);
     await this.actividadRepository.softRemove(actividad);
+  }
+
+  async getRecursosPorEdificio(edificioId: number): Promise<{
+    equipos: Recurso[];
+    materiales: Recurso[];
+    reactivos: Recurso[];
+  }> {
+    const [equipoRecursoIds, stockRecursoIds] = await Promise.all([
+      this.equipoRepository
+        .createQueryBuilder('eq')
+        .innerJoin('eq.laboratorio', 'lab')
+        .where('lab.edificioId = :edificioId', { edificioId })
+        .select('DISTINCT eq.recursoId', 'recursoId')
+        .getRawMany()
+        .then((rows) => rows.map((r) => Number(r.recursoId))),
+      this.stockService.getRecursoIdsByEdificio(edificioId),
+    ]);
+
+    const allRecursos = await this.recursoRepository.find({
+      where: { deletedAt: IsNull() },
+      relations: ['tipo'],
+    });
+
+    return {
+      equipos: allRecursos.filter(
+        (r) => r.tipo?.nombre === 'equipo' && equipoRecursoIds.includes(r.id),
+      ),
+      materiales: allRecursos.filter(
+        (r) => r.tipo?.nombre === 'material' && stockRecursoIds.includes(r.id),
+      ),
+      reactivos: allRecursos.filter(
+        (r) => r.tipo?.nombre === 'reactivo' && stockRecursoIds.includes(r.id),
+      ),
+    };
   }
 }

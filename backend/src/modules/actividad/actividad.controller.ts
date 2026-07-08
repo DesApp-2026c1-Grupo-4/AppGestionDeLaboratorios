@@ -2,6 +2,7 @@ import { Controller, Get, Post, Put, Delete, Param, Body, HttpCode, HttpStatus }
 import { ApiTags, ApiOperation, ApiResponse, ApiBody } from '@nestjs/swagger';
 import { ActividadService } from './actividad.service';
 import { Actividad } from './actividad.entity';
+import { Recurso } from '../recurso/recurso.entity';
 import { CreateActividadDto, UpdateActividadDto } from './dto/actividad.dto';
 
 @ApiTags('Actividades')
@@ -13,6 +14,14 @@ export class ActividadController {
   @ApiOperation({ summary: 'Obtener todas las actividades predefinidas con sus recursos' })
   async findAll(): Promise<Actividad[]> {
     return this.actividadService.findAll();
+  }
+
+  @Get('recursos-por-edificio/:edificioId')
+  @ApiOperation({ summary: 'Obtener recursos disponibles en un edificio, divididos por tipo' })
+  async getRecursosPorEdificio(
+    @Param('edificioId') edificioId: string,
+  ): Promise<{ equipos: Recurso[]; materiales: Recurso[]; reactivos: Recurso[] }> {
+    return this.actividadService.getRecursosPorEdificio(+edificioId);
   }
 
   @Get(':id')
