@@ -71,6 +71,7 @@ export class ActividadService {
     if (data.nombre !== undefined) actividad.nombre = data.nombre;
     if (data.descripcion !== undefined) actividad.descripcion = data.descripcion;
     actividad.laboratorioId = data.laboratorioId;
+    (actividad as any).laboratorio = undefined;
 
     if (data.recursos !== undefined) {
       if (actividad.recursos?.length) {
