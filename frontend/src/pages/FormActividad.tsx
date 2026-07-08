@@ -18,12 +18,13 @@ import { ArrowBackOutlined } from "@mui/icons-material";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Controller, useFieldArray, useForm } from "react-hook-form";
-import { apiActividades, apiLaboratorios, apiRecursos, apiStock, apiEquipos } from "../services/api";
-import { SeccionRecursosForm, type RecursoItem } from "../components/FormPedidoYEditarPedido/SeccionRecursosForm";
+import { apiActividades, apiLaboratorios } from "../services/api";
+import { SeccionRecursosActividad } from "../components/SeccionRecursosActividad";
 import { useSnackbar } from "../hooks/useSnackbar";
-import type { Recurso, StockRecurso } from "../types";
+import type { Recurso, RecursosPorEdificio } from "../types";
 
 interface ActividadRecursoFormItem {
+  id: string;
   recursoId: number;
   tipoId: number;
   cantidad: number;
@@ -40,19 +41,30 @@ interface FormActividadValues {
   reactivos: ActividadRecursoFormItem[];
 }
 
-const TIPOS_SECCION = {
-  equipos: { filtro: "equipo", color: "equipos.main" as const, chipColor: "success" as const },
-  materiales: { filtro: "material", color: "materiales.main" as const, chipColor: "primary" as const },
-  reactivos: { filtro: "reactivo", color: "reactivos.main" as const, chipColor: "secondary" as const },
+const TIPOS_SECCION: Record<string, { filtro: string; color: string; chipColor: "success" | "primary" | "secondary" }> = {
+  equipos: { filtro: "equipo", color: "equipos.main", chipColor: "success" },
+  materiales: { filtro: "material", color: "materiales.main", chipColor: "primary" },
+  reactivos: { filtro: "reactivo", color: "reactivos.main", chipColor: "secondary" },
 } as const;
 
 type SeccionKey = keyof typeof TIPOS_SECCION;
 
-const SECCIONES: { key: SeccionKey; titulo: string }[] = [
+const SECCIONES = [
   { key: "equipos", titulo: "Equipos Necesarios" },
   { key: "materiales", titulo: "Materiales" },
   { key: "reactivos", titulo: "Reactivos" },
-];
+] as const;
+
+const CANTIDAD_POR_DEFECTO: Record<SeccionKey, number> = {
+  equipos: 1,
+  materiales: 1,
+  reactivos: 0.001,
+};
+
+let nextId = 1;
+function newItem(recurso: Recurso, cantidad: number, tipoId: number): ActividadRecursoFormItem {
+  return { id: `new_${nextId++}`, recursoId: recurso.id, tipoId, cantidad, nombre: recurso.nombre, tipoNombre: recurso.tipo?.nombre ?? "" };
+}
 
 export function FormActividad() {
   const { id } = useParams<{ id: string }>();
@@ -60,19 +72,16 @@ export function FormActividad() {
   const navigate = useNavigate();
   const { mostrarSnackbar } = useSnackbar();
 
-  const [laboratorios, setLaboratorios] = useState<{ id: number; nombre: string }[]>([]);
-  const [allRecursos, setAllRecursos] = useState<Recurso[]>([]);
-  const [stockMap, setStockMap] = useState<Record<number, number>>({});
+  const [laboratorios, setLaboratorios] = useState<{ id: number; nombre: string; edificio: { id: number } }[]>([]);
+  const [recursosPorEdificio, setRecursosPorEdificio] = useState<RecursosPorEdificio | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [modalOpen, setModalOpen] = useState<Record<string, boolean>>({
-    equipos: false, materiales: false, reactivos: false,
-  });
 
   const {
     control,
     handleSubmit,
     reset,
+    watch,
     formState: { errors },
   } = useForm<FormActividadValues>({
     defaultValues: {
@@ -80,6 +89,8 @@ export function FormActividad() {
       equipos: [], materiales: [], reactivos: [],
     },
   });
+
+  const laboratorioId = watch("laboratorioId");
 
   const { fields: equiposFields, append: appendEquipo, remove: removeEquipo, update: updateEquipo } =
     useFieldArray({ control, name: "equipos" });
@@ -104,35 +115,31 @@ export function FormActividad() {
     equipos: updateEquipo, materiales: updateMaterial, reactivos: updateReactivo,
   };
 
+  const laboratorioSeleccionado = useMemo(
+    () => laboratorios.find((l) => l.id === laboratorioId),
+    [laboratorios, laboratorioId],
+  );
+
+  useEffect(() => {
+    if (!laboratorioSeleccionado) {
+      setRecursosPorEdificio(null);
+      return;
+    }
+    const edificioId = laboratorioSeleccionado.edificio.id;
+    let mounted = true;
+    apiActividades.getRecursosPorEdificio(edificioId).then((data) => {
+      if (mounted) setRecursosPorEdificio(data);
+    });
+    return () => { mounted = false; };
+  }, [laboratorioSeleccionado]);
+
   useEffect(() => {
     let mounted = true;
     const init = async () => {
       try {
-        const [labs, recursos, stock, equiposDetallados] = await Promise.all([
-          apiLaboratorios.getAll(),
-          apiRecursos.getAll(),
-          apiStock.getAgrupados(),
-          apiEquipos.getDetallados(),
-        ]);
+        const labs = await apiLaboratorios.getAll();
         if (!mounted) return;
         setLaboratorios(labs);
-        setAllRecursos(recursos);
-
-        const map: Record<number, number> = {};
-        const flatStock: StockRecurso[] = [
-          ...stock.materiales,
-          ...stock.reactivos,
-          ...(stock.sustanciasBasicas ?? []),
-        ];
-        for (const s of flatStock) {
-          map[s.recursoId] = (map[s.recursoId] ?? 0) + s.cantidadActual;
-        }
-        for (const eq of equiposDetallados) {
-          if (eq.estado === 'disponible') {
-            map[eq.recurso.id] = (map[eq.recurso.id] ?? 0) + 1;
-          }
-        }
-        setStockMap(map);
 
         if (isEditing) {
           const actividad = await apiActividades.getById(Number(id));
@@ -143,18 +150,17 @@ export function FormActividad() {
           const reactivos: ActividadRecursoFormItem[] = [];
 
           for (const r of actividad.recursos) {
-            const recurso = recursos.find((re) => re.id === r.recursoId);
-            const tipoNombre = recurso?.tipo?.nombre ?? "";
             const item: ActividadRecursoFormItem = {
+              id: `existing_${r.id}`,
               recursoId: r.recursoId,
               tipoId: r.tipoId,
               cantidad: r.cantidad,
-              nombre: recurso?.nombre ?? `Recurso #${r.recursoId}`,
-              tipoNombre,
+              nombre: `Recurso #${r.recursoId}`,
+              tipoNombre: r.tipoId === 1 ? "equipo" : r.tipoId === 2 ? "material" : "reactivo",
             };
-            if (tipoNombre === "equipo") equipos.push(item);
-            else if (tipoNombre === "material") materiales.push(item);
-            else if (tipoNombre === "reactivo") reactivos.push(item);
+            if (r.tipoId === 1) equipos.push(item);
+            else if (r.tipoId === 2) materiales.push(item);
+            else if (r.tipoId === 3) reactivos.push(item);
           }
 
           reset({
@@ -181,36 +187,21 @@ export function FormActividad() {
     return new Set(allItems.map((f) => f.recursoId));
   }, [equiposFields, materialesFields, reactivosFields]);
 
-  const recursosPorSeccion = useMemo(() => {
-    const result: Record<SeccionKey, Recurso[]> = { equipos: [], materiales: [], reactivos: [] };
-    for (const key of ["equipos", "materiales", "reactivos"] as SeccionKey[]) {
-      const filtro = TIPOS_SECCION[key].filtro;
-      result[key] = allRecursos.filter(
-        (r) => r.tipo?.nombre === filtro && !idsEnUso.has(r.id),
-      );
+  const disponiblesPorSeccion = useMemo(() => {
+    if (!recursosPorEdificio) {
+      return { equipos: [] as Recurso[], materiales: [] as Recurso[], reactivos: [] as Recurso[] };
     }
-    return result;
-  }, [allRecursos, idsEnUso]);
+    return {
+      equipos: recursosPorEdificio.equipos.filter((r) => !idsEnUso.has(r.id)),
+      materiales: recursosPorEdificio.materiales.filter((r) => !idsEnUso.has(r.id)),
+      reactivos: recursosPorEdificio.reactivos.filter((r) => !idsEnUso.has(r.id)),
+    };
+  }, [recursosPorEdificio, idsEnUso]);
 
-  const handleOpenModal = (tipo: SeccionKey) => {
-    setModalOpen((prev) => ({ ...prev, [tipo]: true }));
-  };
-
-  const handleCloseModal = (tipo: SeccionKey) => {
-    setModalOpen((prev) => ({ ...prev, [tipo]: false }));
-  };
-
-  const handleConfirmAdd = useCallback(
+  const handleAdd = useCallback(
     (tipo: SeccionKey, recurso: Recurso, cantidad: number) => {
       const appendFn = appendPorSeccion[tipo];
-      appendFn({
-        recursoId: recurso.id,
-        tipoId: recurso.tipo?.id ?? 0,
-        cantidad,
-        nombre: recurso.nombre,
-        tipoNombre: recurso.tipo?.nombre ?? "",
-      });
-      handleCloseModal(tipo);
+      appendFn(newItem(recurso, cantidad, recurso.tipo?.id ?? 0));
     },
     [], // eslint-disable-line react-hooks/exhaustive-deps
   );
@@ -229,15 +220,6 @@ export function FormActividad() {
     },
     [], // eslint-disable-line react-hooks/exhaustive-deps
   );
-
-  const toRecursoItems = (fields: readonly ActividadRecursoFormItem[]): RecursoItem[] =>
-    fields.map((f) => ({
-      id: (f as typeof f & { id: string }).id ?? crypto.randomUUID(),
-      recursoId: f.recursoId,
-      nombre: f.nombre,
-      cantidad: f.cantidad,
-      tipoNombre: f.tipoNombre,
-    }));
 
   const onSubmit = async (data: FormActividadValues) => {
     const totalItems = data.equipos.length + data.materiales.length + data.reactivos.length;
@@ -356,25 +338,20 @@ export function FormActividad() {
           {SECCIONES.map(({ key, titulo }) => {
             const config = TIPOS_SECCION[key];
             const fields = fieldsPorSeccion[key];
-            const disponibles = recursosPorSeccion[key];
+            const disponibles = disponiblesPorSeccion[key];
 
             return (
               <Paper key={key} sx={{ p: 3 }}>
-                <SeccionRecursosForm
-                  seccion={{ id: key, titulo, obligatorio: false }}
+                <SeccionRecursosActividad
                   titulo={titulo}
-                  items={toRecursoItems(fields)}
-                  remove={fields.length > 0 ? (index: number) => handleRemove(key, index) : undefined}
-                  updateCantidad={(index, cantidad) => handleUpdateCantidad(key, index, cantidad)}
-                  recursosDisponibles={disponibles}
-                  stockPorRecurso={stockMap}
-                  unidadMap={{}}
                   color={config.color}
                   chipColor={config.chipColor}
-                  modalOpen={modalOpen[key]}
-                  onOpenModal={() => handleOpenModal(key)}
-                  onCloseModal={() => handleCloseModal(key)}
-                  onConfirmAdd={(recurso, cantidad) => handleConfirmAdd(key, recurso, cantidad)}
+                  selectedItems={fields as unknown as Parameters<typeof SeccionRecursosActividad>[0]['selectedItems']}
+                  availableRecursos={disponibles}
+                  cantidadPorDefecto={CANTIDAD_POR_DEFECTO[key]}
+                  onAdd={(r, c) => handleAdd(key, r, c)}
+                  onRemove={(index) => handleRemove(key, index)}
+                  onUpdateCantidad={(index, cantidad) => handleUpdateCantidad(key, index, cantidad)}
                 />
               </Paper>
             );
