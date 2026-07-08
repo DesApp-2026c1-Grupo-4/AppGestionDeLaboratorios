@@ -1,7 +1,7 @@
 import { useLayoutEffect, useEffect, useState, useRef, type MouseEvent } from "react";
 import { format, isSameDay } from "date-fns";
 import { useNavigate } from "react-router-dom";
-import { Box, Container, LinearProgress, Stack } from "@mui/material";
+import { Box, LinearProgress, Stack } from "@mui/material";
 import { AdapterDateFns } from "@mui/x-date-pickers/AdapterDateFns";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { es } from "date-fns/locale";
@@ -215,7 +215,7 @@ export function CalendarioReservas() {
           onNextWeek={goToNextWeek}
         />
 
-        <Container maxWidth="xl" sx={{ py: 4 }}>
+        <Box sx={{ px: { xs: 2, sm: 3, lg: 4 }, py: 4 }}>
           <Box
             ref={scrollRef}
             onMouseDown={handleMouseDown}
@@ -225,7 +225,7 @@ export function CalendarioReservas() {
             sx={{ overflowX: "auto", overflowY: "hidden", pb: 2 }}
             style={{ cursor: "grab" }}
           >
-            <Stack direction="row" spacing={2} sx={{ minWidth: { xs: 280, sm: "max-content" } }}>
+            <Stack direction="row" spacing={2} sx={{ minWidth: { xs: 280, sm: "max-content" }, width: "100%" }}>
               {weekDays.map((day) => {
                 const fechaFormatted = format(day, "yyyy-MM-dd");
                 const isDayLoading = loadingFechas[fechaFormatted] ?? false;
@@ -252,7 +252,7 @@ export function CalendarioReservas() {
               })}
             </Stack>
           </Box>
-        </Container>
+        </Box>
 
         <AgendaDetalle
           selectedDate={selectedDate}

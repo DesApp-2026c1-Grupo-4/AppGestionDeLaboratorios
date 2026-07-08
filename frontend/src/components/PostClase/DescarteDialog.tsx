@@ -19,7 +19,7 @@ import {
   MenuItem,
 } from "@mui/material";
 import { AddOutlined, EditOutlined, BusinessOutlined, DeleteSweepOutlined, WarningAmberOutlined, CloseOutlined, DeleteOutlined } from "@mui/icons-material";
-import { formatearCantidad, sugerirRedondeoMultiplos } from "../../utils/formatearCantidad";
+import { formatearCantidad } from "../../utils/formatearCantidad";
 
 interface EntradaDescarte {
   movimientoId: number;
@@ -111,18 +111,15 @@ export function DescarteDialog({
   const cantEdificio = Number(edificioSeleccionado?.cantidad ?? 0);
   const maxDelEdificio = edificioId !== "" ? cantEdificio : 0;
   const cantNum = Number(cantidad) || 0;
-  const minCant = esReactivo ? 0.25 : 1;
-  const esMultiploValido = !esReactivo || cantNum === 0 || cantNum % 0.25 === 0;
-  const isValid = edificioId !== "" && cantNum >= minCant && cantNum <= maxDelEdificio && esMultiploValido;
+  const minCant = esReactivo ? 0.01 : 1;
+  const isValid = edificioId !== "" && cantNum >= minCant && cantNum <= maxDelEdificio;
   const errorMsg = edificioId === ""
     ? ""
     : cantNum > maxDelEdificio
       ? `Stock insuficiente: el edificio "${edificioSeleccionado?.nombre}" dispone de ${formatearCantidad(cantEdificio)} ${recursoUnidad}`
       : cantNum < minCant
         ? `Debe ser al menos ${minCant}`
-        : !esMultiploValido
-          ? `La cantidad debe ser múltiplo de 0.25. ${sugerirRedondeoMultiplos(cantNum)}`
-          : "";
+        : "";
 
   const handleClose = () => { setClosing(true); onClose(); };
 
@@ -294,7 +291,7 @@ export function DescarteDialog({
             type="number" fullWidth size="small"
             value={cantidad}
             onChange={(e) => setCantidad(e.target.value)}
-            slotProps={{ htmlInput: { min: minCant, max: maxDelEdificio || 999999, step: esReactivo ? 0.25 : 1 } }}
+            slotProps={{ htmlInput: { min: minCant, max: maxDelEdificio || 999999, step: esReactivo ? 0.01 : 1 } }}
             autoFocus
             disabled={edificioId === "" && edificiosFiltrados.length > 1}
           />

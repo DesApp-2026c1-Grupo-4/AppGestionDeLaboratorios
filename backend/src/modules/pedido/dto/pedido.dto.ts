@@ -13,8 +13,6 @@ import {
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { EstadoPedido } from '../pedido.entity';
-import { IsMultiploDe025 } from '../../../common/validators/is-multiplo-de-025.validator';
-
 export class RecursoPedidoDto {
   @ApiProperty({ description: 'ID del recurso', example: 1 })
   @IsNumber()
@@ -54,7 +52,6 @@ export class RecursoReactivoDto {
 
   @ApiProperty({ description: 'Cantidad solicitada', example: 0.75 })
   @Min(0.01)
-  @IsMultiploDe025()
   cantidad!: number;
 }
 
@@ -294,15 +291,25 @@ export class UpdateLaboratorioEvaluacionDto {
   laboratorioId!: number;
 }
 
+export class AgregarRecursoEvaluacionDto {
+  @ApiProperty({ description: 'ID del recurso a agregar', example: 1 })
+  @IsNumber()
+  recursoId!: number;
+
+  @ApiProperty({ description: 'Cantidad solicitada', example: 5 })
+  @IsNumber()
+  @Min(0.01)
+  cantidad!: number;
+}
+
 export class UpdateCantidadRecursoDto {
   @ApiProperty({
     description:
-      'Nueva cantidad (debe ser mayor a 0 y múltiplo de 0.25 para reactivos)',
+      'Nueva cantidad (debe ser mayor a 0)',
     example: 5,
   })
   @IsNumber()
   @IsPositive({ message: 'La cantidad debe ser un número positivo' })
-  @IsMultiploDe025()
   cantidad!: number;
 }
 

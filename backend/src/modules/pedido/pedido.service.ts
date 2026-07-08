@@ -165,7 +165,7 @@ export class PedidoService {
   }
 
   private async autoExpiarVencidos(): Promise<void> {
-    const hoy = new Date().toISOString().split('T')[0];
+    const hoy = new Date().toLocaleDateString('en-CA');
 
     const vencidos = await this.pedidoRepository.find({
       where: [
@@ -644,6 +644,108 @@ export class PedidoService {
       id,
       EventoPedido.CAMBIO_RECURSOS,
       `Recursos actualizados: ${recurso.nombre} - cantidad: ${cantidad}.`,
+    );
+
+    return {
+      success: true,
+      recurso: {
+        id: recurso.id,
+        nombre: recurso.nombre,
+        cantidad,
+      },
+    };
+  }
+
+  async agregarRecursoToPedido(
+    id: number,
+    recursoId: number,
+    cantidad: number,
+    tipoRecurso: string,
+  ): Promise<{
+    success: boolean;
+    recurso: { id: number; nombre: string; cantidad: number };
+  }> {
+    const pedido = await this.findOne(id);
+    if (!pedido) {
+      throw new NotFoundException({
+        statusCode: 404,
+        message: `Pedido con ID ${id} no encontrado`,
+        error: 'Not Found',
+      });
+    }
+
+    const recurso = await this.recursoRepository.findOne({
+      where: { id: recursoId },
+      relations: ['tipo'],
+    });
+    if (!recurso) {
+      throw new NotFoundException({
+        statusCode: 404,
+        message: `Recurso con ID ${recursoId} no encontrado`,
+        error: 'Not Found',
+      });
+    }
+
+    const tipoRecursoNombre = recurso.tipo?.nombre?.toLowerCase();
+    if (tipoRecursoNombre !== tipoRecurso.toLowerCase()) {
+      throw new BadRequestException({
+        statusCode: 400,
+        message: `El recurso "${recurso.nombre}" es de tipo "${tipoRecursoNombre}", no se puede agregar desde /evaluacion/${tipoRecurso}`,
+        error: 'Bad Request',
+      });
+    }
+
+    if (cantidad <= 0) {
+      throw new BadRequestException({
+        statusCode: 400,
+        message: `La cantidad debe ser mayor a 0`,
+        error: 'Bad Request',
+      });
+    }
+
+    if (tipoRecurso === 'equipo' || tipoRecurso === 'material') {
+      if (cantidad % 1 !== 0) {
+        throw new BadRequestException({
+          statusCode: 400,
+          message: `La cantidad para ${tipoRecurso} debe ser un número entero`,
+          error: 'Bad Request',
+        });
+      }
+    }
+
+    const existente = await this.pedidoRecursoRepository.findOne({
+      where: { pedidoId: id, recursoId },
+    });
+    if (existente) {
+      throw new BadRequestException({
+        statusCode: 400,
+        message: `El recurso "${recurso.nombre}" ya existe en el pedido`,
+        error: 'Bad Request',
+      });
+    }
+
+    const stockDisponible =
+      await this.stockService.getCantidadDisponible(recursoId);
+    if (cantidad > stockDisponible) {
+      throw new BadRequestException({
+        statusCode: 400,
+        message: `Cantidad solicitada (${cantidad}) excede el stock disponible total (${stockDisponible})`,
+        error: 'Bad Request',
+      });
+    }
+
+    const pedidoRecurso = this.pedidoRecursoRepository.create({
+      pedidoId: id,
+      recursoId,
+      cantidad,
+      tipoId: recurso.tipoId,
+    });
+    await this.pedidoRecursoRepository.save(pedidoRecurso);
+
+    await this.historialService.registrarCambio(
+      id,
+      EventoPedido.CAMBIO_RECURSOS,
+      `Recursos actualizados: se agregó ${recurso.nombre} - cantidad: ${cantidad}.`,
     );
 
     return {

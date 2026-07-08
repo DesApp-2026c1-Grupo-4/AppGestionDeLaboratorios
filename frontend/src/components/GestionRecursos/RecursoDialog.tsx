@@ -243,7 +243,7 @@ export function RecursoDialog({ open, tipoId, recurso, onClose, onGuardar, susta
           label="Cantidad"
           value={cantidadSustancia}
           onChange={e => setCantidadSustancia(e.target.value)}
-          slotProps={{ htmlInput: { min: 0.25, step: 0.25 } }}
+          slotProps={{ htmlInput: { min: 0.01, step: 0.01 } }}
           sx={{ width: { xs: "100%", sm: 110 } }}
         />
         <Button
@@ -288,7 +288,7 @@ export function RecursoDialog({ open, tipoId, recurso, onClose, onGuardar, susta
                   const num = Number(draft);
                   if (num > 0) handleCambiarCantidadSustancia(i, num);
                 }}
-                slotProps={{ htmlInput: { min: 0.25, step: 0.25, style: { width: 90 } } }}
+                slotProps={{ htmlInput: { min: 0.01, step: 0.01, style: { width: 90 } } }}
                 sx={{ width: { xs: "100%", sm: 120 }, mr: 1, flexShrink: 0 }}
               />
               <IconButton edge="end" size="small" onClick={() => handleEliminarSustancia(i)} sx={{ flexShrink: 0, alignSelf: { xs: "flex-end", sm: "center" } }}>

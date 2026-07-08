@@ -1,19 +1,26 @@
 import { useMemo, useState, useEffect } from "react";
 import {
-  Alert,
   Box,
   Button,
   CircularProgress,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
   Paper,
   Stack,
   TextField,
   Typography,
   useTheme,
 } from "@mui/material";
+import { Add as AddIcon } from "@mui/icons-material";
 import { DeleteOutlined as DeleteIcon, SaveOutlined } from "@mui/icons-material";
 import { PrecisionManufacturingOutlined, Inventory2Outlined, ScienceOutlined } from "@mui/icons-material";
-import type { RecursoItem, VerificacionEquipo, VerificacionMaterial, VerificacionReactivo } from "../../types";
-import { formatearCantidad, sugerirRedondeoMultiplos } from "../../utils/formatearCantidad";
+import type { RecursoItem, VerificacionEquipo, VerificacionMaterial, VerificacionReactivo, RecursosAgrupados } from "../../types";
+import type { Recurso } from "../../services/api";
+import { ModalAgregarRecurso } from "../FormPedidoYEditarPedido/ModalAgregarRecurso";
+import { formatearCantidad } from "../../utils/formatearCantidad";
 
 interface RecursosEditablesProps {
   equiposIniciales: RecursoItem[];
@@ -25,26 +32,37 @@ interface RecursosEditablesProps {
     reactivos: VerificacionReactivo[];
   };
   stockPorRecurso?: Record<string, number>;
+  recursosAgrupados?: RecursosAgrupados | null;
+  equiposDisponiblesEdificio?: Recurso[];
   editable?: boolean;
   mensaje?: string;
   onGuardarCantidad: (section: "equipos" | "materiales" | "reactivos", itemId: string, cantidad: number) => Promise<{ éxito: boolean; mensaje: string }>;
   onEliminarRecurso: (section: "equipos" | "materiales" | "reactivos", itemId: string) => Promise<{ éxito: boolean; mensaje: string }>;
+  onAgregarRecurso: (section: "equipos" | "materiales" | "reactivos", recursoId: number, cantidad: number) => Promise<{ éxito: boolean; mensaje: string }>;
   onRecursosChange: (equipos: RecursoItem[], materiales: RecursoItem[], reactivos: RecursoItem[]) => void;
   onActualizarCantidadOriginal: (section: "equipos" | "materiales" | "reactivos", itemId: string, cantidad: number) => void;
   onHayCambiosSinGuardar: (hayCambios: boolean) => void;
+  onMostrarSnackbar: (mensaje: string, tipo: "success" | "error") => void;
 }
+
+type Section = "equipos" | "materiales" | "reactivos";
 
 export function RecursosEditables({
   equiposIniciales,
   materialesIniciales,
   reactivosIniciales,
   verificacion,
+  stockPorRecurso,
+  recursosAgrupados,
+  equiposDisponiblesEdificio,
   editable = true,
   onGuardarCantidad,
   onEliminarRecurso,
+  onAgregarRecurso,
   onRecursosChange,
   onActualizarCantidadOriginal,
   onHayCambiosSinGuardar,
+  onMostrarSnackbar,
 }: RecursosEditablesProps) {
   const theme = useTheme();
 
@@ -53,8 +71,15 @@ export function RecursosEditables({
   const [reactivos, setReactivos] = useState(reactivosIniciales);
   const [guardandoId, setGuardandoId] = useState<string | null>(null);
   const [sinGuardar, setSinGuardar] = useState<Set<string>>(new Set());
-  const [mensajePorItem, setMensajePorItem] = useState<Record<string, { tipo: "success" | "error"; mensaje: string }>>({});
   const [draftValues, setDraftValues] = useState<Record<string, string>>({});
+  const [confirmacionAbierta, setConfirmacionAbierta] = useState(false);
+  const [confirmacionTipo, setConfirmacionTipo] = useState<"guardar" | "eliminar" | null>(null);
+  const [confirmacionData, setConfirmacionData] = useState<{
+    section: Section;
+    itemId: string;
+    nombre: string;
+  } | null>(null);
+  const [sectionAgregando, setSectionAgregando] = useState<Section | null>(null);
 
   useEffect(() => {
     setEquipos(equiposIniciales);
@@ -62,6 +87,15 @@ export function RecursosEditables({
     setReactivos(reactivosIniciales);
     setDraftValues({});
   }, [equiposIniciales, materialesIniciales, reactivosIniciales]);
+
+  const stockPorRecursoNum = useMemo(() => {
+    if (!stockPorRecurso) return {};
+    const map: Record<number, number> = {};
+    for (const [key, val] of Object.entries(stockPorRecurso)) {
+      map[Number(key)] = val;
+    }
+    return map;
+  }, [stockPorRecurso]);
 
   const notifyChange = (newEquipos: RecursoItem[], newMateriales: RecursoItem[], newReactivos: RecursoItem[], itemId?: string, esCambio?: boolean) => {
     setEquipos(newEquipos);
@@ -82,7 +116,7 @@ export function RecursosEditables({
   };
 
   const handleCantidadChange = (
-    section: "equipos" | "materiales" | "reactivos",
+    section: Section,
     itemId: string,
     cantidad: number
   ) => {
@@ -107,16 +141,14 @@ export function RecursosEditables({
     }
   };
 
-  const handleRemoveItem = async (section: "equipos" | "materiales" | "reactivos", itemId: string) => {
-    const esUltimoRecursoOblicatorio = 
-      (section === "equipos" && equipos.length === 1) || 
-      (section === "materiales" && materiales.length === 1) ||
-      (section === "reactivos" && reactivos.length === 1);
+  const handleRemoveItem = async (section: Section, itemId: string) => {
+    const totalRecursos = equipos.length + materiales.length + reactivos.length;
+    const esUltimoRecurso = totalRecursos === 1;
 
-    if (esUltimoRecursoOblicatorio) {
+    if (esUltimoRecurso) {
       return { 
         éxito: false, 
-        mensaje: `No se puede eliminar el último ${section === "equipos" ? "equipo" : section === "materiales" ? "material" : "reactivo"}. El pedido debe tener al menos uno.` 
+        mensaje: "No se puede eliminar el único recurso del pedido. El pedido debe tener al menos un recurso." 
       };
     }
 
@@ -129,7 +161,30 @@ export function RecursosEditables({
     }
   };
 
-  const removeItemFromSection = (section: "equipos" | "materiales" | "reactivos", itemId: string) => {
+  const ejecutarGuardar = async (section: Section, item: RecursoItem, stockDisponible: number | undefined) => {
+    if (stockDisponible !== undefined && item.cantidad > stockDisponible) {
+      onMostrarSnackbar(`Cantidad solicitada (${formatearCantidad(item.cantidad)}) excede el stock disponible (${stockDisponible})`, "error");
+      return;
+    }
+    setGuardandoId(item.id);
+    try {
+      const resultado = await onGuardarCantidad(section, item.id, item.cantidad);
+      onMostrarSnackbar(resultado.mensaje, resultado.éxito ? "success" : "error");
+      if (resultado.éxito) {
+        onActualizarCantidadOriginal(section, item.id, item.cantidad);
+        const newSinGuardar = new Set(sinGuardar);
+        newSinGuardar.delete(item.id);
+        setSinGuardar(newSinGuardar);
+        onHayCambiosSinGuardar(newSinGuardar.size > 0);
+      }
+      setGuardandoId(null);
+    } catch (err) {
+      onMostrarSnackbar(err instanceof Error ? err.message : "Error al guardar", "error");
+      setGuardandoId(null);
+    }
+  };
+
+  const removeItemFromSection = (section: Section, itemId: string) => {
     const newSinGuardar = new Set(sinGuardar);
     newSinGuardar.delete(itemId);
     setSinGuardar(newSinGuardar);
@@ -149,14 +204,77 @@ export function RecursosEditables({
     }
   };
 
+  const handleConfirmarAccion = async () => {
+    if (!confirmacionData || !confirmacionTipo) return;
+    const { section, itemId, nombre } = confirmacionData;
+    setConfirmacionAbierta(false);
+
+    if (confirmacionTipo === "guardar") {
+      const item = [...equipos, ...materiales, ...reactivos].find((i) => i.id === itemId);
+      if (!item) return;
+      const verifItem = [...verificacion.equipos, ...verificacion.materiales, ...verificacion.reactivos].find((v) => String(v.id) === itemId);
+      const stockDisponible = verifItem
+        ? ("disponible" in verifItem
+            ? (verifItem as VerificacionEquipo).disponible
+            : (verifItem as VerificacionMaterial | VerificacionReactivo).stockActual)
+        : undefined;
+      await ejecutarGuardar(section, item, stockDisponible);
+    } else {
+      const resultado = await handleRemoveItem(section, itemId);
+      if (resultado.éxito) {
+        onMostrarSnackbar(`"${nombre}" eliminado correctamente.`, "success");
+        removeItemFromSection(section, itemId);
+      } else {
+        onMostrarSnackbar(resultado.mensaje, "error");
+      }
+    }
+    setConfirmacionData(null);
+    setConfirmacionTipo(null);
+  };
+
+  const handleAgregarRecurso = async (recurso: Recurso, cantidad: number) => {
+    if (!sectionAgregando) return;
+    const resultado = await onAgregarRecurso(sectionAgregando, recurso.id, cantidad);
+    onMostrarSnackbar(resultado.mensaje, resultado.éxito ? "success" : "error");
+    if (resultado.éxito) {
+      setSectionAgregando(null);
+    }
+  };
+
   const recursos = useMemo(
     () => [
-      { label: "Equipos", items: equipos, icon: <PrecisionManufacturingOutlined />, color: theme.palette.equipos.main, verif: verificacion.equipos },
-      { label: "Materiales", items: materiales, icon: <Inventory2Outlined />, color: theme.palette.materiales.main, verif: verificacion.materiales },
-      { label: "Reactivos", items: reactivos, icon: <ScienceOutlined />, color: theme.palette.reactivos.main, verif: verificacion.reactivos },
+      { label: "Equipos", items: equipos, icon: <PrecisionManufacturingOutlined />, color: theme.palette.equipos.main, verif: verificacion.equipos, section: "equipos" as Section },
+      { label: "Materiales", items: materiales, icon: <Inventory2Outlined />, color: theme.palette.materiales.main, verif: verificacion.materiales, section: "materiales" as Section },
+      { label: "Reactivos", items: reactivos, icon: <ScienceOutlined />, color: theme.palette.reactivos.main, verif: verificacion.reactivos, section: "reactivos" as Section },
     ],
     [equipos, materiales, reactivos, verificacion, theme]
   );
+
+  const recursosExistentesIds = useMemo(() => {
+    const ids = new Set<number>();
+    for (const item of [...equipos, ...materiales, ...reactivos]) {
+      ids.add(Number(item.id));
+    }
+    return ids;
+  }, [equipos, materiales, reactivos]);
+
+  const equiposIdsEnEdificio = useMemo(() => {
+    if (!equiposDisponiblesEdificio) return null;
+    return new Set(equiposDisponiblesEdificio.map(r => r.id));
+  }, [equiposDisponiblesEdificio]);
+
+  const recursosDisponiblesPorSeccion = useMemo(() => {
+    if (!recursosAgrupados) return { equipos: [] as Recurso[], materiales: [] as Recurso[], reactivos: [] as Recurso[] };
+    return {
+      equipos: recursosAgrupados.equipos.filter(r => {
+        if (recursosExistentesIds.has(r.id)) return false;
+        if (equiposIdsEnEdificio && !equiposIdsEnEdificio.has(r.id)) return false;
+        return true;
+      }),
+      materiales: recursosAgrupados.materiales.filter(r => !recursosExistentesIds.has(r.id)),
+      reactivos: recursosAgrupados.reactivos.filter(r => !recursosExistentesIds.has(r.id)),
+    };
+  }, [recursosAgrupados, recursosExistentesIds, equiposIdsEnEdificio]);
 
   return (
     <>
@@ -170,9 +288,9 @@ export function RecursosEditables({
           </Box>
 
           {recurso.items.length === 0 ? (
-            <Typography color="text.secondary">No hay ítems registrados.</Typography>
+            <Typography color="text.secondary" sx={{ mb: 2 }}>No hay ítems registrados.</Typography>
           ) : (
-            <Stack spacing={2}>
+            <Stack spacing={2} sx={{ mb: 2 }}>
               {recurso.items.map((item) => {
                 const verifItem = recurso.verif.find((v) => v && String(v.id) === item.id);
                 const suficiente = verifItem?.suficiente ?? true;
@@ -181,25 +299,23 @@ export function RecursosEditables({
                       ? (verifItem as VerificacionEquipo).disponible
                       : (verifItem as VerificacionMaterial | VerificacionReactivo).stockActual)
                   : undefined;
-                const section = recurso.label.toLowerCase() as "equipos" | "materiales" | "reactivos";
+                const section = recurso.section;
                 const esReactivo = section === "reactivos";
                 const tieneDraft = draftValues[item.id] !== undefined;
                 const valorDraft = tieneDraft ? draftValues[item.id] : null;
-                const esMultiploValido = !esReactivo || !tieneDraft || valorDraft === "" || Number(valorDraft) % 0.25 === 0;
                 const cantidadInvalida = stockDisponible !== undefined && (
-                  (tieneDraft && valorDraft !== "" && (Number(valorDraft) <= 0 || Number(valorDraft) > stockDisponible || (esReactivo && Number(valorDraft) % 0.25 !== 0))) ||
+                  (tieneDraft && valorDraft !== "" && (Number(valorDraft) <= 0 || Number(valorDraft) > stockDisponible)) ||
                   (!tieneDraft && (item.cantidad <= 0 || item.cantidad > stockDisponible))
                 );
-                const textoMultiplo = esReactivo && tieneDraft && valorDraft !== "" && Number(valorDraft) >= 0.25 && !esMultiploValido
-                  ? `La cantidad debe ser múltiplo de 0.25. ${sugerirRedondeoMultiplos(Number(valorDraft))}`
-                  : null;
+                const hayCambio = item.cantidad !== item.cantidadOriginal ||
+                  (tieneDraft && valorDraft !== "" && Number(valorDraft) !== item.cantidadOriginal);
                 const syncDraft = (id: string) => {
                   const draft = draftValues[id];
                   if (draft === undefined) return;
                   setDraftValues(prev => { const { [id]: _unused, ...rest } = prev; void _unused; return rest; });
                   if (draft === "") return;
                   const num = esReactivo ? parseFloat(draft) : parseInt(draft, 10);
-                  if (esReactivo ? num >= 0.25 : num >= 1) {
+                  if (esReactivo ? num >= 0.01 : num >= 1) {
                     handleCantidadChange(section, id, num);
                   }
                 };
@@ -264,135 +380,66 @@ export function RecursosEditables({
                       )}
                     </Box>
                     <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mt: 0.5 }}>
-                      <Button
-                        size="small"
-                        variant="outlined"
-                        startIcon={guardandoId === item.id ? <CircularProgress size={16} color="inherit" /> : <SaveOutlined fontSize="small" />}
-                        disabled={!editable || guardandoId === item.id || item.cantidad === item.cantidadOriginal}
-                        onClick={async () => {
-                          if (!editable) return;
-                          syncDraft(item.id);
-                          if (stockDisponible !== undefined && item.cantidad > stockDisponible) {
-                            setMensajePorItem(prev => ({
-                              ...prev,
-                              [item.id]: {
-                                tipo: "error",
-                                mensaje: `Cantidad solicitada (${formatearCantidad(item.cantidad)}) excede el stock disponible (${stockDisponible})`,
-                              }
-                            }));
-                            return;
-                          }
-                          setGuardandoId(item.id);
-                          try {
-                            const resultado = await onGuardarCantidad(
-                              recurso.label.toLowerCase() as "equipos" | "materiales" | "reactivos",
-                              item.id,
-                              item.cantidad
-                            );
-                            setMensajePorItem(prev => ({
-                              ...prev,
-                              [item.id]: {
-                                tipo: resultado.éxito ? "success" : "error",
-                                mensaje: resultado.mensaje
-                              }
-                            }));
-                            if (resultado.éxito) {
-                              onActualizarCantidadOriginal(
-                                recurso.label.toLowerCase() as "equipos" | "materiales" | "reactivos",
-                                item.id,
-                                item.cantidad
-                              );
-                              const newSinGuardar = new Set(sinGuardar);
-                              newSinGuardar.delete(item.id);
-                              setSinGuardar(newSinGuardar);
-                              onHayCambiosSinGuardar(newSinGuardar.size > 0);
-                            }
-                            setTimeout(() => {
-                              setGuardandoId(null);
-                              setMensajePorItem(prev => {
-                                const updated = { ...prev };
-                                delete updated[item.id];
-                                return updated;
+                      <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                        <Button
+                          size="small"
+                          variant="outlined"
+                          startIcon={guardandoId === item.id ? <CircularProgress size={16} color="inherit" /> : <SaveOutlined fontSize="small" />}
+                          disabled={!editable || guardandoId === item.id || !hayCambio}
+                          onClick={() => {
+                            if (!editable) return;
+                            syncDraft(item.id);
+                            setConfirmacionData({
+                              section: recurso.section,
+                              itemId: item.id,
+                              nombre: item.nombre,
+                            });
+                            setConfirmacionTipo("guardar");
+                            setConfirmacionAbierta(true);
+                          }}
+                          sx={{ textTransform: "none", bgcolor: 'white', borderColor: 'grey.300', fontWeight: 700 }}
+                        >
+                          Guardar cambio
+                        </Button>
+                        {hayCambio && (
+                          <Button
+                            size="small"
+                            variant="outlined"
+                            onClick={() => {
+                              setDraftValues(prev => {
+                                const { [item.id]: _, ...rest } = prev;
+                                return rest;
                               });
-                            }, 4000);
-                          } catch (err) {
-                            setMensajePorItem(prev => ({
-                              ...prev,
-                              [item.id]: {
-                                tipo: "error",
-                                mensaje: err instanceof Error ? err.message : "Error al guardar"
+                              if (item.cantidadOriginal !== undefined) {
+                                handleCantidadChange(section, item.id, item.cantidadOriginal);
                               }
-                            }));
-                            setGuardandoId(null);
-                            setTimeout(() => {
-                              setMensajePorItem(prev => {
-                                const updated = { ...prev };
-                                delete updated[item.id];
-                                return updated;
-                              });
-                            }, 5000);
-                          }
-                        }}
-                        sx={{ textTransform: "none", bgcolor: 'white', borderColor: 'grey.300', fontWeight: 700 }}
-                      >
-                        Guardar cambio
-                      </Button>
+                            }}
+                            sx={{ textTransform: "none", bgcolor: 'white', borderColor: 'grey.300' }}
+                          >
+                            Restablecer
+                          </Button>
+                        )}
+                      </Box>
 
                       {(() => {
-                          const esUltimoRecursoOblicatorio = 
-                            (recurso.label === "Equipos" && equipos.length === 1) || 
-                            (recurso.label === "Materiales" && materiales.length === 1) ||
-                            (recurso.label === "Reactivos" && reactivos.length === 1);
+                          const totalRecursos = equipos.length + materiales.length + reactivos.length;
+                          const esUltimoRecurso = totalRecursos === 1;
                           return (
                           <Button
                             size="small"
                             variant="outlined"
                             color="error"
                             startIcon={<DeleteIcon />}
-                            disabled={!editable || esUltimoRecursoOblicatorio}
-                            onClick={async () => {
+                            disabled={!editable || esUltimoRecurso}
+                            onClick={() => {
                               if (!editable) return;
-                              try {
-                                const section = recurso.label.toLowerCase() as "equipos" | "materiales" | "reactivos";
-                                const resultado = await handleRemoveItem(
-                                  section,
-                                  item.id
-                                );
-                                setMensajePorItem(prev => ({
-                                  ...prev,
-                                  [item.id]: {
-                                    tipo: resultado.éxito ? "success" : "error",
-                                    mensaje: resultado.mensaje
-                                  }
-                                }));
-
-                                setTimeout(() => {
-                                  setMensajePorItem(prev => {
-                                    const updated = { ...prev };
-                                    delete updated[item.id];
-                                    return updated;
-                                  });
-
-                                  if (resultado.éxito) {
-                                    removeItemFromSection(section, item.id);
-                                  }
-                                }, 4000);
-                              } catch (err) {
-                                setMensajePorItem(prev => ({
-                                  ...prev,
-                                  [item.id]: {
-                                    tipo: "error",
-                                    mensaje: err instanceof Error ? err.message : "Error al eliminar"
-                                  }
-                                }));
-                                setTimeout(() => {
-                                  setMensajePorItem(prev => {
-                                    const updated = { ...prev };
-                                    delete updated[item.id];
-                                    return updated;
-                                  });
-                                }, 5000);
-                              }
+                              setConfirmacionData({
+                                section: recurso.section,
+                                itemId: item.id,
+                                nombre: item.nombre,
+                              });
+                              setConfirmacionTipo("eliminar");
+                              setConfirmacionAbierta(true);
                             }}
                             sx={{ textTransform: "none", bgcolor: 'white' }}
                           >
@@ -401,23 +448,54 @@ export function RecursosEditables({
                           );
                         })()}
                     </Box>
-                    {textoMultiplo && (
-                      <Alert severity="error" sx={{ mt: 1 }}>
-                        <Typography variant="body2">{textoMultiplo}</Typography>
-                      </Alert>
-                    )}
-                    {mensajePorItem[item.id] && (
-                      <Alert severity={mensajePorItem[item.id].tipo} sx={{ mt: 1 }}>
-                        <Typography variant="body2">{mensajePorItem[item.id].mensaje}</Typography>
-                      </Alert>
-                    )}
                   </Box>
                 );
               })}
             </Stack>
           )}
+          {editable && (
+            <Button
+              size="small"
+              variant="outlined"
+              startIcon={<AddIcon />}
+              onClick={() => setSectionAgregando(recurso.section)}
+              sx={{ textTransform: "none", fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300' }}
+            >
+              Agregar {recurso.label.toLowerCase()}
+            </Button>
+          )}
         </Paper>
       ))}
+      {sectionAgregando && (
+        <ModalAgregarRecurso
+          open={!!sectionAgregando}
+          onClose={() => setSectionAgregando(null)}
+          onConfirm={handleAgregarRecurso}
+          titulo={sectionAgregando === "equipos" ? "equipo" : sectionAgregando === "materiales" ? "material" : "reactivo"}
+          recursosDisponibles={recursosDisponiblesPorSeccion[sectionAgregando]}
+          stockPorRecurso={stockPorRecursoNum}
+        />
+      )}
+      <Dialog open={confirmacionAbierta} onClose={() => setConfirmacionAbierta(false)}>
+        <DialogTitle>
+          {confirmacionTipo === "guardar" ? "Guardar cambio" : "Eliminar recurso"}
+        </DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            {confirmacionTipo === "guardar"
+              ? `¿Está seguro de que desea guardar el cambio de cantidad para "${confirmacionData?.nombre}"?`
+              : `¿Está seguro de que desea eliminar "${confirmacionData?.nombre}" del pedido?`}
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setConfirmacionAbierta(false)} sx={{ textTransform: "none", fontWeight: 700 }}>
+            Cancelar
+          </Button>
+          <Button onClick={handleConfirmarAccion} color={confirmacionTipo === "eliminar" ? "error" : "primary"} variant="contained" sx={{ textTransform: "none", fontWeight: 700 }}>
+            {confirmacionTipo === "guardar" ? "Guardar" : "Eliminar"}
+          </Button>
+        </DialogActions>
+      </Dialog>
     </>
   );
 }

@@ -1,8 +1,8 @@
 import { useMemo } from "react";
 import { Container, type SelectChangeEvent } from "@mui/material";
 import type { RefObject } from "react";
-import type { RecursoItem, VerificacionDisponibilidad, PersonalMantenimiento } from "../../types";
-import type { PedidoResponse } from "../../services/api";
+import type { RecursoItem, VerificacionDisponibilidad, PersonalMantenimiento, RecursosAgrupados } from "../../types";
+import type { PedidoResponse, Recurso } from "../../services/api";
 import { EncabezadoEvaluacionPedido } from "./EncabezadoEvaluacionPedido";
 import { ModalRestriccionAccion } from "./ModalRestriccionAccion";
 import { ModalErrorAprobacion } from "./ModalErrorAprobacion";
@@ -52,9 +52,13 @@ interface EvaluacionPedidoContenidoProps {
   onHayCambiosSinGuardarLaboratorio: (hayCambios: boolean) => void;
   onGuardarCantidad: (section: "equipos" | "materiales" | "reactivos", itemId: string, cantidad: number) => Promise<{ éxito: boolean; mensaje: string }>;
   onEliminarRecurso: (section: "equipos" | "materiales" | "reactivos", itemId: string) => Promise<{ éxito: boolean; mensaje: string }>;
+  onAgregarRecurso: (section: "equipos" | "materiales" | "reactivos", recursoId: number, cantidad: number) => Promise<{ éxito: boolean; mensaje: string }>;
+  recursosAgrupados: RecursosAgrupados | null;
+  equiposDisponiblesEdificio: Recurso[];
   onRecursosChange: (equipos: RecursoItem[], materiales: RecursoItem[], reactivos: RecursoItem[]) => void;
   onActualizarCantidadOriginal: (section: "equipos" | "materiales" | "reactivos", itemId: string, cantidad: number) => void;
   onHayCambiosSinGuardarRecursos: (hayCambios: boolean) => void;
+  onMostrarSnackbar: (mensaje: string, tipo: "success" | "error") => void;
   onJustificacionChange: (value: string) => void;
   onCerrarRestriccion: () => void;
   onCerrarValidacion: () => void;
@@ -98,9 +102,13 @@ export function EvaluacionPedidoContenido({
   onHayCambiosSinGuardarLaboratorio,
   onGuardarCantidad,
   onEliminarRecurso,
+  onAgregarRecurso,
+  recursosAgrupados,
+  equiposDisponiblesEdificio,
   onRecursosChange,
   onActualizarCantidadOriginal,
   onHayCambiosSinGuardarRecursos,
+  onMostrarSnackbar,
   onJustificacionChange,
   onCerrarRestriccion,
   onCerrarValidacion,
@@ -144,9 +152,13 @@ export function EvaluacionPedidoContenido({
         editable={editable}
         onGuardarCantidad={onGuardarCantidad}
         onEliminarRecurso={onEliminarRecurso}
+        onAgregarRecurso={onAgregarRecurso}
+        recursosAgrupados={recursosAgrupados}
+        equiposDisponiblesEdificio={equiposDisponiblesEdificio}
         onRecursosChange={onRecursosChange}
         onActualizarCantidadOriginal={onActualizarCantidadOriginal}
         onHayCambiosSinGuardar={onHayCambiosSinGuardarRecursos}
+        onMostrarSnackbar={onMostrarSnackbar}
       />
 
       <SeccionJustificacionEvaluacion

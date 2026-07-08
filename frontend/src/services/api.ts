@@ -146,6 +146,16 @@ export const apiPedidos = {
       `/pedidos/${id}/evaluacion/${tipo}/${recursoId}`
     ).then(r => r.data),
 
+  agregarRecursoEvaluacion: (
+    id: number,
+    recursoId: number,
+    cantidad: number,
+    tipo: 'equipos' | 'materiales' | 'reactivos'
+  ) =>
+    api.post<{ success: boolean; recurso: { id: number; nombre: string; cantidad: number } }>(
+      `/pedidos/${id}/evaluacion/${tipo}`, { recursoId, cantidad }
+    ).then(r => r.data),
+
   updateJustificacionEvaluacion: (id: number, justificacion: string) =>
     api.put<{ success: boolean; justificacion: string }>(
       `/pedidos/${id}/evaluacion/justificacion`, { justificacion }
