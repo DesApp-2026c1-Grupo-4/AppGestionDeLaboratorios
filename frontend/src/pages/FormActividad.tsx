@@ -267,7 +267,7 @@ export function FormActividad() {
       ].map((r) => ({
         recursoId: r.recursoId,
         tipoId: r.tipoId,
-        cantidad: r.cantidad,
+        cantidad: Number(r.cantidad),
       }));
 
       const payload = {
