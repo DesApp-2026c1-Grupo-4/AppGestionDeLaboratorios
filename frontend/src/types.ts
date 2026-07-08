@@ -642,6 +642,12 @@ export interface ActividadRecursoPayload {
   cantidad: number;
 }
 
+export interface RecursosPorEdificio {
+  equipos: Recurso[];
+  materiales: Recurso[];
+  reactivos: Recurso[];
+}
+
 export interface CreateActividadPayload {
   nombre: string;
   descripcion?: string;
