@@ -278,7 +278,7 @@ export function FormActividad() {
 
       const payload = {
         nombre: data.nombre,
-        descripcion: data.descripcion || undefined,
+        descripcion: data.descripcion || null,
         laboratorioId: data.laboratorioId,
         recursos,
       };

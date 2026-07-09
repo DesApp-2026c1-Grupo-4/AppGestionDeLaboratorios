@@ -650,14 +650,14 @@ export interface RecursosPorEdificio {
 
 export interface CreateActividadPayload {
   nombre: string;
-  descripcion?: string;
+  descripcion?: string | null;
   laboratorioId: number;
   recursos: ActividadRecursoPayload[];
 }
 
 export interface UpdateActividadPayload {
   nombre?: string;
-  descripcion?: string;
+  descripcion?: string | null;
   laboratorioId: number;
   recursos?: ActividadRecursoPayload[];
 }
