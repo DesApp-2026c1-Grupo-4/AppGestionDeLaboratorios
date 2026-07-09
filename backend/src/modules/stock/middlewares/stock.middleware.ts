@@ -11,6 +11,7 @@ import { Stock } from '../stock.entity';
 import { MovimientoStock } from '../movimiento-stock.entity';
 import { Recurso } from '../../recurso/recurso.entity';
 import { Pedido } from '../../pedido/pedido.entity';
+import { Equipo } from '../../equipo/equipo.entity';
 
 const ERROR_MESSAGES = {
   RECURSO_NO_EXISTE: 'El recurso no existe en el sistema',
@@ -211,6 +212,7 @@ export class ValidateStockExistsMiddleware implements NestMiddleware {
   constructor(
     @InjectRepository(Stock) private stockRepository: Repository<Stock>,
     @InjectRepository(Recurso) private recursoRepository: Repository<Recurso>,
+    @InjectRepository(Equipo) private equipoRepository: Repository<Equipo>,
   ) {}
 
   async use(req: Request, res: Response, next: NextFunction) {
@@ -228,8 +230,19 @@ export class ValidateStockExistsMiddleware implements NestMiddleware {
         where: { id: numericId },
         relations: ['tipo'],
       });
+      if (!recurso) {
+        return next();
+      }
+      if (recurso.tipo?.nombre?.toLowerCase() === 'equipo') {
+        const instanciasActivas = await this.equipoRepository.count({
+          where: { recursoId: numericId },
+        });
+        if (instanciasActivas === 0) {
+          return next();
+        }
+      }
       if (
-        recurso?.tipo?.nombre?.toLowerCase() === 'reactivo' &&
+        recurso.tipo?.nombre?.toLowerCase() === 'reactivo' &&
         recurso.requierePreparacion
       ) {
         return next();

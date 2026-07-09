@@ -1,12 +1,28 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsNumber,
   IsOptional,
   IsEnum,
   IsBoolean,
   IsNotEmpty,
+  IsString,
 } from 'class-validator';
+import { Type } from 'class-transformer';
 import { EstadoEquipo } from '../equipo.entity';
+
+export class QueryEquipoDto {
+  @ApiPropertyOptional({ description: 'Página para paginación', example: 1 })
+  @IsOptional()
+  @IsNumber()
+  @Type(() => Number)
+  page?: number;
+
+  @ApiPropertyOptional({ description: 'Límite de resultados', example: 10 })
+  @IsOptional()
+  @IsNumber()
+  @Type(() => Number)
+  limit?: number;
+}
 
 export class CreateEquipoDto {
   @ApiProperty({ description: 'ID del recurso asociado', example: 1 })

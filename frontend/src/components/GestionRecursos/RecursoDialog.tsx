@@ -156,8 +156,8 @@ export function RecursoDialog({ open, tipoId, recurso, onClose, onGuardar, susta
       onClose();
       mostrarSnackbar(isEdit ? "Recurso actualizado correctamente" : "Recurso creado correctamente", "success");
     } catch (error) {
-      console.error("Error al guardar:", error);
-      mostrarSnackbar("Error al guardar. Intentá de nuevo.", "error");
+      const mensaje = (error as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      mostrarSnackbar(mensaje || "Error al guardar. Intentá de nuevo.", "error");
     }
   };
 
@@ -186,7 +186,7 @@ export function RecursoDialog({ open, tipoId, recurso, onClose, onGuardar, susta
         error={touched.unidad && errors.unidad}
         helperText={touched.unidad && errors.unidad ? "Requerido" : ""}
       />
-      {tipoId !== "sustancia_basica" && (
+      {tipoId === "reactivo" && (
         <FormControlLabel
           control={
             <Switch
@@ -225,7 +225,7 @@ export function RecursoDialog({ open, tipoId, recurso, onClose, onGuardar, susta
       <Typography variant="caption" color="text.secondary">
         Seleccioná las sustancias básicas que componen este reactivo y la cantidad necesaria por unidad.
       </Typography>
-      <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} sx={{ alignItems: { xs: "stretch", sm: "flex-start" } }}>
+      <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} sx={{ alignItems: { xs: "stretch", sm: "flex-end" } }}>
         <Autocomplete
           options={sustanciasDisponibles}
           getOptionLabel={opt => opt.nombre}
@@ -251,7 +251,7 @@ export function RecursoDialog({ open, tipoId, recurso, onClose, onGuardar, susta
           size="small"
           onClick={handleAgregarSustancia}
           disabled={!selectedSustancia || !cantidadSustancia || Number(cantidadSustancia) <= 0}
-          sx={{ width: { xs: "100%", sm: "auto" } }}
+          sx={{ width: { xs: "100%", sm: "auto" }, height: 40 }}
         >
           Agregar
         </Button>

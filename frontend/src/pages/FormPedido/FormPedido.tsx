@@ -392,7 +392,7 @@ export function FormPedido() {
             const recursos = recursosPorSeccion[seccion.id];
 
             const disponibles = seccion.id === "equipo" 
-              ? equiposDisponibles.filter((r) => !equiposIdsEnUso.includes(r.id))
+              ? equiposDisponibles.filter((r) => !equiposIdsEnUso.includes(r.id) && (equiposStockPorRecurso[r.id] ?? 0) > 0)
               : seccion.id === "material"
               ? (recursosAgrupados?.materiales ?? []).filter((r) => !materialesIdsEnUso.includes(r.id))
               : (recursosAgrupados?.reactivos ?? []).filter((r) => !reactivosIdsEnUso.includes(r.id));

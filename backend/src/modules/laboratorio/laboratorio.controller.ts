@@ -6,14 +6,22 @@ import {
   Delete,
   Body,
   Param,
+  Query,
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBody } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBody,
+  ApiQuery,
+} from '@nestjs/swagger';
 import { LaboratorioService } from './laboratorio.service';
 import {
   CreateLaboratorioDto,
   UpdateLaboratorioDto,
+  QueryLaboratorioDto,
 } from './dto/laboratorio.dto';
 
 @ApiTags('Laboratorios')
@@ -22,28 +30,35 @@ export class LaboratorioController {
   constructor(private readonly laboratorioService: LaboratorioService) {}
 
   @Get()
-  @ApiOperation({ summary: 'Obtener todos los laboratorios' })
+  @ApiOperation({
+    summary: 'Obtener todos los laboratorios con paginación',
+  })
+  @ApiQuery({ name: 'page', required: false, type: Number, example: 1 })
+  @ApiQuery({ name: 'limit', required: false, type: Number, example: 10 })
   @ApiResponse({
     status: 200,
-    description: 'Lista de laboratorios',
+    description: 'Lista paginada de laboratorios',
     schema: {
-      type: 'array',
-      example: [
-        {
-          id: 1,
-          nombre: 'Laboratorio de Química 1',
-          capacidad: 30,
-          edificio: {
+      type: 'object',
+      example: {
+        data: [
+          {
             id: 1,
-            nombre: 'Edificio de Ciencias',
-            ubicacion: 'Campus Principal',
+            nombre: 'Laboratorio de Química 1',
+            capacidad: 30,
+            edificio: {
+              id: 1,
+              nombre: 'Edificio de Ciencias',
+              ubicacion: 'Campus Principal',
+            },
           },
-        },
-      ],
+        ],
+        meta: { total: 20, page: 1, limit: 10, totalPages: 2 },
+      },
     },
   })
-  findAll() {
-    return this.laboratorioService.findAll();
+  findAll(@Query() query: QueryLaboratorioDto) {
+    return this.laboratorioService.findAll(query);
   }
 
   @Get(':id')

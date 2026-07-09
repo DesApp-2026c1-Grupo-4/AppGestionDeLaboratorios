@@ -2,6 +2,7 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  ConflictException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -23,14 +24,30 @@ export class RecursoService {
     return result;
   }
 
-  async findAll(): Promise<Recurso[]> {
-    const recursos = await this.recursoRepository.find({
-      relations: ['tipo'],
-      order: { nombre: 'ASC' },
-    });
-    return recursos.map((r) =>
+  async findAll(query?: { page?: number; limit?: number }): Promise<{
+    data: Recurso[];
+    meta: { total: number; page: number; limit: number; totalPages: number };
+  }> {
+    const { page = 1, limit = 10 } = query || {};
+    const skip = (page - 1) * limit;
+
+    const [recursos, total] = await this.recursoRepository
+      .createQueryBuilder('recurso')
+      .leftJoinAndSelect('recurso.tipo', 'tipo')
+      .where('recurso.deletedAt IS NULL')
+      .skip(skip)
+      .take(limit)
+      .orderBy('recurso.nombre', 'ASC')
+      .getManyAndCount();
+
+    const data = recursos.map((r) =>
       this.excludeKeys(r, ['tipoId']),
     ) as unknown as Recurso[];
+
+    return {
+      data,
+      meta: { total, page, limit, totalPages: Math.ceil(total / limit) },
+    };
   }
 
   async findOne(id: number): Promise<Recurso | null> {
@@ -43,15 +60,44 @@ export class RecursoService {
   }
 
   async create(data: Partial<Recurso> & { tipoId: number }): Promise<Recurso> {
+    const existente = await this.recursoRepository.findOne({
+      where: { nombre: data.nombre },
+      withDeleted: true,
+    });
+    if (existente) {
+      throw new ConflictException(
+        `Ya existe un recurso con el nombre "${data.nombre}".`,
+      );
+    }
     const recurso = this.recursoRepository.create(data);
-    const saved = await this.recursoRepository.save(recurso);
-    return this.excludeKeys(saved, ['tipoId']) as unknown as Recurso;
+    try {
+      return await this.recursoRepository.save(recurso);
+    } catch (err: unknown) {
+      if ((err as { code?: string })?.code === '23505') {
+        throw new ConflictException(
+          `Ya existe un recurso con el nombre "${data.nombre}".`,
+        );
+      }
+      throw err;
+    }
   }
 
   async update(id: number, data: Partial<Recurso>): Promise<Recurso> {
     const entity = await this.findOne(id);
     if (!entity) {
       throw new NotFoundException(`Recurso con ID ${id} no encontrado`);
+    }
+
+    if (data.nombre && data.nombre !== entity.nombre) {
+      const existente = await this.recursoRepository.findOne({
+        where: { nombre: data.nombre },
+        withDeleted: true,
+      });
+      if (existente) {
+        throw new ConflictException(
+          `Ya existe un recurso con el nombre "${data.nombre}".`,
+        );
+      }
     }
 
     if (data.requierePreparacion === true) {

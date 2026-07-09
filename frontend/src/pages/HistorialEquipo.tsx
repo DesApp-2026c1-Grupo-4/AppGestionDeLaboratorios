@@ -177,7 +177,8 @@ export function HistorialEquipo() {
                   label={estadoLabelMap[equipo.estado] ?? equipo.estado}
                   size="small"
                   color={estadoColorMap[equipo.estado] ?? "default"}
-                  sx={{ borderRadius: 1.5, borderColor: 'grey.300' }}
+                  variant="outlined"
+                  sx={{ fontWeight: 700, borderRadius: 1.5, borderColor: 'grey.300' }}
                 />
               </Box>
             </Paper>
@@ -255,16 +256,16 @@ export function HistorialEquipo() {
       ) : (
         <>
           <Box sx={{ display: { xs: "none", sm: "block" } }}>
-            <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2, borderColor: 'grey.300' }}>
-              <Table size="small">
+            <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2, borderColor: 'grey.300', overflowX: 'auto' }}>
+              <Table size="small" sx={{ minWidth: 900 }}>
                 <TableHead>
-                  <TableRow sx={{ bgcolor: "grey.50" }}>
-                    <TableCell sx={{ fontWeight: 700, color: 'primary.main', textTransform: 'uppercase', fontSize: '0.75rem', whiteSpace: "nowrap" }}>Fecha</TableCell>
-                    <TableCell sx={{ fontWeight: 700, color: 'primary.main', textTransform: 'uppercase', fontSize: '0.75rem' }}>Estado nuevo</TableCell>
-                    <TableCell sx={{ fontWeight: 700, color: 'primary.main', textTransform: 'uppercase', fontSize: '0.75rem' }}>Tipo</TableCell>
-                    <TableCell sx={{ fontWeight: 700, color: 'primary.main', textTransform: 'uppercase', fontSize: '0.75rem' }}>Usos restantes</TableCell>
-                    <TableCell sx={{ fontWeight: 700, color: 'primary.main', textTransform: 'uppercase', fontSize: '0.75rem' }}>Pedido</TableCell>
-                    <TableCell sx={{ fontWeight: 700, color: 'primary.main', textTransform: 'uppercase', fontSize: '0.75rem' }}>Comentario</TableCell>
+                  <TableRow sx={{ bgcolor: "white", '& th': { borderBottom: '1px solid', borderBottomColor: 'grey.300' } }}>
+                    <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5, whiteSpace: "nowrap" }}>Fecha</TableCell>
+                    <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5 }}>Estado nuevo</TableCell>
+                    <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5 }}>Tipo</TableCell>
+                    <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5 }}>Usos restantes</TableCell>
+                    <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5 }}>Pedido</TableCell>
+                    <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5 }}>Comentario</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
@@ -287,7 +288,8 @@ export function HistorialEquipo() {
                           label={estadoLabelMap[h.estadoNuevo] ?? h.estadoNuevo}
                           size="small"
                           color={estadoColorMap[h.estadoNuevo] ?? "default"}
-                          sx={{ borderRadius: 1.5, borderColor: 'grey.300' }}
+                          variant="outlined"
+                          sx={{ fontWeight: 700, borderRadius: 1.5, borderColor: 'grey.300' }}
                         />
                       </TableCell>
                       <TableCell>
@@ -297,8 +299,8 @@ export function HistorialEquipo() {
                             size="small"
                             color={tipoColorMap[h.tipo] ?? "default"}
                             variant="outlined"
-                            sx={{ fontWeight: 500, borderRadius: 1.5, borderColor: 'grey.300' }}
-                          />
+sx={{ fontWeight: 700, borderRadius: 1.5, borderColor: 'grey.300' }}
+                        />
                         ) : (
                           <Typography variant="body2" color="text.disabled">—</Typography>
                         )}
@@ -310,7 +312,14 @@ export function HistorialEquipo() {
                       </TableCell>
                       <TableCell>
                         {h.pedidoId != null ? (
-                          <Chip label={`#${h.pedidoId}`} size="small" variant="outlined" sx={{ borderRadius: 1.5, borderColor: 'grey.300' }} />
+                          <Chip
+                            label={`#${h.pedidoId}`}
+                            size="small"
+                            variant="outlined"
+                            clickable
+                            onClick={() => navigate(`/pedidos/${h.pedidoId}`)}
+                            sx={{ fontWeight: 700, borderRadius: 1.5, borderColor: 'grey.300' }}
+                          />
                         ) : (
                           <Typography variant="body2" color="text.disabled">—</Typography>
                         )}
@@ -329,18 +338,23 @@ export function HistorialEquipo() {
 
           <Box sx={{ display: { xs: "flex", sm: "none" }, flexDirection: "column", gap: 1.5 }}>
             {historialFiltrado.map((h) => (
-              <Paper key={h.id} variant="outlined" sx={{ p: 2, borderRadius: 2, borderColor: 'grey.300' }}>
-                <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", mb: 1 }}>
-                  <Typography variant="caption" color="text.secondary">
-                    {new Date(h.createdAt).toLocaleString("es-AR", {
-                      day: "2-digit",
-                      month: "2-digit",
-                      year: "numeric",
-                      hour: "2-digit",
-                      minute: "2-digit",
-                      hour12: false,
-                    })}
-                  </Typography>
+              <Paper key={h.id} variant="outlined" sx={{ p: 2, borderRadius: 2, borderColor: 'grey.300', boxShadow: 'none' }}>
+                <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 1, mb: 1.25 }}>
+                  <Box sx={{ minWidth: 0 }}>
+                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                      Fecha
+                    </Typography>
+                    <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                      {new Date(h.createdAt).toLocaleString("es-AR", {
+                        day: "2-digit",
+                        month: "2-digit",
+                        year: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                        hour12: false,
+                      })}
+                    </Typography>
+                  </Box>
                   <Chip
                     label={estadoLabelMap[h.estadoNuevo] ?? h.estadoNuevo}
                     size="small"
@@ -348,30 +362,59 @@ export function HistorialEquipo() {
                     sx={{ borderRadius: 1.5, borderColor: 'grey.300' }}
                   />
                 </Box>
-                <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, alignItems: "center", mb: 0.5 }}>
-                  {h.tipo ? (
-                    <Chip
-                      label={tipoLabelMap[h.tipo] ?? h.tipo}
-                      size="small"
-                      color={tipoColorMap[h.tipo] ?? "default"}
-                      variant="outlined"
-                      sx={{ fontWeight: 500, borderRadius: 1.5, borderColor: 'grey.300' }}
-                    />
-                  ) : null}
-                  {h.usosRestantes != null && (
-                    <Typography variant="caption" color="text.secondary">
-                      Usos: {h.usosRestantes}
+                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1 }}>
+                  <Paper variant="outlined" sx={{ p: 1.25, borderRadius: 1.5, borderColor: 'grey.300', bgcolor: 'grey.50' }}>
+                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                      Tipo
                     </Typography>
-                  )}
-                  {h.pedidoId != null && (
-                    <Chip label={`Pedido #${h.pedidoId}`} size="small" variant="outlined" sx={{ borderRadius: 1.5, borderColor: 'grey.300' }} />
+                    {h.tipo ? (
+                      <Chip
+                        label={tipoLabelMap[h.tipo] ?? h.tipo}
+                        size="small"
+                        color={tipoColorMap[h.tipo] ?? "default"}
+                        variant="outlined"
+                        sx={{ mt: 0.5, fontWeight: 500, borderRadius: 1.5, borderColor: 'grey.300' }}
+                      />
+                    ) : (
+                      <Typography variant="body2" color="text.disabled" sx={{ mt: 0.5 }}>—</Typography>
+                    )}
+                  </Paper>
+                  <Paper variant="outlined" sx={{ p: 1.25, borderRadius: 1.5, borderColor: 'grey.300', bgcolor: 'grey.50' }}>
+                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                      Pedido
+                    </Typography>
+                    {h.pedidoId != null ? (
+                      <Chip
+                        label={`#${h.pedidoId}`}
+                        size="small"
+                        variant="outlined"
+                        clickable
+                        onClick={() => navigate(`/pedidos/${h.pedidoId}`)}
+                        sx={{ mt: 0.5, fontWeight: 700, borderRadius: 1.5, borderColor: 'grey.300', alignSelf: 'flex-start' }}
+                      />
+                    ) : (
+                      <Typography variant="body2" color="text.disabled" sx={{ mt: 0.5 }}>—</Typography>
+                    )}
+                  </Paper>
+                  <Paper variant="outlined" sx={{ p: 1.25, borderRadius: 1.5, borderColor: 'grey.300', bgcolor: 'grey.50', gridColumn: '1 / -1' }}>
+                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                      Usos restantes
+                    </Typography>
+                    <Typography variant="body2" sx={{ fontWeight: 700, mt: 0.5 }}>
+                      {h.usosRestantes != null ? h.usosRestantes : "—"}
+                    </Typography>
+                  </Paper>
+                  {h.comentario && (
+                    <Paper variant="outlined" sx={{ p: 1.25, borderRadius: 1.5, borderColor: 'grey.300', bgcolor: 'grey.50', gridColumn: '1 / -1' }}>
+                      <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                        Comentario
+                      </Typography>
+                      <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, wordBreak: "break-word" }}>
+                        {h.comentario}
+                      </Typography>
+                    </Paper>
                   )}
                 </Box>
-                {h.comentario && (
-                  <Typography variant="body2" color="text.secondary" sx={{ wordBreak: "break-word" }}>
-                    {h.comentario}
-                  </Typography>
-                )}
               </Paper>
             ))}
           </Box>

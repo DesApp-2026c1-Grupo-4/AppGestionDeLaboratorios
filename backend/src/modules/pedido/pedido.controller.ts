@@ -488,7 +488,10 @@ export class PedidoController {
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Agregar un equipo al pedido en evaluación' })
   @ApiResponse({ status: 201, description: 'Equipo agregado' })
-  @ApiResponse({ status: 400, description: 'Error de validación o recurso duplicado' })
+  @ApiResponse({
+    status: 400,
+    description: 'Error de validación o recurso duplicado',
+  })
   @ApiResponse({ status: 404, description: 'Pedido o recurso no encontrado' })
   @ApiBody({ type: AgregarRecursoEvaluacionDto })
   agregarEquipo(
@@ -507,7 +510,10 @@ export class PedidoController {
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Agregar un material al pedido en evaluación' })
   @ApiResponse({ status: 201, description: 'Material agregado' })
-  @ApiResponse({ status: 400, description: 'Error de validación o recurso duplicado' })
+  @ApiResponse({
+    status: 400,
+    description: 'Error de validación o recurso duplicado',
+  })
   @ApiResponse({ status: 404, description: 'Pedido o recurso no encontrado' })
   @ApiBody({ type: AgregarRecursoEvaluacionDto })
   agregarMaterial(
@@ -526,7 +532,10 @@ export class PedidoController {
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Agregar un reactivo al pedido en evaluación' })
   @ApiResponse({ status: 201, description: 'Reactivo agregado' })
-  @ApiResponse({ status: 400, description: 'Error de validación o recurso duplicado' })
+  @ApiResponse({
+    status: 400,
+    description: 'Error de validación o recurso duplicado',
+  })
   @ApiResponse({ status: 404, description: 'Pedido o recurso no encontrado' })
   @ApiBody({ type: AgregarRecursoEvaluacionDto })
   agregarReactivo(

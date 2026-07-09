@@ -20,7 +20,7 @@ export class Recurso {
   id!: number;
 
   @ApiProperty({ description: 'Nombre del recurso' })
-  @Column({ length: 255 })
+  @Column({ length: 255, unique: true })
   nombre!: string;
 
   @ApiProperty({ description: 'ID del tipo de recurso' })

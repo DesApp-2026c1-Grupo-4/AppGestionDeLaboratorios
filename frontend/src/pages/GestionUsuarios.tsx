@@ -18,6 +18,8 @@ import {
   CircularProgress,
   IconButton,
   Tooltip,
+  useMediaQuery,
+  useTheme,
 } from "@mui/material";
 import AddIcon from "@mui/icons-material/AddOutlined";
 import EditIcon from "@mui/icons-material/EditOutlined";
@@ -30,6 +32,7 @@ import { useState, useEffect, useMemo, useRef } from "react";
 import { apiUsuarios } from "../services/api";
 import { UserFormDialog, FiltroUsuariosDialog, OrdenarUsuariosDialog } from "../components/UserManagement";
 import type { UsuarioSortField, UsuarioSortDirection, UsuarioSortConfig } from "../components/UserManagement/OrdenarUsuariosDialog";
+import { PaginationControls } from "../components/GestionRecursos/PaginationControls";
 import { useSnackbar } from "../hooks/useSnackbar";
 import type { UsuarioAdmin, CreateUsuarioPayload } from "../types";
 
@@ -64,6 +67,15 @@ export function GestionUsuarios() {
   const [statusTarget, setStatusTarget] = useState<UsuarioAdmin | null>(null);
 
   const lastActiveRef = useRef<HTMLElement | null>(null);
+
+  const isMobile = useMediaQuery(useTheme().breakpoints.down("sm"));
+
+  const [page, setPage] = useState(() => {
+    try { const v = localStorage.getItem("gestionUsuarios_page"); return v ? Number(v) : 1; } catch { return 1; }
+  });
+  const [rowsPerPage, setRowsPerPage] = useState(() => {
+    try { const v = localStorage.getItem("gestionUsuarios_rowsPerPage"); return v ? Number(v) : 10; } catch { return 10; }
+  });
 
   const hayFiltrosActivos = !!filtroRol || !!filtroEstado;
   const haySortActivo = sortField !== "creadoEn" || sortDirection !== "asc";
@@ -128,6 +140,20 @@ export function GestionUsuarios() {
     return sorted;
   }, [filtrados, sortField, sortDirection]);
 
+  const paginados = useMemo(() => {
+    const start = (page - 1) * rowsPerPage;
+    return ordenados.slice(start, start + rowsPerPage);
+  }, [ordenados, page, rowsPerPage]);
+
+  useEffect(() => {
+    if (page > Math.ceil(ordenados.length / rowsPerPage) && ordenados.length > 0) {
+      setPage(1);
+    }
+  }, [ordenados.length, rowsPerPage, page]);
+
+  useEffect(() => { try { localStorage.setItem("gestionUsuarios_page", String(page)); } catch {} }, [page]);
+  useEffect(() => { try { localStorage.setItem("gestionUsuarios_rowsPerPage", String(rowsPerPage)); } catch {} }, [rowsPerPage]);
+
   async function handleCrear(data: Parameters<typeof apiUsuarios.create>[0]) {
     try {
       const nuevo = await apiUsuarios.create(data);
@@ -171,11 +197,13 @@ export function GestionUsuarios() {
   }
 
   const handleAbrirFiltros = () => {
+    (document.activeElement as HTMLElement | null)?.blur();
     lastActiveRef.current = document.activeElement as HTMLElement | null;
     setFilterModalOpen(true);
   };
 
   const handleAbrirSort = () => {
+    (document.activeElement as HTMLElement | null)?.blur();
     lastActiveRef.current = document.activeElement as HTMLElement | null;
     setSortModalOpen(true);
   };
@@ -191,24 +219,24 @@ export function GestionUsuarios() {
     <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
       <Table size="small">
         <TableHead>
-          <TableRow sx={{ bgcolor: "grey.50" }}>
-            <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }}>Nombre</TableCell>
-            <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }}>Apellido</TableCell>
-            <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }}>Email</TableCell>
-            <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }}>Rol</TableCell>
-            <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }}>Estado</TableCell>
-            <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }}>Acciones</TableCell>
+          <TableRow sx={{ bgcolor: "white", '& th': { borderBottom: '1px solid', borderBottomColor: 'grey.300' } }}>
+            <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5 }}>Nombre</TableCell>
+            <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5 }}>Apellido</TableCell>
+            <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5 }}>Email</TableCell>
+            <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5 }}>Rol</TableCell>
+            <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5 }}>Estado</TableCell>
+            <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5 }}>Acciones</TableCell>
           </TableRow>
         </TableHead>
         <TableBody>
-          {ordenados.length === 0 ? (
+          {paginados.length === 0 ? (
             <TableRow>
               <TableCell colSpan={6} sx={{ textAlign: "center", py: 4, color: "text.secondary" }}>
                 No se encontraron usuarios
               </TableCell>
             </TableRow>
           ) : (
-            ordenados.map((user) => (
+            paginados.map((user) => (
               <TableRow
                 key={user.id}
                 hover
@@ -231,12 +259,12 @@ export function GestionUsuarios() {
                 </TableCell>
                 <TableCell>
                   <Tooltip title="Editar">
-                    <IconButton size="small" onClick={() => { setEditUser(user); setFormOpen(true); }}>
+                    <IconButton size="small" onClick={() => { (document.activeElement as HTMLElement | null)?.blur(); setEditUser(user); setFormOpen(true); }}>
                       <EditIcon fontSize="small" sx={{ color: 'secondary.main' }} />
                     </IconButton>
                   </Tooltip>
                   <Tooltip title={user.activo ? "Desactivar" : "Activar"}>
-                    <IconButton size="small" onClick={() => { setStatusTarget(user); setStatusDialogOpen(true); }}>
+                    <IconButton size="small" onClick={() => { (document.activeElement as HTMLElement | null)?.blur(); setStatusTarget(user); setStatusDialogOpen(true); }}>
                       {user.activo ? <VisibilityOffIcon fontSize="small" sx={{ color: 'error.main' }} /> : <VisibilityIcon fontSize="small" sx={{ color: 'error.main' }} />}
                     </IconButton>
                   </Tooltip>
@@ -250,50 +278,51 @@ export function GestionUsuarios() {
   );
 
   const mobileCards = (
-    <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
-      {ordenados.length === 0 ? (
-        <Typography sx={{ textAlign: "center", py: 4, color: "text.secondary" }}>
+    <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
+      {paginados.length === 0 ? (
+        <Paper variant="outlined" sx={{ p: 3, textAlign: "center", color: "text.secondary", borderRadius: 2, borderColor: 'grey.300' }}>
           No se encontraron usuarios
-        </Typography>
+        </Paper>
       ) : (
-        ordenados.map((user) => (
-          <Paper key={user.id} variant="outlined" sx={{ p: 2, borderRadius: 1.5 }}>
-            <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
-              <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <Typography variant="body2" color="text.secondary" sx={{ fontWeight: "bold" }}>
-                  {user.apellido}, {user.nombre}
-                </Typography>
-                <Box sx={{ display: "flex", gap: 0.5 }}>
-                  <Tooltip title="Editar">
-                    <IconButton size="small" onClick={() => { setEditUser(user); setFormOpen(true); }}>
-                      <EditIcon fontSize="small" sx={{ color: 'secondary.main' }} />
-                    </IconButton>
-                  </Tooltip>
-                  <Tooltip title={user.activo ? "Desactivar" : "Activar"}>
-                    <IconButton size="small" onClick={() => { setStatusTarget(user); setStatusDialogOpen(true); }}>
-                      {user.activo ? <VisibilityOffIcon fontSize="small" sx={{ color: 'error.main' }} /> : <VisibilityIcon fontSize="small" sx={{ color: 'error.main' }} />}
-                    </IconButton>
-                  </Tooltip>
-                </Box>
+        paginados.map((user) => (
+          <Paper key={user.id} variant="outlined" sx={{ p: 2, borderRadius: 2, borderColor: 'grey.300', boxShadow: 'none' }}>
+            <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 1, mb: 1.25 }}>
+              <Box sx={{ minWidth: 0 }}>
+                <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>Nombre</Typography>
+                <Typography variant="body2" sx={{ fontWeight: 700 }}>{user.apellido}, {user.nombre}</Typography>
               </Box>
-              <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1 }}>
-                <Box>
-                  <Typography variant="caption" color="text.secondary">Email</Typography>
-                  <Typography variant="body2">{user.email}</Typography>
-                </Box>
-                <Box>
-                  <Typography variant="caption" color="text.secondary">Rol</Typography>
-                  <Typography variant="body2">{user.rol}</Typography>
-                </Box>
-                <Box>
-                  <Typography variant="caption" color="text.secondary">Estado</Typography>
-                  <Chip
-                    label={user.activo ? "Activo" : "Inactivo"}
-                    color={user.activo ? "success" : "error"}
-                    size="small"
-                  />
-                </Box>
+              <Box sx={{ display: "flex", gap: 0.25, flexShrink: 0 }}>
+                <Tooltip title="Editar">
+                  <IconButton size="small" color="primary" onClick={() => { (document.activeElement as HTMLElement | null)?.blur(); setEditUser(user); setFormOpen(true); }}>
+                    <EditIcon fontSize="small" />
+                  </IconButton>
+                </Tooltip>
+                <Tooltip title={user.activo ? "Desactivar" : "Activar"}>
+                  <IconButton size="small" color="error" onClick={() => { (document.activeElement as HTMLElement | null)?.blur(); setStatusTarget(user); setStatusDialogOpen(true); }}>
+                    {user.activo ? <VisibilityOffIcon fontSize="small" /> : <VisibilityIcon fontSize="small" />}
+                  </IconButton>
+                </Tooltip>
               </Box>
+            </Box>
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1 }}>
+              <Paper variant="outlined" sx={{ p: 1.25, borderRadius: 1.5, borderColor: 'grey.300', bgcolor: 'grey.50', gridColumn: '1 / -1' }}>
+                <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>Email</Typography>
+                <Typography variant="body2" sx={{ fontWeight: 700, mt: 0.5 }}>{user.email}</Typography>
+              </Paper>
+              <Paper variant="outlined" sx={{ p: 1.25, borderRadius: 1.5, borderColor: 'grey.300', bgcolor: 'grey.50' }}>
+                <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>Rol</Typography>
+                <Chip label={user.rol} size="small" color="primary" variant="outlined" sx={{ mt: 0.5, fontWeight: 700, borderRadius: 1.5 }} />
+              </Paper>
+              <Paper variant="outlined" sx={{ p: 1.25, borderRadius: 1.5, borderColor: 'grey.300', bgcolor: 'grey.50' }}>
+                <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>Estado</Typography>
+                <Chip
+                  label={user.activo ? "Activo" : "Inactivo"}
+                  color={user.activo ? "success" : "error"}
+                  size="small"
+                  variant="outlined"
+                  sx={{ mt: 0.5, fontWeight: 700, borderRadius: 1.5 }}
+                />
+              </Paper>
             </Box>
           </Paper>
         ))
@@ -397,12 +426,10 @@ export function GestionUsuarios() {
         </Box>
       )}
 
-      <Box sx={{ display: { xs: "none", md: "block" } }}>
-        {desktopTable}
-      </Box>
-      <Box sx={{ display: { xs: "block", md: "none" } }}>
-        {mobileCards}
-      </Box>
+      {!isMobile && desktopTable}
+      {!isMobile && <PaginationControls count={ordenados.length} page={page} rowsPerPage={rowsPerPage} onPageChange={setPage} onRowsPerPageChange={setRowsPerPage} label="Usuarios por página" />}
+      {isMobile && mobileCards}
+      {isMobile && <PaginationControls count={ordenados.length} page={page} rowsPerPage={rowsPerPage} onPageChange={setPage} onRowsPerPageChange={setRowsPerPage} label="Usuarios por página" />}
 
       <UserFormDialog
         open={formOpen}
@@ -417,7 +444,7 @@ export function GestionUsuarios() {
       <FiltroUsuariosDialog
         key={`${filterModalOpen}-${filtroRol}-${filtroEstado}`}
         open={filterModalOpen}
-        onClose={() => setFilterModalOpen(false)}
+        onClose={() => { (document.activeElement as HTMLElement | null)?.blur(); setFilterModalOpen(false); }}
         onApply={(rol, estado) => { setFiltroRol(rol ?? ""); setFiltroEstado(estado ?? ""); setFilterModalOpen(false); }}
         onClear={() => { setFiltroRol(""); setFiltroEstado(""); }}
         initialRol={filtroRol}
@@ -428,7 +455,7 @@ export function GestionUsuarios() {
       <OrdenarUsuariosDialog
         key={`sort-${sortField}-${sortDirection}`}
         open={sortModalOpen}
-        onClose={() => setSortModalOpen(false)}
+        onClose={() => { (document.activeElement as HTMLElement | null)?.blur(); setSortModalOpen(false); }}
         onApply={(config: UsuarioSortConfig) => { setSortField(config.field); setSortDirection(config.direction); setSortModalOpen(false); }}
         onClear={() => { setSortField("creadoEn"); setSortDirection("asc"); }}
         initialField={sortField}

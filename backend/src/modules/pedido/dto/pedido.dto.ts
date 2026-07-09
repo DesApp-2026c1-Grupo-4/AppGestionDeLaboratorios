@@ -304,8 +304,7 @@ export class AgregarRecursoEvaluacionDto {
 
 export class UpdateCantidadRecursoDto {
   @ApiProperty({
-    description:
-      'Nueva cantidad (debe ser mayor a 0)',
+    description: 'Nueva cantidad (debe ser mayor a 0)',
     example: 5,
   })
   @IsNumber()

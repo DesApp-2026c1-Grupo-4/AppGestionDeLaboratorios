@@ -1,5 +1,20 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsString, IsNumber, IsOptional, IsBoolean } from 'class-validator';
+import { Type } from 'class-transformer';
+
+export class QueryRecursoDto {
+  @ApiPropertyOptional({ description: 'Página para paginación', example: 1 })
+  @IsOptional()
+  @IsNumber()
+  @Type(() => Number)
+  page?: number;
+
+  @ApiPropertyOptional({ description: 'Límite de resultados', example: 10 })
+  @IsOptional()
+  @IsNumber()
+  @Type(() => Number)
+  limit?: number;
+}
 
 export class CreateRecursoDto {
   @ApiProperty({ description: 'Nombre del recurso', example: 'Microscopio' })

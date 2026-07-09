@@ -19,7 +19,11 @@ export function EdificioDialog({ open, edificio, onClose, onGuardar }: EdificioD
   const lastActiveRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
-    if (open && !wasOpen.current) lastActiveRef.current = document.activeElement as HTMLElement | null;
+    if (open && !wasOpen.current) {
+      const active = document.activeElement as HTMLElement | null;
+      if (active) active.blur();
+      lastActiveRef.current = active;
+    }
   }, [open]);
 
   useEffect(() => {

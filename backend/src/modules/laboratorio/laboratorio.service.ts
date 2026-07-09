@@ -16,12 +16,26 @@ export class LaboratorioService {
     return result;
   }
 
-  async findAll(): Promise<Laboratorio[]> {
-    const labs = await this.laboratorioRepository.find({
-      relations: ['edificio'],
-      order: { nombre: 'ASC' },
-    });
-    return labs.map((l) => this.excludeKeys(l, ['edificioId']));
+  async findAll(query?: { page?: number; limit?: number }): Promise<{
+    data: Laboratorio[];
+    meta: { total: number; page: number; limit: number; totalPages: number };
+  }> {
+    const { page = 1, limit = 10 } = query || {};
+    const skip = (page - 1) * limit;
+
+    const [labs, total] = await this.laboratorioRepository
+      .createQueryBuilder('laboratorio')
+      .leftJoinAndSelect('laboratorio.edificio', 'edificio')
+      .skip(skip)
+      .take(limit)
+      .orderBy('laboratorio.nombre', 'ASC')
+      .getManyAndCount();
+
+    const data = labs.map((l) => this.excludeKeys(l, ['edificioId']));
+    return {
+      data,
+      meta: { total, page, limit, totalPages: Math.ceil(total / limit) },
+    };
   }
 
   async findOne(id: number): Promise<Laboratorio | null> {

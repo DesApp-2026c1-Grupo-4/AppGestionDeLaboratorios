@@ -501,19 +501,20 @@ export class StockService {
     if (edificioId !== undefined) {
       where.edificioId = edificioId;
     }
-    const [stocks, recurso] = await Promise.all([
-      this.stockRepository.find({
-        where,
-        relations: ['recurso', 'recurso.tipo', 'edificio'],
-      }),
-      this.recursoRepository.findOne({
-        where: { id: recursoId },
-        relations: ['tipo'],
-      }),
-    ]);
+    const stocks = await this.stockRepository.find({
+      where,
+      relations: ['recurso', 'recurso.tipo', 'edificio'],
+    });
 
+    const stocksActivos = stocks.filter((s) => s.recurso !== null);
+
+    if (stocksActivos.length === 0) {
+      return [];
+    }
+
+    const recurso = stocksActivos[0].recurso;
     if (
-      recurso?.tipo?.nombre?.toLowerCase() === 'reactivo' &&
+      recurso.tipo?.nombre?.toLowerCase() === 'reactivo' &&
       recurso.requierePreparacion
     ) {
       const vinculos = await this.reactivoSustanciaRepository.find({
@@ -551,25 +552,20 @@ export class StockService {
       ];
     }
 
-    if (stocks.length === 0) {
-      return [];
-    }
-    return stocks.map((s) => ({
+    return stocksActivos.map((s) => ({
       recursoId: s.recursoId,
       edificioId: s.edificioId,
       cantidadActual: Number(s.cantidadActual),
       edificio: s.edificio
         ? { id: s.edificio.id, nombre: s.edificio.nombre }
         : undefined,
-      recurso: s.recurso
-        ? {
-            id: s.recurso.id,
-            nombre: s.recurso.nombre,
-            tipo: s.recurso.tipo
-              ? { id: s.recurso.tipo.id, nombre: s.recurso.tipo.nombre }
-              : undefined,
-          }
-        : undefined,
+      recurso: {
+        id: s.recurso.id,
+        nombre: s.recurso.nombre,
+        tipo: s.recurso.tipo
+          ? { id: s.recurso.tipo.id, nombre: s.recurso.tipo.nombre }
+          : undefined,
+      },
     }));
   }
 
@@ -578,8 +574,9 @@ export class StockService {
       relations: ['recurso', 'recurso.tipo'],
     });
 
+    const stocksActivos = stocks.filter((s) => s.recurso !== null);
     const grouped = new Map<number, StockGroupedItem>();
-    for (const s of stocks) {
+    for (const s of stocksActivos) {
       const existing = grouped.get(s.recursoId);
       if (existing) {
         existing.cantidadActual += Number(s.cantidadActual);
@@ -795,6 +792,7 @@ export class StockService {
       relations: ['recurso', 'recurso.tipo'],
     });
 
+    const stocksActivos = stocks.filter((s) => s.recurso !== null);
     const grouped = new Map<
       number,
       {
@@ -804,7 +802,7 @@ export class StockService {
         tipo: string;
       }
     >();
-    for (const stock of stocks) {
+    for (const stock of stocksActivos) {
       const existing = grouped.get(stock.recursoId);
       if (existing) {
         existing.cantidadActual += Number(stock.cantidadActual);

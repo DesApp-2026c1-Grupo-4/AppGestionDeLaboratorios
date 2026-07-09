@@ -65,15 +65,11 @@ export class PedidoService {
 
   private excludePedidoKeys(
     pedido: Pedido,
-  ): Omit<
-    Pedido,
-    'docenteId' | 'laboratorioId' | 'actividadId' | 'personalMantenimientoId'
-  > {
+  ): Omit<Pedido, 'docenteId' | 'laboratorioId' | 'actividadId'> {
     return this.excludeKeys(pedido, [
       'docenteId',
       'laboratorioId',
       'actividadId',
-      'personalMantenimientoId',
     ]);
   }
 

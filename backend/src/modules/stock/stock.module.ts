@@ -2,6 +2,7 @@ import { Module, MiddlewareConsumer, RequestMethod } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { Stock } from './stock.entity';
 import { MovimientoStock } from './movimiento-stock.entity';
+import { Equipo } from '../equipo/equipo.entity';
 import { Recurso } from '../recurso/recurso.entity';
 import { ReactivoSustancia } from '../reactivo-sustancia/reactivo-sustancia.entity';
 import { TipoRecurso } from '../tipo-recurso/tipo-recurso.entity';
@@ -24,6 +25,7 @@ import {
     TypeOrmModule.forFeature([
       Stock,
       MovimientoStock,
+      Equipo,
       Recurso,
       ReactivoSustancia,
       TipoRecurso,

@@ -7,16 +7,12 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
-  FormControl,
   IconButton,
-  InputLabel,
   Stack,
   TextField,
   ToggleButton,
   ToggleButtonGroup,
   Typography,
-  Select,
-  MenuItem,
 } from "@mui/material";
 import { AddOutlined, EditOutlined, BusinessOutlined, DeleteSweepOutlined, WarningAmberOutlined, CloseOutlined, DeleteOutlined } from "@mui/icons-material";
 import { formatearCantidad } from "../../utils/formatearCantidad";
@@ -242,49 +238,16 @@ export function DescarteDialog({
             {edificioSeleccionado && (
               <Typography variant="caption" color="text.secondary" sx={{ display: "flex", alignItems: "center", gap: 0.5, mt: 0.5 }}>
                 <BusinessOutlined fontSize="inherit" />
-                Edificio: {edificioSeleccionado.nombre}
+                {edificioSeleccionado.nombre}
               </Typography>
-            )}
-            <Typography variant="caption" color="text.secondary">
-              Máximo disponible: {formatearCantidad(maxDelEdificio)} {recursoUnidad}
-            </Typography>
-            {modo === "crear" && (
-              <Box sx={{ mt: 0.5, display: "flex", flexWrap: "wrap", gap: 0.5 }}>
-                {edificiosFiltrados.map((ed) => (
-                  <Chip key={ed.id} label={`${ed.nombre}: ${formatearCantidad(ed.total ?? ed.cantidad)} ${recursoUnidad}`} size="small" variant="outlined" sx={{ borderRadius: 1.5, borderColor: "grey.300" }} />
-                ))}
-              </Box>
             )}
           </Box>
 
-          {modo === "crear" && edificiosFiltrados.length > 1 && (
-            <FormControl fullWidth size="small">
-              <InputLabel id="edificio-label">Edificio</InputLabel>
-              <Select
-                labelId="edificio-label" label="Edificio"
-                value={edificioId}
-                onChange={(e) => { setEdificioId(e.target.value as number); setCantidad(""); }}
-              >
-                <MenuItem value="" disabled>
-                  <Box sx={{ display: "flex", alignItems: "center", gap: 1, color: "text.secondary" }}>
-                      <BusinessOutlined fontSize="small" />
-                    Seleccionar edificio
-                  </Box>
-                </MenuItem>
-                {edificiosFiltrados.map((ed) => (
-                  <MenuItem key={ed.id} value={ed.id}>
-                    <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                      <BusinessOutlined fontSize="small" sx={{ color: "text.secondary" }} />
-                      <Box>
-                        <Typography variant="body2">{ed.nombre}</Typography>
-                        <Typography variant="caption" color="text.secondary">{formatearCantidad(ed.total ?? ed.cantidad)} {recursoUnidad}</Typography>
-                      </Box>
-                    </Box>
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
-          )}
+          <Box sx={{ p: 1.5, border: 1, borderColor: "warning.light", borderRadius: 1, bgcolor: "white" }}>
+            <Typography variant="body2" sx={{ fontWeight: 700, color: "warning.main", display: "flex", alignItems: "center", gap: 1 }}>
+              Máx. disponible: {formatearCantidad(maxDelEdificio)} {recursoUnidad}
+            </Typography>
+          </Box>
 
           <TextField
             label="Cantidad"
@@ -293,7 +256,6 @@ export function DescarteDialog({
             onChange={(e) => setCantidad(e.target.value)}
             slotProps={{ htmlInput: { min: minCant, max: maxDelEdificio || 999999, step: esReactivo ? 0.01 : 1 } }}
             autoFocus
-            disabled={edificioId === "" && edificiosFiltrados.length > 1}
           />
 
           {!closing && errorMsg && (
@@ -306,28 +268,17 @@ export function DescarteDialog({
               sx={{ alignSelf: "flex-start", height: "auto", borderRadius: 1.5, borderColor: "grey.300", "& .MuiChip-label": { whiteSpace: "normal", display: "block" } }}
             />
           )}
-
-          {!closing && !errorMsg && edificioId !== "" && (
-            <Chip
-              label={`Máx. ${formatearCantidad(maxDelEdificio)} ${recursoUnidad}`}
-              size="small"
-              variant="outlined"
-              sx={{ alignSelf: "flex-start", borderRadius: 1.5, borderColor: "grey.300" }}
-            />
-          )}
         </Stack>
       </DialogContent>
-      <DialogActions sx={{ flexDirection: { xs: "column", sm: "row" }, gap: 1 }}>
-        <Button onClick={() => { setStep("elegir"); setCantidad(""); setEdificioId(""); }} color="inherit" fullWidth sx={{ textTransform: "none", fontWeight: 700, bgcolor: "white", borderColor: "grey.300" }} variant="outlined">
+      <DialogActions>
+        <Button onClick={() => { setStep("elegir"); setCantidad(""); setEdificioId(""); }} variant="outlined">
           Volver
         </Button>
         <Button
           onClick={() => { if (isValid) { onConfirmar(cantNum, edificioId || undefined); handleClose(); } }}
-          variant="contained"
-          color={modo === "editar" ? "primary" : tipo === "rotura" ? "error" : "inherit"}
+          variant="outlined"
+          color={tipo === "rotura" ? "error" : undefined}
           disabled={!isValid}
-          fullWidth
-          sx={{ textTransform: "none", fontWeight: 700 }}
         >
           {modo === "editar" ? "Guardar cambios" : "Registrar"}
         </Button>

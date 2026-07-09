@@ -59,22 +59,24 @@ export function EquiposEstadoTable({
 }: EquiposEstadoTableProps) {
   const theme = useTheme();
 
-  const headerSx = { fontWeight: 600, color: "grey.700", textTransform: "uppercase", fontSize: "0.75rem" };
+  const headerSx = { fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5 };
 
   return (
     <Paper variant="outlined" sx={{ borderRadius: 2, overflow: "hidden", borderColor: "grey.300" }}>
-      <Box sx={{ display: "flex", alignItems: "center", gap: 1, px: 3, py: 2, borderBottom: 1, borderColor: "grey.300", bgcolor: "white" }}>
-        <PrecisionManufacturingOutlined fontSize="small" sx={{ color: theme.palette.equipos.main }} />
-        <Typography variant="subtitle1" sx={{ fontWeight: 700, color: "primary.main" }}>
-          Estado de equipos
-        </Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ ml: 1 }}>
+      <Box sx={{ px: 3, py: 2, borderBottom: 1, borderColor: "grey.300", bgcolor: "white" }}>
+        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+          <PrecisionManufacturingOutlined fontSize="small" sx={{ color: theme.palette.equipos.main }} />
+          <Typography variant="subtitle1" sx={{ fontWeight: 700, color: "primary.main" }}>
+            Estado de equipos
+          </Typography>
+        </Box>
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
           Reportá fallas o necesidades de mantenimiento surgidas durante la clase
         </Typography>
       </Box>
 
       {(() => {
-        const renderActions = (inst: EquipoInstancia, reporte: EquipoHistorial | undefined, completado: EquipoHistorial | undefined, reportado: boolean) => {
+        const renderActions = (inst: EquipoInstancia, reporte: EquipoHistorial | undefined, completado: EquipoHistorial | undefined, reportado: boolean, stacked?: boolean) => {
           const tooltipReporte = completado
             ? "Mantenimiento ya completado"
             : reportado
@@ -90,7 +92,7 @@ export function EquiposEstadoTable({
             : <ReportProblemOutlined fontSize="small" />;
 
           return (
-            <Box sx={{ display: "flex", flexDirection: "column", gap: 0.5, alignItems: "center" }}>
+            <Box sx={{ display: "flex", gap: 0.5, flexDirection: stacked ? "column" : "row", alignItems: stacked ? "flex-end" : "center", justifyContent: stacked ? undefined : "center" }}>
               <Tooltip title={tooltipReporte}>
                 <span>
                   <Button
@@ -110,7 +112,7 @@ export function EquiposEstadoTable({
                 <span>
                   <Button
                     size="small"
-                    variant={completado ? "contained" : "outlined"}
+                    variant="outlined"
                     color="success"
                     startIcon={<CheckCircleOutlined fontSize="small" />}
                     onClick={() => onCompletarMantenimiento?.(inst)}
@@ -132,11 +134,11 @@ export function EquiposEstadoTable({
               <TableContainer>
                 <Table size="small">
                   <TableHead>
-                    <TableRow sx={{ bgcolor: "white" }}>
-                      <TableCell sx={{ ...headerSx, width: "30%" }} align="center">Tipo</TableCell>
-                      <TableCell sx={{ ...headerSx, width: "10%" }} align="center">Instancia</TableCell>
-                      <TableCell sx={{ ...headerSx, width: "35%" }} align="center">Estado actual</TableCell>
-                      <TableCell sx={{ ...headerSx, width: "25%" }} align="center">Acciones</TableCell>
+                    <TableRow sx={{ bgcolor: "white", '& th': { borderBottom: '1px solid', borderBottomColor: 'grey.300' } }}>
+                      <TableCell sx={{ ...headerSx, width: "20%" }} align="center">Tipo</TableCell>
+                      <TableCell sx={{ ...headerSx, width: "12%" }} align="center">ID</TableCell>
+                      <TableCell sx={{ ...headerSx, width: "23%" }} align="center">Estado actual</TableCell>
+                      <TableCell sx={{ ...headerSx, width: "45%", pr: 5.5 }} align="right">Acciones</TableCell>
                     </TableRow>
                   </TableHead>
                   <TableBody>
@@ -169,13 +171,13 @@ export function EquiposEstadoTable({
                               </Box>
                             </TableCell>
                             <TableCell align="center">
-                              <Chip label={`#${inst.id}`} size="small" variant="outlined" sx={{ borderRadius: 1.5, borderColor: "grey.300" }} />
+                              <Chip label={`#${inst.id}`} size="small" variant="outlined" sx={{ fontWeight: 700, borderRadius: 1.5, borderColor: "grey.300" }} />
                             </TableCell>
                             <TableCell align="center">
-                              <Chip label={base.label} size="small" color={base.color} sx={{ borderRadius: 1.5 }} />
+                              <Chip label={base.label} size="small" color={base.color} variant="outlined" sx={{ fontWeight: 700, borderRadius: 1.5 }} />
                             </TableCell>
                             <TableCell align="center">
-                              {renderActions(inst, reporte, completado, reportado)}
+                              {renderActions(inst, reporte, completado, reportado, true)}
                             </TableCell>
                           </TableRow>
                         );
@@ -187,7 +189,7 @@ export function EquiposEstadoTable({
             </Box>
 
             {/* Mobile: cards */}
-            <Box sx={{ display: { xs: "flex", sm: "none" }, flexDirection: "column", gap: 1.5 }}>
+            <Box sx={{ display: { xs: "flex", sm: "none" }, flexDirection: "column", gap: 1.5, p: 1.5 }}>
               {equiposPedido.length === 0 ? (
                 <Paper variant="outlined" sx={{ p: 3, textAlign: "center", color: "text.secondary" }}>
                   Este pedido no tiene equipos.
@@ -205,17 +207,22 @@ export function EquiposEstadoTable({
                   const reportado = !!reporte;
 
                   return (
-                    <Paper key={inst.id} variant="outlined" sx={{ p: 2, borderRadius: 2, borderColor: "grey.300" }}>
-                      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", mb: 1 }}>
-                        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                          <PrecisionManufacturingOutlined fontSize="small" sx={{ color: theme.palette.equipos.main }} />
-                          <Typography variant="body2" sx={{ fontWeight: 600 }}>{tipo}</Typography>
+                    <Paper key={inst.id} variant="outlined" sx={{ p: 2, borderRadius: 2, borderColor: "grey.300", boxShadow: "none" }}>
+                      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 1, mb: 1.25 }}>
+                        <Box sx={{ display: "flex", alignItems: "center", gap: 1, minWidth: 0 }}>
+                          <PrecisionManufacturingOutlined fontSize="small" sx={{ color: theme.palette.equipos.main, flexShrink: 0 }} />
+                          <Box sx={{ minWidth: 0 }}>
+                            <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>Tipo</Typography>
+                            <Typography variant="body2" sx={{ fontWeight: 700 }}>{tipo}</Typography>
+                          </Box>
                         </Box>
-                        <Chip label={`#${inst.id}`} size="small" variant="outlined" sx={{ borderRadius: 1.5, borderColor: "grey.300" }} />
+                        <Chip label={`#${inst.id}`} size="small" variant="outlined" sx={{ fontWeight: 700, borderRadius: 1.5, borderColor: "grey.300", flexShrink: 0 }} />
                       </Box>
-                      <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1.5 }}>
-                        <Typography variant="caption" color="text.secondary">Estado:</Typography>
-                        <Chip label={base.label} size="small" color={base.color} sx={{ borderRadius: 1.5 }} />
+                      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1, mb: 1.5 }}>
+                        <Paper variant="outlined" sx={{ p: 1.25, borderRadius: 1.5, borderColor: 'grey.300', bgcolor: 'grey.50', gridColumn: '1 / -1' }}>
+                          <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>Estado actual</Typography>
+                          <Chip label={base.label} size="small" color={base.color} variant="outlined" sx={{ mt: 0.5, fontWeight: 700, borderRadius: 1.5 }} />
+                        </Paper>
                       </Box>
                       {renderActions(inst, reporte, completado, reportado)}
                     </Paper>
