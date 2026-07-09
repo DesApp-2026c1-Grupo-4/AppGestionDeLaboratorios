@@ -1,6 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsNumber, IsOptional, IsEnum, Min } from 'class-validator';
-import { IsMultiploDe025 } from '../../../common/validators/is-multiplo-de-025.validator';
 
 export class CreateMovimientoStockDto {
   @ApiProperty({ description: 'ID del recurso', example: 1 })
@@ -23,7 +22,6 @@ export class CreateMovimientoStockDto {
   @ApiProperty({ description: 'Cantidad del movimiento', example: 20 })
   @IsNumber()
   @Min(0.01)
-  @IsMultiploDe025()
   cantidad!: number;
 
   @ApiProperty({
@@ -78,7 +76,6 @@ export class UpdateMovimientoStockDto {
   @ApiProperty({ description: 'Nueva cantidad', example: 5 })
   @IsNumber()
   @Min(0.01)
-  @IsMultiploDe025()
   cantidad!: number;
 }
 

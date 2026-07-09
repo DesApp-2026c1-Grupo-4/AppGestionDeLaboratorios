@@ -6,12 +6,23 @@ import {
   Delete,
   Body,
   Param,
+  Query,
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBody } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBody,
+  ApiQuery,
+} from '@nestjs/swagger';
 import { EdificioService } from './edificio.service';
-import { CreateEdificioDto, UpdateEdificioDto } from './dto/edificio.dto';
+import {
+  CreateEdificioDto,
+  UpdateEdificioDto,
+  QueryEdificioDto,
+} from './dto/edificio.dto';
 
 @ApiTags('Edificios')
 @Controller('edificios')
@@ -19,10 +30,29 @@ export class EdificioController {
   constructor(private readonly edificioService: EdificioService) {}
 
   @Get()
-  @ApiOperation({ summary: 'Obtener todos los edificios' })
-  @ApiResponse({ status: 200, description: 'Lista de edificios' })
-  findAll() {
-    return this.edificioService.findAll();
+  @ApiOperation({ summary: 'Obtener todos los edificios con paginación' })
+  @ApiQuery({ name: 'page', required: false, type: Number, example: 1 })
+  @ApiQuery({ name: 'limit', required: false, type: Number, example: 10 })
+  @ApiResponse({
+    status: 200,
+    description: 'Lista paginada de edificios',
+    schema: {
+      type: 'object',
+      example: {
+        data: [
+          {
+            id: 1,
+            nombre: 'Edificio A',
+            ubicacion: 'Campus Central',
+            laboratorios: [],
+          },
+        ],
+        meta: { total: 10, page: 1, limit: 10, totalPages: 1 },
+      },
+    },
+  })
+  findAll(@Query() query: QueryEdificioDto) {
+    return this.edificioService.findAll(query);
   }
 
   @Get(':id')

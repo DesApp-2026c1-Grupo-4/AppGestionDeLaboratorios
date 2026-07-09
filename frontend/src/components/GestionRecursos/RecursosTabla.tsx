@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import {
   AddOutlined,
   DeleteOutlined,
@@ -22,6 +22,8 @@ import {
   TableRow,
   Tooltip,
   Typography,
+  useMediaQuery,
+  useTheme,
 } from "@mui/material";
 import type { Recurso, Stock, RecursoSinId } from "../../utils/transformaciones";
 import { RecursoDialog } from "./RecursoDialog";
@@ -33,6 +35,7 @@ import { apiStock } from "../../services/api";
 import { toLocalStock } from "../../utils/transformaciones";
 import { useSnackbar } from "../../hooks/useSnackbar";
 import { formatearCantidad } from "../../utils/formatearCantidad";
+import { PaginationControls } from "./PaginationControls";
 
 interface SustanciaData {
   sustanciaId: number;
@@ -54,6 +57,7 @@ interface RecursosTablaProps {
 
 export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear, onEditar, onEliminar, onStock, onHistorial }: RecursosTablaProps) {
   const tipoLabel = tipoId === "material" ? "Material" : tipoId === "sustancia_basica" ? "Sustancia básica" : "Reactivo";
+  const paginationLabel = tipoId === "material" ? "Materiales por página" : tipoId === "sustancia_basica" ? "Sustancias básicas por página" : "Reactivos por página";
   const navigate = useNavigate();
   const { mostrarSnackbar } = useSnackbar();
 
@@ -71,7 +75,15 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear
   const [deleteTarget, setDeleteTarget] = useState<Recurso | null>(null);
   const [stockByEdificioOpen, setStockByEdificioOpen] = useState<{ recurso: Recurso; stockEntries: Stock[]; operacion: "sumar" | "restar" } | null>(null);
 
-  const getStock = (id: number) => stock.filter(s => s.recurso_id === id).reduce((sum, s) => sum + Number(s.cantidad_actual), 0);
+  const isMobile = useMediaQuery(useTheme().breakpoints.down("sm"));
+  const STORAGE_KEY = `gestionRecursos_${tipoId}`;
+  const [page, setPage] = useState(() => {
+    try { const v = localStorage.getItem(`${STORAGE_KEY}_page`); return v ? Number(v) : 1; } catch { return 1; }
+  });
+  const [rowsPerPage, setRowsPerPage] = useState(() => {
+    try { const v = localStorage.getItem(`${STORAGE_KEY}_rowsPerPage`); return v ? Number(v) : 10; } catch { return 10; }
+  });
+
   const filtrados = useMemo(() => {
     return recursos.filter(r => {
       if (r.tipo_nombre !== tipoId) return false;
@@ -91,8 +103,20 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear
         }
       }
       return true;
-    });
+    }).sort((a, b) => a.nombre.localeCompare(b.nombre));
   }, [recursos, tipoId, busqueda, filtroPrep, filtroReutilizable]);
+
+  if (filtrados.length > 0 && page > Math.ceil(filtrados.length / rowsPerPage)) {
+    setPage(1);
+  }
+
+  const paginados = useMemo(() => {
+    const start = (page - 1) * rowsPerPage;
+    return filtrados.slice(start, start + rowsPerPage);
+  }, [filtrados, page, rowsPerPage]);
+
+  useEffect(() => { try { localStorage.setItem(`${STORAGE_KEY}_page`, String(page)); } catch { /* ignore */ } }, [page, STORAGE_KEY]);
+  useEffect(() => { try { localStorage.setItem(`${STORAGE_KEY}_rowsPerPage`, String(rowsPerPage)); } catch { /* ignore */ } }, [rowsPerPage, STORAGE_KEY]);
 
   const handleEditar = (r: Recurso) => { setEditTarget(r); setDialogOpen(true); };
   const handleNuevo = () => { setEditTarget(null); setDialogOpen(true); };
@@ -150,7 +174,7 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear
           }}
         />
         <Button variant="outlined" startIcon={<AddOutlined />} onClick={handleNuevo} sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'primary.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' }, width: { xs: "100%", sm: "auto" } }}>
-          Nuevo {tipoLabel}
+          {tipoId === "sustancia_basica" ? "Nueva sustancia básica" : `Nuevo ${tipoLabel}`}
         </Button>
       </Box>
 
@@ -162,17 +186,16 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear
         </Alert>
       )}
 
-      {/* Desktop: table */}
-      <Box sx={{ display: { xs: "none", sm: "block" } }}>
+      {!isMobile && (
         <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
           <Table size="small">
             <TableHead>
-              <TableRow sx={{ bgcolor: "grey.50" }}>
-                <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }}>Nombre</TableCell>
-                {tipoId === "reactivo" && <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }} align="center">Prep. previa</TableCell>}
-                {tipoId !== "sustancia_basica" && tipoId !== "reactivo" && <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }} align="center">Reutilizable</TableCell>}
-                <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }} align="center">Stock</TableCell>
-                <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }} align="right">Acciones</TableCell>
+              <TableRow sx={{ bgcolor: "white", '& th': { borderBottom: '1px solid', borderBottomColor: 'grey.300' } }}>
+                <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5 }}>Nombre</TableCell>
+                {tipoId === "reactivo" && <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5 }} align="center">Prep. previa</TableCell>}
+                {tipoId !== "sustancia_basica" && tipoId !== "reactivo" && <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5 }} align="center">Reutilizable</TableCell>}
+                <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5 }} align="center">Stock</TableCell>
+                <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5 }} align="right">Acciones</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -183,9 +206,22 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear
                   </TableCell>
                 </TableRow>
               ) : (
-                filtrados.map(r => {
-                  const stockActual = getStock(r.id);
-                  return (
+paginados.map(r => {
+                    const stockEntries = stock.filter(s => s.recurso_id === r.id);
+                    const stockActual = stockEntries.reduce((sum, s) => sum + Number(s.cantidad_actual), 0);
+                    const realEntries = stockEntries.filter(s => 'edificio' in s);
+                    const tieneHistorial = realEntries.length > 0;
+                    const labelStock = tieneHistorial
+                      ? `${formatearCantidad(stockActual)} ${r.unidad || "unidades"}`
+                      : "Sin stock";
+                    const colorStock = stockActual > 5
+                      ? 'success.main'
+                      : stockActual > 0
+                      ? 'warning.main'
+                      : tieneHistorial
+                      ? 'error.main'
+                      : 'text.disabled';
+                    return (
                     <TableRow key={r.id} hover sx={{ '&:nth-of-type(even)': { bgcolor: 'grey.50' }, '& .MuiTableCell-root': { borderColor: 'grey.100', py: 2 } }}>
                       <TableCell>
                         <Typography variant="body2" sx={{ fontWeight: 500 }}>{r.nombre}</Typography>
@@ -208,13 +244,12 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear
                       <TableCell align="center">
                         {r.tipo_nombre === 'reactivo' && r.requiere_preparacion ? (
                           <Chip
-                            label={`${formatearCantidad(stockActual)} ${r.unidad || "unidades"}`}
+                            label={labelStock}
                             size="small"
                             variant="outlined"
                             sx={{
                               minWidth: 64, cursor: 'pointer', bgcolor: 'transparent', borderColor: 'grey.300',
-                              ...(stockActual === 0 && { color: 'error.main' }),
-                              ...(stockActual > 0 && stockActual < 5 && { color: 'warning.main' }),
+                              color: colorStock,
                             }}
                             onClick={() => void handleOpenStockByEdificio(r, "sumar")}
                           />
@@ -228,13 +263,12 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear
                               </span>
                             </Tooltip>
                             <Chip
-                              label={`${formatearCantidad(stockActual)} ${r.unidad || "unidades"}`}
+                              label={labelStock}
                               size="small"
                               variant="outlined"
                               sx={{
                                 minWidth: 64, cursor: 'pointer', bgcolor: 'transparent', borderColor: 'grey.300',
-                                ...(stockActual === 0 && { color: 'error.main' }),
-                                ...(stockActual > 0 && stockActual < 5 && { color: 'warning.main' }),
+                                color: colorStock,
                               }}
                               onClick={() => void handleOpenStockByEdificio(r, "sumar")}
                             />
@@ -255,11 +289,13 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear
                               </IconButton>
                             </Tooltip>
                           )}
-                          <Tooltip title="Historial">
-                            <IconButton size="small" color="secondary" onClick={() => (onHistorial ? onHistorial(r.id) : navigate(`/historial/${r.id}`))}>
-                              <HistoryOutlined fontSize="small" />
-                            </IconButton>
-                          </Tooltip>
+                          {tieneHistorial && (
+                            <Tooltip title="Historial">
+                              <IconButton size="small" color="secondary" onClick={() => (onHistorial ? onHistorial(r.id) : navigate(`/historial/${r.id}`))}>
+                                <HistoryOutlined fontSize="small" />
+                              </IconButton>
+                            </Tooltip>
+                          )}
                           <Tooltip title="Editar">
                             <IconButton size="small" color="secondary" onClick={() => handleEditar(r)}>
                               <EditOutlined fontSize="small" />
@@ -279,25 +315,38 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear
             </TableBody>
           </Table>
         </TableContainer>
-      </Box>
-
-      {/* Mobile: cards */}
-      <Box sx={{ display: { xs: "flex", sm: "none" }, flexDirection: "column", gap: 1.5 }}>
+      )}
+      {isMobile && (
+        <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
         {filtrados.length === 0 ? (
-          <Paper variant="outlined" sx={{ p: 3, textAlign: "center", color: "text.secondary" }}>
+          <Paper variant="outlined" sx={{ p: 3, textAlign: "center", color: "text.secondary", borderRadius: 2, borderColor: 'grey.300' }}>
             Sin {tipoLabel.toLowerCase()}s registrados.
           </Paper>
         ) : (
-          filtrados.map(r => {
-            const stockActual = getStock(r.id);
+          paginados.map(r => {
+const stockEntries = stock.filter(s => s.recurso_id === r.id);
+            const stockActual = stockEntries.reduce((sum, s) => sum + Number(s.cantidad_actual), 0);
+            const realEntries = stockEntries.filter(s => 'edificio' in s);
+            const tieneHistorial = realEntries.length > 0;
+            const labelStock = tieneHistorial
+              ? `${formatearCantidad(stockActual)} ${r.unidad || "unidades"}`
+              : "Sin stock";
+            const colorStock = stockActual > 5
+              ? 'success.dark'
+              : stockActual > 0
+              ? 'warning.dark'
+              : tieneHistorial
+              ? 'error.main'
+              : 'text.disabled';
             return (
-              <Paper key={r.id} variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
-                <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", mb: 1 }}>
-                  <Box>
-                    <Typography variant="body2" sx={{ fontWeight: 600 }}>{r.nombre}</Typography>
+              <Paper key={r.id} variant="outlined" sx={{ p: 2, borderRadius: 2, borderColor: 'grey.300', boxShadow: 'none' }}>
+                <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 1, mb: 1.25 }}>
+                  <Box sx={{ minWidth: 0 }}>
+                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>Nombre</Typography>
+                    <Typography variant="body2" sx={{ fontWeight: 700 }}>{r.nombre}</Typography>
                     <Typography variant="caption" color="text.disabled">ID #{r.id}</Typography>
                   </Box>
-                  <Box sx={{ display: "flex", gap: 0.25 }}>
+                  <Box sx={{ display: "flex", gap: 0.25, flexShrink: 0 }}>
                     {r.requiere_preparacion && (
                       <Tooltip title="Detalle de preparación">
                         <IconButton size="small" color="info" onClick={() => navigate(`/recurso/${r.id}`)}>
@@ -305,11 +354,13 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear
                         </IconButton>
                       </Tooltip>
                     )}
-                    <Tooltip title="Historial">
-                      <IconButton size="small" color="secondary" onClick={() => (onHistorial ? onHistorial(r.id) : navigate(`/historial/${r.id}`))}>
-                        <HistoryOutlined fontSize="small" />
-                      </IconButton>
-                    </Tooltip>
+                    {tieneHistorial && (
+                      <Tooltip title="Historial">
+                        <IconButton size="small" color="secondary" onClick={() => (onHistorial ? onHistorial(r.id) : navigate(`/historial/${r.id}`))}>
+                          <HistoryOutlined fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
+                    )}
                     <Tooltip title="Editar">
                       <IconButton size="small" color="primary" onClick={() => handleEditar(r)}>
                         <EditOutlined fontSize="small" />
@@ -322,46 +373,51 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear
                     </Tooltip>
                   </Box>
                 </Box>
-                <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, alignItems: "center" }}>
+                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1 }}>
                   {tipoId === "reactivo" && (
-                    r.requiere_preparacion
-                      ? <Chip label="Con prep." size="small" color="warning" variant="outlined" />
-                      : <Chip label="Sin prep." size="small" variant="outlined" />
+                    <Paper variant="outlined" sx={{ p: 1.25, borderRadius: 1.5, borderColor: 'grey.300', bgcolor: 'grey.50' }}>
+                      <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>Prep. previa</Typography>
+                      {r.requiere_preparacion
+                        ? <Chip label="Con prep." size="small" color="warning" variant="outlined" sx={{ mt: 0.5, fontWeight: 700, borderRadius: 1.5 }} />
+                        : <Chip label="Sin prep." size="small" variant="outlined" sx={{ mt: 0.5, fontWeight: 700, borderRadius: 1.5 }} />
+                      }
+                    </Paper>
                   )}
                   {tipoId !== "sustancia_basica" && tipoId !== "reactivo" && (
-                    r.es_reutilizable
-                      ? <Chip label="Reutilizable" size="small" color="primary" variant="outlined" />
-                      : <Chip label="No reutilizable" size="small" variant="outlined" />
+                    <Paper variant="outlined" sx={{ p: 1.25, borderRadius: 1.5, borderColor: 'grey.300', bgcolor: 'grey.50' }}>
+                      <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>Reutilizable</Typography>
+                      {r.es_reutilizable
+                        ? <Chip label="Sí" size="small" color="primary" variant="outlined" sx={{ mt: 0.5, fontWeight: 700, borderRadius: 1.5 }} />
+                        : <Chip label="No" size="small" variant="outlined" sx={{ mt: 0.5, fontWeight: 700, borderRadius: 1.5 }} />
+                      }
+                    </Paper>
                   )}
-                  {r.tipo_nombre === 'reactivo' && r.requiere_preparacion ? (
-                    <Chip
-                      label={`Stock: ${formatearCantidad(stockActual)} ${r.unidad || "unidades"}`}
-                      size="small"
-                      color={stockActual === 0 ? "error" : stockActual < 5 ? "warning" : "default"}
+                  <Paper variant="outlined" sx={{ p: 1.25, borderRadius: 1.5, borderColor: 'grey.300', bgcolor: 'grey.50', gridColumn: tipoId === "sustancia_basica" ? '1 / -1' : undefined }}>
+                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>Stock</Typography>
+                    <Button
+                      variant="outlined"
                       onClick={() => void handleOpenStockByEdificio(r, "sumar")}
-                    />
-                  ) : (
-                    <Box sx={{ display: "flex", alignItems: "center", gap: 0.25 }}>
-                      <IconButton size="small" onClick={() => void handleOpenStockByEdificio(r, "restar")} sx={{ p: 0.25, color: 'error.main' }}>
-                        <RemoveOutlined fontSize="small" />
-                      </IconButton>
-                      <Chip
-                        label={`Stock: ${formatearCantidad(stockActual)} ${r.unidad || "unidades"}`}
-                        size="small"
-                        color={stockActual === 0 ? "error" : stockActual < 5 ? "warning" : "default"}
-                        onClick={() => void handleOpenStockByEdificio(r, "sumar")}
-                      />
-                      <IconButton size="small" onClick={() => void handleOpenStockByEdificio(r, "sumar")} sx={{ p: 0.25, color: 'success.main' }}>
-                        <AddOutlined fontSize="small" />
-                      </IconButton>
-                    </Box>
-                  )}
+                      disableRipple
+                      sx={{
+                        mt: 0.5, textTransform: 'none', fontWeight: 600, fontSize: '0.8125rem',
+                        px: 1, py: 0, minHeight: 24, lineHeight: 1.4,
+                        bgcolor: 'white', '&:hover': { bgcolor: 'grey.50' },
+                        color: colorStock,
+                        borderColor: stockActual > 5 ? 'success.main' : stockActual > 0 ? 'warning.main' : tieneHistorial ? 'error.main' : 'grey.300',
+                      }}
+                    >
+                      {labelStock}
+                    </Button>
+                  </Paper>
                 </Box>
               </Paper>
             );
           })
         )}
       </Box>
+      )}
+
+      <PaginationControls count={filtrados.length} page={page} rowsPerPage={rowsPerPage} onPageChange={setPage} onRowsPerPageChange={setRowsPerPage} label={paginationLabel} />
 
       <RecursoDialog
         open={dialogOpen}
@@ -370,7 +426,7 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear
         onClose={() => setDialogOpen(false)}
         onGuardar={handleGuardar}
         sustanciasBasicas={sustanciasBasicas}
-        hasStock={editTarget ? getStock(editTarget.id) > 0 : false}
+        hasStock={editTarget ? stock.filter(s => s.recurso_id === editTarget.id).length > 0 : false}
       />
 
       <DeleteDialog

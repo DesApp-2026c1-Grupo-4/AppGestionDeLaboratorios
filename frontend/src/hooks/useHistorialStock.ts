@@ -64,7 +64,6 @@ export function useHistorialStock(id?: string): UseHistorialStockResult {
         setError(null);
         setIdInvalido(false);
         setAccesoRestringido(false);
-
         const recursoData = await apiRecursos.getById(recursoId);
         if (!activo) return;
 

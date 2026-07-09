@@ -6,12 +6,13 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
+  IconButton,
   TextField,
   ToggleButton,
   ToggleButtonGroup,
   Typography,
 } from "@mui/material";
-import { DeleteOutlined, BuildOutlined, WarningOutlined } from "@mui/icons-material";
+import { CloseOutlined, DeleteOutlined, BuildOutlined, WarningOutlined } from "@mui/icons-material";
 import { type EquipoInstancia, type EstadoEquipo, type EquipoHistorial } from "../../services/api";
 
 interface EstadoEquipoDialogProps {
@@ -53,6 +54,9 @@ export function EstadoEquipoDialog({
   return (
     <Dialog open={open} onClose={handleClose} maxWidth="sm" fullWidth>
       <DialogTitle sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap", fontWeight: 700 }}>
+        <IconButton size="small" onClick={handleClose} sx={{ mr: -0.5 }}>
+          <CloseOutlined fontSize="small" />
+        </IconButton>
         <WarningOutlined color="warning" />
         {esEdicion ? "Editar reporte" : "Reportar estado"} — {nombreTipo} #{instancia.id}
       </DialogTitle>
@@ -89,27 +93,13 @@ export function EstadoEquipoDialog({
           />
         </Box>
       </DialogContent>
-      <DialogActions sx={{ flexDirection: { xs: "column", sm: "row" }, gap: 1 }}>
-        <Box sx={{ width: { xs: "100%", sm: "auto" } }}>
-          {esEdicion && (
-            <Button
-              onClick={() => { onEliminar(historialEditando!.id); handleClose(); }}
-              color="error"
-              variant="outlined"
-              startIcon={<DeleteOutlined fontSize="small" />}
-              fullWidth
-              sx={{ textTransform: "none", fontWeight: 700, bgcolor: "white", borderColor: "grey.300" }}
-            >
-              Eliminar reporte
-            </Button>
-          )}
-        </Box>
-        <Box sx={{ display: "flex", gap: 1, width: { xs: "100%", sm: "auto" }, justifyContent: "flex-end" }}>
-          <Button onClick={handleClose} color="inherit" variant="outlined" sx={{ flex: { xs: 1, sm: "none" }, textTransform: "none", fontWeight: 700, bgcolor: "white", borderColor: "grey.300" }}>Cancelar</Button>
-          <Button onClick={handleConfirmar} variant="contained" color="warning" sx={{ flex: { xs: 1, sm: "none" }, textTransform: "none", fontWeight: 700 }}>
-            {esEdicion ? "Guardar cambios" : "Confirmar"}
-          </Button>
-        </Box>
+      <DialogActions>
+        {esEdicion && (
+          <Button onClick={() => { onEliminar(historialEditando!.id); handleClose(); }} variant="outlined" color="error" startIcon={<DeleteOutlined />}>Eliminar</Button>
+        )}
+        <Button onClick={handleConfirmar} variant="outlined" color={estado === "mantenimiento" ? "warning" : "error"}>
+          {esEdicion ? "Guardar" : "Confirmar"}
+        </Button>
       </DialogActions>
     </Dialog>
   );

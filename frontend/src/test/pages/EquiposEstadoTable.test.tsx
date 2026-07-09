@@ -15,14 +15,14 @@ function renderWithTheme(ui: React.ReactElement) {
 }
 
 vi.mock("@mui/icons-material", () => ({
-  Build: () => null,
-  CheckCircle: () => null,
+  BuildOutlined: () => null,
+  CheckCircleOutlined: () => null,
   Delete: () => null,
-  Edit: () => null,
+  EditOutlined: () => null,
   PrecisionManufacturingOutlined: () => null,
   ReportProblemOutlined: () => null,
   Undo: () => null,
-  Warning: () => null,
+  WarningOutlined: () => null,
 }));
 
 const instanciaDisponible = { id: 1, recurso_id: 10, estado: "disponible" as const };
@@ -53,7 +53,8 @@ describe("EquiposEstadoTable", () => {
         onReportar={vi.fn()}
       />
     );
-    expect(screen.getByText("Este pedido no tiene equipos.")).toBeInTheDocument();
+    const elements = screen.getAllByText("Este pedido no tiene equipos.");
+    expect(elements.length).toBeGreaterThan(0);
   });
 
   it("muestra 'No se encontraron instancias' cuando instancias está vacío", () => {
@@ -67,7 +68,8 @@ describe("EquiposEstadoTable", () => {
         onReportar={vi.fn()}
       />
     );
-    expect(screen.getByText("No se encontraron instancias de equipo asociadas.")).toBeInTheDocument();
+    const elements = screen.getAllByText("No se encontraron instancias de equipo asociadas.");
+    expect(elements.length).toBeGreaterThan(0);
   });
 
   it("muestra 'Reportar' para instancia sin historial", () => {
@@ -81,8 +83,8 @@ describe("EquiposEstadoTable", () => {
         onReportar={vi.fn()}
       />
     );
-    const reportarBtn = screen.getByRole("button", { name: /Reportar/i });
-    expect(reportarBtn).toBeInTheDocument();
+    const reportarBtns = screen.getAllByRole("button", { name: /Reportar/i });
+    expect(reportarBtns.length).toBeGreaterThan(0);
   });
 
   it("muestra 'Reportado' para instancia con reporte", () => {
@@ -96,9 +98,10 @@ describe("EquiposEstadoTable", () => {
         onReportar={vi.fn()}
       />
     );
-    expect(screen.getByText("Reportado")).toBeInTheDocument();
+    const reportadoButtons = screen.getAllByText("Reportado");
+    expect(reportadoButtons.length).toBeGreaterThan(0);
     const mantBtns = screen.getAllByText("Mantenimiento");
-    expect(mantBtns.length).toBe(2);
+    expect(mantBtns.length).toBe(4);
   });
 
   it("llama a onReportar con la instancia al hacer clic en Reportar", async () => {
@@ -114,7 +117,8 @@ describe("EquiposEstadoTable", () => {
         onReportar={onReportar}
       />
     );
-    await user.click(screen.getByRole("button", { name: /Reportar/i }));
+    const reportarBtns = screen.getAllByRole("button", { name: /Reportar/i });
+    await user.click(reportarBtns[0]);
     expect(onReportar).toHaveBeenCalledWith(instanciaDisponible);
   });
 
@@ -130,8 +134,10 @@ describe("EquiposEstadoTable", () => {
         onReportar={vi.fn()}
       />
     );
-    expect(screen.getByText("Completado")).toBeInTheDocument();
-    expect(screen.getByText("Disponible")).toBeInTheDocument();
+    const completadoButtons = screen.getAllByText("Completado");
+    expect(completadoButtons.length).toBeGreaterThan(0);
+    const disponibleChips = screen.getAllByText("Disponible");
+    expect(disponibleChips.length).toBeGreaterThan(0);
   });
 
   it("llama a onReportar con la instancia al hacer clic en Reportado", async () => {
@@ -147,7 +153,8 @@ describe("EquiposEstadoTable", () => {
         onReportar={onReportar}
       />
     );
-    await user.click(screen.getByText("Reportado"));
+    const reportadoBtns = screen.getAllByText("Reportado");
+    await user.click(reportadoBtns[0]);
     expect(onReportar).toHaveBeenCalledWith(instanciaMantenimiento);
   });
 });

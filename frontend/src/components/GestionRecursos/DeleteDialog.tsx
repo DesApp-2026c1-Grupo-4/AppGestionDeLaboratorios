@@ -1,6 +1,6 @@
 import { WarningAmberOutlined } from "@mui/icons-material";
 import { useEffect, useRef } from "react";
-import { Button, Dialog, DialogActions, DialogContent, DialogTitle, Typography, useMediaQuery, useTheme } from "@mui/material";
+import { Button, Dialog, DialogActions, DialogContent, DialogTitle, Typography } from "@mui/material";
 
 interface DeleteDialogProps {
   open: boolean;
@@ -10,7 +10,6 @@ interface DeleteDialogProps {
 }
 
 export function DeleteDialog({ open, nombre, onConfirm, onClose }: DeleteDialogProps) {
-  const isMobile = useMediaQuery(useTheme().breakpoints.down("sm"));
   const lastActiveRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -24,7 +23,6 @@ export function DeleteDialog({ open, nombre, onConfirm, onClose }: DeleteDialogP
       onClose={onClose}
       maxWidth="xs"
       fullWidth
-      fullScreen={isMobile}
       slotProps={{
         transition: {
           onExited: () => {

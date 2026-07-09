@@ -28,16 +28,30 @@ export class EquipoService {
     return result;
   }
 
-  async findAll(): Promise<Equipo[]> {
-    const equipos = await this.equipoRepository.find({
-      relations: ['recurso', 'laboratorio'],
-    });
-    equipos.sort((a, b) =>
-      (a.recurso?.nombre || '').localeCompare(b.recurso?.nombre || ''),
-    );
-    return equipos.map((e) =>
+  async findAll(query?: { page?: number; limit?: number }): Promise<{
+    data: Equipo[];
+    meta: { total: number; page: number; limit: number; totalPages: number };
+  }> {
+    const { page = 1, limit = 10 } = query || {};
+    const skip = (page - 1) * limit;
+
+    const [equipos, total] = await this.equipoRepository
+      .createQueryBuilder('equipo')
+      .leftJoinAndSelect('equipo.recurso', 'recurso')
+      .leftJoinAndSelect('equipo.laboratorio', 'laboratorio')
+      .skip(skip)
+      .take(limit)
+      .orderBy('recurso.nombre', 'ASC')
+      .getManyAndCount();
+
+    const data = equipos.map((e) =>
       this.excludeKeys(e, ['recursoId', 'laboratorioId']),
     ) as unknown as Equipo[];
+
+    return {
+      data,
+      meta: { total, page, limit, totalPages: Math.ceil(total / limit) },
+    };
   }
 
   async findByEdificio(

@@ -13,7 +13,7 @@ import {
   Chip,
 } from "@mui/material";
 import type { Recurso } from "../../services/api";
-import { formatearCantidad, sugerirRedondeoMultiplos } from "../../utils/formatearCantidad";
+import { formatearCantidad } from "../../utils/formatearCantidad";
 
 interface ModalAgregarRecursoProps {
   open: boolean;
@@ -42,7 +42,7 @@ export function ModalAgregarRecurso({
   const [error, setError] = useState<string>("");
 
   const esReactivo = recursoSeleccionado?.tipo?.nombre === 'reactivo';
-  const minCant = esReactivo ? 0.25 : 1;
+  const minCant = esReactivo ? 0.01 : 1;
 
   const handleConfirm = () => {
     if (!recursoSeleccionado) {
@@ -55,11 +55,6 @@ export function ModalAgregarRecurso({
       setError(`La cantidad debe ser al menos ${minCant}`);
       return;
     }
-    if (esReactivo && cantidadNum % 0.25 !== 0) {
-      setError(`La cantidad debe ser múltiplo de 0.25. ${sugerirRedondeoMultiplos(cantidadNum)}`);
-      return;
-    }
-
     const stock = stockPorRecurso[recursoSeleccionado.id] ?? 0;
     if (cantidadNum > stock) {
       setError(`Stock insuficiente. Stock disponible: ${stock} ${recursoSeleccionado.unidad || "unidades"}`);
@@ -133,7 +128,7 @@ export function ModalAgregarRecurso({
             type="number"
             value={cantidad}
             onChange={(e) => setCantidad(e.target.value === "" ? "" : Number(e.target.value))}
-            slotProps={{ htmlInput: { min: minCant, step: esReactivo ? 0.25 : 1 } }}
+            slotProps={{ htmlInput: { min: minCant, step: esReactivo ? 0.01 : 1 } }}
             fullWidth
           />
 

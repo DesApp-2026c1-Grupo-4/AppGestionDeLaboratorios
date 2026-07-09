@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Select, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, ToggleButton, ToggleButtonGroup, Typography } from "@mui/material";
-import { AddCircleOutlined, RemoveCircleOutlined } from "@mui/icons-material";
-import { sugerirRedondeoMultiplos } from "../../utils/formatearCantidad";
+import { Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Divider, MenuItem, Paper, Select, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography } from "@mui/material";
+import { AddCircleOutlined, InfoOutlined, RemoveCircleOutlined, ScienceOutlined } from "@mui/icons-material";
+
 import type { Recurso, Stock } from "../../utils/transformaciones";
 import type { Edificio } from "../../utils/transformaciones";
+import { formatearCantidad } from "../../utils/formatearCantidad";
 
 interface Props {
   open: boolean;
@@ -56,15 +57,12 @@ function StockByEdificioDialogContent({ recurso, stockEntries, edificios, initia
 
   const availableStock = selectedStockEntry?.cantidad_actual ?? 0;
   const permitirDecimales = recurso?.tipo_nombre === 'reactivo' || recurso?.tipo_nombre === 'sustancia_basica';
-  const step = permitirDecimales ? 0.25 : 1;
-  const min = permitirDecimales ? 0.25 : 1;
+  const step = permitirDecimales ? 0.01 : 1;
+  const min = permitirDecimales ? 0.01 : 1;
   const localAmountNum = Number(localAmount);
-  const esMultiploValido = !permitirDecimales || localAmount === "" || isNaN(localAmountNum) || localAmountNum % 0.25 === 0;
   const validationError = localAmount !== "" && (isNaN(localAmountNum) || localAmountNum < min)
     ? `La cantidad debe ser al menos ${min}`
-    : localAmount !== "" && !esMultiploValido
-      ? `La cantidad debe ser múltiplo de 0.25. ${sugerirRedondeoMultiplos(localAmountNum)}`
-      : localOp === "restar" && selectedEdificio !== ""
+    : localOp === "restar" && selectedEdificio !== ""
         ? availableStock <= 0
           ? "El edificio seleccionado no tiene stock asignado para restar."
           : localAmountNum > 0 && localAmountNum > availableStock
@@ -90,69 +88,95 @@ function StockByEdificioDialogContent({ recurso, stockEntries, edificios, initia
 
   return (
     <Dialog open onClose={handleClose} fullWidth maxWidth="sm">
-      <DialogTitle>Stock por edificio</DialogTitle>
+      <DialogTitle sx={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: 1 }}>
+        <ScienceOutlined color="primary" />
+        Stock por edificio
+      </DialogTitle>
       <DialogContent>
-        <Typography variant="subtitle2" sx={{ mb: 1 }}>{recurso?.nombre}</Typography>
+        <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>{recurso?.nombre}</Typography>
 
         {readOnly ? (
           <>
-            <Alert severity="info" sx={{ mb: 2 }}>
-              Este reactivo requiere preparación. El stock es global (no se almacena por edificio), ya que se calcula a partir de las sustancias básicas disponibles.
+            <Alert severity="info" icon={<InfoOutlined fontSize="small" />} sx={{ mb: 3, py: 0, px: 1.5, "& .MuiAlert-message": { py: 1 } }}>
+              <Typography variant="caption">
+                Este reactivo requiere preparación. El stock es global (no se almacena por edificio), ya que se calcula a partir de las sustancias básicas disponibles.
+              </Typography>
             </Alert>
-            <Typography variant="body1" sx={{ textAlign: 'center', py: 1 }}>
-              Stock total: <strong>{stockEntries.reduce((sum, s) => sum + Number(s.cantidad_actual), 0)} {recurso?.unidad || "unidades"}</strong>
-            </Typography>
+
+            <Paper variant="outlined" sx={{ p: 3, mb: 3, textAlign: 'center', borderRadius: 2, bgcolor: 'grey.50' }}>
+              <Typography variant="caption" color="text.secondary" sx={{ textTransform: 'uppercase', letterSpacing: 1, fontWeight: 600 }}>
+                Stock total
+              </Typography>
+              <Typography variant="h4" sx={{ fontWeight: 700, mt: 0.5, color: stockEntries.reduce((sum, s) => sum + Number(s.cantidad_actual), 0) > 0 ? 'success.dark' : 'error.main' }}>
+                {formatearCantidad(stockEntries.reduce((sum, s) => sum + Number(s.cantidad_actual), 0))}
+                <Typography component="span" variant="body1" sx={{ ml: 0.5, color: 'text.secondary' }}>
+                  {recurso?.unidad || "unidades"}
+                </Typography>
+              </Typography>
+            </Paper>
+
             {(() => {
               const derivado = stockEntries.find(s => s.esDerivado && s.sustancias && s.sustancias.length > 0);
               if (!derivado || !derivado.sustancias) return null;
               return (
-                <Box sx={{ mt: 2 }}>
-                  <Typography variant="subtitle2" gutterBottom>Composición:</Typography>
-                  <Table size="small">
-                    <TableHead>
-                      <TableRow>
-                        <TableCell>Sustancia</TableCell>
-                        <TableCell align="center">Cant. por unidad</TableCell>
-                        <TableCell align="right">Stock disponible</TableCell>
-                      </TableRow>
-                    </TableHead>
-                    <TableBody>
-                      {derivado.sustancias.map((s) => (
-                        <TableRow key={s.sustanciaId}>
-                          <TableCell>{s.nombre}</TableCell>
-                          <TableCell align="center">{s.cantidadPorUnidad} {s.unidad ?? ''}</TableCell>
-                          <TableCell align="right">{s.stockActual} {s.unidad ?? ''}</TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
+                <Box>
+                  <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1.5, display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                    <ScienceOutlined fontSize="small" color="primary" />
+                    Composición por unidad
+                  </Typography>
+                  <Divider sx={{ mb: 1.5 }} />
+                  <Stack spacing={1}>
+                    {derivado.sustancias.map((s) => (
+                      <Paper key={s.sustanciaId} variant="outlined" sx={{ px: 1.5, py: 1, borderRadius: 1.5, display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: { xs: 0.5, sm: 0 }, justifyContent: 'space-between', alignItems: { xs: 'stretch', sm: 'center' } }}>
+                        <Typography variant="body2" sx={{ fontWeight: 500 }}>{s.nombre}</Typography>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+                          <Chip
+                            label={`${s.cantidadPorUnidad} ${s.unidad ?? ''} / unidad`}
+                            size="small"
+                            variant="outlined"
+                            sx={{ borderRadius: 1, fontWeight: 600, borderColor: 'grey.300' }}
+                          />
+                          <Chip
+                            label={`Stock: ${s.stockActual}`}
+                            size="small"
+                            variant="outlined"
+                            color={s.stockActual > 0 ? 'success' : 'error'}
+                            sx={{ borderRadius: 1, fontWeight: 600 }}
+                          />
+                        </Box>
+                      </Paper>
+                    ))}
+                  </Stack>
                 </Box>
               );
             })()}
           </>
         ) : (
-          <Table size="small">
-            <TableHead>
-              <TableRow>
-                <TableCell>Edificio</TableCell>
-                <TableCell align="right">Cantidad</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {stockEntries.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={2} sx={{ textAlign: 'center', color: 'text.secondary', py: 2 }}>Sin stock por edificio.</TableCell>
-                </TableRow>
-              ) : (
-                stockEntries.map((s, i) => (
-                  <TableRow key={i}>
-                    <TableCell>{s.edificio?.nombre ?? `Edificio ${s.edificio?.id ?? 'N/A'}`}</TableCell>
-                    <TableCell align="right">{s.cantidad_actual}</TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
+          <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, bgcolor: 'grey.50', mb: 2 }}>
+            <Typography variant="caption" color="text.secondary" sx={{ textTransform: 'uppercase', letterSpacing: 0.5, fontWeight: 600, mb: 1.5, display: 'block' }}>
+              Stock actual por edificio
+            </Typography>
+            {stockEntries.length === 0 ? (
+              <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', py: 2 }}>
+                Sin stock registrado.
+              </Typography>
+            ) : (
+              <Stack spacing={1}>
+                {stockEntries.map((s, i) => (
+                  <Paper key={i} variant="outlined" sx={{ px: 1.5, py: 1, borderRadius: 1.5, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <Typography variant="body2" sx={{ fontWeight: 500 }}>{s.edificio?.nombre ?? `Edificio ${s.edificio?.id ?? 'N/A'}`}</Typography>
+                    <Chip
+                      label={s.cantidad_actual}
+                      size="small"
+                      variant="outlined"
+                      color={s.cantidad_actual > 0 ? 'success' : 'default'}
+                      sx={{ borderRadius: 1, fontWeight: 600, minWidth: 48 }}
+                    />
+                  </Paper>
+                ))}
+              </Stack>
+            )}
+          </Paper>
         )}
 
         {!readOnly && (
@@ -167,11 +191,11 @@ function StockByEdificioDialogContent({ recurso, stockEntries, edificios, initia
               size="small"
             >
               <ToggleButton value="restar" color="error">
-                <RemoveCircleOutlined fontSize="small" style={{ marginRight: 8 }} />
+                <RemoveCircleOutlined fontSize="small" sx={{ mr: 0.5 }} />
                 Restar
               </ToggleButton>
               <ToggleButton value="sumar" color="success">
-                <AddCircleOutlined fontSize="small" style={{ marginRight: 8 }} />
+                <AddCircleOutlined fontSize="small" sx={{ mr: 0.5 }} />
                 Sumar
               </ToggleButton>
             </ToggleButtonGroup>

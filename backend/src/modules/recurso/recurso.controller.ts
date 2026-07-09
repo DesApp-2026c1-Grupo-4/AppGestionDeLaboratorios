@@ -6,12 +6,23 @@ import {
   Delete,
   Body,
   Param,
+  Query,
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBody } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBody,
+  ApiQuery,
+} from '@nestjs/swagger';
 import { RecursoService } from './recurso.service';
-import { CreateRecursoDto, UpdateRecursoDto } from './dto/recurso.dto';
+import {
+  CreateRecursoDto,
+  UpdateRecursoDto,
+  QueryRecursoDto,
+} from './dto/recurso.dto';
 
 @ApiTags('Recursos')
 @Controller('recursos')
@@ -19,23 +30,30 @@ export class RecursoController {
   constructor(private readonly recursoService: RecursoService) {}
 
   @Get()
-  @ApiOperation({ summary: 'Obtener todos los recursos' })
+  @ApiOperation({
+    summary: 'Obtener todos los recursos con paginación',
+  })
+  @ApiQuery({ name: 'page', required: false, type: Number, example: 1 })
+  @ApiQuery({ name: 'limit', required: false, type: Number, example: 10 })
   @ApiResponse({
     status: 200,
-    description: 'Lista de recursos',
+    description: 'Lista paginada de recursos',
     schema: {
-      type: 'array',
-      example: [
-        {
-          id: 1,
-          nombre: 'Balanza Analítica',
-          tipo: { id: 1, nombre: 'equipo' },
-        },
-      ],
+      type: 'object',
+      example: {
+        data: [
+          {
+            id: 1,
+            nombre: 'Balanza Analítica',
+            tipo: { id: 1, nombre: 'equipo' },
+          },
+        ],
+        meta: { total: 50, page: 1, limit: 10, totalPages: 5 },
+      },
     },
   })
-  findAll() {
-    return this.recursoService.findAll();
+  findAll(@Query() query: QueryRecursoDto) {
+    return this.recursoService.findAll(query);
   }
 
   @Get('agrupados')

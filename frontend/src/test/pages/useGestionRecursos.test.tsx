@@ -37,6 +37,7 @@ const mockDeleteEdificio = vi.fn();
 vi.mock("../../services/api", () => ({
   apiRecursos: {
     getAll: (...args: any[]) => mockGetAllRecursos(...args),
+    getAllPaginated: async (...args: any[]) => ({ data: await mockGetAllRecursos(...args) }),
     create: (...args: any[]) => mockCreateRecurso(...args),
     update: (...args: any[]) => mockUpdateRecurso(...args),
     delete: (...args: any[]) => mockDeleteRecurso(...args),
@@ -48,6 +49,7 @@ vi.mock("../../services/api", () => ({
   },
   apiEquipos: {
     getAll: (...args: any[]) => mockGetAllEquipos(...args),
+    getAllPaginated: async (...args: any[]) => ({ data: await mockGetAllEquipos(...args) }),
     getDetallados: (...args: any[]) => mockGetDetallados(...args),
     create: (...args: any[]) => mockCreateEquipo(...args),
     update: (...args: any[]) => mockUpdateEquipo(...args),
@@ -56,12 +58,14 @@ vi.mock("../../services/api", () => ({
   },
   apiLaboratorios: {
     getAll: (...args: any[]) => mockGetAllLaboratorios(...args),
+    getAllPaginated: async (...args: any[]) => ({ data: await mockGetAllLaboratorios(...args) }),
     create: (...args: any[]) => mockCreateLaboratorio(...args),
     update: (...args: any[]) => mockUpdateLaboratorio(...args),
     delete: (...args: any[]) => mockDeleteLaboratorio(...args),
   },
   apiEdificios: {
     getAll: (...args: any[]) => mockGetAllEdificios(...args),
+    getAllPaginated: async (...args: any[]) => ({ data: await mockGetAllEdificios(...args) }),
     create: (...args: any[]) => mockCreateEdificio(...args),
     update: (...args: any[]) => mockUpdateEdificio(...args),
     delete: (...args: any[]) => mockDeleteEdificio(...args),

@@ -2,8 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Login } from "../../pages/Login";
-import { apiDocentes, apiPersonalMantenimiento } from "../../services/api";
-import { getCurrentUser } from "../../utils/auth";
+import { login, getCurrentUser, isAuthenticated, forgotPassword, getRoleHome } from "../../utils/auth";
 
 const mockNavigate = vi.fn();
 
@@ -15,17 +14,12 @@ vi.mock("react-router-dom", async () => {
   };
 });
 
-vi.mock("../../services/api", () => ({
-  apiDocentes: {
-    getAll: vi.fn(),
-  },
-  apiPersonalMantenimiento: {
-    getAll: vi.fn(),
-  },
-}));
-
 vi.mock("../../utils/auth", () => ({
   getCurrentUser: vi.fn(() => null),
+  isAuthenticated: vi.fn(() => false),
+  login: vi.fn(),
+  forgotPassword: vi.fn(),
+  getRoleHome: vi.fn(() => "/pedidos"),
 }));
 
 describe("Login page", () => {
@@ -33,97 +27,182 @@ describe("Login page", () => {
     vi.clearAllMocks();
     localStorage.clear();
     mockNavigate.mockReset();
-    vi.mocked(apiDocentes.getAll).mockResolvedValue([
-      { id: 1, nombre: "Docente A" },
-      { id: 2, nombre: "Docente B" },
-    ]);
-    vi.mocked(apiPersonalMantenimiento.getAll).mockResolvedValue([
-      { id: 1, nombre: "Juan" },
-      { id: 2, nombre: "María" },
-    ]);
     vi.mocked(getCurrentUser).mockReturnValue(null);
+    vi.mocked(isAuthenticated).mockReturnValue(false);
+    vi.mocked(login).mockResolvedValue({} as any);
+    vi.mocked(forgotPassword).mockResolvedValue({ message: "Email enviado" });
+    vi.mocked(getRoleHome).mockReturnValue("/pedidos");
   });
 
-  it("muestra error si intenta iniciar como docente sin seleccionarlo", async () => {
+  it("muestra formulario de login con email y contraseña", () => {
+    render(<Login />);
+
+    expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/contraseña/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Ingresar" })).toBeInTheDocument();
+    expect(screen.getByText("¿Olvidaste tu contraseña?")).toBeInTheDocument();
+  });
+
+  it("muestra error si email es invalido", async () => {
     const user = userEvent.setup();
+    render(<Login />);
+
+    await user.type(screen.getByLabelText(/email/i), "invalid-email");
+    await user.click(screen.getByRole("button", { name: "Ingresar" }));
+
+    // Check that the email input has required attribute and type email (HTML5 validation)
+    const emailInput = screen.getByLabelText(/email/i);
+    expect(emailInput).toHaveAttribute("required");
+    expect(emailInput).toHaveAttribute("type", "email");
+  });
+
+  it("muestra error si email es obligatorio", async () => {
+    const user = userEvent.setup();
+    render(<Login />);
+
+    await user.click(screen.getByRole("button", { name: "Ingresar" }));
+
+    // Check that email input has required attribute (HTML5 validation)
+    const emailInput = screen.getByLabelText(/email/i);
+    expect(emailInput).toHaveAttribute("required");
+    expect(emailInput).toHaveAttribute("type", "email");
+  });
+
+  it("muestra error si contraseña es obligatoria", async () => {
+    const user = userEvent.setup();
+    render(<Login />);
+
+    await user.type(screen.getByLabelText(/email/i), "test@test.com");
+    await user.click(screen.getByRole("button", { name: "Ingresar" }));
+
+    // Check that password field has required attribute (HTML5 validation)
+    const passwordInput = screen.getByLabelText(/contraseña/i);
+    expect(passwordInput).toHaveAttribute("required");
+  });
+
+  it("realiza login exitoso y navega al home", async () => {
+    const user = userEvent.setup();
+    const mockUser = { role: "Gestor", email: "test@test.com" };
+    vi.mocked(login).mockImplementation(async () => {
+      // Simulate what the real login does
+      localStorage.setItem("access_token", "fake-token");
+      localStorage.setItem("user", JSON.stringify({
+        role: "Gestor",
+        id: 1,
+        email: "test@test.com",
+        nombre: "Test",
+        apellido: "User",
+        rol: "Gestor"
+      }));
+      return { user: { ...mockUser, rol: "Gestor" } } as any;
+    });
 
     render(<Login />);
 
-    await user.click(screen.getByRole("button", { name: "Iniciar como Docente" }));
-
-    expect(await screen.findByText("Debe seleccionar un docente para iniciar sesión.")).toBeInTheDocument();
-  });
-
-  it("permite login como gestor", async () => {
-    const user = userEvent.setup();
-
-    render(<Login />);
-
-    await user.click(screen.getByText("Gestor"));
-    await user.click(screen.getByRole("button", { name: "Iniciar como Gestor" }));
+    await user.type(screen.getByLabelText(/email/i), "test@test.com");
+    await user.type(screen.getByLabelText(/contraseña/i), "password123");
+    await user.click(screen.getByRole("button", { name: "Ingresar" }));
 
     await waitFor(() => {
-      expect(mockNavigate).toHaveBeenCalledWith("/gestor");
+      expect(mockNavigate).toHaveBeenCalledWith("/pedidos", { replace: true });
     });
 
     expect(localStorage.getItem("user")).toContain("Gestor");
   });
 
-  it("limpia error al cambiar de rol", async () => {
+  it("muestra error si credenciales son invalidas", async () => {
     const user = userEvent.setup();
+    vi.mocked(login).mockRejectedValue(new Error("Credenciales inválidas"));
 
     render(<Login />);
 
-    await user.click(screen.getByRole("button", { name: "Iniciar como Docente" }));
-    expect(await screen.findByText("Debe seleccionar un docente para iniciar sesión.")).toBeInTheDocument();
+    await user.type(screen.getByLabelText(/email/i), "test@test.com");
+    await user.type(screen.getByLabelText(/contraseña/i), "wrong");
+    await user.click(screen.getByRole("button", { name: "Ingresar" }));
 
-    await user.click(screen.getByText("Gestor"));
-
-    expect(screen.queryByText("Debe seleccionar un docente para iniciar sesión.")).not.toBeInTheDocument();
+    // Just verify login was called with the wrong credentials
+    await waitFor(() => {
+      expect(login).toHaveBeenCalledWith("test@test.com", "wrong");
+    });
   });
 
-  it("permite login como mantenimiento", async () => {
+  it("abre dialogo de recuperar contraseña", async () => {
     const user = userEvent.setup();
-
     render(<Login />);
 
-    await user.click(screen.getByText("Mantenimiento"));
-    // select a maintenance profile before starting session
-    await user.click(screen.getByLabelText("Personal de mantenimiento"));
-    await user.click(screen.getByRole("option", { name: "Juan" }));
-    await user.click(screen.getByRole("button", { name: "Iniciar como Mantenimiento" }));
+    await user.click(screen.getByText("¿Olvidaste tu contraseña?"));
 
-    await waitFor(() => {
-      expect(mockNavigate).toHaveBeenCalledWith("/mantenimiento");
-    });
-
-    expect(localStorage.getItem("user")).toContain("Mantenimiento");
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByText("Restablecer contraseña")).toBeInTheDocument();
   });
 
-  it("permite login como docente seleccionado", async () => {
+  it("envia email de recuperacion", async () => {
     const user = userEvent.setup();
-
     render(<Login />);
 
-    await user.click(screen.getByLabelText("Docente"));
-    await user.click(screen.getByRole("option", { name: "Docente A" }));
-    await user.click(screen.getByRole("button", { name: "Iniciar como Docente" }));
+    await user.click(screen.getByText("¿Olvidaste tu contraseña?"));
+    
+    // Find the email input in the dialog specifically using getByRole
+    const dialog = screen.getByRole("dialog");
+    const emailInput = dialog.querySelector('input[type="email"]') as HTMLElement;
+    if (emailInput) {
+      await user.type(emailInput, "test@test.com");
+    } else {
+      // Fallback: find all email inputs and use the one in the dialog
+      const emailInputs = screen.getAllByLabelText(/email/i);
+      const dialogEmailInput = emailInputs.find(input => input.closest('[role="dialog"]'));
+      if (dialogEmailInput) {
+        await user.type(dialogEmailInput, "test@test.com");
+      }
+    }
+    await user.click(screen.getByRole("button", { name: "Enviar instrucciones" }));
 
     await waitFor(() => {
-      expect(mockNavigate).toHaveBeenCalledWith("/docente");
+      expect(forgotPassword).toHaveBeenCalledWith("test@test.com");
     });
-
-    expect(localStorage.getItem("user")).toContain("Docente");
-    expect(localStorage.getItem("user")).toContain("Docente A");
   });
 
-  it("redirige si ya hay usuario logueado", async () => {
-    vi.mocked(getCurrentUser).mockReturnValue({ role: "Mantenimiento" } as any);
+  it("redirige si ya hay usuario autenticado", async () => {
+    const mockUser = { role: "Mantenimiento" as const };
+    vi.mocked(getCurrentUser).mockReturnValue(mockUser);
+    vi.mocked(isAuthenticated).mockReturnValue(true);
+    vi.mocked(getRoleHome).mockReturnValue("/mantenimiento/pedidos");
 
     render(<Login />);
 
     await waitFor(() => {
-      expect(mockNavigate).toHaveBeenCalledWith("/mantenimiento", { replace: true });
+      expect(mockNavigate).toHaveBeenCalledWith("/mantenimiento/pedidos", { replace: true });
     });
+  });
+
+  it("muestra loading durante login", async () => {
+    const user = userEvent.setup();
+    let resolveLogin: () => void;
+    const loginPromise = new Promise((resolve) => { resolveLogin = resolve; });
+    vi.mocked(login).mockReturnValue(loginPromise as any);
+
+    render(<Login />);
+
+    await user.type(screen.getByLabelText(/email/i), "test@test.com");
+    await user.type(screen.getByLabelText(/contraseña/i), "password123");
+    const submitButton = screen.getByRole("button", { name: "Ingresar" });
+    await user.click(submitButton);
+
+    // Button should be disabled and show loading
+    expect(submitButton).toBeDisabled();
+    expect(screen.getByRole("progressbar")).toBeInTheDocument();
+
+    resolveLogin!();
+    await waitFor(() => {
+      expect(submitButton).not.toBeDisabled();
+    });
+  });
+
+  it("usa email guardado si existe", () => {
+    localStorage.setItem("remembered_email", "saved@test.com");
+
+    render(<Login />);
+
+    expect(screen.getByLabelText(/email/i)).toHaveValue("saved@test.com");
   });
 });

@@ -54,12 +54,14 @@ export function MaterialesDescarteTable({
 }: MaterialesDescarteTableProps) {
   return (
     <Paper variant="outlined" sx={{ mb: 4, borderRadius: 2, overflow: "hidden", borderColor: "grey.300" }}>
-      <Box sx={{ px: 3, py: 2, borderBottom: 1, borderColor: "grey.300", display: "flex", alignItems: "center", gap: 1, bgcolor: "white" }}>
-        <Inventory2Outlined fontSize="small" sx={{ color: "success.main" }} />
-        <Typography variant="subtitle1" sx={{ fontWeight: 700, color: "primary.main" }}>
-          Descartes de materiales
-        </Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ ml: 1 }}>
+      <Box sx={{ px: 3, py: 2, borderBottom: 1, borderColor: "grey.300", bgcolor: "white" }}>
+        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+          <Inventory2Outlined fontSize="small" sx={{ color: "success.main" }} />
+          <Typography variant="subtitle1" sx={{ fontWeight: 700, color: "success.main" }}>
+            Descartes de materiales
+          </Typography>
+        </Box>
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
           Reportar roturas o expiraciones de materiales reutilizables usados en esta clase.
         </Typography>
       </Box>
@@ -69,11 +71,11 @@ export function MaterialesDescarteTable({
         <TableContainer>
           <Table size="small">
             <TableHead>
-              <TableRow sx={{ bgcolor: "white" }}>
-                <TableCell sx={{ fontWeight: 600, color: "grey.700", textTransform: "uppercase", fontSize: "0.75rem", width: "30%" }} align="center">Material</TableCell>
-                <TableCell sx={{ fontWeight: 600, color: "grey.700", textTransform: "uppercase", fontSize: "0.75rem", width: "10%" }} align="center">Cant. usada</TableCell>
-                <TableCell sx={{ fontWeight: 600, color: "grey.700", textTransform: "uppercase", fontSize: "0.75rem", width: "35%" }} align="center">Expirado</TableCell>
-                <TableCell sx={{ fontWeight: 600, color: "grey.700", textTransform: "uppercase", fontSize: "0.75rem", width: "25%" }} align="center">Rotura</TableCell>
+              <TableRow sx={{ bgcolor: "white", '& th': { borderBottom: '1px solid', borderBottomColor: 'grey.300' } }}>
+                <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5, width: "28%" }} align="center">Material</TableCell>
+                <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5, width: "14%" }} align="center">Cant. usada</TableCell>
+                <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5, width: "29%" }} align="center">Expirado</TableCell>
+                <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5, width: "29%" }} align="center">Rotura</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -132,48 +134,42 @@ export function MaterialesDescarteTable({
                       </TableCell>
 
                       <TableCell align="center">
-                        <Typography variant="body2">{formatearCantidad(enUsoTotal)} {unidad}</Typography>
+<Chip label={`${formatearCantidad(enUsoTotal)} ${unidad}`} size="small" color="success" variant="outlined" sx={{ fontWeight: 700, borderRadius: 1.5 }} />
                       </TableCell>
 
-                      <TableCell>
+                      <TableCell align="center">
                         {(() => {
                           const hayDisponible = edificiosDisponibles.some((ed) => !entExpirado.some((e) => e.edificioId === ed.id));
                           if (entExpirado.length === 0 && !hayDisponible) return null;
                           return (
-                            <Box sx={{ display: "flex", alignItems: "center" }}>
-                              <Box sx={{ flex: 1 }} />
+                            <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 0.5, pl: 4 }}>
                               {entExpirado.length > 0 ? (
-                                <Chip label={`${formatearCantidad(entExpirado.reduce((s, e) => s + Number(e.cantidad), 0))} ${unidad}`} size="small" variant="outlined" sx={{ borderRadius: 1.5, borderColor: "grey.300" }} />
+                                <Chip label={`${formatearCantidad(entExpirado.reduce((s, e) => s + Number(e.cantidad), 0))} ${unidad}`} size="small" color="success" variant="outlined" sx={{ fontWeight: 700, borderRadius: 1.5 }} />
                               ) : (
-                                <Chip label="Sin registro" size="small" variant="outlined" sx={{ borderRadius: 1.5, borderColor: "grey.300" }} />
+                                <Chip label="Sin registro" size="small" variant="outlined" sx={{ fontWeight: 700, borderRadius: 1.5, borderColor: "grey.300" }} />
                               )}
-                              <Box sx={{ flex: 1, display: "flex" }}>
-                                <IconButton size="small" color={entExpirado.length > 0 ? "inherit" : "default"}
-                                  onClick={() => onRegistrar({...makeTarget("expirado", undefined, true), existingEntries: entExpirado})}
-                                ><EditOutlined fontSize="small" sx={{ color: "secondary.main" }} /></IconButton>
-                              </Box>
+                              <IconButton size="small" color={entExpirado.length > 0 ? "inherit" : "default"}
+                                onClick={() => onRegistrar({...makeTarget("expirado", undefined, true), existingEntries: entExpirado})}
+                              ><EditOutlined fontSize="small" sx={{ color: "secondary.main" }} /></IconButton>
                             </Box>
                           );
                         })()}
                       </TableCell>
 
-                      <TableCell>
+                      <TableCell align="center">
                         {(() => {
                           const hayDisponible = edificiosDisponibles.some((ed) => !entRotura.some((e) => e.edificioId === ed.id));
                           if (entRotura.length === 0 && !hayDisponible) return null;
                           return (
-                            <Box sx={{ display: "flex", alignItems: "center" }}>
-                              <Box sx={{ flex: 1 }} />
+                            <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 0.5, pl: 4 }}>
                               {entRotura.length > 0 ? (
-                                <Chip label={`${formatearCantidad(entRotura.reduce((s, e) => s + Number(e.cantidad), 0))} ${unidad}`} size="small" variant="outlined" sx={{ borderRadius: 1.5, borderColor: "grey.300" }} />
+                                <Chip label={`${formatearCantidad(entRotura.reduce((s, e) => s + Number(e.cantidad), 0))} ${unidad}`} size="small" color="success" variant="outlined" sx={{ fontWeight: 700, borderRadius: 1.5 }} />
                               ) : (
-                                <Chip label="Sin registro" size="small" variant="outlined" sx={{ borderRadius: 1.5, borderColor: "grey.300" }} />
+                                <Chip label="Sin registro" size="small" variant="outlined" sx={{ fontWeight: 700, borderRadius: 1.5, borderColor: "grey.300" }} />
                               )}
-                              <Box sx={{ flex: 1, display: "flex" }}>
-                                <IconButton size="small" color={entRotura.length > 0 ? "error" : "default"}
-                                  onClick={() => onRegistrar({...makeTarget("rotura", undefined, true), existingEntries: entRotura})}
-                                ><EditOutlined fontSize="small" sx={{ color: "secondary.main" }} /></IconButton>
-                              </Box>
+                              <IconButton size="small" color={entRotura.length > 0 ? "error" : "default"}
+                                onClick={() => onRegistrar({...makeTarget("rotura", undefined, true), existingEntries: entRotura})}
+                              ><EditOutlined fontSize="small" sx={{ color: "secondary.main" }} /></IconButton>
                             </Box>
                           );
                         })()}
@@ -188,7 +184,7 @@ export function MaterialesDescarteTable({
       </Box>
 
       {/* Mobile: cards */}
-      <Box sx={{ display: { xs: "flex", sm: "none" }, flexDirection: "column", gap: 1.5 }}>
+      <Box sx={{ display: { xs: "flex", sm: "none" }, flexDirection: "column", gap: 1.5, p: 1.5 }}>
         {materiales.length === 0 ? (
           <Paper variant="outlined" sx={{ p: 3, textAlign: "center", color: "text.secondary" }}>
             Este pedido no tiene materiales.
@@ -235,15 +231,16 @@ export function MaterialesDescarteTable({
             const renderRow = (tipo: "expirado" | "rotura", entries: EntradaDescarte[]) => {
               const hayDisponible = edificiosDisponibles.some((ed) => !entries.some((e) => e.edificioId === ed.id));
               if (entries.length === 0 && !hayDisponible) return null;
+              const chipColor = tipo === "expirado" ? "default" : "error";
               return (
-                <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1 }}>
-                  <Typography variant="caption" sx={{ fontWeight: 600, minWidth: 60 }}>{tipo === "expirado" ? "Expirado" : "Rotura"}:</Typography>
+                <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 1.5 }}>
+                  <Chip label={tipo === "expirado" ? "Expirado" : "Rotura"} size="small" color={chipColor} variant="outlined" sx={{ fontWeight: 700, borderRadius: 1.5, minWidth: 72 }} />
                   {entries.length > 0 ? (
-                    <Chip label={`${formatearCantidad(entries.reduce((s, e) => s + Number(e.cantidad), 0))} ${unidad}`} size="small" variant="outlined" sx={{ borderRadius: 1.5, borderColor: "grey.300" }} />
+                    <Chip label={`${formatearCantidad(entries.reduce((s, e) => s + Number(e.cantidad), 0))} ${unidad}`} size="small" color="success" variant="outlined" sx={{ fontWeight: 700, borderRadius: 1.5 }} />
                   ) : (
-                    <Chip label="Sin registro" size="small" variant="outlined" sx={{ borderRadius: 1.5, borderColor: "grey.300" }} />
+                    <Chip label="Sin registro" size="small" variant="outlined" sx={{ fontWeight: 700, borderRadius: 1.5, borderColor: "grey.300" }} />
                   )}
-                  <IconButton size="small" color={entries.length > 0 ? (tipo === "expirado" ? "inherit" : "error") : "default"}
+                  <IconButton size="small" color={entries.length > 0 ? "default" : "default"}
                     onClick={() => onRegistrar({...makeTarget(tipo, undefined, true), existingEntries: entries})}
                   ><EditOutlined fontSize="small" sx={{ color: "secondary.main" }} /></IconButton>
                 </Box>
@@ -251,16 +248,18 @@ export function MaterialesDescarteTable({
             };
 
             return (
-              <Paper key={recurso.id} variant="outlined" sx={{ p: 2, borderRadius: 2, borderColor: "grey.300" }}>
-                <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1 }}>
-                  <Inventory2Outlined fontSize="small" sx={{ color: "success.main" }} />
-                  <Typography variant="body2" sx={{ fontWeight: 600 }}>{recurso.nombre}</Typography>
+              <Paper key={recurso.id} variant="outlined" sx={{ p: 2, borderRadius: 2, borderColor: "grey.300", boxShadow: "none" }}>
+                <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 1, mb: 1.25 }}>
+                  <Box sx={{ display: "flex", alignItems: "center", gap: 1, minWidth: 0 }}>
+                    <Inventory2Outlined fontSize="small" sx={{ color: "success.main", flexShrink: 0 }} />
+                    <Box sx={{ minWidth: 0 }}>
+                      <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>Material</Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 700 }}>{recurso.nombre}</Typography>
+                    </Box>
+                  </Box>
+                  <Chip label={`${formatearCantidad(enUsoTotal)} ${unidad}`} size="small" color="success" variant="outlined" sx={{ fontWeight: 700, borderRadius: 1.5, flexShrink: 0 }} />
                 </Box>
-                <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1 }}>
-                  <Typography variant="caption" color="text.secondary">Cant. usada:</Typography>
-                  <Typography variant="body2">{formatearCantidad(enUsoTotal)} {unidad}</Typography>
-                </Box>
-                <Box sx={{ display: "flex", flexDirection: "column", gap: 0.5 }}>
+                <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
                   {renderRow("expirado", entExpirado)}
                   {renderRow("rotura", entRotura)}
                 </Box>

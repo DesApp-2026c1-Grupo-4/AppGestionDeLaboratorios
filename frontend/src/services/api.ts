@@ -1,7 +1,51 @@
 import api from './axios';
 
-import { type Docente, type Laboratorio, type Recurso, type StockRecurso, type StockAgrupadoResponse, type MovimientoStock, type HistorialPedido, type Tarea, type ProgresoTareas, type CreateTareaPayload, type CreateTareaBatchPayload, type UpdateTareaPayload, type ReservaResponse, type ReservaPorPedido, type AgendaResponse, type OcupacionFechaResponse, type CreateReservaPayload, type RecursoInput, type EquipoInput, type LaboratorioInput, type EdificioInput, type DisponibilidadLaboratorio, type DisponibilidadEquipo, type DisponibilidadMaterial, type DisponibilidadReactivo, type PedidoResponse, type PedidosResponse, type RecursoItemPayload, type PedidoCreacionPayload, type Edificio, type TipoRecurso, type RecursoResponse, type Equipo, type RecursosAgrupados, type EquipoDetallado, type PedidoRecursosAgrupados, type StockRecursosPedido, type EstadisticasMovimientoStockPorTipo, type EstadisticasMovimientoStockPorRecurso, type EstadisticasMovimientoStockPorRecursoEdificio, type PersonalMantenimiento, type EstadoEquipo, type EquipoInstancia, type EquipoHistorial, type CreateEquipoHistorialPayload, type UpdateEquipoHistorialPayload, type TipoMovimientoStock, type ReactivoSustancia, type Actividad, type UsuarioAdmin, type CreateUsuarioPayload } from '../types';
+import type { Docente, Laboratorio, Recurso, StockRecurso, StockAgrupadoResponse, MovimientoStock, HistorialPedido, Tarea, ProgresoTareas, CreateTareaPayload, CreateTareaBatchPayload, UpdateTareaPayload, ReservaResponse, ReservaPorPedido, AgendaResponse, OcupacionFechaResponse, CreateReservaPayload, RecursoInput, EquipoInput, LaboratorioInput, EdificioInput, DisponibilidadLaboratorio, DisponibilidadEquipo, DisponibilidadMaterial, DisponibilidadReactivo, PedidoResponse, PedidosResponse, RecursoItemPayload, PedidoCreacionPayload, Edificio, TipoRecurso, RecursoResponse, Equipo, RecursosAgrupados, EquipoDetallado, PedidoRecursosAgrupados, StockRecursosPedido, EstadisticasMovimientoStockPorTipo, EstadisticasMovimientoStockPorRecurso, EstadisticasMovimientoStockPorRecursoEdificio, PersonalMantenimiento, EstadoEquipo, EquipoInstancia, TipoMovimientoStock, EquipoHistorial, CreateEquipoHistorialPayload, UpdateEquipoHistorialPayload, ReactivoSustancia, Actividad, UsuarioAdmin, CreateUsuarioPayload, PaginatedRecursoResponse, PaginatedEquipoResponse, PaginatedLaboratorioResponse, PaginatedEdificioResponse } from '../types';
 export type { Docente, Laboratorio, Recurso, RecursoInput, EquipoInput, LaboratorioInput, EdificioInput, DisponibilidadLaboratorio, DisponibilidadEquipo, DisponibilidadMaterial, DisponibilidadReactivo, PedidoResponse, PedidosResponse, RecursoItemPayload, PedidoCreacionPayload, Edificio, TipoRecurso, RecursoResponse, Equipo, RecursosAgrupados, StockAgrupadoResponse, EquipoDetallado, PedidoRecursosAgrupados, StockRecursosPedido, OcupacionFechaResponse, EstadisticasMovimientoStockPorTipo, EstadisticasMovimientoStockPorRecurso, EstadisticasMovimientoStockPorRecursoEdificio, PersonalMantenimiento, MovimientoStock, EstadoEquipo, EquipoInstancia, TipoMovimientoStock, EquipoHistorial, CreateEquipoHistorialPayload, UpdateEquipoHistorialPayload, ReactivoSustancia, Actividad, UsuarioAdmin, CreateUsuarioPayload };
+
+type PaginatedResponse<T> = {
+  data: T[];
+  meta: {
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+  };
+};
+
+const buildPaginationQuery = (params?: { page?: number; limit?: number }) => {
+  const searchParams = new URLSearchParams();
+  if (params?.page) searchParams.set('page', String(params.page));
+  if (params?.limit) searchParams.set('limit', String(params.limit));
+  const query = searchParams.toString();
+  return query ? `?${query}` : '';
+};
+
+const fetchAllPaginated = async <T>(endpoint: string): Promise<T[]> => {
+  const firstPageLimit = 1000;
+  const firstPage = await api
+    .get<PaginatedResponse<T>>(
+      `${endpoint}${buildPaginationQuery({ page: 1, limit: firstPageLimit })}`,
+    )
+    .then((response) => response.data);
+
+  if (firstPage.meta.totalPages <= 1) {
+    return firstPage.data;
+  }
+
+  const remainingPages = await Promise.all(
+    Array.from({ length: firstPage.meta.totalPages - 1 }, (_, index) => index + 2).map(
+      (page) =>
+        api
+          .get<PaginatedResponse<T>>(
+            `${endpoint}${buildPaginationQuery({ page, limit: firstPage.meta.limit })}`,
+          )
+          .then((response) => response.data),
+    ),
+  );
+
+  return [firstPage.data, ...remainingPages.map((page) => page.data)].flat();
+};
 
 // --- Docentes ---
 
@@ -12,7 +56,10 @@ export const apiDocentes = {
 // --- Edificios ---
 
 export const apiEdificios = {
-  getAll: () => api.get<Edificio[]>('/edificios').then(r => r.data),
+  getAll: () => fetchAllPaginated<Edificio>('/edificios'),
+  getAllPaginated: (params?: { page?: number; limit?: number }) => {
+    return api.get<PaginatedEdificioResponse>(`/edificios${buildPaginationQuery(params)}`).then(r => r.data);
+  },
   getById: (id: number) => api.get<Edificio>(`/edificios/${id}`).then(r => r.data),
   create: (data: EdificioInput) =>
     api.post<Edificio>('/edificios', data).then(r => r.data),
@@ -25,7 +72,10 @@ export const apiEdificios = {
 // --- Laboratorios ---
 
 export const apiLaboratorios = {
-  getAll: () => api.get<Laboratorio[]>('/laboratorios').then(r => r.data),
+  getAll: () => fetchAllPaginated<Laboratorio>('/laboratorios'),
+  getAllPaginated: (params?: { page?: number; limit?: number }) => {
+    return api.get<PaginatedLaboratorioResponse>(`/laboratorios${buildPaginationQuery(params)}`).then(r => r.data);
+  },
   getById: (id: number) => api.get<Laboratorio>(`/laboratorios/${id}`).then(r => r.data),
   create: (data: LaboratorioInput) =>
     api.post<Laboratorio>('/laboratorios', data).then(r => r.data),
@@ -44,7 +94,10 @@ export const apiTiposRecurso = {
 // --- Recursos ---
 
 export const apiRecursos = {
-  getAll: () => api.get<Recurso[]>('/recursos').then(r => r.data),
+  getAll: () => fetchAllPaginated<Recurso>('/recursos'),
+  getAllPaginated: (params?: { page?: number; limit?: number }) => {
+    return api.get<PaginatedRecursoResponse>(`/recursos${buildPaginationQuery(params)}`).then(r => r.data);
+  },
   getById: (id: number) => api.get<Recurso>(`/recursos/${id}`).then(r => r.data),
   getAgrupados: () => api.get<RecursosAgrupados>('/recursos/agrupados').then(r => r.data),
   create: (data: RecursoInput) =>
@@ -58,7 +111,10 @@ export const apiRecursos = {
 // --- Equipos ---
 
 export const apiEquipos = {
-  getAll: () => api.get<Equipo[]>('/equipos').then(r => r.data),
+  getAll: () => fetchAllPaginated<Equipo>('/equipos'),
+  getAllPaginated: (params?: { page?: number; limit?: number }) => {
+    return api.get<PaginatedEquipoResponse>(`/equipos${buildPaginationQuery(params)}`).then(r => r.data);
+  },
   getById: (id: number) => api.get<Equipo>(`/equipos/${id}`).then(r => r.data),
   getByEdificio: (edificioId: number) =>
     api.get<Equipo[]>(`/equipos/edificio/${edificioId}`).then(r => r.data),
@@ -144,6 +200,16 @@ export const apiPedidos = {
   ) =>
     api.delete<{ success: boolean; message: string }>(
       `/pedidos/${id}/evaluacion/${tipo}/${recursoId}`
+    ).then(r => r.data),
+
+  agregarRecursoEvaluacion: (
+    id: number,
+    recursoId: number,
+    cantidad: number,
+    tipo: 'equipos' | 'materiales' | 'reactivos'
+  ) =>
+    api.post<{ success: boolean; recurso: { id: number; nombre: string; cantidad: number } }>(
+      `/pedidos/${id}/evaluacion/${tipo}`, { recursoId, cantidad }
     ).then(r => r.data),
 
   updateJustificacionEvaluacion: (id: number, justificacion: string) =>

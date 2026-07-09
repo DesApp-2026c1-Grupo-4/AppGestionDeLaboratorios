@@ -6,7 +6,7 @@ import {
   DialogTitle,
   Typography,
 } from "@mui/material";
-import { CheckCircleOutlined, DeleteOutlined, UndoOutlined } from "@mui/icons-material";
+import { CheckCircleOutlined, UndoOutlined } from "@mui/icons-material";
 import { type EquipoInstancia } from "../../services/api";
 
 interface ConfirmarMantenimientoDialogProps {
@@ -43,25 +43,15 @@ export function ConfirmarMantenimientoDialog({
             : `¿Eliminar el registro de mantenimiento completado del equipo ${nombreTipo} #${instancia.id}?`}
         </Typography>
       </DialogContent>
-      <DialogActions sx={{ justifyContent: "flex-end", gap: 1, px: 3, pb: 2 }}>
-        <Button onClick={onClose} variant="outlined" sx={{ textTransform: "none", fontWeight: 700, bgcolor: "white", borderColor: "grey.300", color: "error.main" }}>Cancelar</Button>
+      <DialogActions>
+        <Button onClick={onClose} variant="outlined">Cancelar</Button>
         {modo === "completar" ? (
-          <Button
-            variant="contained"
-            color="success"
-            startIcon={<CheckCircleOutlined />}
-            onClick={() => onConfirmar(instancia.id)}
-          >
-            Confirmar mantenimiento
+          <Button variant="outlined" color="success" onClick={() => onConfirmar(instancia.id)}>
+            Confirmar
           </Button>
         ) : (
-          <Button
-            variant="contained"
-            color="error"
-            startIcon={<DeleteOutlined />}
-            onClick={() => onEliminar(instancia.id)}
-          >
-            Eliminar registro
+          <Button variant="outlined" color="error" onClick={() => onEliminar(instancia.id)}>
+            Eliminar
           </Button>
         )}
       </DialogActions>

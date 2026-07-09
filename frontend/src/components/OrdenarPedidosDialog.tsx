@@ -37,6 +37,7 @@ interface Props {
   initialField?: SortField;
   initialDirection?: SortDirection;
   lastActiveElementRef?: React.RefObject<HTMLElement | null>;
+  hideDocenteOption?: boolean;
 }
 
 export function OrdenarPedidosDialog({
@@ -47,6 +48,7 @@ export function OrdenarPedidosDialog({
   initialField = "creadoEn",
   initialDirection = "desc",
   lastActiveElementRef,
+  hideDocenteOption = false,
 }: Props) {
   const [field, setField] = useState<SortField>(initialField);
   const [direction, setDirection] = useState<SortDirection>(initialDirection);
@@ -93,7 +95,7 @@ export function OrdenarPedidosDialog({
             value={field}
             onChange={(e) => setField(e.target.value as SortField)}
           >
-            {(Object.keys(fieldLabels) as SortField[]).map((f) => (
+            {(Object.keys(fieldLabels) as SortField[]).filter((f) => !hideDocenteOption || f !== "docente").map((f) => (
               <FormControlLabel key={f} value={f} control={<Radio />} label={fieldLabels[f]} />
             ))}
           </RadioGroup>

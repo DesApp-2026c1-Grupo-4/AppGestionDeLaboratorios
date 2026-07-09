@@ -11,7 +11,6 @@ import {
   TableContainer,
   TableHead,
   TableRow,
-  TablePagination,
   Tooltip,
   Typography,
   CircularProgress,
@@ -34,6 +33,7 @@ import { mapEstadoToBackend } from "../types";
 import { apiPedidos, apiTareas, type PedidoResponse } from "../services/api";
 import { getCurrentUser } from "../utils/auth";
 import { useSnackbar } from "../hooks/useSnackbar";
+import { PaginationControls } from "../components/GestionRecursos/PaginationControls";
 
 interface ListaPedidosProps {
   docenteId?: number;
@@ -57,10 +57,24 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
   const [loading, setLoading] = useState(true);
   const [pedidos, setPedidos] = useState<PedidoResponse[]>([]);
   const [total, setTotal] = useState(0);
-  const [page, setPage] = useState(1);
-  const [limit, setLimit] = useState(10);
+  const [page, setPage] = useState(() => {
+    const saved = localStorage.getItem("listaPedidos_page");
+    return saved ? Number(saved) : 1;
+  });
+  const [limit, setLimit] = useState(() => {
+    const saved = localStorage.getItem("listaPedidos_limit");
+    return saved ? Number(saved) : 10;
+  });
   const [updatingPedidoId, setUpdatingPedidoId] = useState<number | null>(null);
   const [tareasCompletadas, setTareasCompletadas] = useState<Record<number, boolean>>({});
+
+  useEffect(() => {
+    localStorage.setItem("listaPedidos_page", String(page));
+  }, [page]);
+
+  useEffect(() => {
+    localStorage.setItem("listaPedidos_limit", String(limit));
+  }, [limit]);
 
   const { mostrarSnackbar } = useSnackbar();
 
@@ -318,7 +332,9 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
                   <Table size="small">
                     <TableHead>
                       <TableRow sx={{ bgcolor: "white", '& th': { borderBottom: '1px solid', borderBottomColor: 'grey.300' } }}>
-                        <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5 }} align="center">Profesor</TableCell>
+                        {!docenteId && (
+                          <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5 }} align="center">Profesor</TableCell>
+                        )}
                         <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5 }} align="center">Fecha</TableCell>
                         <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5 }} align="center">Jornada</TableCell>
                         <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5 }} align="center">Laboratorio</TableCell>
@@ -338,9 +354,11 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
                               ...(isMantenimiento && pedido.fecha !== hoyStr && { opacity: 0.45 }),
                             }}
                           >
-                            <TableCell align="center" sx={{ py: 2 }}>
-                              <Typography variant="body2" color="grey.500">{pedido.docente?.nombre ?? "—"}</Typography>
-                            </TableCell>
+                            {!docenteId && (
+                              <TableCell align="center" sx={{ py: 2 }}>
+                                <Typography variant="body2" color="grey.500">{pedido.docente?.nombre ?? "—"}</Typography>
+                              </TableCell>
+                            )}
                             <TableCell align="center" sx={{ py: 2 }}>
                               <Typography variant="body2">{pedido.fecha ? formatFecha(pedido.fecha) : "—"}</Typography>
                             </TableCell>
@@ -447,7 +465,7 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
                         ))
                       ) : (
                         <TableRow>
-                          <TableCell colSpan={6} align="center" sx={{ py: 4 }}>
+                          <TableCell colSpan={docenteId ? 5 : 6} align="center" sx={{ py: 4 }}>
                             <Typography variant="body2" color="text.secondary">
                               No se encontraron pedidos con los filtros aplicados.
                             </Typography>
@@ -459,211 +477,136 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
                 </TableContainer>
               </Box>
 
-              <Box sx={{ display: { xs: "block", md: "none" } }}>
+              <Box sx={{ display: { xs: "flex", md: "none" }, flexDirection: "column", gap: 1.5 }}>
                 {pedidosOrdenados.length > 0 ? (
-                  <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
-                    {pedidosOrdenados.map((pedido) => (
-                      <Paper key={pedido.id} elevation={2} sx={{ p: 2, backgroundColor: "#fff", ...(isMantenimiento && pedido.fecha !== hoyStr && { opacity: 0.45 }) }}>
-                        <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
-                          <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                            <Typography variant="body2" color="grey.500" sx={{ fontWeight: "bold" }}>
-                              {pedido.docente?.nombre ?? "—"}
-                            </Typography>
-                            <Box sx={{ display: "flex", gap: 0.5 }}>
-                              <Tooltip title={isMantenimiento && pedido.fecha !== hoyStr ? "Solo disponible para pedidos de hoy" : "Ver detalle"}>
-                                <span>
-                                  <IconButton
-                                    size="small"
-                                    color={isMantenimiento && pedido.fecha !== hoyStr ? "default" : "primary"}
-                                    onClick={() => navigate(`/pedidos/${pedido.id}`)}
-                                    disabled={isMantenimiento && pedido.fecha !== hoyStr}
-                                  >
-                                    <VisibilityOutlinedIcon fontSize="small" />
-                                  </IconButton>
-                                </span>
-                              </Tooltip>
-                              {pedido.estado === "Pendiente" && (
-                                <Tooltip title="Editar pedido">
-                                  <IconButton
-                                    size="small"
-                                    color="secondary"
-                                    onClick={() => navigate(`/pedidos/${pedido.id}/editar`)}
-                                  >
-                                    <EditOutlinedIcon fontSize="small" />
-                                  </IconButton>
-                                </Tooltip>
-                              )}
-                              {!docenteId && !isMantenimiento && (pedido.estado === "Pendiente" || pedido.estado === "En Curso") && (
-                                <Tooltip title="Evaluar pedido">
-                                  <IconButton
-                                    size="small"
-                                    color="warning"
-                                    onClick={() => handleEvaluarPedido(pedido)}
-                                    disabled={updatingPedidoId === pedido.id}
-                                  >
-                                    {updatingPedidoId === pedido.id ? (
-                                      <CircularProgress size={20} />
-                                    ) : (
-                                      <RateReviewOutlinedIcon fontSize="small" />
-                                    )}
-                                  </IconButton>
-                                </Tooltip>
-                              )}
-                              {pedido.estado === "Aceptado" && !docenteId && (
-                                <Tooltip title={isMantenimiento && pedido.fecha !== hoyStr ? "Solo disponible para pedidos de hoy" : "Tareas de Preparación"}>
-                                  <span>
-                                    <IconButton
-                                      size="small"
-                                      color={isMantenimiento && pedido.fecha !== hoyStr ? "default" : "success"}
-                                      onClick={() => navigate(`/pedidos/${pedido.id}/tareas`)}
-                                      disabled={isMantenimiento && pedido.fecha !== hoyStr}
-                                    >
-                                      <AssignmentOutlinedIcon fontSize="small" />
-                                    </IconButton>
-                                  </span>
-                                </Tooltip>
-                              )}
-                              {pedido.estado === "Aceptado" && !docenteId && isMantenimiento && (
-                                <Tooltip title={pedido.fecha !== hoyStr ? "Solo disponible para pedidos de hoy" : "Reporte post-clase"}>
-                                  <span>
-                                    <IconButton
-                                      size="small"
-                                      color={pedido.fecha !== hoyStr ? "default" : "secondary"}
-                                      disabled={!tareasCompletadas[pedido.id] || pedido.fecha !== hoyStr}
-                                      onClick={() => {
-                                        if (tareasCompletadas[pedido.id]) {
-                                          navigate(`/pedidos/${pedido.id}/post-clase`);
-                                        } else {
-                                          mostrarSnackbar("Debe completar las tareas de preparación primero.", "error");
-                                        }
-                                      }}
-                                    >
-                                      <AssignmentReturnedOutlinedIcon fontSize="small" />
-                                    </IconButton>
-                                  </span>
-                                </Tooltip>
-                              )}
-                            </Box>
-                          </Box>
-
-                          <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1 }}>
-                            <Box>
-                              <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: 0.5 }}>
-                                Fecha
-                              </Typography>
-                              <Typography variant="body2">{pedido.fecha ? formatFecha(pedido.fecha) : "—"}</Typography>
-                            </Box>
-                            <Box>
-                              <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: 0.5 }}>
-                                Jornada
-                              </Typography>
-                              <Chip
-                                label={pedido.jornada}
-                                size="small"
-                                variant="outlined"
-                                sx={{ fontWeight: 700, borderRadius: 1.5, ...getJornadaSx(pedido.jornada) }}
-                              />
-                            </Box>
-                            <Box>
-                              <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: 0.5 }}>
-                                Laboratorio
-                              </Typography>
-                              <Typography variant="body2">{pedido.laboratorio?.nombre ?? "—"}</Typography>
-                            </Box>
-                            <Box>
-                              <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: 0.5 }}>
-                                Estado
-                              </Typography>
-                              <Chip
-                                label={pedido.estado}
-                                color={getEstadoColor(pedido.estado)}
-                                size="small"
-                                variant="outlined"
-                                sx={{ fontWeight: 700, borderRadius: 1.5 }}
-                              />
-                            </Box>
-                          </Box>
+                  pedidosOrdenados.map((pedido) => (
+                    <Paper key={pedido.id} variant="outlined" sx={{ p: 2, borderRadius: 2, borderColor: 'grey.300', boxShadow: 'none', ...(isMantenimiento && pedido.fecha !== hoyStr && { opacity: 0.45 }) }}>
+                      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 1, mb: 1.25 }}>
+                        <Box sx={{ minWidth: 0 }}>
+                          {!docenteId && (
+                            <>
+                              <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>Profesor</Typography>
+                              <Typography variant="body2" sx={{ fontWeight: 700 }}>{pedido.docente?.nombre ?? "—"}</Typography>
+                            </>
+                          )}
                         </Box>
-                      </Paper>
-                    ))}
-                  </Box>
+                        <Box sx={{ display: "flex", gap: 0.25, flexShrink: 0 }}>
+                          <Tooltip title={isMantenimiento && pedido.fecha !== hoyStr ? "Solo disponible para pedidos de hoy" : "Ver detalle"}>
+                            <span>
+                              <IconButton
+                                size="small"
+                                color={isMantenimiento && pedido.fecha !== hoyStr ? "default" : "primary"}
+                                onClick={() => navigate(`/pedidos/${pedido.id}`)}
+                                disabled={isMantenimiento && pedido.fecha !== hoyStr}
+                              >
+                                <VisibilityOutlinedIcon fontSize="small" />
+                              </IconButton>
+                            </span>
+                          </Tooltip>
+                          {pedido.estado === "Pendiente" && (
+                            <Tooltip title="Editar pedido">
+                              <IconButton
+                                size="small"
+                                color="secondary"
+                                onClick={() => navigate(`/pedidos/${pedido.id}/editar`)}
+                              >
+                                <EditOutlinedIcon fontSize="small" />
+                              </IconButton>
+                            </Tooltip>
+                          )}
+                          {!docenteId && !isMantenimiento && (pedido.estado === "Pendiente" || pedido.estado === "En Curso") && (
+                            <Tooltip title="Evaluar pedido">
+                              <IconButton
+                                size="small"
+                                color="warning"
+                                onClick={() => handleEvaluarPedido(pedido)}
+                                disabled={updatingPedidoId === pedido.id}
+                              >
+                                {updatingPedidoId === pedido.id ? (
+                                  <CircularProgress size={20} />
+                                ) : (
+                                  <RateReviewOutlinedIcon fontSize="small" />
+                                )}
+                              </IconButton>
+                            </Tooltip>
+                          )}
+                          {pedido.estado === "Aceptado" && !docenteId && (
+                            <Tooltip title={isMantenimiento && pedido.fecha !== hoyStr ? "Solo disponible para pedidos de hoy" : "Tareas de Preparación"}>
+                              <span>
+                                <IconButton
+                                  size="small"
+                                  color={isMantenimiento && pedido.fecha !== hoyStr ? "default" : "success"}
+                                  onClick={() => navigate(`/pedidos/${pedido.id}/tareas`)}
+                                  disabled={isMantenimiento && pedido.fecha !== hoyStr}
+                                >
+                                  <AssignmentOutlinedIcon fontSize="small" />
+                                </IconButton>
+                              </span>
+                            </Tooltip>
+                          )}
+                          {pedido.estado === "Aceptado" && !docenteId && isMantenimiento && (
+                            <Tooltip title={pedido.fecha !== hoyStr ? "Solo disponible para pedidos de hoy" : "Reporte post-clase"}>
+                              <span>
+                                <IconButton
+                                  size="small"
+                                  color={pedido.fecha !== hoyStr ? "default" : "secondary"}
+                                  disabled={!tareasCompletadas[pedido.id] || pedido.fecha !== hoyStr}
+                                  onClick={() => {
+                                    if (tareasCompletadas[pedido.id]) {
+                                      navigate(`/pedidos/${pedido.id}/post-clase`);
+                                    } else {
+                                      mostrarSnackbar("Debe completar las tareas de preparación primero.", "error");
+                                    }
+                                  }}
+                                >
+                                  <AssignmentReturnedOutlinedIcon fontSize="small" />
+                                </IconButton>
+                              </span>
+                            </Tooltip>
+                          )}
+                        </Box>
+                      </Box>
+
+                      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1 }}>
+                        <Paper variant="outlined" sx={{ p: 1.25, borderRadius: 1.5, borderColor: 'grey.300', bgcolor: 'grey.50' }}>
+                          <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>Fecha</Typography>
+                          <Typography variant="body2" sx={{ fontWeight: 700, mt: 0.5 }}>{pedido.fecha ? formatFecha(pedido.fecha) : "—"}</Typography>
+                        </Paper>
+                        <Paper variant="outlined" sx={{ p: 1.25, borderRadius: 1.5, borderColor: 'grey.300', bgcolor: 'grey.50' }}>
+                          <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>Jornada</Typography>
+                          <Chip
+                            label={pedido.jornada}
+                            size="small"
+                            variant="outlined"
+                            sx={{ mt: 0.5, fontWeight: 700, borderRadius: 1.5, ...getJornadaSx(pedido.jornada) }}
+                          />
+                        </Paper>
+                        <Paper variant="outlined" sx={{ p: 1.25, borderRadius: 1.5, borderColor: 'grey.300', bgcolor: 'grey.50' }}>
+                          <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>Laboratorio</Typography>
+                          <Typography variant="body2" sx={{ fontWeight: 700, mt: 0.5 }}>{pedido.laboratorio?.nombre ?? "—"}</Typography>
+                        </Paper>
+                        <Paper variant="outlined" sx={{ p: 1.25, borderRadius: 1.5, borderColor: 'grey.300', bgcolor: 'grey.50' }}>
+                          <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>Estado</Typography>
+                          <Chip
+                            label={pedido.estado}
+                            color={getEstadoColor(pedido.estado)}
+                            size="small"
+                            variant="outlined"
+                            sx={{ mt: 0.5, fontWeight: 700, borderRadius: 1.5 }}
+                          />
+                        </Paper>
+                      </Box>
+                    </Paper>
+                  ))
                 ) : (
-                  <Paper elevation={2} sx={{ p: 3, textAlign: "center" }}>
-                    <Typography variant="body2" color="text.secondary">
-                      No se encontraron pedidos con los filtros aplicados.
-                    </Typography>
+                  <Paper variant="outlined" sx={{ p: 3, textAlign: "center", color: "text.secondary", borderRadius: 2, borderColor: 'grey.300' }}>
+                    No se encontraron pedidos con los filtros aplicados.
                   </Paper>
                 )}
               </Box>
 
               {total > 0 && (
-                <Paper variant="outlined" sx={{ mt: 3, borderRadius: 2, overflow: "hidden" }}>
-                  <TablePagination
-                    component="div"
-                    count={total}
-                    page={Math.max(0, page - 1)}
-                    onPageChange={(_, newPage) => setPage(newPage + 1)}
-                    rowsPerPage={limit}
-                    onRowsPerPageChange={(e) => {
-                      const newLimit = parseInt((e.target as HTMLInputElement).value, 10);
-                      setLimit(newLimit);
-                      setPage(1);
-                    }}
-                    rowsPerPageOptions={[5, 10, 25, 50]}
-                    labelRowsPerPage="Pedidos por página"
-                    labelDisplayedRows={({ from, to, count }) => `${from}–${to} de ${count !== -1 ? count : `más de ${to}`}`}
-                    sx={{
-                      width: "100%",
-                      "& .MuiTablePagination-toolbar": {
-                        flexWrap: "wrap",
-                        justifyContent: "center",
-                        gap: 1.5,
-                        px: 2,
-                        py: 1.5,
-                        minHeight: "auto",
-                      },
-                      "& .MuiTablePagination-spacer": {
-                        display: "none",
-                      },
-                      "& .MuiTablePagination-selectLabel": {
-                        margin: 0,
-                        fontWeight: 600,
-                        fontSize: "0.8125rem",
-                        color: "grey.700",
-                      },
-                      "& .MuiTablePagination-displayedRows": {
-                        margin: 0,
-                        fontWeight: 600,
-                        fontSize: "0.8125rem",
-                        color: "grey.700",
-                      },
-                      "& .MuiTablePagination-actions": {
-                        marginLeft: 0,
-                        "& .MuiIconButton-root": {
-                          color: "primary.main",
-                        },
-                      },
-                      "& .MuiInputBase-root": {
-                        fontSize: "0.8125rem",
-                        fontWeight: 600,
-                        color: "grey.700",
-                        "&:before, &:after": {
-                          display: "none",
-                        },
-                      },
-                      "& .MuiNativeSelect-select": {
-                        py: 0.5,
-                        px: 1.5,
-                        borderRadius: 1,
-                        border: "1px solid",
-                        borderColor: "grey.300",
-                        bgcolor: "white",
-                        fontWeight: 600,
-                        fontSize: "0.8125rem",
-                      },
-                    }}
-                  />
-                </Paper>
+                <PaginationControls count={total} page={page} rowsPerPage={limit} onPageChange={setPage} onRowsPerPageChange={(n) => { setLimit(n); setPage(1); }} label="Pedidos por página" />
               )}
             </>
           )}
@@ -692,6 +635,7 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
           initialField={sortField}
           initialDirection={sortDirection}
           lastActiveElementRef={lastActiveElementRef}
+          hideDocenteOption={!!docenteId}
         />
       </Box>
     </LocalizationProvider>

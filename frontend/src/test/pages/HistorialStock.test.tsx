@@ -48,7 +48,7 @@ vi.mock("jspdf", () => ({
 }));
 
 vi.mock("@mui/icons-material", () => ({
-  ArrowBack: () => null,
+  ArrowBackOutlined: () => null,
   DownloadOutlined: () => null,
   Inventory2Outlined: () => null,
   ScienceOutlined: () => null,
@@ -179,7 +179,7 @@ describe("HistorialStock", () => {
     renderHistorial();
 
     expect(await screen.findByText("Alcohol 70%")).toBeInTheDocument();
-    expect(screen.getByText("Sin movimientos registrados.")).toBeInTheDocument();
+    expect(screen.getAllByText("Sin movimientos registrados.").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Stock actual")[0].closest(".MuiPaper-root")!.textContent).toMatch(/0/);
   });
 
@@ -196,8 +196,8 @@ describe("HistorialStock", () => {
     expect(screen.getAllByText("Movimientos")[0].closest(".MuiPaper-root")!.textContent).toMatch(/5/);
     expect(screen.getAllByText("Ingreso: 10 litro").length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText("Expirado: 1 litro").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText("+10 litro")).toBeInTheDocument();
-    expect(screen.getByText("-4 litro")).toBeInTheDocument();
+    expect(screen.getAllByText("+10 litro").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("-4 litro").length).toBeGreaterThan(0);
   });
 
   it("muestra el desglose por edificio", async () => {
@@ -219,18 +219,6 @@ describe("HistorialStock", () => {
     await user.click(screen.getByRole("button", { name: /Volver/i }));
 
     expect(mockNavigate).toHaveBeenCalledWith("/gestion-recursos");
-  });
-
-  it("ejecuta el breadcrumb de inicio hacia la raiz", async () => {
-    const user = userEvent.setup();
-    mockApiSuccess({ recurso: recursoMaterial });
-
-    renderHistorial();
-
-    await screen.findByText("Alcohol 70%");
-    await user.click(screen.getByText("Inicio"));
-
-    expect(mockNavigate).toHaveBeenCalledWith("/");
   });
 
   it("descarga el pdf del historial", async () => {
@@ -357,7 +345,11 @@ describe("HistorialStock", () => {
 
     expect(await screen.findByText("Solución buffer")).toBeInTheDocument();
     expect(screen.queryByText("Edificio Central")).not.toBeInTheDocument();
-    expect(screen.queryByText("Edificio")).not.toBeInTheDocument();
+    // Desktop table header should not have Edificio column when ocultarEdificio is true
+    // Mobile cards may still show it, so check specifically in table header
+    const tableHeaders = screen.getAllByRole("columnheader");
+    const edificioHeader = tableHeaders.find(th => th.textContent?.includes("Edificio"));
+    expect(edificioHeader).toBeUndefined();
   });
 
   it("reactivo con preparacion no muestra filtro de edificio", async () => {

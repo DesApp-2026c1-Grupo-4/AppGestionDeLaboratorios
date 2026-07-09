@@ -117,11 +117,10 @@ export function useRecursosForm({
 
       return (value: string) => {
         if (seccionValidando.current !== seccion) return true;
-        if (!value) return seccion === "reactivo" ? "La cantidad debe ser mayor o igual a 0.25." : "La cantidad debe ser mayor o igual a 1.";
+        if (!value) return seccion === "reactivo" ? "La cantidad debe ser mayor o igual a 0.01." : "La cantidad debe ser mayor o igual a 1.";
         const num = Number(value);
         if (seccion === "reactivo") {
-          if (num < 0.25) return "La cantidad debe ser mayor o igual a 0.25.";
-          if (num % 0.25 !== 0) return "La cantidad debe ser múltiplo de 0.25.";
+          if (num < 0.01) return "La cantidad debe ser mayor o igual a 0.01.";
           return true;
         }
         return num >= 1 ? true : "La cantidad debe ser mayor o igual a 1.";

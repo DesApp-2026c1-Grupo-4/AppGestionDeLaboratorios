@@ -1,12 +1,13 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { AddOutlined, DeleteOutlined, EditOutlined, HistoryOutlined } from "@mui/icons-material";
-import { Box, Button, Chip, IconButton, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tooltip, Typography } from "@mui/material";
+import { Box, Button, Chip, IconButton, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tooltip, Typography, useMediaQuery, useTheme } from "@mui/material";
 import type { EquipoDetallado, Edificio } from "../../types";
 import type { Equipo, Recurso, Laboratorio } from "../../utils/transformaciones";
 import { EquipoDialog } from "./EquipoDialog";
 import { DeleteDialog } from "./DeleteDialog";
 import { FiltrosBuscador } from "./FiltrosBuscador";
+import { PaginationControls } from "./PaginationControls";
 
 const estadoEquipoConfig: Record<string, { color: "success" | "warning" | "error"; label: string }> = {
   disponible: { color: "success", label: "Disponible" },
@@ -46,6 +47,14 @@ export function EquiposTabla({ equiposDetallados, recursos, laboratorios, edific
   const [filtrosLaboratorio, setFiltrosLaboratorio] = useState<string[]>([]);
   const [filtroMovible, setFiltroMovible] = useState<string[]>([]);
 
+  const isMobile = useMediaQuery(useTheme().breakpoints.down("sm"));
+  const STORAGE_KEY = "gestionRecursos_equipos";
+  const [page, setPage] = useState(() => {
+    try { const v = localStorage.getItem(`${STORAGE_KEY}_page`); return v ? Number(v) : 1; } catch { return 1; }
+  });
+  const [rowsPerPage, setRowsPerPage] = useState(() => {
+    try { const v = localStorage.getItem(`${STORAGE_KEY}_rowsPerPage`); return v ? Number(v) : 10; } catch { return 10; }
+  });
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<Equipo | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<EquipoDetallado | null>(null);
@@ -76,24 +85,36 @@ export function EquiposTabla({ equiposDetallados, recursos, laboratorios, edific
     });
   }, [equiposDetallados, busqueda, filtrosEstado, filtrosLaboratorio, filtroMovible]);
 
+  if (filtrados.length > 0 && page > Math.ceil(filtrados.length / rowsPerPage)) {
+    setPage(1);
+  }
+
+  const paginados = useMemo(() => {
+    const start = (page - 1) * rowsPerPage;
+    return filtrados.slice(start, start + rowsPerPage);
+  }, [filtrados, page, rowsPerPage]);
+
+  useEffect(() => { try { localStorage.setItem(`${STORAGE_KEY}_page`, String(page)); } catch { /* ignore */ } }, [page, STORAGE_KEY]);
+  useEffect(() => { try { localStorage.setItem(`${STORAGE_KEY}_rowsPerPage`, String(rowsPerPage)); } catch { /* ignore */ } }, [rowsPerPage, STORAGE_KEY]);
+
   const handleEditar = (eq: EquipoDetallado) => {
     setEditTarget(toLocalEquipo(eq));
     setDialogOpen(true);
   };
   const handleNuevo = () => { setEditTarget(null); setDialogOpen(true); };
 
-  const handleGuardar = (
+  const handleGuardar = async (
     equipoData: Omit<Equipo, "id">,
     id?: number,
     nuevoRecurso?: Pick<Recurso, "nombre" | "unidad" | "requiere_preparacion"> & { tipo_nombre: string },
     comentario?: string
   ) => {
     if (nuevoRecurso) {
-      onCrearConNuevoRecurso(nuevoRecurso, equipoData);
+      await onCrearConNuevoRecurso(nuevoRecurso, equipoData);
     } else if (id !== undefined) {
-      onEditar(id, equipoData, comentario);
+      await onEditar(id, equipoData, comentario);
     } else {
-      onCrear(equipoData);
+      await onCrear(equipoData);
     }
   };
 
@@ -138,19 +159,18 @@ export function EquiposTabla({ equiposDetallados, recursos, laboratorios, edific
         </Button>
       </Box>
 
-      {/* Desktop: table */}
-      <Box sx={{ display: { xs: "none", sm: "block" } }}>
+      {!isMobile && (
         <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
           <Table size="small">
             <TableHead>
-              <TableRow sx={{ bgcolor: "grey.50" }}>
-                <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }}>Tipo</TableCell>
-                <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }}>Estado</TableCell>
-                <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }} align="center">Usos restantes</TableCell>
-                <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }}>Laboratorio</TableCell>
-                <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }}>Edificio</TableCell>
-                <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }} align="center">Movible</TableCell>
-                <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }} align="right">Acciones</TableCell>
+              <TableRow sx={{ bgcolor: "white", '& th': { borderBottom: '1px solid', borderBottomColor: 'grey.300' } }}>
+                <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5 }}>Tipo</TableCell>
+                <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5 }}>Estado</TableCell>
+                <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5 }} align="center">Usos restantes</TableCell>
+                <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5 }}>Laboratorio</TableCell>
+                <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5 }}>Edificio</TableCell>
+                <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5 }} align="center">Movible</TableCell>
+                <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5 }} align="right">Acciones</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -161,7 +181,7 @@ export function EquiposTabla({ equiposDetallados, recursos, laboratorios, edific
                   </TableCell>
                 </TableRow>
               ) : (
-                filtrados.map(eq => {
+                paginados.map(eq => {
                   const estadoCfg = estadoEquipoConfig[eq.estado];
                   return (
                     <TableRow key={eq.id} hover sx={{ '&:nth-of-type(even)': { bgcolor: 'grey.50' }, '& .MuiTableCell-root': { borderColor: 'grey.100', py: 2 } }}>
@@ -225,16 +245,16 @@ export function EquiposTabla({ equiposDetallados, recursos, laboratorios, edific
             </TableBody>
           </Table>
         </TableContainer>
-      </Box>
+      )}
 
-      {/* Mobile: cards */}
-      <Box sx={{ display: { xs: "flex", sm: "none" }, flexDirection: "column", gap: 1.5 }}>
+      {isMobile && (
+        <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
         {filtrados.length === 0 ? (
-          <Paper variant="outlined" sx={{ p: 3, textAlign: "center", color: "text.secondary" }}>
+          <Paper variant="outlined" sx={{ p: 3, textAlign: "center", color: "text.secondary", borderRadius: 2, borderColor: 'grey.300' }}>
             Sin equipos registrados.
           </Paper>
         ) : (
-          filtrados.map(eq => {
+          paginados.map(eq => {
             const estadoCfg = estadoEquipoConfig[eq.estado];
             const edificioNombre = eq.laboratorio?.edificio?.nombre ?? (
               (() => {
@@ -245,15 +265,16 @@ export function EquiposTabla({ equiposDetallados, recursos, laboratorios, edific
               })()
             );
             return (
-              <Paper key={eq.id} variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
-                <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", mb: 1 }}>
-                  <Box>
-                    <Typography variant="body2" sx={{ fontWeight: 600 }}>
+              <Paper key={eq.id} variant="outlined" sx={{ p: 2, borderRadius: 2, borderColor: 'grey.300', boxShadow: 'none' }}>
+                <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 1, mb: 1.25 }}>
+                  <Box sx={{ minWidth: 0 }}>
+                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>Tipo</Typography>
+                    <Typography variant="body2" sx={{ fontWeight: 700 }}>
                       {eq.recurso?.nombre ?? `Recurso ${eq.recurso?.id}`}
                     </Typography>
                     <Typography variant="caption" color="text.disabled">ID inst. #{eq.id}</Typography>
                   </Box>
-                  <Box sx={{ display: "flex", gap: 0.25 }}>
+                  <Box sx={{ display: "flex", gap: 0.25, flexShrink: 0 }}>
                     <Tooltip title="Ver historial">
                       <IconButton size="small" color="secondary" onClick={() => navigate(`/equipos/${eq.id}/historial`)}>
                         <HistoryOutlined fontSize="small" />
@@ -271,21 +292,36 @@ export function EquiposTabla({ equiposDetallados, recursos, laboratorios, edific
                     </Tooltip>
                   </Box>
                 </Box>
-                <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, alignItems: "center" }}>
-                  <Chip label={estadoCfg.label} size="small" color={estadoCfg.color} />
-                  <Chip label={`${eq.usosRestantes} usos`} size="small" variant="outlined" />
-                  <Typography variant="caption" color="text.secondary">
-                    {eq.laboratorio?.nombre ?? "Sin laboratorio"} · {edificioNombre}
-                  </Typography>
-                  {eq.esMovible
-                    ? <Chip label="Movible" size="small" color="primary" variant="outlined" />
-                    : <Chip label="No movible" size="small" variant="outlined" />}
+                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1 }}>
+                  <Paper variant="outlined" sx={{ p: 1.25, borderRadius: 1.5, borderColor: 'grey.300', bgcolor: 'grey.50' }}>
+                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>Estado</Typography>
+                    <Chip label={estadoCfg.label} size="small" color={estadoCfg.color} variant="outlined" sx={{ mt: 0.5, fontWeight: 700, borderRadius: 1.5 }} />
+                  </Paper>
+                  <Paper variant="outlined" sx={{ p: 1.25, borderRadius: 1.5, borderColor: 'grey.300', bgcolor: 'grey.50' }}>
+                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>Usos restantes</Typography>
+                    <Typography variant="body2" sx={{ fontWeight: 700, mt: 0.5 }}>{eq.usosRestantes}</Typography>
+                  </Paper>
+                  <Paper variant="outlined" sx={{ p: 1.25, borderRadius: 1.5, borderColor: 'grey.300', bgcolor: 'grey.50', gridColumn: '1 / -1' }}>
+                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>Ubicación</Typography>
+                    <Typography variant="body2" sx={{ fontWeight: 700, mt: 0.5 }}>
+                      {eq.laboratorio?.nombre ?? "Sin laboratorio"} · {edificioNombre}
+                    </Typography>
+                  </Paper>
+                  <Paper variant="outlined" sx={{ p: 1.25, borderRadius: 1.5, borderColor: 'grey.300', bgcolor: 'grey.50', gridColumn: '1 / -1' }}>
+                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>Movible</Typography>
+                    {eq.esMovible
+                      ? <Chip label="Sí" size="small" color="primary" variant="outlined" sx={{ mt: 0.5, fontWeight: 700, borderRadius: 1.5 }} />
+                      : <Chip label="No" size="small" variant="outlined" sx={{ mt: 0.5, fontWeight: 700, borderRadius: 1.5 }} />}
+                  </Paper>
                 </Box>
               </Paper>
             );
           })
         )}
       </Box>
+      )}
+
+      <PaginationControls count={filtrados.length} page={page} rowsPerPage={rowsPerPage} onPageChange={setPage} onRowsPerPageChange={setRowsPerPage} label="Equipos por página" />
 
       <EquipoDialog
         open={dialogOpen}
