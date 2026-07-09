@@ -156,6 +156,7 @@ Validar el correcto funcionamiento de los flujos críticos del sistema desde la 
 | 5 | Filtro por estado | Filtrado correcto de la lista por estado del pedido. |
 | 6 | Error al evaluar pendiente | Cuando falla `updateEstado`, no navega a evaluación. |
 | 7 | Limpieza de filtros | Reset de filtros manteniendo estado y limpiando fecha. |
+| 8 | Cambiar página y filas por página | Selector de paginación y límite funciona, llama API con parámetros correctos. |
 
 ### 4.6 Detalle de Pedido (`DetallePedido.test.tsx`)
 
@@ -351,18 +352,18 @@ Validar el correcto funcionamiento de los flujos críticos del sistema desde la 
 | Métrica | Valor |
 |---|---|
 | Archivos de test | 20 |
-| Tests totales | 211 |
-| Tests pasados | 211 (100%) |
+| Tests totales | 215 |
+| Tests pasados | 215 (100%) |
 | Tests fallidos | 0 |
 
 ### 5.2 Cobertura de código
 
 | Métrica | Porcentaje |
 |---|---|
-| Statements (sentencias) | 81.86% |
-| Branches (ramas condicionales) | 71.13% |
-| Functions (funciones) | 66.18% |
-| Lines (líneas) | 85.15% |
+| Statements (sentencias) | 70.31% |
+| Branches (ramas condicionales) | 62.49% |
+| Functions (funciones) | 53.26% |
+| Lines (líneas) | 76.07% |
 
 ### 5.3 Desglose por módulo
 
@@ -374,28 +375,28 @@ Validar el correcto funcionamiento de los flujos críticos del sistema desde la 
 | `formPedidoConfig.ts` | 100% | 100% | 100% | 100% |
 | `SeccionRecursos.tsx` | 100% | 100% | 100% | 100% |
 | `EstadoEquipoDialog.tsx` | 100% | 100% | 100% | 100% |
-| `ProtectedRoute.tsx` | 100% | 87.5% | 100% | 100% |
-| `EquiposEstadoTable.tsx` | 100% | 81.25% | 100% | 100% |
+| `ProtectedRoute.tsx` | 100% | 90% | 100% | 100% |
+| `EquiposEstadoTable.tsx` | 96% | 88.37% | 85.71% | 96% |
 | `useSnackbar.ts` | 100% | 100% | 100% | 100% |
-| `HistorialStockView.tsx` | 97.5% | 82% | 100% | 100% |
+| `HistorialStockView.tsx` | 91.66% | 84.72% | 90% | 94.11% |
 | `useHistorialStock.ts` | 95.16% | 78.26% | 100% | 100% |
 | `historialStock.ts` | 95.45% | 67.64% | 100% | 95.45% |
-| `HistorialStock.tsx` | 96.77% | 90.9% | 100% | 100% |
-| `DescarteDialog.tsx` | 90.66% | 72.99% | 95.65% | 91.22% |
-| `FormPedido.tsx` | 88.88% | 82.81% | 60% | 91.96% |
-| `Login.tsx` | 88.57% | 85.29% | 100% | 88.23% |
-| `CalendarioReservas.tsx` | 87.17% | 72.72% | 91.3% | 90.82% |
-| `GestionRecursos.tsx` | 82.75% | 94.44% | 71.42% | 85.71% |
-| `usePostClase.ts` | 81.76% | 57.14% | 79.31% | 85.54% |
-| `DetallePedido.tsx` | 98.03% | 71.42% | 92.85% | 100% |
-| `EvaluacionPedido.tsx` | 85.34% | 75.71% | 69.56% | 89.81% |
-| `ListaPedidos.tsx` | 76.61% | 73.43% | 61.11% | 78.81% |
-| `useGestionRecursos.ts` | 76.19% | 72.13% | 76.19% | 85.07% |
-| `MaterialesDescarteTable.tsx` | 75.6% | 55.55% | 66.66% | 80.64% |
-| `StockByEdificioDialog.tsx` | 86.36% | 76.62% | 86.66% | 92.3% |
-| `RecursoDialog.tsx` | 72.58% | 68.86% | 72.91% | 82.1% |
+| `HistorialStock.tsx` | 91.66% | 84.72% | 90% | 94.11% |
+| `DescarteDialog.tsx` | 92.85% | 71.2% | 100% | 92.59% |
+| `FormPedido.tsx` | 61.19% | 53.9% | 53.48% | 68.6% |
+| `Login.tsx` | 90% | 100% | 75% | 90% |
+| `CalendarioReservas.tsx` | 88.09% | 72.22% | 92% | 91.45% |
+| `GestionRecursos.tsx` | 91.3% | 93.75% | 81.81% | 91.3% |
+| `usePostClase.ts` | 60.18% | 34.52% | 58.69% | 62.58% |
+| `DetallePedido.tsx` | 97.91% | 71.42% | 92.3% | 100% |
+| `EvaluacionPedido.tsx` | 83.47% | 75% | 66.66% | 88.39% |
+| `ListaPedidos.tsx` | 71.71% | 68.2% | 61.9% | 73.94% |
+| `useGestionRecursos.ts` | 79.57% | 42.04% | 64.17% | 85.2% |
+| `MaterialesDescarteTable.tsx` | 63.38% | 48.52% | 55.88% | 66.07% |
+| `StockByEdificioDialog.tsx` | 86.66% | 78.16% | 87.5% | 92.5% |
+| `RecursoDialog.tsx` | 72.8% | 66.97% | 72.91% | 82.47% |
 | `OrdenarPedidosDialog.tsx` | 82.35% | 50% | 85.71% | 81.25% |
-| `api.ts` | 14.92% | 6.66% | 2.19% | 15.87% |
+| `api.ts` | 7.75% | 0% | 0.51% | 12.5% |
 
 ---
 

@@ -1,4 +1,5 @@
-import { TablePagination } from "@mui/material";
+import { Box, IconButton, MenuItem, Paper, Select, Typography } from "@mui/material";
+import { ChevronLeft, ChevronRight } from "@mui/icons-material";
 
 interface PaginationControlsProps {
   count: number;
@@ -10,63 +11,55 @@ interface PaginationControlsProps {
 }
 
 export function PaginationControls({ count, page, rowsPerPage, onPageChange, onRowsPerPageChange, label = "Filas por página" }: PaginationControlsProps) {
+  const totalPages = Math.max(1, Math.ceil(count / rowsPerPage));
+  const from = count === 0 ? 0 : (page - 1) * rowsPerPage + 1;
+  const to = Math.min(page * rowsPerPage, count);
+
   return (
-    <TablePagination
-      component="div"
-      count={count}
-      page={Math.max(0, page - 1)}
-      onPageChange={(_, newPage) => onPageChange(newPage + 1)}
-      rowsPerPage={rowsPerPage}
-      onRowsPerPageChange={(e) => {
-        onRowsPerPageChange(parseInt((e.target as HTMLInputElement).value, 10));
-        onPageChange(1);
-      }}
-      rowsPerPageOptions={[5, 10, 25, 50]}
-      labelRowsPerPage={label}
-      labelDisplayedRows={({ from, to, count }) => `${from}–${to} de ${count !== -1 ? count : `más de ${to}`}`}
-      sx={{
-        width: "100%",
-        "& .MuiTablePagination-toolbar": {
-          flexWrap: "wrap",
-          justifyContent: "center",
-          gap: 1.5,
-          px: 2,
-          py: 1.5,
-          minHeight: "auto",
-        },
-        "& .MuiTablePagination-spacer": {
-          display: "none",
-        },
-        "& .MuiTablePagination-selectLabel": {
-          margin: 0,
-          fontWeight: 600,
-          fontSize: "0.8125rem",
-          color: "grey.700",
-        },
-        "& .MuiTablePagination-displayedRows": {
-          margin: 0,
-          fontWeight: 600,
-          fontSize: "0.8125rem",
-          color: "grey.700",
-        },
-        "& .MuiTablePagination-actions": {
-          marginLeft: 0,
-          "& .MuiIconButton-root": {
-            color: "primary.main",
-          },
-        },
-        "& .MuiInputBase-root": {
-          fontSize: "0.8125rem",
-          fontWeight: 600,
-          color: "grey.700",
-          "&:before, &:after": {
-            display: "none",
-          },
-        },
-        "& .MuiSelect-select": {
-          py: 0.5,
-        },
-      }}
-    />
+    <Paper variant="outlined" sx={{ mt: 2, borderRadius: 2, p: 1.5 }}>
+      <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 1 }}>
+        <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
+          <Select
+            size="small"
+            value={rowsPerPage}
+            onChange={(e) => {
+              onRowsPerPageChange(Number(e.target.value));
+              onPageChange(1);
+            }}
+            sx={{
+              minWidth: 70,
+              fontWeight: 600,
+              fontSize: "0.8125rem",
+              "& .MuiSelect-select": { py: 0.5 },
+            }}
+          >
+            {[5, 10, 25, 50].map((n) => (
+              <MenuItem key={n} value={n}>
+                {n}
+              </MenuItem>
+            ))}
+          </Select>
+          <Typography sx={{ fontWeight: 600, fontSize: "0.8125rem", color: "grey.700" }}>
+            {label}
+          </Typography>
+        </Box>
+
+        <Typography sx={{ fontWeight: 600, fontSize: "0.8125rem", color: "grey.700" }}>
+          {count > 0 ? `${from}–${to} de ${count}` : "0 resultados"}
+        </Typography>
+
+        <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
+          <IconButton size="small" disabled={page <= 1} onClick={() => onPageChange(page - 1)} sx={{ color: "primary.main" }}>
+            <ChevronLeft fontSize="small" />
+          </IconButton>
+          <Typography sx={{ mx: 1, fontWeight: 700, fontSize: "0.875rem" }}>
+            {page} / {totalPages}
+          </Typography>
+          <IconButton size="small" disabled={page >= totalPages} onClick={() => onPageChange(page + 1)} sx={{ color: "primary.main" }}>
+            <ChevronRight fontSize="small" />
+          </IconButton>
+        </Box>
+      </Box>
+    </Paper>
   );
 }

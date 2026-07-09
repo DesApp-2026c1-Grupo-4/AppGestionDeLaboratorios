@@ -220,7 +220,7 @@ export function useEvaluacionPedido({ pedidoId }: UseEvaluacionPedidoParams) {
       }
     };
     fetchData();
-  }, [pedidoId, fetchCompletarStock]);
+  }, [pedidoId, fetchCompletarStock, fetchEquiposPorEdificio]);
 
   const guardarLaboratorio = useCallback(async (laboratorio: string) => {
       const currentState = stateRef.current;

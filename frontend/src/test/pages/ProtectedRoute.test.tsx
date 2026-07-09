@@ -1,10 +1,11 @@
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ProtectedRoute } from "../../components/ProtectedRoute";
-import { getCurrentUser } from "../../utils/auth";
+import { isAuthenticated, getCurrentUser } from "../../utils/auth";
 
 vi.mock("../../utils/auth", () => ({
   getCurrentUser: vi.fn(),
+  isAuthenticated: vi.fn(() => true),
 }));
 
 vi.mock("react-router-dom", async () => {
@@ -18,10 +19,12 @@ vi.mock("react-router-dom", async () => {
 describe("ProtectedRoute", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(isAuthenticated).mockReturnValue(true);
   });
 
   it("redirige a login si no hay usuario", () => {
     vi.mocked(getCurrentUser).mockReturnValue(null);
+    vi.mocked(isAuthenticated).mockReturnValue(false);
 
     render(
       <ProtectedRoute>

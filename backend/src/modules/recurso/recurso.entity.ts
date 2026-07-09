@@ -6,6 +6,7 @@ import {
   OneToMany,
   JoinColumn,
   DeleteDateColumn,
+  Index,
 } from 'typeorm';
 import { ApiProperty } from '@nestjs/swagger';
 import { TipoRecurso } from '../tipo-recurso/tipo-recurso.entity';
@@ -13,6 +14,10 @@ import { Equipo } from '../equipo/equipo.entity';
 import { ReservaRecurso } from '../reserva/entities/reserva-recurso.entity';
 import { ReactivoSustancia } from '../reactivo-sustancia/reactivo-sustancia.entity';
 
+@Index('IDX_recurso_nombre_unique', ['nombre'], {
+  unique: true,
+  where: '"deletedAt" IS NULL',
+})
 @Entity('recurso')
 export class Recurso {
   @ApiProperty({ description: 'ID del recurso' })
@@ -20,7 +25,7 @@ export class Recurso {
   id!: number;
 
   @ApiProperty({ description: 'Nombre del recurso' })
-  @Column({ length: 255, unique: true })
+  @Column({ length: 255 })
   nombre!: string;
 
   @ApiProperty({ description: 'ID del tipo de recurso' })

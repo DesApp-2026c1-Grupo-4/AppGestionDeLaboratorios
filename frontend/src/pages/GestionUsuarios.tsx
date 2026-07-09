@@ -140,19 +140,17 @@ export function GestionUsuarios() {
     return sorted;
   }, [filtrados, sortField, sortDirection]);
 
+  if (ordenados.length > 0 && page > Math.ceil(ordenados.length / rowsPerPage)) {
+    setPage(1);
+  }
+
   const paginados = useMemo(() => {
     const start = (page - 1) * rowsPerPage;
     return ordenados.slice(start, start + rowsPerPage);
   }, [ordenados, page, rowsPerPage]);
 
-  useEffect(() => {
-    if (page > Math.ceil(ordenados.length / rowsPerPage) && ordenados.length > 0) {
-      setPage(1);
-    }
-  }, [ordenados.length, rowsPerPage, page]);
-
-  useEffect(() => { try { localStorage.setItem("gestionUsuarios_page", String(page)); } catch {} }, [page]);
-  useEffect(() => { try { localStorage.setItem("gestionUsuarios_rowsPerPage", String(rowsPerPage)); } catch {} }, [rowsPerPage]);
+  useEffect(() => { try { localStorage.setItem("gestionUsuarios_page", String(page)); } catch { /* ignore */ } }, [page]);
+  useEffect(() => { try { localStorage.setItem("gestionUsuarios_rowsPerPage", String(rowsPerPage)); } catch { /* ignore */ } }, [rowsPerPage]);
 
   async function handleCrear(data: Parameters<typeof apiUsuarios.create>[0]) {
     try {
@@ -427,9 +425,8 @@ export function GestionUsuarios() {
       )}
 
       {!isMobile && desktopTable}
-      {!isMobile && <PaginationControls count={ordenados.length} page={page} rowsPerPage={rowsPerPage} onPageChange={setPage} onRowsPerPageChange={setRowsPerPage} label="Usuarios por página" />}
       {isMobile && mobileCards}
-      {isMobile && <PaginationControls count={ordenados.length} page={page} rowsPerPage={rowsPerPage} onPageChange={setPage} onRowsPerPageChange={setRowsPerPage} label="Usuarios por página" />}
+      <PaginationControls count={ordenados.length} page={page} rowsPerPage={rowsPerPage} onPageChange={setPage} onRowsPerPageChange={setRowsPerPage} label="Usuarios por página" />
 
       <UserFormDialog
         open={formOpen}

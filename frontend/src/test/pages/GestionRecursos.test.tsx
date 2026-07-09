@@ -156,15 +156,6 @@ describe("GestionRecursos page", () => {
     expect(screen.getByRole("tab", { name: /Edificios/i })).toHaveTextContent("1");
   });
 
-  it("navega al presionar volver al inicio", async () => {
-    const user = userEvent.setup();
-    render(<GestionRecursos />);
-
-    await user.click(screen.getByText("Volver al inicio"));
-
-    expect(mockNavigate).toHaveBeenCalledWith("/");
-  });
-
   it("ejecuta acciones de recursos en tab materiales", async () => {
     const user = userEvent.setup();
     const hook = crearHookBase();

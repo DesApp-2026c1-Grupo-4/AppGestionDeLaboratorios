@@ -407,7 +407,8 @@ export function RecursosEditables({
                             variant="outlined"
                             onClick={() => {
                               setDraftValues(prev => {
-                                const { [item.id]: _, ...rest } = prev;
+                                const { [item.id]: _unused, ...rest } = prev;
+                                void _unused;
                                 return rest;
                               });
                               if (item.cantidadOriginal !== undefined) {

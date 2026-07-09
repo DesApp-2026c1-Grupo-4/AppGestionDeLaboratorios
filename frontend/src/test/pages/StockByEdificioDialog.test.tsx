@@ -8,7 +8,9 @@ const mockOnClose = vi.fn();
 
 vi.mock("@mui/icons-material", () => ({
   AddCircleOutlined: () => null,
+  InfoOutlined: () => null,
   RemoveCircleOutlined: () => null,
+  ScienceOutlined: () => null,
 }));
 
 const recursoMaterial = {
@@ -97,10 +99,10 @@ describe("StockByEdificioDialog", () => {
     });
 
     expect(await screen.findByText(/Este reactivo requiere preparación/)).toBeInTheDocument();
-    expect(screen.getByText("Composición:")).toBeInTheDocument();
+    expect(screen.getByText("Composición por unidad")).toBeInTheDocument();
     expect(screen.getByText("Agua destilada")).toBeInTheDocument();
     expect(screen.getByText("Ácido sulfúrico")).toBeInTheDocument();
-    expect(screen.getByText("Stock total:")).toBeInTheDocument();
+    expect(screen.getByText("Stock total")).toBeInTheDocument();
     expect(screen.getByText(/^10/)).toBeInTheDocument();
   });
 

@@ -11,7 +11,6 @@ import {
   TableContainer,
   TableHead,
   TableRow,
-  TablePagination,
   Tooltip,
   Typography,
   CircularProgress,
@@ -34,6 +33,7 @@ import { mapEstadoToBackend } from "../types";
 import { apiPedidos, apiTareas, type PedidoResponse } from "../services/api";
 import { getCurrentUser } from "../utils/auth";
 import { useSnackbar } from "../hooks/useSnackbar";
+import { PaginationControls } from "../components/GestionRecursos/PaginationControls";
 
 interface ListaPedidosProps {
   docenteId?: number;
@@ -606,73 +606,7 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
               </Box>
 
               {total > 0 && (
-                <Paper variant="outlined" sx={{ mt: 3, borderRadius: 2, overflow: "hidden" }}>
-                  <TablePagination
-                    component="div"
-                    count={total}
-                    page={Math.max(0, page - 1)}
-                    onPageChange={(_, newPage) => setPage(newPage + 1)}
-                    rowsPerPage={limit}
-                    onRowsPerPageChange={(e) => {
-                      const newLimit = parseInt((e.target as HTMLInputElement).value, 10);
-                      setLimit(newLimit);
-                      setPage(1);
-                    }}
-                    rowsPerPageOptions={[5, 10, 25, 50]}
-                    labelRowsPerPage="Pedidos por página"
-                    labelDisplayedRows={({ from, to, count }) => `${from}–${to} de ${count !== -1 ? count : `más de ${to}`}`}
-                    sx={{
-                      width: "100%",
-                      "& .MuiTablePagination-toolbar": {
-                        flexWrap: "wrap",
-                        justifyContent: "center",
-                        gap: 1.5,
-                        px: 2,
-                        py: 1.5,
-                        minHeight: "auto",
-                      },
-                      "& .MuiTablePagination-spacer": {
-                        display: "none",
-                      },
-                      "& .MuiTablePagination-selectLabel": {
-                        margin: 0,
-                        fontWeight: 600,
-                        fontSize: "0.8125rem",
-                        color: "grey.700",
-                      },
-                      "& .MuiTablePagination-displayedRows": {
-                        margin: 0,
-                        fontWeight: 600,
-                        fontSize: "0.8125rem",
-                        color: "grey.700",
-                      },
-                      "& .MuiTablePagination-actions": {
-                        marginLeft: 0,
-                        "& .MuiIconButton-root": {
-                          color: "primary.main",
-                        },
-                      },
-                      "& .MuiInputBase-root": {
-                        fontSize: "0.8125rem",
-                        fontWeight: 600,
-                        color: "grey.700",
-                        "&:before, &:after": {
-                          display: "none",
-                        },
-                      },
-                      "& .MuiNativeSelect-select": {
-                        py: 0.5,
-                        px: 1.5,
-                        borderRadius: 1,
-                        border: "1px solid",
-                        borderColor: "grey.300",
-                        bgcolor: "white",
-                        fontWeight: 600,
-                        fontSize: "0.8125rem",
-                      },
-                    }}
-                  />
-                </Paper>
+                <PaginationControls count={total} page={page} rowsPerPage={limit} onPageChange={setPage} onRowsPerPageChange={(n) => { setLimit(n); setPage(1); }} label="Pedidos por página" />
               )}
             </>
           )}

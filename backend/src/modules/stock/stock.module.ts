@@ -14,7 +14,6 @@ import {
   ValidateStockRecursoMiddleware,
   ValidateMovimientoStockMiddleware,
   ValidateStockSuficienteMiddleware,
-  ValidateStockExistsMiddleware,
   RecursoExistsMiddleware,
   ValidatePedidoIdMiddleware,
   MovimientoStockExistsMiddleware,
@@ -38,7 +37,6 @@ import {
     ValidateStockRecursoMiddleware,
     ValidateMovimientoStockMiddleware,
     ValidateStockSuficienteMiddleware,
-    ValidateStockExistsMiddleware,
     RecursoExistsMiddleware,
     ValidatePedidoIdMiddleware,
     MovimientoStockExistsMiddleware,
@@ -62,8 +60,6 @@ export class StockModule {
       .forRoutes({ path: 'stock/movimiento', method: RequestMethod.POST })
       .apply(ValidatePedidoIdMiddleware)
       .forRoutes({ path: 'stock/movimiento', method: RequestMethod.POST })
-      .apply(ValidateStockExistsMiddleware)
-      .forRoutes({ path: 'stock/:recursoId', method: RequestMethod.GET })
       .apply(
         MovimientoStockExistsMiddleware,
         ValidateMovimientoStockMiddleware,

@@ -5,7 +5,6 @@ import {
   IsEnum,
   IsBoolean,
   IsNotEmpty,
-  IsString,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { EstadoEquipo } from '../equipo.entity';

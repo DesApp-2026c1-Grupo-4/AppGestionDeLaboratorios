@@ -171,7 +171,7 @@ export function EdicionPedido() {
             const allActividades = await apiActividades.getAll();
             const match = allActividades.find((a) => a.id === pedidoData.actividadRef!.id);
             if (match) setSelectedActividad(match);
-          } catch {}
+          } catch { /* ignore */ }
         }
 
         const equiposPedido = pedidoData.pedidoRecursos

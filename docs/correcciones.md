@@ -238,12 +238,35 @@
     - **Problema**: El botón "Nuevo" en sustancias básicas decía "Nuevo Sustancia básica" (con error de género).
     - **Corrección**: Se condicionó el texto: `tipoId === "sustancia_basica"` → "Nueva sustancia básica"; para los demás "Nuevo Material" / "Nuevo Reactivo".
 
-12. **Botón "Agregar" en sustancias no tiene el mismo alto que los TextField**
+12. **Stock muestra "0" y botón historial en recursos sin stock real**
+    - **Problema**: Al crear un recurso nuevo, si el backend crea un registro de stock con `cantidad_actual = 0`, la tabla mostraba "0 unidades" y mostraba el botón de historial. Esto confundía al usuario: parecía que el recurso tenía 0 unidades asignadas, cuando en realidad nunca tuvo stock. El botón de historial no debía aparecer si no hay movimientos reales.
+    - **Corrección**: En `RecursosTabla.tsx` (desktop y mobile), se cambió la lógica de `tieneStock` de `stockEntries.length > 0` a `stockActual > 0` (suma de cantidades > 0). Ahora:
+      - Si `stockActual === 0` → muestra "Sin stock" con color `text.disabled`
+      - El botón de historial solo se renderiza cuando `tieneStock` es true (hay stock real > 0)
+      - Recursos con stock real 0 (agotados) siguen mostrando "0" y el botón historial, ya que tuvieron movimientos previos.
+
+13. **Botón "Agregar" en sustancias no tiene el mismo alto que los TextField**
     - **Problema**: En `RecursoDialog.tsx`, el botón "Agregar" (sustancias básicas) medía ~32px mientras los `TextField` con `size="small"` medían ~40px.
     - **Corrección**: Se agregó `height: 40` al botón y se cambió `alignItems` del `Stack` de `flex-start` a `flex-end` en desktop para alinear al fondo.
-13. **Tooltip anchorEl warning por Tooltips dentro de contenedor `display: none`**
-   - **Problema**: `RecursosTabla.tsx` ocultaba la tabla desktop en mobile con `display: { xs: "none", sm: "block" }`. Los `Tooltip` dentro se montaban en un contenedor invisible, y MUI lanzaba: *"The anchorEl prop provided to the component is invalid"*.
-   - **Corrección**: Se reemplazó `display: none` por renderizado condicional con `useMediaQuery` y `useTheme`. Ahora solo se monta la vista correspondiente al breakpoint (desktop o mobile), eliminando los tooltips del DOM oculto y el warning.
+
+14. **Tooltip anchorEl warning por Tooltips dentro de contenedor `display: none`**
+    - **Problema**: `RecursosTabla.tsx` ocultaba la tabla desktop en mobile con `display: { xs: "none", sm: "block" }`. Los `Tooltip` dentro se montaban en un contenedor invisible, y MUI lanzaba: *"The anchorEl prop provided to the component is invalid"*.
+    - **Corrección**: Se reemplazó `display: none` por renderizado condicional con `useMediaQuery` y `useTheme`. Ahora solo se monta la vista correspondiente al breakpoint (desktop o mobile), eliminando los tooltips del DOM oculto y el warning.
+
+15. **Visualización de stock simplificada: cantidad con unidades si hay historial, "Sin stock" si no**
+    - **Problema**: La lógica anterior mostraba "0" o "Sin stock" de forma confusa. Recursos recién creados (sin historial) mostraban "0 unidades" y botón de historial. Recursos agotados mostraban "Sin stock".
+    - **Corrección**: En `RecursosTabla.tsx` (desktop y mobile):
+      - Si `tieneHistorial` (hay registros de stock): muestra la cantidad real con unidades (ej. "0 unidades", "10 tubos"), color semántico (verde >5, amarillo 1-5, rojo =0), botón historial visible
+      - Si no hay historial (recién creado): muestra "Sin stock" en gris, sin botón historial
+      - Lógica unificada: `labelStock = tieneHistorial ? \`${formatearCantidad(stockActual)} ${unidad}\` : "Sin stock"`
+      - Color: `stockActual > 5 ? success : stockActual > 0 ? warning : tieneHistorial ? error : text.disabled`
+
+16. **Stock display: distinguir historial real vs entrada fake al crear recurso**
+    - **Problema**: Al crear un recurso, el hook `useGestionRecursos` agregaba una entrada fake de stock con `{ recurso_id: res.id, cantidad_actual: 0 }` (sin propiedad `edificio`). Esto hacía que la lógica de `tieneHistorial` (basada en `stockEntries.length > 0`) considerara que el recurso tenía historial, mostrando "0 unidades" y botón de historial incorrectamente.
+    - **Corrección**: En `RecursosTabla.tsx`, se filtran las entradas de stock reales verificando la propiedad `edificio` (las entradas reales del backend siempre tienen `edificio: null` o `{id, nombre}`, la entrada fake no tiene esa propiedad). Ahora:
+      - `realEntries = stockEntries.filter(s => 'edificio' in s)`
+      - `tieneHistorial = realEntries.length > 0`
+      - Esto hace que recursos recién creados muestren "Sin stock" correctamente hasta que se les asigne stock real via modal.
 
 ### Equipos (subsección de Gestión de Recursos)
 
@@ -295,12 +318,32 @@
     - **Corrección**: Se eliminó el early return. Ahora `PaginationControls` siempre se renderiza.
 
 5. **Persistir página y límite en localStorage para cada tabla**
-    - **Problema**: Al navegar al detalle de un recurso/equipo (ej. desde `RecursosTabla` o `EquiposTabla`) y volver atrás, la página y cantidad por página se reseteban a 1 y 10.
-    - **Corrección**:
-      - En `RecursosTabla`, `EquiposTabla`, `LaboratoriosTabla` y `EdificiosTabla`:
-        - `page` y `rowsPerPage` se inicializan desde `localStorage` con lazy initializer.
-        - Cada vez que cambian, se persisten via `useEffect`.
-        - Claves: `gestionRecursos_{tipo}_page`, `gestionRecursos_{tipo}_rowsPerPage` (para recursos usa `gestionRecursos_material/reactivo/sustancia_basica`), `gestionRecursos_equipos`, `gestionRecursos_laboratorios`, `gestionRecursos_edificios`.
+     - **Problema**: Al navegar al detalle de un recurso/equipo (ej. desde `RecursosTabla` o `EquiposTabla`) y volver atrás, la página y cantidad por página se reseteban a 1 y 10.
+     - **Corrección**:
+       - En `RecursosTabla`, `EquiposTabla`, `LaboratoriosTabla` y `EdificiosTabla`:
+         - `page` y `rowsPerPage` se inicializan desde `localStorage` con lazy initializer.
+         - Cada vez que cambian, se persisten via `useEffect`.
+         - Claves: `gestionRecursos_{tipo}_page`, `gestionRecursos_{tipo}_rowsPerPage` (para recursos usa `gestionRecursos_material/reactivo/sustancia_basica`), `gestionRecursos_equipos`, `gestionRecursos_laboratorios`, `gestionRecursos_edificios`.
+
+6. **Refactorización completa de la paginación: componente unificado, layout responsive 3 filas**
+   - **Problema**:
+     - `PaginationControls.tsx` usaba `TablePagination` de MUI (todo en una sola fila), sin diseño responsive propio.
+     - Cada tabla renderizaba `PaginationControls` dos veces (una para desktop, otra para mobile) siendo exactamente el mismo componente.
+     - `ListaPedidos.tsx` tenía su propio `TablePagination` inline duplicando lógica y estilos.
+     - `RecursosTabla.tsx` tenía la paginación entre la tabla desktop y las cards mobile, en vez de al final.
+     - La label genérica `${tipoLabel}s por página` producía "Materials" (incorrecto en español).
+   - **Corrección**:
+     - `PaginationControls.tsx`: se reescribió completamente usando componentes MUI básicos (`Paper`, `Select`, `Typography`, `IconButton`). Ahora tiene 3 filas:
+       - **Fila 1**: Selector de filas por página + label
+       - **Fila 2**: Texto "X–Y de Z" mostrando el rango actual
+       - **Fila 3**: Botones de navegación (solo Anterior/Siguiente con número de página actual)
+     - Se eliminaron los botones `FirstPage` y `LastPage` (quedan solo los 2 de navegación básica).
+     - Se eliminó el renderizado duplicado de `PaginationControls` en todas las tablas (ahora se renderiza una sola vez, sin condición `isMobile`).
+     - `ListaPedidos.tsx`: reemplazó su `TablePagination` inline por `PaginationControls` compartido.
+     - Se movió `PaginationControls` al final de todas las tablas (después de tabla desktop y cards mobile).
+     - Se corrigió la label de `RecursosTabla.tsx` usando `paginationLabel` con plural correcto: "Materiales por página", "Reactivos por página", "Sustancias básicas por página".
+     - Se exportó desde `GestionRecursos/index.ts`.
+     - **Archivos modificados**: `PaginationControls.tsx`, `RecursosTabla.tsx`, `EquiposTabla.tsx`, `LaboratoriosTabla.tsx`, `EdificiosTabla.tsx`, `GestionUsuarios.tsx`, `ListaPedidos.tsx`.
 
 ---
 
@@ -533,10 +576,10 @@
 1. **Nombre de recurso no es único, permitiendo duplicados**
    - **Problema**: La columna `nombre` en la entidad `Recurso` no tenía restricción `unique`. Se podían crear múltiples recursos con el mismo nombre, causando ambigüedad.
    - **Corrección**:
-     - En `recurso.entity.ts`: se agregó `unique: true` al decorador `@Column({ length: 255 })`.
+     - En `recurso.entity.ts`: se agregó índice único parcial `@Index('IDX_recurso_nombre_unique', ['nombre'], { unique: true, where: '"deletedAt" IS NULL' })`. La unicidad ahora solo aplica a recursos **sin** soft-delete, permitiendo reutilizar el nombre tras eliminar.
      - En `recurso.service.ts`:
-       - En `create()`: se agregó `withDeleted: true` al `findOne` previo para considerar registros eliminados con soft-delete. Además, se envolvió el `save()` en un try-catch que captura `code === '23505'` (PostgreSQL duplicate key) como fallback.
-       - En `update()`: misma verificación con `withDeleted: true` al renombrar un recurso.
+       - En `create()`: se cambió la verificación previa a `createQueryBuilder().where('nombre = :nombre').andWhere('deletedAt IS NULL').getOne()` (solo no eliminados). Se mantiene try-catch para `code === '23505'` como fallback.
+       - En `update()`: misma lógica, excluyendo el `id` actual y filtrando `deletedAt IS NULL`.
 
 ---
 
@@ -567,8 +610,48 @@
        - Recurso activo sin stock y no es reactivo con prep → `throw NotFoundException` (404)
 
 2. **Stock de equipos sin instancias activas devolvía 404 en vez de []**
-   - **Problema**: Cuando un recurso de tipo `equipo` ya no tenía ninguna instancia activa, el middleware de stock seguía tratando el caso como un stock ausente normal y cortaba el flujo con 404.
-   - **Corrección**: `ValidateStockExistsMiddleware` ahora consulta las instancias activas del equipo. Si no existe ninguna, deja continuar la request para que el endpoint responda `[]`.
+    - **Problema**: Cuando un recurso de tipo `equipo` ya no tenía ninguna instancia activa, el middleware de stock seguía tratando el caso como un stock ausente normal y cortaba el flujo con 404.
+    - **Corrección**: `ValidateStockExistsMiddleware` ahora consulta las instancias activas del equipo. Si no existe ninguna, deja continuar la request para que el endpoint responda `[]`.
+
+3. **GET /stock/:recursoId lanza 404 en recursos sin stock (en vez de devolver [])**
+    - **Problema**: El middleware `ValidateStockExistsMiddleware` se aplicaba incorrectamente al endpoint `GET /stock/:recursoId`. Al consultar stock de un recurso que no tiene registros (recién creado sin asignar stock), el middleware lanzaba 404. Esto rompía:
+      - El modal "Agregar recurso" en formulario de pedido/edición: recursos sin stock no aparecían en la lista.
+      - El modal "Stock por edificio" en Gestión de Recursos: al abrir para un recurso sin stock, tiraba error 404 en vez de mostrar vacío.
+    - **Corrección**: Se removió `ValidateStockExistsMiddleware` de la ruta `GET /stock/:recursoId` en `stock.module.ts`. El middleware solo debe validar existencia de stock en operaciones de escritura (POST/PUT/DELETE). El endpoint GET ahora devuelve `[]` cuando no hay stock (comportamiento ya implementado en `StockService.getStockConDetalles()`).
+
+4. **Stock by Edificio modal lanza 404 para recursos sin stock**
+    - **Problema**: En Gestión de Recursos, al abrir el modal "Stock por edificio" para un recurso que no tiene stock asignado, la llamada a `GET /stock/:recursoId` lanzaba 404 por el mismo middleware. El modal justamente sirve para ver/crear stock, por lo que debería mostrar vacío sin error.
+    - **Corrección**: La misma corrección del punto 3 soluciona este caso: al quitar el middleware del GET, el endpoint devuelve `[]` y el modal muestra "Sin stock" correctamente.
+
+---
+
+## Lint (global)
+
+### Errores corregidos
+
+1. **`_` asignado pero no usado en `RecursosEditables.tsx:410`**
+   - **Problema**: Destructuring `const { [item.id]: _, ...rest } = prev` asignaba `_` que la regla `@typescript-eslint/no-unused-vars` rechaza.
+   - **Corrección**: Se renombró a `_unused` y se agregó `void _unused` para indicar intencionalidad.
+
+2. **Unused imports en `EquipoDialog.tsx` y `StockByEdificioDialog.tsx`**
+   - **Problema**: `Paper`, `Typography` importados pero no usados en `EquipoDialog.tsx`. `Table`, `TableBody`, `TableCell`, `TableHead`, `TableRow` importados pero no usados en `StockByEdificioDialog.tsx`.
+   - **Corrección**: Se eliminaron los imports no utilizados.
+
+3. **`setState` síncrono en `useEffect` en 5 archivos**
+   - **Problema**: `RecursosTabla`, `EquiposTabla`, `LaboratoriosTabla`, `EdificiosTabla` y `GestionUsuarios` tenían un `useEffect` que llamaba `setPage(1)` cuando la página actual excedía el máximo disponible tras filtrar. La regla `react-hooks/set-state-in-effect` rechaza este patrón por causar renders en cascada.
+   - **Corrección**: Se reemplazó el `useEffect` por render-phase state update (condicional `if` antes del `useMemo` de `paginados`), que es el patrón recomendado por React para sincronizar estado con props/valores derivados.
+
+4. **`catch {}` vacíos en 5 archivos**
+   - **Problema**: Bloques `catch {}` sin comentario en `RecursosTabla`, `EquiposTabla`, `LaboratoriosTabla`, `EdificiosTabla`, `GestionUsuarios` y `EdicionPedido.tsx`. La regla `no-empty` rechaza bloques vacíos.
+   - **Corrección**: Se agregó `{ /* ignore */ }` a todos los catches.
+
+5. **`any` types en `useGestionRecursos.ts:369`**
+   - **Problema**: `(error as any)?.response?.data?.message` usaba `any` dos veces, rechazado por `@typescript-eslint/no-explicit-any`.
+   - **Corrección**: Se reemplazó por `error as { response?: { data?: { message?: string } }; message?: string }`.
+
+6. **Missing dependency en `useEvaluacionPedido.ts:223`**
+   - **Problema**: `fetchEquiposPorEdificio` se usaba dentro del `useEffect` pero no estaba en el array de dependencias.
+   - **Corrección**: Se agregó `fetchEquiposPorEdificio` al array de dependencias.
 
 ---
 
@@ -579,12 +662,12 @@
 | Login | 2 (h6 heading, aria-hidden) | - |
 | ~~Inicio~~ (Eliminada) | 1 (código muerto) | - |
 | Formulario de Pedido / Edición de Pedido | 2 (out-of-range Select, actividad sin fecha/jornada) | 2 (validación reactivos, auto-re-aplicar actividad en crear y editar) |
-| Lista de Pedidos | - | 2 (persistir paginación, cards mobile unificadas) |
+| Lista de Pedidos | - | 3 (persistir paginación, cards mobile unificadas, usa PaginationControls compartido) |
 | Mis Pedidos | - | 2 (ocultar columna Profesor, ocultar sort Docente) |
 | Detalle de Pedido | - | - |
 | Evaluación de Pedido | 2 (botón eliminar por sección, temporal dead zone) | 6 (validación reactivos, confirmación guardar/eliminar, snackbar en vez de mensajes inline, stock usa disponibilidad, equipos filtrados por edificio, stock materiales/reactivos sin filtro de edificio) |
 | Calendario de Reservas | - | 4 (carga de reservas por semana, secciones colapsables, ancho adaptable, DetalleReservaDialog compacto) |
-| Gestión de Recursos (incluye Equipos) | 2 (full reload equipos, snackbar sin mensaje backend equipos) | 20 (13 recursos + 1 StockByEdificioDialog + 2 paginación + 1 filtros responsive + 1 limpieza filtros backend + 1 paginación siempre visible + 1 persistir paginación en localStorage) |
+| Gestión de Recursos (incluye Equipos) | 2 (full reload equipos, snackbar sin mensaje backend equipos) | 23 (15 recursos + 1 StockByEdificioDialog + 2 paginación + 1 filtros responsive + 1 limpieza filtros backend + 1 paginación siempre visible + 1 persistir paginación en localStorage + 1 refactor unificado 3 filas) |
 | Detalle de Recurso | - | 1 (ocultar etiqueta No reutilizable) |
 | Historial de Stock | - | 2 (tabla responsive, pedido navegable) |
 | Historial de Equipo | - | 1 (tabla responsive, pedido navegable) |
@@ -594,5 +677,6 @@
 | Backend - Pedidos | 1 (auto-rechazo usa UTC) | - |
 | Gestión de Usuarios | 1 (aria-hidden al abrir diálogos) | 2 (diseño responsive + paginación + cards mobile unificadas, headers de tabla unificados con ListaPedidos) |
 | Headers de tablas (global) | - | 1 (unificación de todos los TableHead de la app al estilo ListaPedidos: 10 archivos, 13 tablas) |
+| Lint (global) | 6 (unused `_`, unused imports EquipoDialog y StockByEdificioDialog, setState en effect en 5 archivos, catch vacíos, any types, missing dependency) + 1 (test skip removido en ListaPedidos: "permite cambiar pagina y cantidad por pagina") | - |
 | Cards mobile (global) | - | 1 (unificación de todas las cards mobile de la app al patrón HistorialStock/HistorialEquipo: 8 archivos) |
-| Backend - Stock | 1 (stock devuelve datos de recursos soft-deleteados) | - |
+| Backend - Stock | 4 (stock devuelve datos soft-deleteados, equipos sin instancias, GET /stock/:id lanza 404 sin stock, Stock by Edificio 404 sin stock) | - |

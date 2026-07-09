@@ -366,7 +366,12 @@ export function useGestionRecursos() {
       await refreshEquiposDetallados();
     } catch (error) {
       console.error("Error al crear equipo con nuevo recurso:", error);
-      const msg = (error as any)?.response?.data?.message || (error as any)?.message || "Error al crear el equipo";
+      const err = error as { response?: { data?: { message?: string } }; message?: string };
+      const backendMsg = err?.response?.data?.message || err?.message || "";
+      const isDuplicate = backendMsg.includes("Ya existe un recurso con el nombre");
+      const msg = isDuplicate
+        ? 'Ya existe un tipo de equipo con ese nombre'
+        : backendMsg || "Error al crear el equipo";
       mostrarSnackbar(`No se pudo crear. ${msg}`, "error");
       throw error;
     }

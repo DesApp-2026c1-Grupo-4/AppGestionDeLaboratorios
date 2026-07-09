@@ -57,6 +57,7 @@ interface RecursosTablaProps {
 
 export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear, onEditar, onEliminar, onStock, onHistorial }: RecursosTablaProps) {
   const tipoLabel = tipoId === "material" ? "Material" : tipoId === "sustancia_basica" ? "Sustancia básica" : "Reactivo";
+  const paginationLabel = tipoId === "material" ? "Materiales por página" : tipoId === "sustancia_basica" ? "Sustancias básicas por página" : "Reactivos por página";
   const navigate = useNavigate();
   const { mostrarSnackbar } = useSnackbar();
 
@@ -105,19 +106,17 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear
     }).sort((a, b) => a.nombre.localeCompare(b.nombre));
   }, [recursos, tipoId, busqueda, filtroPrep, filtroReutilizable]);
 
+  if (filtrados.length > 0 && page > Math.ceil(filtrados.length / rowsPerPage)) {
+    setPage(1);
+  }
+
   const paginados = useMemo(() => {
     const start = (page - 1) * rowsPerPage;
     return filtrados.slice(start, start + rowsPerPage);
   }, [filtrados, page, rowsPerPage]);
 
-  useEffect(() => {
-    if (page > Math.ceil(filtrados.length / rowsPerPage) && filtrados.length > 0) {
-      setPage(1);
-    }
-  }, [filtrados.length, rowsPerPage, page]);
-
   useEffect(() => { try { localStorage.setItem(`${STORAGE_KEY}_page`, String(page)); } catch { /* ignore */ } }, [page, STORAGE_KEY]);
-  useEffect(() => { try { localStorage.setItem(`${STORAGE_KEY}_rowsPerPage`, String(rowsPerPage)); } catch {} }, [rowsPerPage, STORAGE_KEY]);
+  useEffect(() => { try { localStorage.setItem(`${STORAGE_KEY}_rowsPerPage`, String(rowsPerPage)); } catch { /* ignore */ } }, [rowsPerPage, STORAGE_KEY]);
 
   const handleEditar = (r: Recurso) => { setEditTarget(r); setDialogOpen(true); };
   const handleNuevo = () => { setEditTarget(null); setDialogOpen(true); };
@@ -207,11 +206,22 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear
                   </TableCell>
                 </TableRow>
               ) : (
-                paginados.map(r => {
-                  const stockEntries = stock.filter(s => s.recurso_id === r.id);
-                  const tieneStock = stockEntries.length > 0;
-                  const stockActual = stockEntries.reduce((sum, s) => sum + Number(s.cantidad_actual), 0);
-                  return (
+paginados.map(r => {
+                    const stockEntries = stock.filter(s => s.recurso_id === r.id);
+                    const stockActual = stockEntries.reduce((sum, s) => sum + Number(s.cantidad_actual), 0);
+                    const realEntries = stockEntries.filter(s => 'edificio' in s);
+                    const tieneHistorial = realEntries.length > 0;
+                    const labelStock = tieneHistorial
+                      ? `${formatearCantidad(stockActual)} ${r.unidad || "unidades"}`
+                      : "Sin stock";
+                    const colorStock = stockActual > 5
+                      ? 'success.main'
+                      : stockActual > 0
+                      ? 'warning.main'
+                      : tieneHistorial
+                      ? 'error.main'
+                      : 'text.disabled';
+                    return (
                     <TableRow key={r.id} hover sx={{ '&:nth-of-type(even)': { bgcolor: 'grey.50' }, '& .MuiTableCell-root': { borderColor: 'grey.100', py: 2 } }}>
                       <TableCell>
                         <Typography variant="body2" sx={{ fontWeight: 500 }}>{r.nombre}</Typography>
@@ -234,14 +244,12 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear
                       <TableCell align="center">
                         {r.tipo_nombre === 'reactivo' && r.requiere_preparacion ? (
                           <Chip
-                            label={tieneStock ? `${formatearCantidad(stockActual)} ${r.unidad || "unidades"}` : "Sin stock"}
+                            label={labelStock}
                             size="small"
                             variant="outlined"
                             sx={{
                               minWidth: 64, cursor: 'pointer', bgcolor: 'transparent', borderColor: 'grey.300',
-                              ...(!tieneStock && { color: 'text.disabled' }),
-                              ...(tieneStock && stockActual === 0 && { color: 'error.main' }),
-                              ...(tieneStock && stockActual > 0 && stockActual < 5 && { color: 'warning.main' }),
+                              color: colorStock,
                             }}
                             onClick={() => void handleOpenStockByEdificio(r, "sumar")}
                           />
@@ -255,14 +263,12 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear
                               </span>
                             </Tooltip>
                             <Chip
-                              label={tieneStock ? `${formatearCantidad(stockActual)} ${r.unidad || "unidades"}` : "Sin stock"}
+                              label={labelStock}
                               size="small"
                               variant="outlined"
                               sx={{
                                 minWidth: 64, cursor: 'pointer', bgcolor: 'transparent', borderColor: 'grey.300',
-                                ...(!tieneStock && { color: 'text.disabled' }),
-                                ...(tieneStock && stockActual === 0 && { color: 'error.main' }),
-                                ...(tieneStock && stockActual > 0 && stockActual < 5 && { color: 'warning.main' }),
+                                color: colorStock,
                               }}
                               onClick={() => void handleOpenStockByEdificio(r, "sumar")}
                             />
@@ -283,7 +289,7 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear
                               </IconButton>
                             </Tooltip>
                           )}
-                          {tieneStock && (
+                          {tieneHistorial && (
                             <Tooltip title="Historial">
                               <IconButton size="small" color="secondary" onClick={() => (onHistorial ? onHistorial(r.id) : navigate(`/historial/${r.id}`))}>
                                 <HistoryOutlined fontSize="small" />
@@ -310,8 +316,6 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear
           </Table>
         </TableContainer>
       )}
-      {!isMobile && <PaginationControls count={filtrados.length} page={page} rowsPerPage={rowsPerPage} onPageChange={setPage} onRowsPerPageChange={setRowsPerPage} label={`${tipoLabel}s por página`} />}
-
       {isMobile && (
         <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
         {filtrados.length === 0 ? (
@@ -320,9 +324,20 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear
           </Paper>
         ) : (
           paginados.map(r => {
-            const stockEntries = stock.filter(s => s.recurso_id === r.id);
-            const tieneStock = stockEntries.length > 0;
+const stockEntries = stock.filter(s => s.recurso_id === r.id);
             const stockActual = stockEntries.reduce((sum, s) => sum + Number(s.cantidad_actual), 0);
+            const realEntries = stockEntries.filter(s => 'edificio' in s);
+            const tieneHistorial = realEntries.length > 0;
+            const labelStock = tieneHistorial
+              ? `${formatearCantidad(stockActual)} ${r.unidad || "unidades"}`
+              : "Sin stock";
+            const colorStock = stockActual > 5
+              ? 'success.dark'
+              : stockActual > 0
+              ? 'warning.dark'
+              : tieneHistorial
+              ? 'error.main'
+              : 'text.disabled';
             return (
               <Paper key={r.id} variant="outlined" sx={{ p: 2, borderRadius: 2, borderColor: 'grey.300', boxShadow: 'none' }}>
                 <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 1, mb: 1.25 }}>
@@ -339,7 +354,7 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear
                         </IconButton>
                       </Tooltip>
                     )}
-                    {tieneStock && (
+                    {tieneHistorial && (
                       <Tooltip title="Historial">
                         <IconButton size="small" color="secondary" onClick={() => (onHistorial ? onHistorial(r.id) : navigate(`/historial/${r.id}`))}>
                           <HistoryOutlined fontSize="small" />
@@ -387,13 +402,11 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear
                         mt: 0.5, textTransform: 'none', fontWeight: 600, fontSize: '0.8125rem',
                         px: 1, py: 0, minHeight: 24, lineHeight: 1.4,
                         bgcolor: 'white', '&:hover': { bgcolor: 'grey.50' },
-                        ...(!tieneStock && { color: 'text.disabled', borderColor: 'grey.300' }),
-                        ...(tieneStock && stockActual === 0 && { color: 'error.main', borderColor: 'error.main' }),
-                        ...(tieneStock && stockActual > 0 && stockActual < 5 && { color: 'warning.dark', borderColor: 'warning.main' }),
-                        ...(tieneStock && stockActual >= 5 && { color: 'success.dark', borderColor: 'success.main' }),
+                        color: colorStock,
+                        borderColor: stockActual > 5 ? 'success.main' : stockActual > 0 ? 'warning.main' : tieneHistorial ? 'error.main' : 'grey.300',
                       }}
                     >
-                      {tieneStock ? `${formatearCantidad(stockActual)} ${r.unidad || "unidades"}` : "Sin stock"}
+                      {labelStock}
                     </Button>
                   </Paper>
                 </Box>
@@ -403,7 +416,8 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear
         )}
       </Box>
       )}
-      {isMobile && <PaginationControls count={filtrados.length} page={page} rowsPerPage={rowsPerPage} onPageChange={setPage} onRowsPerPageChange={setRowsPerPage} label={`${tipoLabel}s por página`} />}
+
+      <PaginationControls count={filtrados.length} page={page} rowsPerPage={rowsPerPage} onPageChange={setPage} onRowsPerPageChange={setRowsPerPage} label={paginationLabel} />
 
       <RecursoDialog
         open={dialogOpen}

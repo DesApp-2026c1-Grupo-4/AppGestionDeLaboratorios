@@ -38,17 +38,17 @@ export function EdificiosTabla({ edificios, onCrear, onEditar, onEliminar }: Edi
     );
   }, [edificios, busqueda]);
 
+  if (filtrados.length > 0 && page > Math.ceil(filtrados.length / rowsPerPage)) {
+    setPage(1);
+  }
+
   const paginados = useMemo(() => {
     const start = (page - 1) * rowsPerPage;
     return filtrados.slice(start, start + rowsPerPage);
   }, [filtrados, page, rowsPerPage]);
 
-  useEffect(() => {
-    if (page > Math.ceil(filtrados.length / rowsPerPage) && filtrados.length > 0) setPage(1);
-  }, [filtrados.length, rowsPerPage, page]);
-
-  useEffect(() => { try { localStorage.setItem(`${STORAGE_KEY}_page`, String(page)); } catch {} }, [page, STORAGE_KEY]);
-  useEffect(() => { try { localStorage.setItem(`${STORAGE_KEY}_rowsPerPage`, String(rowsPerPage)); } catch {} }, [rowsPerPage, STORAGE_KEY]);
+  useEffect(() => { try { localStorage.setItem(`${STORAGE_KEY}_page`, String(page)); } catch { /* ignore */ } }, [page, STORAGE_KEY]);
+  useEffect(() => { try { localStorage.setItem(`${STORAGE_KEY}_rowsPerPage`, String(rowsPerPage)); } catch { /* ignore */ } }, [rowsPerPage, STORAGE_KEY]);
 
   const handleEditar = (e: Edificio) => { setEditTarget(e); setDialogOpen(true); };
   const handleNuevo = () => { setEditTarget(null); setDialogOpen(true); };
@@ -159,8 +159,7 @@ export function EdificiosTabla({ edificios, onCrear, onEditar, onEliminar }: Edi
       </Box>
       )}
 
-      {!isMobile && <PaginationControls count={filtrados.length} page={page} rowsPerPage={rowsPerPage} onPageChange={setPage} onRowsPerPageChange={setRowsPerPage} label="Edificios por página" />}
-      {isMobile && <PaginationControls count={filtrados.length} page={page} rowsPerPage={rowsPerPage} onPageChange={setPage} onRowsPerPageChange={setRowsPerPage} label="Edificios por página" />}
+      <PaginationControls count={filtrados.length} page={page} rowsPerPage={rowsPerPage} onPageChange={setPage} onRowsPerPageChange={setRowsPerPage} label="Edificios por página" />
 
       <EdificioDialog
         open={dialogOpen}

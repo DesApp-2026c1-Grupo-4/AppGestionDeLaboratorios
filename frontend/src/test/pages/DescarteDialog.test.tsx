@@ -4,13 +4,13 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 import { DescarteDialog } from "../../components/PostClase/DescarteDialog";
 
 vi.mock("@mui/icons-material", () => ({
-  Add: () => null,
-  Edit: () => null,
-  Business: () => null,
-  DeleteSweep: () => null,
-  WarningAmber: () => null,
-  Close: () => null,
-  Delete: () => null,
+  AddOutlined: () => null,
+  EditOutlined: () => null,
+  BusinessOutlined: () => null,
+  DeleteSweepOutlined: () => null,
+  WarningAmberOutlined: () => null,
+  CloseOutlined: () => null,
+  DeleteOutlined: () => null,
 }));
 
 const edificios = [
@@ -92,7 +92,7 @@ describe("DescarteDialog", () => {
     await user.click(screen.getByRole("button", { name: /Crear/i }));
     await user.click(screen.getByText("Edificio A"));
     expect(screen.getByText(/Crear/)).toBeInTheDocument();
-    expect(screen.getByText(/Máximo disponible/)).toBeInTheDocument();
+    expect(screen.getByText(/Máx\. disponible/)).toBeInTheDocument();
   });
 
   it("muestra campo de cantidad en paso form", async () => {

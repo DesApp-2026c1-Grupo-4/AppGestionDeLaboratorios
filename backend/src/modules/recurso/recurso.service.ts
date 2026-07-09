@@ -60,10 +60,11 @@ export class RecursoService {
   }
 
   async create(data: Partial<Recurso> & { tipoId: number }): Promise<Recurso> {
-    const existente = await this.recursoRepository.findOne({
-      where: { nombre: data.nombre },
-      withDeleted: true,
-    });
+    const existente = await this.recursoRepository
+      .createQueryBuilder('recurso')
+      .where('recurso.nombre = :nombre', { nombre: data.nombre })
+      .andWhere('recurso.deletedAt IS NULL')
+      .getOne();
     if (existente) {
       throw new ConflictException(
         `Ya existe un recurso con el nombre "${data.nombre}".`,
@@ -89,10 +90,12 @@ export class RecursoService {
     }
 
     if (data.nombre && data.nombre !== entity.nombre) {
-      const existente = await this.recursoRepository.findOne({
-        where: { nombre: data.nombre },
-        withDeleted: true,
-      });
+      const existente = await this.recursoRepository
+        .createQueryBuilder('recurso')
+        .where('recurso.nombre = :nombre', { nombre: data.nombre })
+        .andWhere('recurso.deletedAt IS NULL')
+        .andWhere('recurso.id != :id', { id })
+        .getOne();
       if (existente) {
         throw new ConflictException(
           `Ya existe un recurso con el nombre "${data.nombre}".`,
