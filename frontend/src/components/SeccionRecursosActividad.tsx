@@ -1,5 +1,4 @@
 import {
-  Alert,
   Box,
   Button,
   IconButton,
@@ -54,10 +53,6 @@ export function SeccionRecursosActividad({
           sx={{ fontWeight: 600, px: 0.5 }}
         />
       </Box>
-
-      <Alert severity="info" sx={{ mb: 1.5, py: 0, '& .MuiAlert-message': { py: 0.75 } }}>
-        Por defecto, la cantidad se establece en 1 para equipos y materiales, y en 0.001 para reactivos.
-      </Alert>
 
       {selectedItems.length > 0 && (
         <Table size="small" sx={{ mb: 2 }}>

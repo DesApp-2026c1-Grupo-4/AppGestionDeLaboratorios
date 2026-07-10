@@ -50,7 +50,7 @@ const TIPOS_SECCION: Record<string, { filtro: string; color: string; chipColor: 
 type SeccionKey = keyof typeof TIPOS_SECCION;
 
 const SECCIONES = [
-  { key: "equipos", titulo: "Equipos Necesarios" },
+  { key: "equipos", titulo: "Equipos" },
   { key: "materiales", titulo: "Materiales" },
   { key: "reactivos", titulo: "Reactivos" },
 ] as const;
@@ -379,6 +379,11 @@ export function FormActividad() {
 
             return (
               <Paper key={key} sx={{ p: 3 }}>
+                {key === "equipos" && (
+                  <Alert severity="info" sx={{ mb: 2, py: 0, '& .MuiAlert-message': { py: 0.75 } }}>
+                    Por defecto, la cantidad se establece en 1 para equipos y materiales, y en 0.001 para reactivos.
+                  </Alert>
+                )}
                 <SeccionRecursosActividad
                   titulo={titulo}
                   color={config.color}
