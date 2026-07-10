@@ -76,13 +76,13 @@ export function EquiposMantenimientoTable({
           <Table size="small">
             <TableHead>
               <TableRow sx={{ bgcolor: "grey.50" }}>
-                <TableCell align="left" sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }}>Equipo</TableCell>
-                <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }}>Justificación</TableCell>
-                <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }} align="center">Usos restantes</TableCell>
-                <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }}>Laboratorio</TableCell>
-                <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }} align="center">Edificio</TableCell>
-                <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }} align="center">Movible</TableCell>
-                <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5, width: 80 }} align="right">Acciones</TableCell>
+                <TableCell align="center" sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }}>Equipo</TableCell>
+                <TableCell align="center" sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }}>Justificación</TableCell>
+                <TableCell align="center" sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }}>Usos restantes</TableCell>
+                <TableCell align="center" sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }}>Laboratorio</TableCell>
+                <TableCell align="center" sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }}>Edificio</TableCell>
+                <TableCell align="center" sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }}>Movible</TableCell>
+                <TableCell align="center" sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5, width: 80 }}>Acciones</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -95,13 +95,13 @@ export function EquiposMantenimientoTable({
               ) : (
                 filtrados.map((eq) => (
                   <TableRow key={eq.id} hover sx={{ '&:nth-of-type(even)': { bgcolor: 'grey.50' }, '& .MuiTableCell-root': { borderColor: 'grey.100', py: 2 } }}>
-                    <TableCell align="left">
+                    <TableCell align="center">
                       <Typography variant="body2" sx={{ fontWeight: 500 }}>
                         {eq.recurso?.nombre ?? `Equipo #${eq.id}`}
                       </Typography>
                       <Typography variant="caption" color="text.disabled">ID inst. #{eq.id}</Typography>
                     </TableCell>
-                    <TableCell>
+                    <TableCell align="center">
                       <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 260, whiteSpace: "normal", wordBreak: "break-word" }}>
                         {eq.comentario ?? "—"}
                       </Typography>
@@ -111,7 +111,7 @@ export function EquiposMantenimientoTable({
                         {eq.usosRestantes}
                       </Typography>
                     </TableCell>
-                    <TableCell>
+                    <TableCell align="center">
                       <Typography variant="body2" color="text.secondary">{eq.laboratorio?.nombre ?? "Sin laboratorio"}</Typography>
                     </TableCell>
                     <TableCell align="center">
@@ -122,7 +122,7 @@ export function EquiposMantenimientoTable({
                         ? <Chip label="Sí" size="small" color="primary" variant="outlined" sx={{ fontWeight: 700, borderRadius: 1.5 }} />
                         : <Chip label="No" size="small" variant="outlined" sx={{ fontWeight: 700, borderRadius: 1.5 }} />}
                     </TableCell>
-                    <TableCell align="right">
+                    <TableCell align="center">
                       {completados.includes(eq.id) ? (
                         <Tooltip title="Completado">
                           <IconButton size="small" color="default" disabled>
