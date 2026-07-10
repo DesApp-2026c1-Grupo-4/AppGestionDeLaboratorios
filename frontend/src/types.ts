@@ -632,7 +632,35 @@ export interface Actividad {
   nombre: string;
   descripcion?: string;
   laboratorioId?: number;
+  laboratorio?: { id: number; nombre: string };
   recursos: ActividadRecurso[];
+}
+
+
+export interface ActividadRecursoPayload {
+  recursoId: number;
+  tipoId: number;
+  cantidad: number;
+}
+
+export interface RecursosPorEdificio {
+  equipos: Recurso[];
+  materiales: Recurso[];
+  reactivos: Recurso[];
+}
+
+export interface CreateActividadPayload {
+  nombre: string;
+  descripcion?: string | null;
+  laboratorioId: number;
+  recursos: ActividadRecursoPayload[];
+}
+
+export interface UpdateActividadPayload {
+  nombre?: string;
+  descripcion?: string | null;
+  laboratorioId: number;
+  recursos?: ActividadRecursoPayload[];
 }
 
   // --- Administrar Usuarios ---

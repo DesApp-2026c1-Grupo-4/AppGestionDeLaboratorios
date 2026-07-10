@@ -16,20 +16,21 @@ import {
 } from "@mui/material";
 import { DeleteOutlined as DeleteIcon, AddOutlined as AddIcon, EditOutlined as EditIcon, CheckOutlined as CheckIcon, CloseOutlined as CloseIcon, InfoOutlined } from "@mui/icons-material";
 import type { Recurso } from "../../services/api";
-import { type SeccionRecurso } from "../../pages/FormPedido/formPedidoConfig";
+
 import { ModalAgregarRecurso } from "./ModalAgregarRecurso";
 import { formatearCantidad } from "../../utils/formatearCantidad";
 
-interface RecursoItem {
+export interface RecursoItem {
   id: string;
   recursoId?: number;
   nombre: string;
   cantidad: number;
   unidad?: string;
+  tipoNombre?: string;
 }
 
 export interface SeccionRecursosFormProps {
-  seccion: { id: SeccionRecurso; titulo: string; obligatorio: boolean };
+  seccion: { id: string; titulo: string; obligatorio: boolean };
   titulo: string;
   items: RecursoItem[];
   remove?: (index: number) => void;
@@ -85,9 +86,10 @@ export function SeccionRecursosForm({
   };
 
   const handleGuardarEdicion = (index: number) => {
-    const esReactivo = seccion.id === "reactivo";
+    const item = items[index];
+    const esReactivo = item?.tipoNombre === "reactivo" || seccion.id === "reactivo";
     const nuevaCantidad = esReactivo ? parseFloat(cantidadEditada) : parseInt(cantidadEditada, 10);
-    const recursoId = items[index]?.recursoId ?? 0;
+    const recursoId = item?.recursoId ?? 0;
     const stock = stockPorRecurso[recursoId] ?? 0;
 
     if (nuevaCantidad > stock) {
@@ -131,6 +133,7 @@ export function SeccionRecursosForm({
           const recursoId = item.recursoId ?? 0;
           const stock = stockPorRecurso[recursoId] ?? 0;
           const cantidadValida = item.cantidad <= stock;
+          const esReactivo = item.tipoNombre === "reactivo" || seccion.id === "reactivo";
 
           return (
             <Card key={item.id} variant="outlined" sx={{ 
@@ -158,7 +161,7 @@ export function SeccionRecursosForm({
                         }
                         helperText={
                           cantidadEditada !== "" ? (
-                            seccion.id === "reactivo" && parseFloat(cantidadEditada) > stock
+                            esReactivo && parseFloat(cantidadEditada) > stock
                               ? `Stock: ${stock}`
                               : seccion.id === "reactivo" && parseFloat(cantidadEditada) < 0.01
                                 ? "Debe ser al menos 0.01"

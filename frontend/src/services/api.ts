@@ -1,6 +1,6 @@
 import api from './axios';
 
-import type { Docente, Laboratorio, Recurso, StockRecurso, StockAgrupadoResponse, MovimientoStock, HistorialPedido, Tarea, ProgresoTareas, CreateTareaPayload, CreateTareaBatchPayload, UpdateTareaPayload, ReservaResponse, ReservaPorPedido, AgendaResponse, OcupacionFechaResponse, CreateReservaPayload, RecursoInput, EquipoInput, LaboratorioInput, EdificioInput, DisponibilidadLaboratorio, DisponibilidadEquipo, DisponibilidadMaterial, DisponibilidadReactivo, PedidoResponse, PedidosResponse, RecursoItemPayload, PedidoCreacionPayload, Edificio, TipoRecurso, RecursoResponse, Equipo, RecursosAgrupados, EquipoDetallado, PedidoRecursosAgrupados, StockRecursosPedido, EstadisticasMovimientoStockPorTipo, EstadisticasMovimientoStockPorRecurso, EstadisticasMovimientoStockPorRecursoEdificio, PersonalMantenimiento, EstadoEquipo, EquipoInstancia, TipoMovimientoStock, EquipoHistorial, CreateEquipoHistorialPayload, UpdateEquipoHistorialPayload, ReactivoSustancia, Actividad, UsuarioAdmin, CreateUsuarioPayload, PaginatedRecursoResponse, PaginatedEquipoResponse, PaginatedLaboratorioResponse, PaginatedEdificioResponse } from '../types';
+import type { Docente, Laboratorio, Recurso, StockRecurso, StockAgrupadoResponse, MovimientoStock, HistorialPedido, Tarea, ProgresoTareas, CreateTareaPayload, CreateTareaBatchPayload, UpdateTareaPayload, ReservaResponse, ReservaPorPedido, AgendaResponse, OcupacionFechaResponse, CreateReservaPayload, RecursoInput, EquipoInput, LaboratorioInput, EdificioInput, DisponibilidadLaboratorio, DisponibilidadEquipo, DisponibilidadMaterial, DisponibilidadReactivo, PedidoResponse, PedidosResponse, RecursoItemPayload, PedidoCreacionPayload, Edificio, TipoRecurso, RecursoResponse, Equipo, RecursosAgrupados, EquipoDetallado, PedidoRecursosAgrupados, StockRecursosPedido, EstadisticasMovimientoStockPorTipo, EstadisticasMovimientoStockPorRecurso, EstadisticasMovimientoStockPorRecursoEdificio, PersonalMantenimiento, EstadoEquipo, EquipoInstancia, TipoMovimientoStock, EquipoHistorial, CreateEquipoHistorialPayload, UpdateEquipoHistorialPayload, ReactivoSustancia, Actividad, UsuarioAdmin, CreateUsuarioPayload, PaginatedRecursoResponse, PaginatedEquipoResponse, PaginatedLaboratorioResponse, PaginatedEdificioResponse, CreateActividadPayload, RecursosPorEdificio, UpdateActividadPayload } from '../types';
 export type { Docente, Laboratorio, Recurso, RecursoInput, EquipoInput, LaboratorioInput, EdificioInput, DisponibilidadLaboratorio, DisponibilidadEquipo, DisponibilidadMaterial, DisponibilidadReactivo, PedidoResponse, PedidosResponse, RecursoItemPayload, PedidoCreacionPayload, Edificio, TipoRecurso, RecursoResponse, Equipo, RecursosAgrupados, StockAgrupadoResponse, EquipoDetallado, PedidoRecursosAgrupados, StockRecursosPedido, OcupacionFechaResponse, EstadisticasMovimientoStockPorTipo, EstadisticasMovimientoStockPorRecurso, EstadisticasMovimientoStockPorRecursoEdificio, PersonalMantenimiento, MovimientoStock, EstadoEquipo, EquipoInstancia, TipoMovimientoStock, EquipoHistorial, CreateEquipoHistorialPayload, UpdateEquipoHistorialPayload, ReactivoSustancia, Actividad, UsuarioAdmin, CreateUsuarioPayload };
 
 type PaginatedResponse<T> = {
@@ -408,6 +408,15 @@ export const apiDisponibilidad = {
 
 export const apiActividades = {
   getAll: () => api.get<Actividad[]>('/actividades').then(r => r.data),
+  getById: (id: number) => api.get<Actividad>(`/actividades/${id}`).then(r => r.data),
+  create: (data: CreateActividadPayload) =>
+    api.post<Actividad>('/actividades', data).then(r => r.data),
+  update: (id: number, data: UpdateActividadPayload) =>
+    api.put<Actividad>(`/actividades/${id}`, data).then(r => r.data),
+  delete: (id: number) =>
+    api.delete<void>(`/actividades/${id}`).then(r => r.data),
+  getRecursosPorEdificio: (edificioId: number) =>
+    api.get<RecursosPorEdificio>(`/actividades/recursos-por-edificio/${edificioId}`).then(r => r.data),
 };
 
   // --- Administrar Usuarios ---

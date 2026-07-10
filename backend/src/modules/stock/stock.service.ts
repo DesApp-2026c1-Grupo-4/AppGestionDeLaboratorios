@@ -783,6 +783,15 @@ export class StockService {
     });
   }
 
+  async getRecursoIdsByEdificio(edificioId: number): Promise<number[]> {
+    const stocks = await this.stockRepository
+      .createQueryBuilder('stock')
+      .where('stock.edificioId = :edificioId', { edificioId })
+      .select('DISTINCT stock.recursoId', 'recursoId')
+      .getRawMany();
+    return stocks.map((s) => Number(s.recursoId));
+  }
+
   async getAgrupadosPorTipo(): Promise<{
     materiales: AgrupadoItem[];
     reactivos: AgrupadoItem[];

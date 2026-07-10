@@ -12,6 +12,7 @@ import {
   FormHelperText,
   Chip,
 } from "@mui/material";
+import { AddOutlined } from "@mui/icons-material";
 import type { Recurso } from "../../services/api";
 import { formatearCantidad } from "../../utils/formatearCantidad";
 
@@ -128,7 +129,7 @@ export function ModalAgregarRecurso({
             type="number"
             value={cantidad}
             onChange={(e) => setCantidad(e.target.value === "" ? "" : Number(e.target.value))}
-            slotProps={{ htmlInput: { min: minCant, step: esReactivo ? 0.01 : 1 } }}
+            slotProps={{ htmlInput: { min: minCant, max: recursoSeleccionado ? stockPorRecurso[recursoSeleccionado.id] ?? Infinity : Infinity, step: esReactivo ? 0.25 : 1 } }}
             fullWidth
           />
 
@@ -149,7 +150,21 @@ export function ModalAgregarRecurso({
           onClick={handleConfirm}
           variant="outlined"
           disabled={!recursoSeleccionado}
-          sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'primary.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}
+          startIcon={<AddOutlined />}
+          sx={{
+            display: "inline-flex",
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "center",
+            fontWeight: 700,
+            textTransform: "none",
+            borderRadius: "8px",
+            whiteSpace: "nowrap",
+            bgcolor: 'white',
+            borderColor: 'grey.300',
+            color: 'primary.main',
+            '&:hover': { bgcolor: 'white', borderColor: 'grey.400' },
+          }}
         >
           Agregar
         </Button>
