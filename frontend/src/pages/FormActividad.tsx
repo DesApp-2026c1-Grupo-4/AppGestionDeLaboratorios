@@ -50,7 +50,7 @@ const TIPOS_SECCION: Record<string, { filtro: string; color: string; chipColor: 
 type SeccionKey = keyof typeof TIPOS_SECCION;
 
 const SECCIONES = [
-  { key: "equipos", titulo: "Equipos Necesarios" },
+  { key: "equipos", titulo: "Equipos" },
   { key: "materiales", titulo: "Materiales" },
   { key: "reactivos", titulo: "Reactivos" },
 ] as const;
@@ -76,6 +76,7 @@ export function FormActividad() {
   const [recursosPorEdificio, setRecursosPorEdificio] = useState<RecursosPorEdificio | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [cargandoRecursos, setCargandoRecursos] = useState(false);
 
   const {
     control,
@@ -92,11 +93,11 @@ export function FormActividad() {
 
   const laboratorioId = watch("laboratorioId");
 
-  const { fields: equiposFields, append: appendEquipo, remove: removeEquipo } =
+  const { fields: equiposFields, append: appendEquipo, remove: removeEquipo, replace: replaceEquipo } =
     useFieldArray({ control, name: "equipos" });
-  const { fields: materialesFields, append: appendMaterial, remove: removeMaterial } =
+  const { fields: materialesFields, append: appendMaterial, remove: removeMaterial, replace: replaceMaterial } =
     useFieldArray({ control, name: "materiales" });
-  const { fields: reactivosFields, append: appendReactivo, remove: removeReactivo } =
+  const { fields: reactivosFields, append: appendReactivo, remove: removeReactivo, replace: replaceReactivo } =
     useFieldArray({ control, name: "reactivos" });
 
   const fieldsPorSeccion: Record<SeccionKey, typeof equiposFields> = {
@@ -123,33 +124,38 @@ export function FormActividad() {
     }
     const edificioId = laboratorioSeleccionado.edificio.id;
     let mounted = true;
-    apiActividades.getRecursosPorEdificio(edificioId).then((data) => {
-      if (!mounted) return;
-      setRecursosPorEdificio(data);
+    setCargandoRecursos(true);
+    apiActividades.getRecursosPorEdificio(edificioId)
+      .then((data) => {
+        if (!mounted) return;
+        setRecursosPorEdificio(data);
 
-      const nuevosIds = new Set([
-        ...data.equipos.map((r) => r.id),
-        ...data.materiales.map((r) => r.id),
-        ...data.reactivos.map((r) => r.id),
-      ]);
-      const keepEquipos = equiposFields.filter((f) => nuevosIds.has(f.recursoId));
-      const keepMateriales = materialesFields.filter((f) => nuevosIds.has(f.recursoId));
-      const keepReactivos = reactivosFields.filter((f) => nuevosIds.has(f.recursoId));
-      if (
-        keepEquipos.length !== equiposFields.length ||
-        keepMateriales.length !== materialesFields.length ||
-        keepReactivos.length !== reactivosFields.length
-      ) {
-        const valoresActuales = watch();
-        reset({
-          ...valoresActuales,
-          equipos: keepEquipos,
-          materiales: keepMateriales,
-          reactivos: keepReactivos,
-        });
-        mostrarSnackbar("Se eliminaron recursos no disponibles en el nuevo laboratorio.", "success");
-      }
-    });
+        const nuevosIds = new Set([
+          ...data.equipos.map((r) => r.id),
+          ...data.materiales.map((r) => r.id),
+          ...data.reactivos.map((r) => r.id),
+        ]);
+        const currentEquipos: ActividadRecursoFormItem[] = watch("equipos") ?? [];
+        const currentMateriales: ActividadRecursoFormItem[] = watch("materiales") ?? [];
+        const currentReactivos: ActividadRecursoFormItem[] = watch("reactivos") ?? [];
+        const keepEquipos = currentEquipos.filter((f) => nuevosIds.has(f.recursoId));
+        const keepMateriales = currentMateriales.filter((f) => nuevosIds.has(f.recursoId));
+        const keepReactivos = currentReactivos.filter((f) => nuevosIds.has(f.recursoId));
+        if (
+          keepEquipos.length !== currentEquipos.length ||
+          keepMateriales.length !== currentMateriales.length ||
+          keepReactivos.length !== currentReactivos.length
+        ) {
+          replaceEquipo(keepEquipos);
+          replaceMaterial(keepMateriales);
+          replaceReactivo(keepReactivos);
+          mostrarSnackbar("Se eliminaron recursos no disponibles en el nuevo laboratorio.", "success");
+        }
+        if (mounted) setCargandoRecursos(false);
+      })
+      .catch(() => {
+        if (mounted) setCargandoRecursos(false);
+      });
     return () => { mounted = false; };
   }, [laboratorioSeleccionado]);
 
@@ -272,7 +278,7 @@ export function FormActividad() {
 
       const payload = {
         nombre: data.nombre,
-        descripcion: data.descripcion || undefined,
+        descripcion: data.descripcion || null,
         laboratorioId: data.laboratorioId,
         recursos,
       };
@@ -363,6 +369,9 @@ export function FormActividad() {
                   </FormControl>
                 )}
               />
+              <Alert severity="info" sx={{ mt: 1, py: 0, '& .MuiAlert-message': { py: 0.75 } }}>
+                Por defecto, la cantidad se establece en 1 para equipos y materiales, y en 0.001 para reactivos.
+              </Alert>
             </Stack>
           </Paper>
 
@@ -387,6 +396,11 @@ export function FormActividad() {
             );
           })}
 
+          {cargandoRecursos && (
+            <Alert severity="info" icon={<CircularProgress size={16} />}>
+              Cargando recursos del edificio...
+            </Alert>
+          )}
           {saving && (
             <Alert severity="info" icon={<CircularProgress size={16} />}>
               Guardando actividad...
@@ -397,7 +411,7 @@ export function FormActividad() {
             <Button variant="outlined" onClick={() => navigate("/actividades")}>
               Cancelar
             </Button>
-            <Button type="submit" variant="contained" disabled={saving}>
+            <Button type="submit" variant="contained" disabled={saving || cargandoRecursos}>
               {saving ? "Guardando..." : isEditing ? "Actualizar" : "Crear"}
             </Button>
           </Box>

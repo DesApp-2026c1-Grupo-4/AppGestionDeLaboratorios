@@ -2,7 +2,7 @@ import { useEffect, useState, useRef } from "react";
 import { AddCircleOutlined, RemoveCircleOutlined, TuneOutlined } from "@mui/icons-material";
 import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography } from "@mui/material";
 import type { Recurso } from "../../utils/transformaciones";
-import { formatearCantidad, sugerirRedondeoMultiplos } from "../../utils/formatearCantidad";
+import { formatearCantidad } from "../../utils/formatearCantidad";
 
 interface StockDialogProps {
   open: boolean;
@@ -35,12 +35,11 @@ export function StockDialog({ open, recurso, stockActual, initialOperacion = "su
   }, [open, initialOperacion]);
 
   const esReactivo = recurso?.tipo_nombre === 'reactivo';
-  const minCant = esReactivo ? 0.25 : 1;
+  const minCant = esReactivo ? 0.01 : 1;
   const cantNum = Number(cantidad) || 0;
   const preview = operacion === "sumar" ? stockActual + cantNum : stockActual - cantNum;
   const isNegative = preview < 0;
-  const esMultiploValido = !esReactivo || cantNum === 0 || cantNum % 0.25 === 0;
-  const isValid = cantNum >= minCant && !isNegative && esMultiploValido;
+  const isValid = cantNum >= minCant && !isNegative;
   const unidad = (() => {
     const value = (recurso?.unidad || "unidades").trim();
     return /^unidad(es+)?$/i.test(value) ? "unidades" : value;
@@ -113,11 +112,9 @@ export function StockDialog({ open, recurso, stockActual, initialOperacion = "su
             helperText={cantidad !== "" && !isValid && !isNegative ? (
               cantNum < minCant
                 ? `La cantidad debe ser al menos ${minCant}`
-                : !esMultiploValido
-                  ? `La cantidad debe ser múltiplo de 0.25. ${sugerirRedondeoMultiplos(cantNum)}`
-                  : ""
+                : ""
             ) : ""}
-            slotProps={{ htmlInput: { min: minCant, step: esReactivo ? 0.25 : 1 } }}
+            slotProps={{ htmlInput: { min: minCant, step: esReactivo ? 0.01 : 1 } }}
           />
 
           {operacion === 'restar' && (recurso?.tipo_nombre === 'material' || recurso?.tipo_nombre === 'reactivo') && (

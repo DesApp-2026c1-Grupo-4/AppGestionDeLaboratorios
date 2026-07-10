@@ -18,7 +18,7 @@ import { DeleteOutlined as DeleteIcon, AddOutlined as AddIcon, EditOutlined as E
 import type { Recurso } from "../../services/api";
 
 import { ModalAgregarRecurso } from "./ModalAgregarRecurso";
-import { formatearCantidad, sugerirRedondeoMultiplos } from "../../utils/formatearCantidad";
+import { formatearCantidad } from "../../utils/formatearCantidad";
 
 export interface RecursoItem {
   id: string;
@@ -151,11 +151,11 @@ export function SeccionRecursosForm({
                         type="number"
                         value={cantidadEditada}
                         onChange={(e) => setCantidadEditada(e.target.value)}
-                        slotProps={{ htmlInput: { min: esReactivo ? 0.25 : 1, step: esReactivo ? 0.25 : 1, style: { width: 80 } } }}
+                        slotProps={{ htmlInput: { min: seccion.id === "reactivo" ? 0.01 : 1, step: seccion.id === "reactivo" ? 0.01 : 1, style: { width: 80 } } }}
                         error={
                           cantidadEditada !== "" && (
-                            esReactivo
-                              ? parseFloat(cantidadEditada) < 0.25 || parseFloat(cantidadEditada) > stock || parseFloat(cantidadEditada) % 0.25 !== 0
+                            seccion.id === "reactivo"
+                              ? parseFloat(cantidadEditada) < 0.01 || parseFloat(cantidadEditada) > stock
                               : parseInt(cantidadEditada, 10) < 1 || parseInt(cantidadEditada, 10) > stock
                           )
                         }
@@ -163,15 +163,13 @@ export function SeccionRecursosForm({
                           cantidadEditada !== "" ? (
                             esReactivo && parseFloat(cantidadEditada) > stock
                               ? `Stock: ${stock}`
-                              : esReactivo && parseFloat(cantidadEditada) < 0.25
-                                ? "Debe ser al menos 0.25"
-                                : esReactivo && parseFloat(cantidadEditada) % 0.25 !== 0
-                                  ? `La cantidad debe ser múltiplo de 0.25. ${sugerirRedondeoMultiplos(parseFloat(cantidadEditada))}`
-                                  : !esReactivo && parseInt(cantidadEditada, 10) > stock
-                                    ? `Stock: ${stock}`
-                                    : !esReactivo && parseInt(cantidadEditada, 10) < 1
-                                      ? "Debe ser al menos 1"
-                                      : ""
+                              : seccion.id === "reactivo" && parseFloat(cantidadEditada) < 0.01
+                                ? "Debe ser al menos 0.01"
+                                : !(seccion.id === "reactivo") && parseInt(cantidadEditada, 10) > stock
+                                  ? `Stock: ${stock}`
+                                  : !(seccion.id === "reactivo") && parseInt(cantidadEditada, 10) < 1
+                                    ? "Debe ser al menos 1"
+                                    : ""
                           ) : ""
                         }
                       />

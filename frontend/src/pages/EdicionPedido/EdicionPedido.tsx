@@ -14,8 +14,8 @@ import { ArrowBackOutlined, SaveOutlined } from "@mui/icons-material";
 import { useForm, useWatch } from "react-hook-form";
 import { useSnackbar } from "../../hooks/useSnackbar";
 import { getCurrentUser } from "../../utils/auth";
-import { apiPedidos, apiRecursos, apiLaboratorios, apiStock, type Recurso, type RecursosAgrupados } from "../../services/api";
-import type { PedidoDetalle, StockRecurso } from "../../types";
+import { apiPedidos, apiRecursos, apiLaboratorios, apiStock, apiActividades, type Recurso, type RecursosAgrupados } from "../../services/api";
+import type { PedidoDetalle, StockRecurso, Actividad, RecursoItemForm } from "../../types";
 import { useRecursosForm } from "../../hooks/useRecursosForm";
 import { useInformacionPedido } from "../../hooks/useInformacionPedido";
 import { SECCIONES_RECURSOS, type FormPedidoFormValues } from "../FormPedido/formPedidoConfig";
@@ -58,6 +58,7 @@ export function EdicionPedido() {
     materiales: false,
     reactivos: false,
   });
+  const [selectedActividad, setSelectedActividad] = useState<Actividad | null>(null);
   const [error, setError] = useState<string | null>(null);
   const { mostrarSnackbar } = useSnackbar();
 
@@ -165,6 +166,14 @@ export function EdicionPedido() {
         setRecursosAgrupados(recursosAgrupadosData);
         setLaboratorios(laboratoriosData);
 
+        if (pedidoData.actividadRef?.id) {
+          try {
+            const allActividades = await apiActividades.getAll();
+            const match = allActividades.find((a) => a.id === pedidoData.actividadRef!.id);
+            if (match) setSelectedActividad(match);
+          } catch { /* ignore */ }
+        }
+
         const equiposPedido = pedidoData.pedidoRecursos
           .filter((pr) => pr.recurso.tipo.nombre === "equipo")
           .map((pr) => ({ recursoId: pr.recurso.id, nombre: pr.recurso.nombre, cantidad: Number(pr.cantidad), unidad: pr.recurso.unidad }));
@@ -220,7 +229,44 @@ export function EdicionPedido() {
     fetchData();
   }, [id, reset]);
 
+  const aplicarActividad = useCallback((actividad: Actividad) => {
+    setValue("laboratorioId", actividad.laboratorioId!);
 
+    const recursoMap = new Map<number, string>();
+    const recursoUnidadMap = new Map<number, string | undefined>();
+    if (recursosAgrupados) {
+      for (const r of recursosAgrupados.equipos) { recursoMap.set(r.id, r.nombre); recursoUnidadMap.set(r.id, r.unidad); }
+      for (const r of recursosAgrupados.materiales) { recursoMap.set(r.id, r.nombre); recursoUnidadMap.set(r.id, r.unidad); }
+      for (const r of recursosAgrupados.reactivos) { recursoMap.set(r.id, r.nombre); recursoUnidadMap.set(r.id, r.unidad); }
+    }
+
+    const equipos: RecursoItemForm[] = [];
+    const materiales: RecursoItemForm[] = [];
+    const reactivos: RecursoItemForm[] = [];
+
+    for (const r of actividad.recursos) {
+      const item: RecursoItemForm = { recursoId: r.recursoId, nombre: recursoMap.get(r.recursoId) ?? "", cantidad: Number(r.cantidad), unidad: recursoUnidadMap.get(r.recursoId) ?? undefined };
+      if (r.tipoId === 1) equipos.push(item);
+      else if (r.tipoId === 2) materiales.push(item);
+      else if (r.tipoId === 3) reactivos.push(item);
+    }
+
+    setValue("equipos", equipos);
+    setValue("materiales", materiales);
+    setValue("reactivos", reactivos);
+  }, [recursosAgrupados, setValue]);
+
+  useEffect(() => {
+    if (!selectedActividad || !selectedActividad.laboratorioId) return;
+    if (!watchedFecha || !watchedJornada) return;
+
+    const labDisponible = laboratoriosDisponibles.some((l) => l.id === selectedActividad.laboratorioId);
+    const currentLabId = getValues("laboratorioId");
+
+    if (labDisponible && currentLabId !== selectedActividad.laboratorioId) {
+      aplicarActividad(selectedActividad);
+    }
+  }, [selectedActividad, watchedFecha, watchedJornada, laboratoriosDisponibles, aplicarActividad, setValue, getValues]);
 
   const handleOpenModal = (tipo: "equipos" | "materiales" | "reactivos") => {
     setModalAbierto({ ...modalAbierto, [tipo]: true });
@@ -328,7 +374,7 @@ export function EdicionPedido() {
             const recursos = recursosPorSeccion[seccion.id];
 
             const disponibles = seccion.id === "equipo" 
-              ? equiposDisponibles.filter((r) => !equiposIdsEnUso.includes(r.id))
+              ? equiposDisponibles.filter((r) => !equiposIdsEnUso.includes(r.id) && (equiposStockPorRecurso[r.id] ?? 0) > 0)
               : seccion.id === "material"
               ? (recursosAgrupados?.materiales ?? []).filter((r) => !materialesIdsEnUso.includes(r.id))
               : (recursosAgrupados?.reactivos ?? []).filter((r) => !reactivosIdsEnUso.includes(r.id));

@@ -351,6 +351,7 @@ describe('Stock Middlewares', () => {
     let middleware: ValidateStockExistsMiddleware;
     let mockStockRepository: Record<string, jest.Mock>;
     let mockRecursoRepository: Record<string, jest.Mock>;
+    let mockEquipoRepository: Record<string, jest.Mock>;
 
     beforeEach(() => {
       mockStockRepository = {
@@ -359,10 +360,15 @@ describe('Stock Middlewares', () => {
       mockRecursoRepository = {
         findOne: jest.fn(),
       };
+      mockEquipoRepository = {
+        count: jest.fn(),
+      };
 
       middleware = new ValidateStockExistsMiddleware(
         mockStockRepository as unknown as Repository<Stock>,
         mockRecursoRepository as unknown as Repository<Recurso>,
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
+        mockEquipoRepository as unknown as Repository<Equipo>,
       );
     });
 
@@ -391,6 +397,24 @@ describe('Stock Middlewares', () => {
       await expect(middleware.use(req, res, next)).rejects.toThrow(
         NotFoundException,
       );
+    });
+
+    it('should call next() when recurso is equipo and has no active instances', async () => {
+      mockStockRepository.findBy.mockResolvedValue([]);
+      mockRecursoRepository.findOne.mockResolvedValue({
+        id: 999,
+        nombre: 'Test',
+        tipo: { nombre: 'equipo' },
+      });
+      mockEquipoRepository.count.mockResolvedValue(0);
+
+      const req = { params: { recursoId: '999' } } as unknown as Request;
+      const res = {} as unknown as Response;
+      const next = jest.fn();
+
+      await middleware.use(req, res, next);
+
+      expect(next).toHaveBeenCalled();
     });
 
     it('should call next() when stock exists', async () => {

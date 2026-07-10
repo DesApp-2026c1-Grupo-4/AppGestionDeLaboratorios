@@ -10,9 +10,9 @@ import {
   Typography,
   Chip,
 } from "@mui/material";
-import { AddOutlined, DeleteOutlined } from "@mui/icons-material";
-import { formatearCantidad } from "../utils/formatearCantidad";
+import { DeleteOutlined } from "@mui/icons-material";
 import type { Recurso } from "../types";
+
 
 interface SelectedItem {
   id: string;
@@ -58,10 +58,7 @@ export function SeccionRecursosActividad({
         <Table size="small" sx={{ mb: 2 }}>
           <TableHead>
             <TableRow>
-              <TableCell sx={{ fontWeight: 600, color }}>Recurso</TableCell>
-              <TableCell sx={{ fontWeight: 600, color }} width={100}>
-                Cantidad
-              </TableCell>
+              <TableCell sx={{ fontWeight: 600, color }}>Agregados</TableCell>
               <TableCell width={60} />
             </TableRow>
           </TableHead>
@@ -69,9 +66,6 @@ export function SeccionRecursosActividad({
             {selectedItems.map((item, index) => (
               <TableRow key={item.id}>
                 <TableCell>{item.nombre}</TableCell>
-                <TableCell>
-                  <Typography>{formatearCantidad(item.cantidad)}</Typography>
-                </TableCell>
                 <TableCell>
                   <IconButton size="small" color="error" onClick={() => onRemove(index)}>
                     <DeleteOutlined fontSize="small" />
@@ -99,14 +93,26 @@ export function SeccionRecursosActividad({
             {availableRecursos.map((r) => (
               <TableRow key={r.id}>
                 <TableCell>{r.nombre}</TableCell>
-                <TableCell>
+                <TableCell align="right" sx={{ verticalAlign: "middle", width: "130px", whiteSpace: "nowrap" }}>
                   <Button
                     size="small"
                     variant="outlined"
-                    startIcon={<AddOutlined />}
                     onClick={() => onAdd(r, cantidadPorDefecto)}
+                    sx={{
+                      display: "inline-flex",
+                      flexDirection: "row",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      textTransform: "none",
+                      borderRadius: "8px",
+                      px: 2,
+                      py: 0.8,
+                      fontSize: "0.8125rem",
+                      whiteSpace: "nowrap",
+                    }}
                   >
-                    Agregar
+                    {/* Icono + (alineación independiente) */}
+                    <span style={{  lineHeight: 1 }} > + Agregar</span>
                   </Button>
                 </TableCell>
               </TableRow>

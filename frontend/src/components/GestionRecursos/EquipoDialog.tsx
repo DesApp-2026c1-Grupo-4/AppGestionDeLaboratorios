@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from "react";
-import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Divider, FormControlLabel, MenuItem, Paper, Stack, Switch, TextField, Typography, useMediaQuery, useTheme } from "@mui/material";
+import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Divider, FormControlLabel, MenuItem, Stack, Switch, TextField, useMediaQuery, useTheme } from "@mui/material";
 import type { Equipo, Recurso, Laboratorio } from "../../utils/transformaciones";
 
 interface EquipoDialogProps {
@@ -41,7 +41,11 @@ export function EquipoDialog({ open, equipo, recursos, laboratorios, onClose, on
   const lastActiveRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
-    if (open && !wasOpen.current) lastActiveRef.current = document.activeElement as HTMLElement | null;
+    if (open && !wasOpen.current) {
+      const active = document.activeElement as HTMLElement | null;
+      if (active) active.blur();
+      lastActiveRef.current = active;
+    }
   }, [open]);
 
   useEffect(() => {
@@ -83,26 +87,29 @@ export function EquipoDialog({ open, equipo, recursos, laboratorios, onClose, on
 
   const laboratorioAsignado = laboratorios.find(l => l.id === inst.laboratorio_id);
 
-  const handleGuardar = () => {
+  const handleGuardar = async () => {
     setTouched({ recurso_id: true, laboratorio_id: true, nombre: true });
     if (hasErrors) return;
-    if (modoNuevo) {
-      if (!laboratorioAsignado) return;
-
-      onGuardar(
-        { ...inst, recurso_id: 0 },
-        equipo?.id,
-        {
-          nombre: rec.nombre,
-          unidad: "unidades",
-          requiere_preparacion: rec.requiere_preparacion,
-          tipo_nombre: "equipo",
-        }
-      );
-    } else {
-      onGuardar(inst, equipo?.id, undefined, comentario || undefined);
+    try {
+      if (modoNuevo) {
+        if (!laboratorioAsignado) return;
+        await onGuardar(
+          { ...inst, recurso_id: 0 },
+          equipo?.id,
+          {
+            nombre: rec.nombre,
+            unidad: "unidades",
+            requiere_preparacion: rec.requiere_preparacion,
+            tipo_nombre: "equipo",
+          }
+        );
+      } else {
+        await onGuardar(inst, equipo?.id, undefined, comentario || undefined);
+      }
+      onClose();
+    } catch {
+      // error handled by parent, keep dialog open
     }
-    onClose();
   };
 
   const handleBlur = (field: keyof typeof touched) => {
@@ -122,11 +129,11 @@ export function EquipoDialog({ open, equipo, recursos, laboratorios, onClose, on
       <DialogContent sx={{ '& .MuiOutlinedInput-root fieldset': { borderColor: 'grey.300' }, '& .MuiOutlinedInput-root:hover fieldset': { borderColor: 'grey.400' }, '& .MuiOutlinedInput-root.Mui-focused fieldset': { borderColor: 'primary.main' }, '& .MuiOutlinedInput-input': { color: 'grey.700' }, '& .MuiInputLabel-root': { color: 'grey.400' }, '& .MuiInputLabel-root.Mui-focused': { color: 'primary.main' } }}>
         <Stack spacing={2.5} sx={{ mt: 1 }}>
           {!isEdit && (
-            <Box sx={{ display: "flex", borderRadius: 1, border: "1px solid", borderColor: "divider", overflow: "hidden" }}>
+            <Box sx={{ display: "flex", borderRadius: 1, border: "1px solid", borderColor: "divider", overflow: "hidden", flexShrink: 0 }}>
               <Button
                 fullWidth disableElevation
                 variant={!modoNuevo ? "contained" : "text"}
-                sx={{ borderRadius: 0, py: 1 }}
+                sx={{ borderRadius: 0, py: 1, whiteSpace: "nowrap", minWidth: 0 }}
                 onClick={() => setModoNuevo(false)}
               >
                 Tipo existente
@@ -135,7 +142,7 @@ export function EquipoDialog({ open, equipo, recursos, laboratorios, onClose, on
               <Button
                 fullWidth disableElevation
                 variant={modoNuevo ? "contained" : "text"}
-                sx={{ borderRadius: 0, py: 1 }}
+                sx={{ borderRadius: 0, py: 1, whiteSpace: "nowrap", minWidth: 0 }}
                 onClick={() => setModoNuevo(true)}
               >
                 + Nuevo tipo
@@ -159,24 +166,16 @@ export function EquipoDialog({ open, equipo, recursos, laboratorios, onClose, on
               ))}
             </TextField>
           )}
-
           {!isEdit && modoNuevo && (
-            <Paper variant="outlined" sx={{ p: 2, borderRadius: 1.5 }}>
-              <Typography variant="caption" color="text.secondary" sx={{ mb: 1.5, display: "block", fontWeight: 600 }}>
-                Datos del nuevo tipo de equipo
-              </Typography>
-              <Stack spacing={2}>
-                <TextField
-                  label="Nombre del equipo"
-                  fullWidth size="small"
-                  value={rec.nombre}
-                  onChange={e => setRec(r => ({ ...r, nombre: e.target.value }))}
-                  onBlur={() => handleBlur('nombre')}
-                  error={touched.nombre && errorsRec.nombre}
-                  helperText={touched.nombre && errorsRec.nombre ? "Requerido" : ""}
-                />
-              </Stack>
-            </Paper>
+            <TextField
+              label="Nombre del nuevo tipo de equipo"
+              fullWidth size="small"
+              value={rec.nombre}
+              onChange={e => setRec(r => ({ ...r, nombre: e.target.value }))}
+              onBlur={() => handleBlur('nombre')}
+              error={touched.nombre && errorsRec.nombre}
+              helperText={touched.nombre && errorsRec.nombre ? "Requerido" : ""}
+            />
           )}
 
           {isEdit && (

@@ -1,4 +1,4 @@
-import { forwardRef } from "react";
+import { useState, forwardRef, useCallback } from "react";
 import {
   ApartmentOutlined,
   AssessmentOutlined,
@@ -23,6 +23,8 @@ interface DiaCalendarioCardProps {
   onUpdatePendienteAEvaluacion: (pedido: PedidoResponse) => Promise<void>;
 }
 
+type SectionKey = "aceptadas" | "enCurso" | "pendientes" | "rechazadas";
+
 export const DiaCalendarioCard = forwardRef<HTMLDivElement, DiaCalendarioCardProps>(function DiaCalendarioCard(
   {
     day,
@@ -38,6 +40,20 @@ export const DiaCalendarioCard = forwardRef<HTMLDivElement, DiaCalendarioCardPro
   ref
 ) {
   const theme = useTheme();
+  const [expandedSections, setExpandedSections] = useState<Set<SectionKey>>(new Set());
+
+  const toggleSection = useCallback((section: SectionKey) => {
+    setExpandedSections(prev => {
+      const next = new Set(prev);
+      if (next.has(section)) {
+        next.delete(section);
+      } else {
+        next.add(section);
+      }
+      return next;
+    });
+  }, []);
+
   const fechaDay = day.toString();
 
   const aceptadas = pedidosDelDia.filter((pedido) => pedido.estado?.toLowerCase() === "aceptado");
@@ -52,7 +68,7 @@ export const DiaCalendarioCard = forwardRef<HTMLDivElement, DiaCalendarioCardPro
       onClick={() => !isLoading && onSelectDay(day)}
       sx={{
         ...(isLoading && { opacity: 0.6, pointerEvents: "none" }),
-        width: { xs: "100%", sm: 340 },
+        flex: "1 1 0",
         minWidth: { xs: 260, sm: 340 },
         p: 2,
         cursor: "pointer",
@@ -65,7 +81,7 @@ export const DiaCalendarioCard = forwardRef<HTMLDivElement, DiaCalendarioCardPro
         },
       }}
     >
-      <Stack spacing={2}>
+      <Stack spacing={1.5}>
         <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <Box>
             <Typography variant="caption" sx={{ fontWeight: 700, color: "primary.main" }}>
@@ -87,6 +103,8 @@ export const DiaCalendarioCard = forwardRef<HTMLDivElement, DiaCalendarioCardPro
           dotColor="success.main"
           items={aceptadas}
           emptyText="Sin reservas"
+          expanded={expandedSections.has("aceptadas")}
+          onToggle={() => toggleSection("aceptadas")}
           renderItem={(pedido) => (
             <PedidoResumenChip
               key={pedido.id}
@@ -123,6 +141,8 @@ export const DiaCalendarioCard = forwardRef<HTMLDivElement, DiaCalendarioCardPro
           dotColor="info.main"
           items={enCurso}
           emptyText="Sin pedidos en curso"
+          expanded={expandedSections.has("enCurso")}
+          onToggle={() => toggleSection("enCurso")}
           renderItem={(pedido) => (
             <PedidoResumenChip
               key={pedido.id}
@@ -171,6 +191,8 @@ export const DiaCalendarioCard = forwardRef<HTMLDivElement, DiaCalendarioCardPro
           dotColor="warning.main"
           items={pendientes}
           emptyText="Sin pedidos pendientes"
+          expanded={expandedSections.has("pendientes")}
+          onToggle={() => toggleSection("pendientes")}
           renderItem={(pedido) => (
             <PedidoResumenChip
               key={pedido.id}
@@ -224,6 +246,8 @@ export const DiaCalendarioCard = forwardRef<HTMLDivElement, DiaCalendarioCardPro
           dotColor="error.main"
           items={rechazadas}
           emptyText="Sin rechazos"
+          expanded={expandedSections.has("rechazadas")}
+          onToggle={() => toggleSection("rechazadas")}
           renderItem={(pedido) => (
             <PedidoResumenChip
               key={pedido.id}

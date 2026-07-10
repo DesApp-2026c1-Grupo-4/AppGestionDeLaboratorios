@@ -61,6 +61,9 @@ export function InformacionPedido({
 }: InformacionPedidoProps) {
   const currentUser = getCurrentUser();
   const watchedLaboratorioId = useWatch({ control, name: "laboratorioId" });
+  const watchedFecha = useWatch({ control, name: "fecha" });
+  const watchedJornada = useWatch({ control, name: "jornada" });
+  const actividadPredefinidaDisabled = !watchedFecha || !watchedJornada;
   return (
     <LocalizationProvider dateAdapter={AdapterDateFns} adapterLocale={es}>
       <Box sx={{ mb: 4,
@@ -206,12 +209,18 @@ export function InformacionPedido({
               value={selectedActividadId || ""}
               onChange={(e) => onActividadChange?.(e.target.value as number)}
               label="Actividad"
+              disabled={actividadPredefinidaDisabled}
             >
               <MenuItem value={0} disabled sx={{ color: 'grey.400' }}>Seleccionar actividad...</MenuItem>
               {actividades.map((a) => (
                 <MenuItem key={a.id} value={a.id}>{a.nombre}</MenuItem>
               ))}
             </Select>
+            {actividadPredefinidaDisabled && (
+              <Alert severity="info" icon={<InfoOutlined fontSize="small" />} sx={{ width: 'fit-content', mt: 0.5, py: 0, px: 0.75, '& .MuiAlert-message': { py: 0, px: 0 }, '& .MuiAlert-icon': { py: 0, mr: 0.5 } }}>
+                <Typography variant="caption">Seleccione fecha y jornada primero</Typography>
+              </Alert>
+            )}
           </FormControl>
         ) : (
           <Controller

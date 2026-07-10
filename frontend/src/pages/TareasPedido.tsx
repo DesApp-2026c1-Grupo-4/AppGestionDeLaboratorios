@@ -40,7 +40,7 @@ import { useSnackbar } from "../hooks/useSnackbar";
 import { DetallesGenerales } from "../components/DetallesGenerales";
 import { TareaItem } from "../components/TareaItem";
 import { formatearCantidad } from "../utils/formatearCantidad";
-import { apiPedidos, apiTareas, apiReactivosSustancias, type PedidoResponse } from "../services/api";
+import { apiPedidos, apiPersonalMantenimiento, apiTareas, apiReactivosSustancias, type PedidoResponse, type PersonalMantenimiento } from "../services/api";
 import { type Tarea, type FiltroTarea, type ReactivoSustancia } from "../types";
 
 // ─── Config visual de estados del pedido ─────────────────────────────────────
@@ -75,6 +75,7 @@ export function TareasPedido() {
   const [busqueda, setBusqueda] = useState("");
   const [guardado, setGuardado] = useState<Record<string, boolean>>({});
   const [tipoActivo, setTipoActivo] = useState<"pre-clase" | "post-clase">("pre-clase");
+  const [personalMantenimientoList, setPersonalMantenimientoList] = useState<PersonalMantenimiento[]>([]);
   const { mostrarSnackbar } = useSnackbar();
 
   const tareasConEstados = useMemo(() =>
@@ -181,6 +182,21 @@ export function TareasPedido() {
 
     if (id) fetchData();
   }, [id]);
+
+  useEffect(() => {
+    const fetchPersonalMantenimiento = async () => {
+      try {
+        const list = await apiPersonalMantenimiento.getAll();
+        setPersonalMantenimientoList(list);
+      } catch (err) {
+        console.error("Error al cargar personal de mantenimiento:", err);
+      }
+    };
+
+    if (esGestor) {
+      fetchPersonalMantenimiento();
+    }
+  }, [esGestor]);
 
   const guardarCambios = useCallback(async () => {
     const tareasTipo = tareasConEstados.filter(t => t.tipo === tipoActivo);
@@ -305,6 +321,26 @@ export function TareasPedido() {
     progresoPorc >= 50   ? "primary" :
     "warning";
 
+  const personalMantenimientoAsignado = (() => {
+    if (!pedido) return null;
+    if (pedido.personalMantenimiento?.nombre) return pedido.personalMantenimiento;
+
+    const personalId = pedido.personalMantenimientoId;
+    if (!personalId) return null;
+
+    return personalMantenimientoList.find((personal) => personal.id === personalId) ?? null;
+  })();
+
+  const handleTipoActivoChange = (_: unknown, nuevoTipo: "pre-clase" | "post-clase") => {
+    if (!esGestor && nuevoTipo === "post-clase" && !todasPreClaseCompletadas) {
+      const mensajeBloqueoPostClase = "Primero deben completarse las tareas de pre-clase.";
+      mostrarSnackbar(mensajeBloqueoPostClase, "error");
+      return;
+    }
+
+    setTipoActivo(nuevoTipo);
+  };
+
   return (
     <Box sx={{ maxWidth: 900, mx: "auto", px: { xs: 2, sm: 3 }, py: 4 }}>
 
@@ -329,12 +365,52 @@ export function TareasPedido() {
               size="small"
               sx={{ fontWeight: 700, borderRadius: 1.5 }}
             />
-          </Box>
-          <Typography variant="body2" color="grey.600" sx={{ mt: 0.5 }}>
+</Box>
+           <Typography variant="body2" color="grey.600" sx={{ mt: 0.5 }}>
             {pedido.actividad}
           </Typography>
         </Box>
       </Box>
+
+      {esGestor && personalMantenimientoAsignado && (
+        <Paper
+          variant="outlined"
+          sx={{
+            mt: 2,
+            mb: 2,
+            p: 1.5,
+            borderRadius: 2,
+            borderColor: "info.light",
+            bgcolor: (theme) => alpha(theme.palette.info.main, 0.08),
+          }}
+        >
+          <Stack direction="row" spacing={1.25} sx={{ flexWrap: "wrap", alignItems: "center" }}>
+            <Box
+              sx={{
+                width: 34,
+                height: 34,
+                borderRadius: 1.5,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                bgcolor: "info.main",
+                color: "info.contrastText",
+                flexShrink: 0,
+              }}
+            >
+              <BuildOutlined fontSize="small" />
+            </Box>
+            <Box sx={{ minWidth: 0 }}>
+              <Typography variant="caption" color="text.secondary" sx={{ display: "block", lineHeight: 1.2 }}>
+                Personal de mantenimiento asignado
+              </Typography>
+              <Typography variant="subtitle1" sx={{ fontWeight: 800, color: "info.dark", lineHeight: 1.2 }}>
+                {personalMantenimientoAsignado.nombre}
+              </Typography>
+            </Box>
+          </Stack>
+        </Paper>
+      )}
 
       <Stack spacing={3}>
 
@@ -346,15 +422,14 @@ export function TareasPedido() {
         <Paper variant="outlined" sx={{ borderRadius: 2, p: 3, borderColor: 'grey.300' }}>
           <Box
             sx={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
+              display: "grid",
+              gridTemplateColumns: { xs: "1fr", sm: "1fr auto" },
+              gap: 2,
               mb: 2,
-              flexWrap: "wrap",
-              gap: 1,
+              alignItems: "start",
             }}
           >
-            <Box>
+            <Box sx={{ minWidth: 0 }}>
               <Typography variant="subtitle1" sx={{ fontWeight: 700, color: 'primary.main' }}>
                 Progreso {tipoActivo === "pre-clase" ? "de Pre-Clase" : "de Post-Clase"}
               </Typography>
@@ -362,7 +437,11 @@ export function TareasPedido() {
                 {completadas} de {totalTareas} tareas completadas
               </Typography>
             </Box>
-            <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", alignItems: "center" }}>
+            <Stack
+              direction={{ xs: "column", sm: "row" }}
+              spacing={1}
+              sx={{ alignItems: { xs: "stretch", sm: "center" } }}
+            >
               <Chip
                 icon={<CheckCircleOutlined />}
                 label={`${completadas} completadas`}
@@ -389,23 +468,23 @@ export function TareasPedido() {
               >
                 Guardar cambios
               </Button>
-            </Box>
+            </Stack>
           </Box>
 
-          <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
-            <LinearProgress
-              variant="determinate"
-              value={progresoPorc}
-              color={progressColor}
-              sx={{ flex: 1, height: 10, borderRadius: 5 }}
-            />
-            <Typography
-              variant="body2"
-              sx={{ fontWeight: 700, minWidth: 42, textAlign: "right", color: `${progressColor}.main` }}
-            >
-              {progresoPorc}%
-            </Typography>
-          </Box>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1.25, width: "100%" }}>
+              <LinearProgress
+                variant="determinate"
+                value={progresoPorc}
+                color={progressColor}
+                sx={{ width: "100%", height: 10, borderRadius: 5 }}
+              />
+              <Typography
+                variant="body2"
+                sx={{ fontWeight: 700, minWidth: 42, color: `${progressColor}.main` }}
+              >
+                {progresoPorc}%
+              </Typography>
+            </Box>
 
           {progresoPorc === 100 && (
             <Fade in>
@@ -449,11 +528,22 @@ export function TareasPedido() {
               </Box>
               <Tabs
                 value={tipoActivo}
-                onChange={(_, v: "pre-clase" | "post-clase") => setTipoActivo(v)}
-                sx={{ borderBottom: "1px solid", borderColor: "grey.300", px: 2 }}
+                onChange={handleTipoActivoChange}
+                variant="scrollable"
+                scrollButtons="auto"
+                allowScrollButtonsMobile
+                sx={{ borderBottom: "1px solid", borderColor: "grey.300", px: 2, '& .MuiTabs-flexContainer': { gap: 0.5 } }}
               >
-                <Tab value="pre-clase" label={`Pre-Clase`} />
-                <Tab value="post-clase" label={`Post-Clase`} />
+                <Tab value="pre-clase" label={`Pre-Clase`} sx={{ minWidth: { xs: 108, sm: 120 } }} />
+                <Tab
+                  value="post-clase"
+                  label={`Post-Clase`}
+                  aria-disabled={!esGestor && !todasPreClaseCompletadas}
+                  sx={{
+                    minWidth: { xs: 108, sm: 120 },
+                    opacity: !esGestor && !todasPreClaseCompletadas ? 0.55 : 1,
+                  }}
+                />
               </Tabs>
               {tareasFiltradas.length === 0 ? (
                 <Box sx={{ py: 6, textAlign: "center" }}>
@@ -531,26 +621,34 @@ export function TareasPedido() {
               </Box>
               <Tabs
                 value={tipoActivo}
-                onChange={(_, v: "pre-clase" | "post-clase") => setTipoActivo(v)}
-                sx={{ borderBottom: "1px solid", borderColor: "grey.300", px: 2 }}
+                onChange={handleTipoActivoChange}
+                variant="scrollable"
+                scrollButtons="auto"
+                allowScrollButtonsMobile
+                sx={{ borderBottom: "1px solid", borderColor: "grey.300", px: 2, '& .MuiTabs-flexContainer': { gap: 0.5 } }}
               >
-                <Tab value="pre-clase" label={`Pre-Clase`} />
-                {!todasPreClaseCompletadas ? (
-                  <Tooltip title="Las tareas post clase se habilitan al completar todas las tareas pre clase" placement="top">
-                    <Tab value="post-clase" label={`Post-Clase`} disabled />
-                  </Tooltip>
-                ) : (
-                  <Tab value="post-clase" label={`Post-Clase`} />
-                )}
+                <Tab value="pre-clase" label={`Pre-Clase`} sx={{ minWidth: { xs: 108, sm: 120 } }} />
+                <Tab
+                  value="post-clase"
+                  label={`Post-Clase`}
+                  aria-disabled={!todasPreClaseCompletadas}
+                  sx={{
+                    minWidth: { xs: 108, sm: 120 },
+                    opacity: !todasPreClaseCompletadas ? 0.55 : 1,
+                  }}
+                />
               </Tabs>
               <Tabs
                 value={filtro}
                 onChange={(_, v: FiltroTarea) => setFiltro(v)}
-                sx={{ borderBottom: "1px solid", borderColor: "grey.300", px: 2 }}
+                variant="scrollable"
+                scrollButtons="auto"
+                allowScrollButtonsMobile
+                sx={{ borderBottom: "1px solid", borderColor: "grey.300", px: 2, '& .MuiTabs-flexContainer': { gap: 0.5 } }}
               >
-                <Tab value="todas"       label={`Todas (${totalTareas})`}       />
-                <Tab value="pendientes"  label={`Pendientes (${pendientes})`}   />
-                <Tab value="completadas" label={`Completadas (${completadas})`} />
+                <Tab value="todas"       label={`Todas (${totalTareas})`}       sx={{ minWidth: { xs: 112, sm: 130 } }} />
+                <Tab value="pendientes"  label={`Pendientes (${pendientes})`}   sx={{ minWidth: { xs: 112, sm: 130 } }} />
+                <Tab value="completadas" label={`Completadas (${completadas})`} sx={{ minWidth: { xs: 112, sm: 130 } }} />
               </Tabs>
               {tareasFiltradas.length === 0 ? (
                 <Box sx={{ py: 6, textAlign: "center" }}>

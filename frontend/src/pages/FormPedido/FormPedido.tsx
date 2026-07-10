@@ -208,40 +208,57 @@ export function FormPedido() {
       && laboratoriosDisponibles.some((l) => l.id === actividad.laboratorioId);
 
     if (actividad.laboratorioId && labDisponible) {
-      setValue("laboratorioId", actividad.laboratorioId);
-
-      const recursoMap = new Map<number, string>();
-      const recursoUnidadMap = new Map<number, string | undefined>();
-      if (recursosAgrupados) {
-        for (const r of recursosAgrupados.equipos) { recursoMap.set(r.id, r.nombre); recursoUnidadMap.set(r.id, r.unidad); }
-        for (const r of recursosAgrupados.materiales) { recursoMap.set(r.id, r.nombre); recursoUnidadMap.set(r.id, r.unidad); }
-        for (const r of recursosAgrupados.reactivos) { recursoMap.set(r.id, r.nombre); recursoUnidadMap.set(r.id, r.unidad); }
-      }
-
-      const equipos: RecursoItemForm[] = [];
-      const materiales: RecursoItemForm[] = [];
-      const reactivos: RecursoItemForm[] = [];
-
-      for (const r of actividad.recursos) {
-        const item: RecursoItemForm = { recursoId: r.recursoId, nombre: recursoMap.get(r.recursoId) ?? "", cantidad: Number(r.cantidad), unidad: recursoUnidadMap.get(r.recursoId) ?? undefined };
-        if (r.tipoId === 1) equipos.push(item);
-        else if (r.tipoId === 2) materiales.push(item);
-        else if (r.tipoId === 3) reactivos.push(item);
-      }
-
-      setValue("equipos", equipos);
-      setValue("materiales", materiales);
-      setValue("reactivos", reactivos);
+      aplicarActividad(actividad);
     } else if (actividad.laboratorioId && !labDisponible && watchedFecha && watchedJornada) {
       mostrarSnackbar("El laboratorio de la actividad no está disponible para esa fecha/jornada.", "error");
       setValue("laboratorioId", 0);
       setValue("equipos", []);
       setValue("materiales", []);
       setValue("reactivos", []);
-    } else if (actividad.laboratorioId) {
-      setValue("laboratorioId", actividad.laboratorioId);
     }
   };
+
+  const aplicarActividad = useCallback((actividad: Actividad) => {
+    setValue("laboratorioId", actividad.laboratorioId!);
+
+    const recursoMap = new Map<number, string>();
+    const recursoUnidadMap = new Map<number, string | undefined>();
+    if (recursosAgrupados) {
+      for (const r of recursosAgrupados.equipos) { recursoMap.set(r.id, r.nombre); recursoUnidadMap.set(r.id, r.unidad); }
+      for (const r of recursosAgrupados.materiales) { recursoMap.set(r.id, r.nombre); recursoUnidadMap.set(r.id, r.unidad); }
+      for (const r of recursosAgrupados.reactivos) { recursoMap.set(r.id, r.nombre); recursoUnidadMap.set(r.id, r.unidad); }
+    }
+
+    const equipos: RecursoItemForm[] = [];
+    const materiales: RecursoItemForm[] = [];
+    const reactivos: RecursoItemForm[] = [];
+
+    for (const r of actividad.recursos) {
+      const item: RecursoItemForm = { recursoId: r.recursoId, nombre: recursoMap.get(r.recursoId) ?? "", cantidad: Number(r.cantidad), unidad: recursoUnidadMap.get(r.recursoId) ?? undefined };
+      if (r.tipoId === 1) equipos.push(item);
+      else if (r.tipoId === 2) materiales.push(item);
+      else if (r.tipoId === 3) reactivos.push(item);
+    }
+
+    setValue("equipos", equipos);
+    setValue("materiales", materiales);
+    setValue("reactivos", reactivos);
+  }, [recursosAgrupados, setValue]);
+
+  useEffect(() => {
+    if (selectedActividadId === 0 || modoActividad !== "predefinida") return;
+    if (!watchedFecha || !watchedJornada) return;
+
+    const actividad = actividades.find((a) => a.id === selectedActividadId);
+    if (!actividad || !actividad.laboratorioId) return;
+
+    const labDisponible = laboratoriosDisponibles.some((l) => l.id === actividad.laboratorioId);
+    const currentLabId = getValues("laboratorioId");
+
+    if (labDisponible && currentLabId !== actividad.laboratorioId) {
+      aplicarActividad(actividad);
+    }
+  }, [selectedActividadId, watchedFecha, watchedJornada, laboratoriosDisponibles, modoActividad, actividades, aplicarActividad, setValue, getValues]);
 
   const handleOpenModal = (tipo: "equipos" | "materiales" | "reactivos") => {
     setModalAbierto({ ...modalAbierto, [tipo]: true });
@@ -375,7 +392,7 @@ export function FormPedido() {
             const recursos = recursosPorSeccion[seccion.id];
 
             const disponibles = seccion.id === "equipo" 
-              ? equiposDisponibles.filter((r) => !equiposIdsEnUso.includes(r.id))
+              ? equiposDisponibles.filter((r) => !equiposIdsEnUso.includes(r.id) && (equiposStockPorRecurso[r.id] ?? 0) > 0)
               : seccion.id === "material"
               ? (recursosAgrupados?.materiales ?? []).filter((r) => !materialesIdsEnUso.includes(r.id))
               : (recursosAgrupados?.reactivos ?? []).filter((r) => !reactivosIdsEnUso.includes(r.id));

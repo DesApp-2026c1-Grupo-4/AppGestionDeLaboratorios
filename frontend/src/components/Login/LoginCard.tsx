@@ -158,7 +158,10 @@ export function LoginCard({ onForgotPassword }: LoginCardProps) {
             component="button"
             type="button"
             variant="body2"
-            onClick={onForgotPassword}
+            onClick={(e) => {
+              (e.currentTarget as HTMLElement).blur();
+              onForgotPassword?.();
+            }}
             sx={{ color: "primary.main", textDecoration: "none", cursor: "pointer", background: "none", border: "none", fontFamily: "inherit", fontSize: "0.8rem" }}
           >
             ¿Olvidaste tu contraseña?

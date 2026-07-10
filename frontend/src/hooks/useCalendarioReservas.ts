@@ -8,15 +8,22 @@ export function useCalendarioReservas(selectedDate: Date | null) {
   const [currentWeek, setCurrentWeek] = useState(new Date());
   const [pedidosPorFecha, setPedidosPorFecha] = useState<Record<string, PedidoResponse[]>>({});
   const [loadingFechas, setLoadingFechas] = useState<Record<string, boolean>>({});
-  const [reservasDelDia, setReservasDelDia] = useState<ReservaResponse[]>([]);
+  const [reservasPorFecha, setReservasPorFecha] = useState<Record<string, ReservaResponse[]>>({});
   const [cargandoReservas, setCargandoReservas] = useState(false);
-  const [ocupacionDelDia, setOcupacionDelDia] = useState<OcupacionFechaResponse | null>(null);
+  const [ocupacionesPorFecha, setOcupacionesPorFecha] = useState<Record<string, OcupacionFechaResponse | null>>({});
   const [cargandoOcupacion, setCargandoOcupacion] = useState(false);
   const currentWeekRef = useRef(currentWeek);
 
   useEffect(() => {
     currentWeekRef.current = currentWeek;
   }, [currentWeek]);
+
+  useEffect(() => {
+    if (!selectedDate) return;
+    if (!isSameWeek(selectedDate, currentWeekRef.current, { weekStartsOn: 1 })) {
+      setCurrentWeek(selectedDate);
+    }
+  }, [selectedDate]);
 
   const currentMonthName = useMemo(() => format(currentWeek, "MMMM yyyy", { locale: es }), [currentWeek]);
 
@@ -27,6 +34,7 @@ export function useCalendarioReservas(selectedDate: Date | null) {
     [startDate]
   );
 
+  // Fetch pedidos por fecha al cambiar la semana
   useEffect(() => {
     const fetchPedidosForDates = async () => {
       const newLoadingFechas: Record<string, boolean> = {};
@@ -69,49 +77,63 @@ export function useCalendarioReservas(selectedDate: Date | null) {
     fetchPedidosForDates();
   }, [weekDays]);
 
+  // Fetch reservas y ocupacion de TODA la semana al cambiar la semana
   useEffect(() => {
-    if (!selectedDate) {
-      return;
-    }
+    const fetchReservasSemana = async () => {
+      const fechaInicio = format(weekDays[0], "yyyy-MM-dd");
+      const fechaFin = format(weekDays[weekDays.length - 1], "yyyy-MM-dd");
 
-    if (!isSameWeek(selectedDate, currentWeekRef.current, { weekStartsOn: 1 })) {
-      setCurrentWeek(selectedDate);
-    }
-
-    const fetchReservas = async () => {
       setCargandoReservas(true);
       setCargandoOcupacion(true);
-      const fechaStr = format(selectedDate, "yyyy-MM-dd");
+
       try {
-        const [reservasResult, ocupacionResult] = await Promise.allSettled([
-          apiReservas.getByFecha(fechaStr),
-          apiReservas.getOcupacion(fechaStr),
+        const [reservasRango, ...ocupaciones] = await Promise.all([
+          apiReservas.getByRango(fechaInicio, fechaFin),
+          ...weekDays.map((day) =>
+            apiReservas.getOcupacion(format(day, "yyyy-MM-dd")).catch((err) => {
+              console.error(`Error fetching ocupacion for ${format(day, "yyyy-MM-dd")}:`, err);
+              return null as OcupacionFechaResponse | null;
+            })
+          ),
         ]);
 
-        if (reservasResult.status === "fulfilled") {
-          setReservasDelDia(reservasResult.value);
-        } else {
-          console.error(`Error fetching reservas for ${fechaStr}:`, reservasResult.reason);
-          setReservasDelDia([]);
+        const newReservas: Record<string, ReservaResponse[]> = {};
+        const newOcupaciones: Record<string, OcupacionFechaResponse | null> = {};
+
+        for (const day of weekDays) {
+          const fechaStr = format(day, "yyyy-MM-dd");
+          newReservas[fechaStr] = reservasRango.filter((r) => r.fecha === fechaStr);
         }
 
-        if (ocupacionResult.status === "fulfilled") {
-          setOcupacionDelDia(ocupacionResult.value);
-        } else {
-          console.error(`Error fetching ocupacion for ${fechaStr}:`, ocupacionResult.reason);
-          setOcupacionDelDia(null);
-        }
+        ocupaciones.forEach((ocupacion, index) => {
+          const fechaStr = format(weekDays[index], "yyyy-MM-dd");
+          newOcupaciones[fechaStr] = ocupacion;
+        });
+
+        setReservasPorFecha(newReservas);
+        setOcupacionesPorFecha(newOcupaciones);
+      } catch (err) {
+        console.error("Error fetching reservas for week:", err);
       } finally {
         setCargandoReservas(false);
         setCargandoOcupacion(false);
       }
     };
 
-    fetchReservas();
-  }, [selectedDate]);
+    fetchReservasSemana();
+  }, [weekDays]);
 
-  const reservasList = useMemo(() => (selectedDate ? reservasDelDia : []), [reservasDelDia, selectedDate]);
-  const ocupacionActual = selectedDate ? ocupacionDelDia : null;
+  const selectedDateKey = selectedDate ? format(selectedDate, "yyyy-MM-dd") : null;
+  const reservasList = useMemo(() => {
+    if (!selectedDateKey) return [];
+    return reservasPorFecha[selectedDateKey] ?? [];
+  }, [reservasPorFecha, selectedDateKey]);
+
+  const ocupacionDelDia = useMemo(() => {
+    if (!selectedDateKey) return null;
+    return ocupacionesPorFecha[selectedDateKey] ?? null;
+  }, [ocupacionesPorFecha, selectedDateKey]);
+
   const isLoading = Object.keys(loadingFechas).length > 0;
 
   return {
@@ -123,7 +145,7 @@ export function useCalendarioReservas(selectedDate: Date | null) {
     loadingFechas,
     reservasList,
     cargandoReservas,
-    ocupacionDelDia: ocupacionActual,
+    ocupacionDelDia,
     cargandoOcupacion,
     isLoading,
     goToPreviousWeek: () => setCurrentWeek((week) => subWeeks(week, 1)),

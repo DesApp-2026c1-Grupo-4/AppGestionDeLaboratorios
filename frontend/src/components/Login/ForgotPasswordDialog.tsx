@@ -70,7 +70,7 @@ export function ForgotPasswordDialog({ open, onClose }: ForgotPasswordDialogProp
     <Dialog open={open} onClose={handleClose} maxWidth="xs" fullWidth>
       <DialogTitle sx={{ textAlign: "center" }}>
         <LockResetIcon sx={{ fontSize: 40, color: "primary.main", mb: 1 }} />
-        <Typography variant="h6" sx={{ fontWeight: 600 }}>
+        <Typography variant="h6" component="div" sx={{ fontWeight: 600 }}>
           {step === "email" ? "Restablecer contraseña" : "Nueva contraseña"}
         </Typography>
       </DialogTitle>

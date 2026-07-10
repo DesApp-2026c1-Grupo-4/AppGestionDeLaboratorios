@@ -12,8 +12,9 @@ import {
   FormHelperText,
   Chip,
 } from "@mui/material";
+import { AddOutlined } from "@mui/icons-material";
 import type { Recurso } from "../../services/api";
-import { formatearCantidad, sugerirRedondeoMultiplos } from "../../utils/formatearCantidad";
+import { formatearCantidad } from "../../utils/formatearCantidad";
 
 interface ModalAgregarRecursoProps {
   open: boolean;
@@ -42,7 +43,7 @@ export function ModalAgregarRecurso({
   const [error, setError] = useState<string>("");
 
   const esReactivo = recursoSeleccionado?.tipo?.nombre === 'reactivo';
-  const minCant = esReactivo ? 0.25 : 1;
+  const minCant = esReactivo ? 0.01 : 1;
 
   const handleConfirm = () => {
     if (!recursoSeleccionado) {
@@ -55,11 +56,6 @@ export function ModalAgregarRecurso({
       setError(`La cantidad debe ser al menos ${minCant}`);
       return;
     }
-    if (esReactivo && cantidadNum % 0.25 !== 0) {
-      setError(`La cantidad debe ser múltiplo de 0.25. ${sugerirRedondeoMultiplos(cantidadNum)}`);
-      return;
-    }
-
     const stock = stockPorRecurso[recursoSeleccionado.id] ?? 0;
     if (cantidadNum > stock) {
       setError(`Stock insuficiente. Stock disponible: ${stock} ${recursoSeleccionado.unidad || "unidades"}`);
@@ -154,7 +150,21 @@ export function ModalAgregarRecurso({
           onClick={handleConfirm}
           variant="outlined"
           disabled={!recursoSeleccionado}
-          sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'primary.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}
+          startIcon={<AddOutlined />}
+          sx={{
+            display: "inline-flex",
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "center",
+            fontWeight: 700,
+            textTransform: "none",
+            borderRadius: "8px",
+            whiteSpace: "nowrap",
+            bgcolor: 'white',
+            borderColor: 'grey.300',
+            color: 'primary.main',
+            '&:hover': { bgcolor: 'white', borderColor: 'grey.400' },
+          }}
         >
           Agregar
         </Button>

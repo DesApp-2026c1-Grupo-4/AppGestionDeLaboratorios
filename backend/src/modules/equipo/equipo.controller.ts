@@ -20,7 +20,11 @@ import {
   ApiParam,
 } from '@nestjs/swagger';
 import { EquipoService } from './equipo.service';
-import { CreateEquipoDto, UpdateEquipoDto } from './dto/equipo.dto';
+import {
+  CreateEquipoDto,
+  UpdateEquipoDto,
+  QueryEquipoDto,
+} from './dto/equipo.dto';
 import { EstadoEquipo } from './equipo.entity';
 
 @ApiTags('Equipos')
@@ -29,28 +33,35 @@ export class EquipoController {
   constructor(private readonly equipoService: EquipoService) {}
 
   @Get()
-  @ApiOperation({ summary: 'Obtener todos los equipos' })
+  @ApiOperation({
+    summary: 'Obtener todos los equipos con paginación',
+  })
+  @ApiQuery({ name: 'page', required: false, type: Number, example: 1 })
+  @ApiQuery({ name: 'limit', required: false, type: Number, example: 10 })
   @ApiResponse({
     status: 200,
-    description: 'Lista de equipos',
+    description: 'Lista paginada de equipos',
     schema: {
-      type: 'array',
-      example: [
-        {
-          id: 1,
-          estado: 'disponible',
-          recurso: {
+      type: 'object',
+      example: {
+        data: [
+          {
             id: 1,
-            nombre: 'Microscopio',
-            tipo: { id: 1, nombre: 'equipo' },
+            estado: 'disponible',
+            recurso: {
+              id: 1,
+              nombre: 'Microscopio',
+              tipo: { id: 1, nombre: 'equipo' },
+            },
+            laboratorio: { id: 1, nombre: 'Laboratorio de Química 1' },
           },
-          laboratorio: { id: 1, nombre: 'Laboratorio de Química 1' },
-        },
-      ],
+        ],
+        meta: { total: 50, page: 1, limit: 10, totalPages: 5 },
+      },
     },
   })
-  findAll() {
-    return this.equipoService.findAll();
+  findAll(@Query() query: QueryEquipoDto) {
+    return this.equipoService.findAll(query);
   }
 
   @Get('detallado')

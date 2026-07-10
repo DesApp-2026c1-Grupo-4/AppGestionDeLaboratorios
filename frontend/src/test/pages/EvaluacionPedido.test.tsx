@@ -169,6 +169,8 @@ function crearStateBase() {
     reactivosEditados: [],
     stockPorRecurso: {},
     hayCambiosSinGuardar: false,
+    recursosAgrupados: null,
+    equiposDisponiblesEdificio: [],
   };
 }
 
@@ -177,6 +179,7 @@ function crearActionsBase() {
     guardarLaboratorio: vi.fn().mockResolvedValue({ "éxito": true, mensaje: "ok" }),
     guardarCantidad: vi.fn().mockResolvedValue({ "éxito": true, mensaje: "ok" }),
     eliminarRecurso: vi.fn().mockResolvedValue({ "éxito": true, mensaje: "ok" }),
+    agregarRecurso: vi.fn().mockResolvedValue({ "éxito": true, mensaje: "ok" }),
     guardarJustificacion: vi.fn().mockResolvedValue(undefined),
     actualizarRecursos: vi.fn(),
     actualizarCantidadOriginal: vi.fn(),

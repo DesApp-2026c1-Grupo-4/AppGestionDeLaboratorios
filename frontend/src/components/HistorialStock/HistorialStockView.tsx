@@ -1,5 +1,6 @@
 import { Alert, Box, Button, Chip, CircularProgress, Container, FormControl, IconButton, InputLabel, MenuItem, Paper, Select, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tooltip, Typography } from "@mui/material";
 import { ArrowBackOutlined, DownloadOutlined, Inventory2Outlined, ScienceOutlined } from "@mui/icons-material";
+import { useNavigate } from "react-router-dom";
 import type { Edificio, MovimientoStock, Recurso } from "../../types";
 import type { PerEdificioStats } from "../../utils/historialStock";
 import { TIPO_CONFIG, TIPOS_ORDEN, formatFecha } from "../../utils/historialStock";
@@ -209,12 +210,12 @@ export function HistorialStockPorEdificio({
         <TableContainer>
           <Table size="small">
             <TableHead>
-              <TableRow sx={{ bgcolor: 'grey.50' }}>
-                <TableCell sx={{ fontWeight: 700, color: 'primary.main', textTransform: 'uppercase', fontSize: '0.75rem' }}>Edificio</TableCell>
-                <TableCell sx={{ fontWeight: 700, color: 'primary.main', textTransform: 'uppercase', fontSize: '0.75rem' }} align="right">Stock actual</TableCell>
-                <TableCell sx={{ fontWeight: 700, color: 'primary.main', textTransform: 'uppercase', fontSize: '0.75rem' }} align="right">Entradas</TableCell>
-                <TableCell sx={{ fontWeight: 700, color: 'primary.main', textTransform: 'uppercase', fontSize: '0.75rem' }} align="right">Salidas</TableCell>
-                <TableCell sx={{ fontWeight: 700, color: 'primary.main', textTransform: 'uppercase', fontSize: '0.75rem' }} align="right">Movimientos</TableCell>
+              <TableRow sx={{ bgcolor: "white", '& th': { borderBottom: '1px solid', borderBottomColor: 'grey.300' } }}>
+                <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5 }}>Edificio</TableCell>
+                <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5 }} align="right">Stock actual</TableCell>
+                <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5 }} align="right">Entradas</TableCell>
+                <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5 }} align="right">Salidas</TableCell>
+                <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5 }} align="right">Movimientos</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -268,19 +269,21 @@ export function HistorialStockPorEdificio({
 }
 
 export function HistorialStockTabla({ movimientos, unidad, edificioNombreMap, ocultarEdificio }: { movimientos: MovimientoStock[]; unidad: string; edificioNombreMap: Record<number, string>; ocultarEdificio?: boolean }) {
+  const navigate = useNavigate();
+
   return (
     <>
       {/* Desktop: table */}
       <Box sx={{ display: { xs: "none", sm: "block" } }}>
-        <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2, borderColor: 'grey.300' }}>
-          <Table size="small">
+        <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2, borderColor: 'grey.300', overflowX: 'auto' }}>
+          <Table size="small" sx={{ minWidth: 760 }}>
             <TableHead>
-              <TableRow sx={{ bgcolor: "grey.50" }}>
-                <TableCell sx={{ fontWeight: 700, color: 'primary.main', textTransform: 'uppercase', fontSize: '0.75rem' }}>Fecha</TableCell>
-                <TableCell sx={{ fontWeight: 700, color: 'primary.main', textTransform: 'uppercase', fontSize: '0.75rem' }} align="center">Tipo</TableCell>
-                <TableCell sx={{ fontWeight: 700, color: 'primary.main', textTransform: 'uppercase', fontSize: '0.75rem' }} align="right">Cantidad</TableCell>
-                <TableCell sx={{ fontWeight: 700, color: 'primary.main', textTransform: 'uppercase', fontSize: '0.75rem' }} align="center">Pedido</TableCell>
-                {!ocultarEdificio && <TableCell sx={{ fontWeight: 700, color: 'primary.main', textTransform: 'uppercase', fontSize: '0.75rem' }}>Edificio</TableCell>}
+              <TableRow sx={{ bgcolor: "white", '& th': { borderBottom: '1px solid', borderBottomColor: 'grey.300' } }}>
+                <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5 }}>Fecha</TableCell>
+                <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5 }} align="center">Tipo</TableCell>
+                <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5 }} align="right">Cantidad</TableCell>
+                <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5 }} align="center">Pedido</TableCell>
+                {!ocultarEdificio && <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5 }}>Edificio</TableCell>}
               </TableRow>
             </TableHead>
             <TableBody>
@@ -317,7 +320,14 @@ export function HistorialStockTabla({ movimientos, unidad, edificioNombreMap, oc
                       </TableCell>
                       <TableCell align="center">
                         {movimiento.pedidoId != null ? (
-                          <Chip label={`#${movimiento.pedidoId}`} size="small" variant="outlined" sx={{ fontWeight: 600, borderRadius: 1.5, borderColor: 'grey.300' }} />
+                          <Chip
+                            label={`#${movimiento.pedidoId}`}
+                            size="small"
+                            variant="outlined"
+                            clickable
+                            onClick={() => navigate(`/pedidos/${movimiento.pedidoId}`)}
+                            sx={{ fontWeight: 700, borderRadius: 1.5, borderColor: 'grey.300' }}
+                          />
                         ) : (
                           <Typography variant="body2" color="text.disabled">—</Typography>
                         )}
@@ -343,7 +353,7 @@ export function HistorialStockTabla({ movimientos, unidad, edificioNombreMap, oc
       {/* Mobile: cards */}
       <Box sx={{ display: { xs: "flex", sm: "none" }, flexDirection: "column", gap: 1.5 }}>
         {movimientos.length === 0 ? (
-          <Paper variant="outlined" sx={{ p: 3, textAlign: "center", color: "text.secondary" }}>
+          <Paper variant="outlined" sx={{ p: 3, textAlign: "center", color: "text.secondary", borderRadius: 2, borderColor: 'grey.300' }}>
             Sin movimientos registrados.
           </Paper>
         ) : (
@@ -353,9 +363,16 @@ export function HistorialStockTabla({ movimientos, unidad, edificioNombreMap, oc
               ? edificioNombreMap[movimiento.edificioId] ?? `Edificio ${movimiento.edificioId}`
               : null;
             return (
-              <Paper key={movimiento.id} variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
-                <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", mb: 1 }}>
-                  <Typography variant="caption" color="text.secondary">{formatFecha(movimiento.fecha)}</Typography>
+              <Paper key={movimiento.id} variant="outlined" sx={{ p: 2, borderRadius: 2, borderColor: 'grey.300', boxShadow: 'none' }}>
+                <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 1, mb: 1.25 }}>
+                  <Box sx={{ minWidth: 0 }}>
+                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                      Fecha
+                    </Typography>
+                    <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                      {formatFecha(movimiento.fecha)}
+                    </Typography>
+                  </Box>
                   <Chip
                     label={cfg.label}
                     size="small"
@@ -364,16 +381,51 @@ export function HistorialStockTabla({ movimientos, unidad, edificioNombreMap, oc
                     sx={{ borderRadius: 1.5, borderColor: 'grey.300', "& .MuiChip-label": { fontWeight: 700 } }}
                   />
                 </Box>
-                <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, alignItems: "center" }}>
-                  <Typography variant="body2" sx={{ fontWeight: 600, color: cfg.color === "success" ? "success.main" : cfg.color === "info" ? "info.main" : cfg.color === "warning" ? "warning.main" : "error.main" }}>
-                    {cfg.signo}{Number(movimiento.cantidad).toString()} {unidad}
-                  </Typography>
-                  {movimiento.pedidoId != null && (
-                    <Chip label={`Pedido #${movimiento.pedidoId}`} size="small" variant="outlined" sx={{ borderRadius: 1.5, borderColor: 'grey.300' }} />
-                  )}
-                  {nombreEdificio && (
-                    <Typography variant="caption" color="text.secondary">{nombreEdificio}</Typography>
-                  )}
+
+                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1 }}>
+                  <Paper variant="outlined" sx={{ p: 1.25, borderRadius: 1.5, borderColor: 'grey.300', bgcolor: 'grey.50' }}>
+                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                      Cantidad
+                    </Typography>
+                    <Typography variant="body2" sx={{ fontWeight: 700, color: cfg.color === "success" ? "success.main" : cfg.color === "info" ? "info.main" : cfg.color === "warning" ? "warning.main" : "error.main" }}>
+                      {cfg.signo}{Number(movimiento.cantidad).toString()} {unidad}
+                    </Typography>
+                  </Paper>
+
+                  <Paper variant="outlined" sx={{ p: 1.25, borderRadius: 1.5, borderColor: 'grey.300', bgcolor: 'grey.50' }}>
+                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                      Pedido
+                    </Typography>
+                    {movimiento.pedidoId != null ? (
+                      <Chip
+                        label={`#${movimiento.pedidoId}`}
+                        size="small"
+                        variant="outlined"
+                        clickable
+                        onClick={() => navigate(`/pedidos/${movimiento.pedidoId}`)}
+                        sx={{ mt: 0.5, fontWeight: 700, borderRadius: 1.5, borderColor: 'grey.300', alignSelf: 'flex-start' }}
+                      />
+                    ) : (
+                      <Typography variant="body2" color="text.disabled" sx={{ mt: 0.5 }}>
+                        —
+                      </Typography>
+                    )}
+                  </Paper>
+
+                  <Paper variant="outlined" sx={{ p: 1.25, borderRadius: 1.5, borderColor: 'grey.300', bgcolor: 'grey.50', gridColumn: '1 / -1' }}>
+                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                      Edificio
+                    </Typography>
+                    {nombreEdificio ? (
+                      <Typography variant="body2" sx={{ fontWeight: 600, mt: 0.5 }}>
+                        {nombreEdificio}
+                      </Typography>
+                    ) : (
+                      <Typography variant="body2" color="text.disabled" sx={{ mt: 0.5 }}>
+                        —
+                      </Typography>
+                    )}
+                  </Paper>
                 </Box>
               </Paper>
             );

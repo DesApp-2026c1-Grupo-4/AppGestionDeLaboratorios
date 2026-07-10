@@ -603,6 +603,7 @@ export interface PedidoResponse {
   laboratorio: Laboratorio;
   actividadRef?: Actividad;
   pedidoRecursos: RecursoResponse[];
+  personalMantenimientoId?: number;
   personalMantenimiento?: PersonalMantenimiento;
 }
 
@@ -650,14 +651,14 @@ export interface RecursosPorEdificio {
 
 export interface CreateActividadPayload {
   nombre: string;
-  descripcion?: string;
+  descripcion?: string | null;
   laboratorioId: number;
   recursos: ActividadRecursoPayload[];
 }
 
 export interface UpdateActividadPayload {
   nombre?: string;
-  descripcion?: string;
+  descripcion?: string | null;
   laboratorioId: number;
   recursos?: ActividadRecursoPayload[];
 }
@@ -680,4 +681,33 @@ export interface CreateUsuarioPayload {
   email: string;
   password: string;
   rol: string;
+}
+
+// --- Paginated Responses ---
+
+export interface PaginationMeta {
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+export interface PaginatedRecursoResponse {
+  data: Recurso[];
+  meta: PaginationMeta;
+}
+
+export interface PaginatedEquipoResponse {
+  data: Equipo[];
+  meta: PaginationMeta;
+}
+
+export interface PaginatedLaboratorioResponse {
+  data: Laboratorio[];
+  meta: PaginationMeta;
+}
+
+export interface PaginatedEdificioResponse {
+  data: Edificio[];
+  meta: PaginationMeta;
 }

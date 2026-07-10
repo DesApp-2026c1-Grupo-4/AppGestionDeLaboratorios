@@ -42,7 +42,7 @@ export class Actividad {
   @JoinColumn({ name: 'laboratorioId' })
   laboratorio?: Laboratorio;
 
-  @OneToMany(() => ActividadRecurso, (ar) => ar.actividad, { cascade: true })
+  @OneToMany(() => ActividadRecurso, (ar) => ar.actividad, { cascade: ['insert', 'update'] })
   recursos!: ActividadRecurso[];
 
   @DeleteDateColumn({ nullable: true })
