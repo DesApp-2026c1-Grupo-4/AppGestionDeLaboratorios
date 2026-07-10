@@ -58,7 +58,7 @@ const SECCIONES = [
 const CANTIDAD_POR_DEFECTO: Record<SeccionKey, number> = {
   equipos: 1,
   materiales: 1,
-  reactivos: 0.001,
+  reactivos: 0.01,
 };
 
 let nextId = 1;
