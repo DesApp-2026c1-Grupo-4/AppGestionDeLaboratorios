@@ -72,13 +72,13 @@ export function EquiposMantenimientoTable({
           <Table size="small">
             <TableHead>
               <TableRow sx={{ bgcolor: "grey.50" }}>
-                <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }}>Equipo</TableCell>
+                <TableCell align="left" sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }}>Equipo</TableCell>
                 <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }}>Justificación</TableCell>
                 <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }} align="center">Usos restantes</TableCell>
                 <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }}>Laboratorio</TableCell>
-                <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }}>Edificio</TableCell>
+                <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }} align="center">Edificio</TableCell>
                 <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }} align="center">Movible</TableCell>
-                <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }} align="right">Acciones</TableCell>
+                <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5, width: 80 }} align="right">Acciones</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -91,7 +91,7 @@ export function EquiposMantenimientoTable({
               ) : (
                 filtrados.map((eq) => (
                   <TableRow key={eq.id} hover sx={{ '&:nth-of-type(even)': { bgcolor: 'grey.50' }, '& .MuiTableCell-root': { borderColor: 'grey.100', py: 2 } }}>
-                    <TableCell>
+                    <TableCell align="left">
                       <Typography variant="body2" sx={{ fontWeight: 500 }}>
                         {eq.recurso?.nombre ?? `Equipo #${eq.id}`}
                       </Typography>
@@ -110,7 +110,7 @@ export function EquiposMantenimientoTable({
                     <TableCell>
                       <Typography variant="body2" color="text.secondary">{eq.laboratorio?.nombre ?? "Sin laboratorio"}</Typography>
                     </TableCell>
-                    <TableCell>
+                    <TableCell align="center">
                       <Typography variant="body2" color="text.secondary">{getEdificioNombre(eq)}</Typography>
                     </TableCell>
                     <TableCell align="center">
