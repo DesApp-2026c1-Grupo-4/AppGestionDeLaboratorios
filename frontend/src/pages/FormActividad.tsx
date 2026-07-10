@@ -382,7 +382,7 @@ export function FormActividad() {
                 )}
               />
               <Alert severity="info" sx={{ mt: 1, py: 0, '& .MuiAlert-message': { py: 0.75 } }}>
-                Por defecto, la cantidad se establece en 1 para equipos y materiales, y en 0.001 para reactivos.
+                Por defecto, la cantidad se establece en 1 para equipos y materiales, y en 0.01 para reactivos.
               </Alert>
             </Stack>
           </Paper>
