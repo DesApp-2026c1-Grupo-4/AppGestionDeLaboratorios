@@ -145,40 +145,51 @@ export function EquiposMantenimientoTable({
 
       <Box sx={{ display: { xs: "flex", sm: "none" }, flexDirection: "column", gap: 1.5 }}>
         {filtrados.length === 0 ? (
-          <Paper variant="outlined" sx={{ p: 3, textAlign: "center", color: "text.secondary" }}>
+          <Paper variant="outlined" sx={{ p: 3, textAlign: "center", color: "text.secondary", borderRadius: 2, borderColor: 'grey.300' }}>
             No hay equipos fuera de servicio.
           </Paper>
         ) : (
           filtrados.map((eq) => (
-            <Paper key={eq.id} variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
-              <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", mb: 1 }}>
-                <Box>
-                  <Typography variant="body2" sx={{ fontWeight: 600 }}>
+            <Paper key={eq.id} variant="outlined" sx={{ p: 2, borderRadius: 2, borderColor: 'grey.300', boxShadow: 'none' }}>
+              <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 1, mb: 1.25 }}>
+                <Box sx={{ minWidth: 0 }}>
+                  <Typography variant="body2" sx={{ fontWeight: 700 }}>
                     {eq.recurso?.nombre ?? `Equipo #${eq.id}`}
                   </Typography>
                   <Typography variant="caption" color="text.disabled">ID inst. #{eq.id}</Typography>
                 </Box>
                 {completados.includes(eq.id) ? (
-                  <IconButton size="small" color="default" disabled>
-                    <CheckCircleOutlined fontSize="small" />
-                  </IconButton>
+                  <Tooltip title="Completado">
+                    <IconButton size="small" color="default" disabled>
+                      <CheckCircleOutlined fontSize="small" />
+                    </IconButton>
+                  </Tooltip>
                 ) : (
-                  <IconButton size="small" color="success" onClick={() => handleArreglar(eq)} disabled={procesando.includes(eq.id)}>
-                    <BuildCircleOutlined fontSize="small" />
-                  </IconButton>
+                  <Tooltip title={procesando.includes(eq.id) ? "Procesando..." : "Volver a disponible"}>
+                    <IconButton size="small" color="success" onClick={() => handleArreglar(eq)} disabled={procesando.includes(eq.id)}>
+                      <BuildCircleOutlined fontSize="small" />
+                    </IconButton>
+                  </Tooltip>
                 )}
               </Box>
-              <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, alignItems: "center" }}>
-                <Typography variant="caption" color="text.secondary" sx={{ maxWidth: 260, wordBreak: "break-word" }}>
-                  {eq.comentario ?? "—"}
-                </Typography>
-                <Chip label={`${eq.usosRestantes} usos`} size="small" variant="outlined" />
-                <Typography variant="caption" color="text.secondary">
-                  {eq.laboratorio?.nombre ?? "Sin laboratorio"} · {getEdificioNombre(eq)}
-                </Typography>
+              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1, mb: 1.25 }}>
+                <Paper variant="outlined" sx={{ p: 1.25, borderRadius: 1.5, borderColor: 'grey.300', bgcolor: 'grey.50' }}>
+                  <Typography variant="caption" color="text.secondary" sx={{ display: 'block', fontWeight: 700 }}>Motivo</Typography>
+                  <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, wordBreak: "break-word" }}>
+                    {eq.comentario ?? "—"}
+                  </Typography>
+                </Paper>
+                <Paper variant="outlined" sx={{ p: 1.25, borderRadius: 1.5, borderColor: 'grey.300', bgcolor: 'grey.50' }}>
+                  <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>Ubicación</Typography>
+                  <Typography variant="body2" sx={{ fontWeight: 700, mt: 0.5 }}>{eq.laboratorio?.nombre ?? "Sin laboratorio"}</Typography>
+                  <Typography variant="caption" color="text.disabled">{getEdificioNombre(eq)}</Typography>
+                </Paper>
+              </Box>
+              <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
+                <Chip label={`${eq.usosRestantes} usos`} size="small" variant="outlined" sx={{ fontWeight: 700, borderRadius: 1.5 }} />
                 {eq.esMovible
-                  ? <Chip label="Movible" size="small" color="primary" variant="outlined" />
-                  : <Chip label="No movible" size="small" variant="outlined" />}
+                  ? <Chip label="Movible" size="small" color="primary" variant="outlined" sx={{ fontWeight: 700, borderRadius: 1.5 }} />
+                  : <Chip label="No movible" size="small" variant="outlined" sx={{ fontWeight: 700, borderRadius: 1.5 }} />}
               </Box>
             </Paper>
           ))
