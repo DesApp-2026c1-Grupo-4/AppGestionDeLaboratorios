@@ -49,8 +49,9 @@ export function SeccionRecursosActividad({
         <Chip
           label={titulo}
           size="small"
+          variant="outlined"
           color={chipColor}
-          sx={{ fontWeight: 600, px: 0.5 }}
+          sx={{ fontWeight: 600, px: 0.5, borderRadius: 1.5 }}
         />
       </Box>
 
@@ -93,26 +94,14 @@ export function SeccionRecursosActividad({
             {availableRecursos.map((r) => (
               <TableRow key={r.id}>
                 <TableCell>{r.nombre}</TableCell>
-                <TableCell align="right" sx={{ verticalAlign: "middle", width: "130px", whiteSpace: "nowrap" }}>
+                <TableCell align="right" sx={{ verticalAlign: "middle", whiteSpace: "nowrap" }}>
                   <Button
                     size="small"
                     variant="outlined"
                     onClick={() => onAdd(r, cantidadPorDefecto)}
-                    sx={{
-                      display: "inline-flex",
-                      flexDirection: "row",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      textTransform: "none",
-                      borderRadius: "8px",
-                      px: 2,
-                      py: 0.8,
-                      fontSize: "0.8125rem",
-                      whiteSpace: "nowrap",
-                    }}
+                    sx={{ fontWeight: 700, fontSize: "0.75rem", textTransform: "none", bgcolor: "white", borderColor: "grey.300", color: "success.main", "&:hover": { bgcolor: "white", borderColor: "grey.400" } }}
                   >
-                    {/* Icono + (alineación independiente) */}
-                    <span style={{  lineHeight: 1 }} > + Agregar</span>
+                    + Agregar
                   </Button>
                 </TableCell>
               </TableRow>

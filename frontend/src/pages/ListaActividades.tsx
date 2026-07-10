@@ -11,6 +11,7 @@ import {
   DialogTitle,
   FormControl,
   IconButton,
+  InputAdornment,
   InputLabel,
   MenuItem,
   Paper,
@@ -20,10 +21,12 @@ import {
   TableCell,
   TableContainer,
   TableHead,
-  TablePagination,
   TableRow,
+  TextField,
   Tooltip,
   Typography,
+  useMediaQuery,
+  useTheme,
 } from "@mui/material";
 import {
   AddOutlined,
@@ -31,15 +34,17 @@ import {
   DeleteOutlined,
   EditOutlined,
   FilterListOutlined,
+  SearchOutlined,
   SortOutlined,
 } from "@mui/icons-material";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { apiActividades, apiLaboratorios } from "../services/api";
+import { PaginationControls } from "../components/GestionRecursos/PaginationControls";
 import { useSnackbar } from "../hooks/useSnackbar";
 import type { Actividad } from "../types";
 
-const ROWS_PER_PAGE = 10;
+const STORAGE_KEY = "listaActividades";
 
 type SortField = "nombre" | "laboratorio" | "recursos";
 type SortDirection = "asc" | "desc";
@@ -51,16 +56,24 @@ export function ListaActividades() {
   const [actividades, setActividades] = useState<Actividad[]>([]);
   const [laboratorios, setLaboratorios] = useState<{ id: number; nombre: string }[]>([]);
   const [loading, setLoading] = useState(true);
-  const [page, setPage] = useState(0);
+  const [page, setPage] = useState(() => {
+    try { const v = localStorage.getItem(`${STORAGE_KEY}_page`); return v ? Number(v) : 1; } catch { return 1; }
+  });
+  const [rowsPerPage, setRowsPerPage] = useState(() => {
+    try { const v = localStorage.getItem(`${STORAGE_KEY}_rowsPerPage`); return v ? Number(v) : 10; } catch { return 10; }
+  });
   const [deleteId, setDeleteId] = useState<number | null>(null);
 
-  const [filterOpen, setFilterOpen] = useState(false);
+  const [busqueda, setBusqueda] = useState("");
   const [filtroLab, setFiltroLab] = useState<number | "">("");
+  const [filterOpen, setFilterOpen] = useState(false);
   const [filtroLabTmp, setFiltroLabTmp] = useState<number | "">("");
 
   const [sortOpen, setSortOpen] = useState(false);
   const [sortConfig, setSortConfig] = useState<SortConfig>({ field: "nombre", direction: "asc" });
   const [sortTmp, setSortTmp] = useState<SortConfig>({ field: "nombre", direction: "asc" });
+
+  const isMobile = useMediaQuery(useTheme().breakpoints.down("sm"));
 
   useEffect(() => {
     let mounted = true;
@@ -83,11 +96,18 @@ export function ListaActividades() {
     return () => { mounted = false; };
   }, [mostrarSnackbar]);
 
-  const hayFiltrosActivos = filtroLab !== "";
+  useEffect(() => { try { localStorage.setItem(`${STORAGE_KEY}_page`, String(page)); } catch { /* ignore */ } }, [page]);
+  useEffect(() => { try { localStorage.setItem(`${STORAGE_KEY}_rowsPerPage`, String(rowsPerPage)); } catch { /* ignore */ } }, [rowsPerPage]);
+
+  const hayFiltrosActivos = busqueda !== "" || filtroLab !== "";
   const haySortActivo = sortConfig.field !== "nombre" || sortConfig.direction !== "asc";
 
   const filtered = useMemo(() => {
     let result = [...actividades];
+    if (busqueda.trim()) {
+      const q = busqueda.trim().toLowerCase();
+      result = result.filter((a) => a.nombre.toLowerCase().includes(q));
+    }
     if (filtroLab) {
       result = result.filter((a) => a.laboratorioId === filtroLab);
     }
@@ -103,11 +123,15 @@ export function ListaActividades() {
       return sortConfig.direction === "desc" ? -cmp : cmp;
     });
     return result;
-  }, [actividades, filtroLab, sortConfig]);
+  }, [actividades, busqueda, filtroLab, sortConfig]);
+
+  if (filtered.length > 0 && page > Math.ceil(filtered.length / rowsPerPage)) {
+    setPage(1);
+  }
 
   const pageData = useMemo(
-    () => filtered.slice(page * ROWS_PER_PAGE, (page + 1) * ROWS_PER_PAGE),
-    [filtered, page],
+    () => filtered.slice((page - 1) * rowsPerPage, page * rowsPerPage),
+    [filtered, page, rowsPerPage],
   );
 
   const handleDelete = async () => {
@@ -124,33 +148,66 @@ export function ListaActividades() {
   };
 
   const handleClearAll = () => {
+    setBusqueda("");
     setFiltroLab("");
     setSortConfig({ field: "nombre", direction: "asc" });
-    setPage(0);
+    setPage(1);
   };
 
   return (
     <Box sx={{ minHeight: "100vh", backgroundColor: "background.default", py: 5 }}>
       <Container maxWidth="lg">
-        <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 1, mb: 3 }}>
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+        <Box sx={{ mb: 3 }}>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mb: 0.5 }}>
             <BiotechOutlined color="primary" sx={{ fontSize: 28 }} />
-            <Typography variant="h5" sx={{ fontWeight: 700, lineHeight: 1.2 }}>Actividades</Typography>
+            <Box>
+              <Typography variant="h5" sx={{ fontWeight: 700, lineHeight: 1.2 }}>Actividades</Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
+                Gestioná las actividades de laboratorio disponibles en el sistema.
+              </Typography>
+            </Box>
             {!loading && (
               <Chip
                 label={`${actividades.length} total`}
                 size="small"
                 variant="outlined"
-                sx={{ height: 20, fontSize: "0.7rem", fontWeight: 700, borderRadius: 1.5 }}
+                sx={{ height: 20, fontSize: "0.7rem", fontWeight: 700, borderRadius: 1.5, mt: 0.25, alignSelf: "flex-start" }}
               />
             )}
           </Box>
-          <Box sx={{ display: "flex", gap: 1 }}>
+        </Box>
+
+        <Box sx={{ display: "flex", gap: 2, mb: 2, flexWrap: "wrap", alignItems: "center", justifyContent: "space-between" }}>
+          <TextField
+            placeholder="Buscar por nombre..."
+            size="small"
+            value={busqueda}
+            onChange={(e) => setBusqueda(e.target.value)}
+            sx={{ flex: { xs: "1 1 100%", sm: "0 1 320px" }, '& .MuiOutlinedInput-root fieldset': { borderColor: 'grey.300' }, '& .MuiOutlinedInput-root:hover fieldset': { borderColor: 'grey.400' }, '& .MuiOutlinedInput-root.Mui-focused fieldset': { borderColor: 'primary.main' }, '& .MuiOutlinedInput-input': { color: 'grey.700' } }}
+            slotProps={{
+              input: {
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <SearchOutlined fontSize="small" color="action" />
+                  </InputAdornment>
+                ),
+              },
+            }}
+          />
+          <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
+            <Button
+              variant="outlined"
+              startIcon={<AddOutlined />}
+              onClick={() => navigate("/actividades/nueva")}
+              sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'primary.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' }, textTransform: "none" }}
+            >
+              Nueva Actividad
+            </Button>
             <Button
               variant="outlined"
               startIcon={<FilterListOutlined />}
               onClick={() => { setFilterOpen(true); setFiltroLabTmp(filtroLab); }}
-              sx={{ textTransform: "none", fontWeight: 700, bgcolor: "white", borderColor: "grey.300", borderRadius: 1.5 }}
+              sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: hayFiltrosActivos ? 'primary.main' : 'grey.700', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' }, textTransform: "none" }}
             >
               Filtrar
             </Button>
@@ -158,30 +215,32 @@ export function ListaActividades() {
               variant="outlined"
               startIcon={<SortOutlined />}
               onClick={() => { setSortOpen(true); setSortTmp(sortConfig); }}
-              sx={{ textTransform: "none", fontWeight: 700, bgcolor: "white", borderColor: "grey.300", borderRadius: 1.5, color: haySortActivo ? "primary.main" : "grey.700" }}
+              sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: haySortActivo ? 'primary.main' : 'grey.700', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' }, textTransform: "none" }}
             >
               Ordenar
-            </Button>
-            <Button
-              variant="outlined"
-              startIcon={<AddOutlined />}
-              onClick={() => navigate("/actividades/nueva")}
-              sx={{ textTransform: "none", fontWeight: 700, bgcolor: "white", borderColor: "grey.300", borderRadius: 1.5 }}
-            >
-              Nueva Actividad
             </Button>
           </Box>
         </Box>
 
         {(hayFiltrosActivos || haySortActivo) && (
           <Box sx={{ mb: 2, display: "flex", gap: 1, flexWrap: "wrap" }}>
+            {busqueda && (
+              <Chip
+                label={`Búsqueda: "${busqueda}"`}
+                variant="outlined"
+                color="primary"
+                size="small"
+                onDelete={() => { setBusqueda(""); setPage(1); }}
+                sx={{ fontWeight: 600, borderRadius: 1.5 }}
+              />
+            )}
             {filtroLab && (
               <Chip
                 label={`Laboratorio: ${laboratorios.find((l) => l.id === filtroLab)?.nombre ?? ""}`}
                 variant="outlined"
                 color="primary"
                 size="small"
-                onDelete={() => { setFiltroLab(""); setPage(0); }}
+                onDelete={() => { setFiltroLab(""); setPage(1); }}
                 sx={{ fontWeight: 600, borderRadius: 1.5 }}
               />
             )}
@@ -216,94 +275,108 @@ export function ListaActividades() {
           </Paper>
         ) : (
           <>
-            <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2, display: { xs: "none", md: "block" } }}>
-              <Table size="small">
-                <TableHead>
-                  <TableRow sx={{ bgcolor: "white", "& th": { borderBottom: "1px solid", borderColor: "grey.300" } }}>
-                    <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5 }}>Nombre</TableCell>
-                    <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5 }}>Descripción</TableCell>
-                    <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5 }}>Laboratorio</TableCell>
-                    <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5 }} align="center">Recursos</TableCell>
-                    <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5 }} align="right">Acciones</TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {pageData.map((a) => (
-                    <TableRow
-                      key={a.id}
-                      hover
-                      sx={{ "&:nth-of-type(even)": { bgcolor: "grey.50" }, "& td": { borderColor: "grey.100", py: 2 } }}
-                    >
-                      <TableCell sx={{ fontWeight: 600 }}>{a.nombre}</TableCell>
-                      <TableCell sx={{ maxWidth: 300, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                        {a.descripcion || "-"}
-                      </TableCell>
-                      <TableCell>{a.laboratorio?.nombre || "-"}</TableCell>
-                      <TableCell align="center">
-                        <Chip label={a.recursos?.length ?? 0} size="small" variant="outlined" sx={{ fontWeight: 600, borderRadius: 1.5 }} />
-                      </TableCell>
-                      <TableCell align="right">
+            {!isMobile && (
+              <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
+                <Table size="small">
+                  <TableHead>
+                    <TableRow sx={{ bgcolor: "white", "& th": { borderBottom: "1px solid", borderBottomColor: "grey.300" } }}>
+                      <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5 }}>Nombre</TableCell>
+                      <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5 }}>Descripción</TableCell>
+                      <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5 }}>Laboratorio</TableCell>
+                      <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5 }} align="center">Recursos</TableCell>
+                      <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5 }} align="right">Acciones</TableCell>
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {pageData.map((a) => (
+                      <TableRow
+                        key={a.id}
+                        hover
+                        sx={{ "&:nth-of-type(even)": { bgcolor: "grey.50" }, "& .MuiTableCell-root": { borderColor: "grey.100", py: 2 } }}
+                      >
+                        <TableCell sx={{ fontWeight: 600 }}>{a.nombre}</TableCell>
+                        <TableCell sx={{ maxWidth: 300, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                          {a.descripcion || "-"}
+                        </TableCell>
+                        <TableCell>{a.laboratorio?.nombre || "-"}</TableCell>
+                        <TableCell align="center">
+                          <Chip label={a.recursos?.length ?? 0} size="small" variant="outlined" sx={{ fontWeight: 600, borderRadius: 1.5 }} />
+                        </TableCell>
+                        <TableCell align="right">
+                          <Tooltip title="Editar">
+                            <span>
+                              <IconButton size="small" onClick={() => navigate(`/actividades/${a.id}/editar`)}>
+                                <EditOutlined fontSize="small" />
+                              </IconButton>
+                            </span>
+                          </Tooltip>
+                          <Tooltip title="Eliminar">
+                            <span>
+                              <IconButton size="small" color="error" onClick={() => setDeleteId(a.id)}>
+                                <DeleteOutlined fontSize="small" />
+                              </IconButton>
+                            </span>
+                          </Tooltip>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+            )}
+
+            {isMobile && (
+              <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
+                {pageData.map((a) => (
+                  <Paper key={a.id} variant="outlined" sx={{ p: 2, borderRadius: 2, borderColor: "grey.300", boxShadow: "none" }}>
+                    <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 1, mb: 1.25 }}>
+                      <Box sx={{ minWidth: 0 }}>
+                        <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>Nombre</Typography>
+                        <Typography variant="body2" sx={{ fontWeight: 700 }}>{a.nombre}</Typography>
+                      </Box>
+                      <Box sx={{ display: "flex", gap: 0.25, flexShrink: 0 }}>
                         <Tooltip title="Editar">
-                          <span>
-                            <IconButton size="small" onClick={() => navigate(`/actividades/${a.id}/editar`)}>
-                              <EditOutlined fontSize="small" />
-                            </IconButton>
-                          </span>
+                          <IconButton size="small" color="primary" onClick={() => navigate(`/actividades/${a.id}/editar`)}>
+                            <EditOutlined fontSize="small" />
+                          </IconButton>
                         </Tooltip>
                         <Tooltip title="Eliminar">
-                          <span>
-                            <IconButton size="small" color="error" onClick={() => setDeleteId(a.id)}>
-                              <DeleteOutlined fontSize="small" />
-                            </IconButton>
-                          </span>
+                          <IconButton size="small" color="error" onClick={() => setDeleteId(a.id)}>
+                            <DeleteOutlined fontSize="small" />
+                          </IconButton>
                         </Tooltip>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </TableContainer>
-
-            <Box sx={{ display: { xs: "block", md: "none" } }}>
-              {pageData.map((a) => (
-                <Paper key={a.id} variant="outlined" sx={{ p: 2, mb: 1.5, borderRadius: 1.5 }}>
-                  <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-                    <Box>
-                      <Typography sx={{ fontWeight: 600 }}>{a.nombre}</Typography>
-                      <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                        {a.laboratorio?.nombre ? `Laboratorio: ${a.laboratorio.nombre}` : "Sin laboratorio"}
-                      </Typography>
-                      <Typography variant="caption" color="text.secondary">
-                        Recursos: {a.recursos?.length ?? 0}
-                      </Typography>
+                      </Box>
                     </Box>
-                    <Box sx={{ display: "flex", gap: 0.5 }}>
-                      <IconButton size="small" onClick={() => navigate(`/actividades/${a.id}/editar`)}>
-                        <EditOutlined fontSize="small" />
-                      </IconButton>
-                      <IconButton size="small" color="error" onClick={() => setDeleteId(a.id)}>
-                        <DeleteOutlined fontSize="small" />
-                      </IconButton>
+                    <Box sx={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 1 }}>
+                      <Paper variant="outlined" sx={{ p: 1.25, borderRadius: 1.5, borderColor: "grey.300", bgcolor: "grey.50", gridColumn: "1 / -1" }}>
+                        <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>Descripción</Typography>
+                        <Typography variant="body2" sx={{ fontWeight: 700, mt: 0.5 }}>
+                          {a.descripcion || "-"}
+                        </Typography>
+                      </Paper>
+                      <Paper variant="outlined" sx={{ p: 1.25, borderRadius: 1.5, borderColor: "grey.300", bgcolor: "grey.50" }}>
+                        <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>Laboratorio</Typography>
+                        <Typography variant="body2" sx={{ fontWeight: 700, mt: 0.5 }}>
+                          {a.laboratorio?.nombre || "Sin laboratorio"}
+                        </Typography>
+                      </Paper>
+                      <Paper variant="outlined" sx={{ p: 1.25, borderRadius: 1.5, borderColor: "grey.300", bgcolor: "grey.50" }}>
+                        <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>Recursos</Typography>
+                        <Chip label={a.recursos?.length ?? 0} size="small" variant="outlined" sx={{ mt: 0.5, fontWeight: 700, borderRadius: 1.5 }} />
+                      </Paper>
                     </Box>
-                  </Box>
-                </Paper>
-              ))}
-            </Box>
+                  </Paper>
+                ))}
+              </Box>
+            )}
 
-            <TablePagination
-              component="div"
+            <PaginationControls
               count={filtered.length}
               page={page}
-              onPageChange={(_, p) => setPage(p)}
-              rowsPerPage={ROWS_PER_PAGE}
-              rowsPerPageOptions={[ROWS_PER_PAGE]}
-              sx={{
-                ".MuiTablePagination-toolbar": { justifyContent: "center" },
-                ".MuiTablePagination-spacer": { display: "none" },
-                ".MuiTablePagination-selectLabel": { display: "none" },
-                ".MuiTablePagination-select": { display: "none" },
-                ".MuiTablePagination-displayedRows": { fontWeight: 600, fontSize: "0.875rem" },
-              }}
+              rowsPerPage={rowsPerPage}
+              onPageChange={setPage}
+              onRowsPerPageChange={setRowsPerPage}
+              label="Actividades por página"
             />
           </>
         )}
@@ -339,12 +412,18 @@ export function ListaActividades() {
             </Select>
           </FormControl>
         </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setFilterOpen(false)} sx={{ textTransform: "none", fontWeight: 700, color: "error.main" }}>Cancelar</Button>
+        <DialogActions sx={{ px: 3, py: 2, flexDirection: { xs: "column", sm: "row" }, gap: 1, justifyContent: "center", '& > :not(:first-of-type)': { ml: 0 } }}>
           <Button
-            onClick={() => { setFiltroLab(filtroLabTmp); setPage(0); setFilterOpen(false); }}
-            variant="contained"
-            sx={{ textTransform: "none", fontWeight: 700 }}
+            onClick={() => setFilterOpen(false)}
+            variant="outlined"
+            sx={{ flex: { sm: 1 }, width: { xs: '100%' }, fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'error.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}
+          >
+            Cancelar
+          </Button>
+          <Button
+            onClick={() => { setFiltroLab(filtroLabTmp); setPage(1); setFilterOpen(false); }}
+            variant="outlined"
+            sx={{ flex: { sm: 1 }, width: { xs: '100%' }, fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'primary.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}
           >
             Aplicar
           </Button>
@@ -378,12 +457,18 @@ export function ListaActividades() {
             </Select>
           </FormControl>
         </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setSortOpen(false)} sx={{ textTransform: "none", fontWeight: 700, color: "error.main" }}>Cancelar</Button>
+        <DialogActions sx={{ px: 3, py: 2, flexDirection: { xs: "column", sm: "row" }, gap: 1, justifyContent: "center", '& > :not(:first-of-type)': { ml: 0 } }}>
           <Button
-            onClick={() => { setSortConfig(sortTmp); setPage(0); setSortOpen(false); }}
-            variant="contained"
-            sx={{ textTransform: "none", fontWeight: 700 }}
+            onClick={() => setSortOpen(false)}
+            variant="outlined"
+            sx={{ flex: { sm: 1 }, width: { xs: '100%' }, fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'error.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}
+          >
+            Cancelar
+          </Button>
+          <Button
+            onClick={() => { setSortConfig(sortTmp); setPage(1); setSortOpen(false); }}
+            variant="outlined"
+            sx={{ flex: { sm: 1 }, width: { xs: '100%' }, fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'primary.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}
           >
             Aplicar
           </Button>
