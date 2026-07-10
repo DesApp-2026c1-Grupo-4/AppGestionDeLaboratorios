@@ -279,11 +279,25 @@ export class EquipoService {
       (a.recurso?.nombre || '').localeCompare(b.recurso?.nombre || ''),
     );
 
+    const equipoIdsConProblemas = equipos
+      .filter(
+        (e) =>
+          e.estado === EstadoEquipo.FUERA_SERVICIO ||
+          e.estado === EstadoEquipo.MANTENIMIENTO,
+      )
+      .map((e) => e.id);
+
+    const comentarioMap =
+      await this.historialEquipoService.findUltimosComentariosPorEquipos(
+        equipoIdsConProblemas,
+      );
+
     return equipos.map((e) => ({
       id: e.id,
       estado: e.estado,
       esMovible: e.esMovible,
       usosRestantes: e.usosRestantes,
+      comentario: comentarioMap.get(e.id) ?? null,
       recurso: e.recurso
         ? {
             id: e.recurso.id,

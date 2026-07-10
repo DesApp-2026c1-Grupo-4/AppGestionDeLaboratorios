@@ -73,7 +73,7 @@ export function EquiposMantenimientoTable({
             <TableHead>
               <TableRow sx={{ bgcolor: "grey.50" }}>
                 <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }}>Equipo</TableCell>
-                <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }}>Estado</TableCell>
+                <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }}>Justificación</TableCell>
                 <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }} align="center">Usos restantes</TableCell>
                 <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }}>Laboratorio</TableCell>
                 <TableCell sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }}>Edificio</TableCell>
@@ -98,11 +98,9 @@ export function EquiposMantenimientoTable({
                       <Typography variant="caption" color="text.disabled">ID inst. #{eq.id}</Typography>
                     </TableCell>
                     <TableCell>
-                      {completados.includes(eq.id) ? (
-                        <Chip label="Completado" size="small" color="success" variant="outlined" sx={{ fontWeight: 700, borderRadius: 1.5 }} />
-                      ) : (
-                        <Chip label="Fuera de servicio" size="small" color="error" variant="outlined" sx={{ fontWeight: 700, borderRadius: 1.5 }} />
-                      )}
+                      <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 260, whiteSpace: "normal", wordBreak: "break-word" }}>
+                        {eq.comentario ?? "—"}
+                      </Typography>
                     </TableCell>
                     <TableCell align="center">
                       <Typography variant="body2" sx={{ fontWeight: 600 }}>
@@ -171,11 +169,9 @@ export function EquiposMantenimientoTable({
                 )}
               </Box>
               <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, alignItems: "center" }}>
-                {completados.includes(eq.id) ? (
-                  <Chip label="Completado" size="small" color="success" variant="outlined" />
-                ) : (
-                  <Chip label="Fuera de servicio" size="small" color="error" />
-                )}
+                <Typography variant="caption" color="text.secondary" sx={{ maxWidth: 260, wordBreak: "break-word" }}>
+                  {eq.comentario ?? "—"}
+                </Typography>
                 <Chip label={`${eq.usosRestantes} usos`} size="small" variant="outlined" />
                 <Typography variant="caption" color="text.secondary">
                   {eq.laboratorio?.nombre ?? "Sin laboratorio"} · {getEdificioNombre(eq)}

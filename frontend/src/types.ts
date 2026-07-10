@@ -475,6 +475,7 @@ export interface EquipoDetallado {
   estado: string;
   esMovible: boolean;
   usosRestantes: number;
+  comentario?: string | null;
   recurso: {
     id: number;
     nombre: string;
