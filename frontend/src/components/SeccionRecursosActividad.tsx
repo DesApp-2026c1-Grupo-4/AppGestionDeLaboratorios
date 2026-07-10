@@ -84,7 +84,7 @@ export function SeccionRecursosActividad({
 
       {availableRecursos.length === 0 ? (
         <Typography variant="body2" color="text.secondary" sx={{ fontStyle: "italic" }}>
-          No hay recursos disponibles en este edificio.
+          No hay recursos disponibles para este laboratorio.
         </Typography>
       ) : (
         <Table size="small">

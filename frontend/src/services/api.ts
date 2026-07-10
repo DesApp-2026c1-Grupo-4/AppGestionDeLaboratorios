@@ -349,8 +349,8 @@ export const apiActividades = {
     api.put<Actividad>(`/actividades/${id}`, data).then(r => r.data),
   delete: (id: number) =>
     api.delete<void>(`/actividades/${id}`).then(r => r.data),
-  getRecursosPorEdificio: (edificioId: number) =>
-    api.get<RecursosPorEdificio>(`/actividades/recursos-por-edificio/${edificioId}`).then(r => r.data),
+  getRecursosPorLaboratorio: (laboratorioId: number) =>
+    api.get<RecursosPorEdificio>(`/actividades/recursos-por-laboratorio/${laboratorioId}`).then(r => r.data),
 };
 
   // --- Administrar Usuarios ---

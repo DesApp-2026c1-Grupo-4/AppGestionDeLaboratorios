@@ -112,20 +112,14 @@ export function FormActividad() {
     equipos: removeEquipo, materiales: removeMaterial, reactivos: removeReactivo,
   };
 
-  const laboratorioSeleccionado = useMemo(
-    () => laboratorios.find((l) => l.id === laboratorioId),
-    [laboratorios, laboratorioId],
-  );
-
   useEffect(() => {
-    if (!laboratorioSeleccionado) {
+    if (!laboratorioId || laboratorioId <= 0) {
       setRecursosPorEdificio(null);
       return;
     }
-    const edificioId = laboratorioSeleccionado.edificio.id;
     let mounted = true;
     setCargandoRecursos(true);
-    apiActividades.getRecursosPorEdificio(edificioId)
+    apiActividades.getRecursosPorLaboratorio(laboratorioId)
       .then((data) => {
         if (!mounted) return;
         setRecursosPorEdificio(data);
@@ -157,7 +151,7 @@ export function FormActividad() {
         if (mounted) setCargandoRecursos(false);
       });
     return () => { mounted = false; };
-  }, [laboratorioSeleccionado]);
+  }, [laboratorioId]);
 
   useEffect(() => {
     let mounted = true;
@@ -395,7 +389,7 @@ export function FormActividad() {
 
           {cargandoRecursos && (
             <Alert severity="info" icon={<CircularProgress size={16} />}>
-              Cargando recursos del edificio...
+              Cargando recursos del laboratorio...
             </Alert>
           )}
           {saving && (
