@@ -105,6 +105,7 @@ export function SeccionRecursosActividad({
                       textTransform: "uppercase",
                       borderRadius: "8px",
                       px: 2,
+                      lineHeight: 1,
                     }}
                   >
                     <AddOutlined sx={{ fontSize: 18 }} />
