@@ -10,7 +10,7 @@ import {
   Typography,
   Chip,
 } from "@mui/material";
-import { AddOutlined, DeleteOutlined } from "@mui/icons-material";
+import { DeleteOutlined } from "@mui/icons-material";
 import type { Recurso } from "../types";
 
 
@@ -58,7 +58,7 @@ export function SeccionRecursosActividad({
         <Table size="small" sx={{ mb: 2 }}>
           <TableHead>
             <TableRow>
-              <TableCell sx={{ fontWeight: 600, color }}>Recurso</TableCell>
+              <TableCell sx={{ fontWeight: 600, color }}>Agregados</TableCell>
               <TableCell width={60} />
             </TableRow>
           </TableHead>
@@ -93,23 +93,26 @@ export function SeccionRecursosActividad({
             {availableRecursos.map((r) => (
               <TableRow key={r.id}>
                 <TableCell>{r.nombre}</TableCell>
-                <TableCell>
+                <TableCell align="right" sx={{ verticalAlign: "middle", width: "130px", whiteSpace: "nowrap" }}>
                   <Button
                     size="small"
                     variant="outlined"
                     onClick={() => onAdd(r, cantidadPorDefecto)}
                     sx={{
-                      gap: "4px",
                       display: "inline-flex",
+                      flexDirection: "row",
                       alignItems: "center",
-                      textTransform: "uppercase",
+                      justifyContent: "center",
+                      textTransform: "none",
                       borderRadius: "8px",
                       px: 2,
-                      lineHeight: 1,
+                      py: 0.8,
+                      fontSize: "0.8125rem",
+                      whiteSpace: "nowrap",
                     }}
                   >
-                    <AddOutlined sx={{ fontSize: 18 }} />
-                    Agregar
+                    {/* Icono + (alineación independiente) */}
+                    <span style={{  lineHeight: 1 }} > + Agregar</span>
                   </Button>
                 </TableCell>
               </TableRow>

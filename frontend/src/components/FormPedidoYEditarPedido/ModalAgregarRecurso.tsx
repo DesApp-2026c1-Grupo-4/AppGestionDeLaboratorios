@@ -12,6 +12,7 @@ import {
   FormHelperText,
   Chip,
 } from "@mui/material";
+import { AddOutlined } from "@mui/icons-material";
 import type { Recurso } from "../../services/api";
 import { formatearCantidad, sugerirRedondeoMultiplos } from "../../utils/formatearCantidad";
 
@@ -154,7 +155,21 @@ export function ModalAgregarRecurso({
           onClick={handleConfirm}
           variant="outlined"
           disabled={!recursoSeleccionado}
-          sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'primary.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}
+          startIcon={<AddOutlined />}
+          sx={{
+            display: "inline-flex",
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "center",
+            fontWeight: 700,
+            textTransform: "none",
+            borderRadius: "8px",
+            whiteSpace: "nowrap",
+            bgcolor: 'white',
+            borderColor: 'grey.300',
+            color: 'primary.main',
+            '&:hover': { bgcolor: 'white', borderColor: 'grey.400' },
+          }}
         >
           Agregar
         </Button>
