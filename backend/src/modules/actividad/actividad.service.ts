@@ -96,7 +96,7 @@ export class ActividadService {
     materiales: Recurso[];
     reactivos: Recurso[];
   }> {
-    const [equipoRecursoIds, stockRecursoIds] = await Promise.all([
+    const [equipoRecursoIdsEdificio, equipoRecursoIdsMovibles] = await Promise.all([
       this.equipoRepository
         .createQueryBuilder('eq')
         .innerJoin('eq.laboratorio', 'lab')
@@ -104,7 +104,12 @@ export class ActividadService {
         .select('DISTINCT eq.recursoId', 'recursoId')
         .getRawMany()
         .then((rows) => rows.map((r) => Number(r.recursoId))),
-      this.stockService.getRecursoIdsByEdificio(edificioId),
+      this.equipoRepository
+        .createQueryBuilder('eq')
+        .where('eq.esMovible = :movible', { movible: true })
+        .select('DISTINCT eq.recursoId', 'recursoId')
+        .getRawMany()
+        .then((rows) => rows.map((r) => Number(r.recursoId))),
     ]);
 
     const allRecursos = await this.recursoRepository.find({
@@ -112,15 +117,20 @@ export class ActividadService {
       relations: ['tipo'],
     });
 
+    const equipoIdsSet = new Set([
+      ...equipoRecursoIdsEdificio,
+      ...equipoRecursoIdsMovibles,
+    ]);
+
     return {
       equipos: allRecursos.filter(
-        (r) => r.tipo?.nombre === 'equipo' && equipoRecursoIds.includes(r.id),
+        (r) => r.tipo?.nombre === 'equipo' && equipoIdsSet.has(r.id),
       ),
       materiales: allRecursos.filter(
-        (r) => r.tipo?.nombre === 'material' && stockRecursoIds.includes(r.id),
+        (r) => r.tipo?.nombre === 'material',
       ),
       reactivos: allRecursos.filter(
-        (r) => r.tipo?.nombre === 'reactivo' && stockRecursoIds.includes(r.id),
+        (r) => r.tipo?.nombre === 'reactivo',
       ),
     };
   }

@@ -1,4 +1,5 @@
 import {
+  Alert,
   Box,
   Button,
   IconButton,
@@ -11,8 +12,8 @@ import {
   Chip,
 } from "@mui/material";
 import { AddOutlined, DeleteOutlined } from "@mui/icons-material";
-import { formatearCantidad } from "../utils/formatearCantidad";
 import type { Recurso } from "../types";
+
 
 interface SelectedItem {
   id: string;
@@ -54,14 +55,15 @@ export function SeccionRecursosActividad({
         />
       </Box>
 
+      <Alert severity="info" sx={{ mb: 1.5, py: 0, '& .MuiAlert-message': { py: 0.75 } }}>
+        Por defecto, la cantidad se establece en 1 para equipos y materiales, y en 0.001 para reactivos.
+      </Alert>
+
       {selectedItems.length > 0 && (
         <Table size="small" sx={{ mb: 2 }}>
           <TableHead>
             <TableRow>
               <TableCell sx={{ fontWeight: 600, color }}>Recurso</TableCell>
-              <TableCell sx={{ fontWeight: 600, color }} width={100}>
-                Cantidad
-              </TableCell>
               <TableCell width={60} />
             </TableRow>
           </TableHead>
@@ -69,9 +71,6 @@ export function SeccionRecursosActividad({
             {selectedItems.map((item, index) => (
               <TableRow key={item.id}>
                 <TableCell>{item.nombre}</TableCell>
-                <TableCell>
-                  <Typography>{formatearCantidad(item.cantidad)}</Typography>
-                </TableCell>
                 <TableCell>
                   <IconButton size="small" color="error" onClick={() => onRemove(index)}>
                     <DeleteOutlined fontSize="small" />
