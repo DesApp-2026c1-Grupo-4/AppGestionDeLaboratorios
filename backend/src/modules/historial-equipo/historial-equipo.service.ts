@@ -4,7 +4,7 @@ import {
   ConflictException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Repository, In } from 'typeorm';
 import { EquipoHistorial } from './historial-equipo.entity';
 import { Equipo, EstadoEquipo } from '../equipo/equipo.entity';
 import {
@@ -167,11 +167,38 @@ export class HistorialEquipoService {
   }
 
   async findByPedido(pedidoId: number): Promise<EquipoHistorial[]> {
-    return this.historialRepository.find({
-      where: { pedidoId },
+    const registros = await this.historialRepository.find({
+      where: [
+        { pedidoId },
+      ],
       relations: ['equipo', 'equipo.recurso'],
       order: { createdAt: 'DESC' },
     });
+
+    const equipoIdsConReporte = [
+      ...new Set(
+        registros
+          .filter((h) => h.tipo === 'desperfecto')
+          .map((h) => h.equipoId),
+      ),
+    ];
+
+    if (equipoIdsConReporte.length > 0) {
+      const arreglos = await this.historialRepository.find({
+        where: {
+          equipoId: In(equipoIdsConReporte),
+          tipo: 'arreglo',
+        },
+        relations: ['equipo', 'equipo.recurso'],
+      });
+      registros.push(...arreglos);
+      registros.sort(
+        (a, b) =>
+          (b.createdAt?.getTime() || 0) - (a.createdAt?.getTime() || 0),
+      );
+    }
+
+    return registros;
   }
 
   async findByEquipo(equipoId: number): Promise<EquipoHistorial[]> {

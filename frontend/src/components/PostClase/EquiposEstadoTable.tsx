@@ -76,7 +76,9 @@ export function EquiposEstadoTable({
       {(() => {
         const renderActions = (inst: EquipoInstancia, reporte: EquipoHistorial | undefined, completado: EquipoHistorial | undefined, reportado: boolean) => {
           const tooltipReporte = completado
-            ? "Mantenimiento ya completado"
+            ? completado.tipo === "arreglo"
+              ? "Equipo reparado"
+              : "Mantenimiento ya completado"
             : reportado
             ? "Editar reporte"
             : "Reportar estado del equipo";
@@ -106,7 +108,7 @@ export function EquiposEstadoTable({
                   </Button>
                 </span>
               </Tooltip>
-              <Tooltip title={!reportado && inst.estado !== "mantenimiento" ? "No hay reporte para completar mantenimiento" : reporte?.estadoNuevo === "fuera_servicio" ? "No se puede completar mantenimiento de un equipo fuera de servicio" : completado ? "Eliminar mantenimiento" : inst.estado !== "mantenimiento" ? "El equipo no está en mantenimiento" : "Confirmar mantenimiento realizado"}>
+              <Tooltip title={completado?.tipo === "arreglo" ? "Equipo reparado" : !reportado && inst.estado !== "mantenimiento" ? "No hay reporte para completar mantenimiento" : reporte?.estadoNuevo === "fuera_servicio" ? "No se puede completar mantenimiento de un equipo fuera de servicio" : completado ? "Eliminar mantenimiento" : inst.estado !== "mantenimiento" ? "El equipo no está en mantenimiento" : "Confirmar mantenimiento realizado"}>
                 <span>
                   <Button
                     size="small"
@@ -114,7 +116,7 @@ export function EquiposEstadoTable({
                     color="success"
                     startIcon={<CheckCircleOutlined fontSize="small" />}
                     onClick={() => onCompletarMantenimiento?.(inst)}
-                    disabled={reporte?.estadoNuevo === "fuera_servicio" || (!completado && inst.estado !== "mantenimiento")}
+                    disabled={completado?.tipo === "arreglo" || reporte?.estadoNuevo === "fuera_servicio" || (!completado && inst.estado !== "mantenimiento")}
                     sx={{ textTransform: "none", width: 130 }}
                   >
                     {completado ? "Completado" : "Mantenimiento"}

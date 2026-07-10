@@ -119,7 +119,7 @@ export function usePostClase(id: string | undefined) {
           const reportes   = new Map<number, EquipoHistorial>();
           const completados = new Map<number, EquipoHistorial>();
           for (const h of historialEquipos) {
-            if (h.tipo === "mantenimiento") {
+            if (h.tipo === "mantenimiento" || h.tipo === "arreglo") {
               completados.set(h.equipoId, h);
             } else if (h.tipo === "desperfecto") {
               reportes.set(h.equipoId, h);
@@ -325,7 +325,7 @@ export function usePostClase(id: string | undefined) {
       const nuevosReportes   = new Map<number, EquipoHistorial>();
       const nuevosCompletados = new Map<number, EquipoHistorial>();
       for (const h of historialActualizado) {
-        if (h.tipo === "mantenimiento") {
+        if (h.tipo === "mantenimiento" || h.tipo === "arreglo") {
           nuevosCompletados.set(h.equipoId, h);
         } else if (h.tipo === "desperfecto") {
           nuevosReportes.set(h.equipoId, h);
@@ -351,7 +351,7 @@ export function usePostClase(id: string | undefined) {
       const nuevosReportes   = new Map<number, EquipoHistorial>();
       const nuevosCompletados = new Map<number, EquipoHistorial>();
       for (const h of historialActualizado) {
-        if (h.tipo === "mantenimiento") {
+        if (h.tipo === "mantenimiento" || h.tipo === "arreglo") {
           nuevosCompletados.set(h.equipoId, h);
         } else if (h.tipo === "desperfecto") {
           nuevosReportes.set(h.equipoId, h);
