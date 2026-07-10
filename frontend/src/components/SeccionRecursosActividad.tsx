@@ -98,9 +98,19 @@ export function SeccionRecursosActividad({
                     size="small"
                     variant="outlined"
                     onClick={() => onAdd(r, cantidadPorDefecto)}
-                    sx={{ gap: 0.5, display: "inline-flex", alignItems: "center" }}
+                    startIcon={<AddOutlined sx={{ fontSize: 18 }} />}
+                    sx={{ 
+                      display: "inline-flex", 
+                      alignItems: "center", 
+                      justifyContent: "center",
+                      textTransform: "uppercase",
+                      borderRadius: "8px",
+                      px: 2,
+                      "& .MuiButton-startIcon": {
+                        marginRight: "8px",
+                      }
+                    }}
                   >
-                    <AddOutlined sx={{ fontSize: 18 }} />
                     Agregar
                   </Button>
                 </TableCell>
