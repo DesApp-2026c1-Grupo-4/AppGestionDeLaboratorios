@@ -16,12 +16,12 @@ export class ActividadController {
     return this.actividadService.findAll();
   }
 
-  @Get('recursos-por-laboratorio/:laboratorioId')
-  @ApiOperation({ summary: 'Obtener recursos disponibles en un laboratorio, divididos por tipo' })
-  async getRecursosPorLaboratorio(
-    @Param('laboratorioId') laboratorioId: string,
+  @Get('recursos-por-edificio/:edificioId')
+  @ApiOperation({ summary: 'Obtener recursos disponibles en un edificio, divididos por tipo' })
+  async getRecursosPorEdificio(
+    @Param('edificioId') edificioId: string,
   ): Promise<{ equipos: Recurso[]; materiales: Recurso[]; reactivos: Recurso[] }> {
-    return this.actividadService.getRecursosPorLaboratorio(+laboratorioId);
+    return this.actividadService.getRecursosPorEdificio(+edificioId);
   }
 
   @Get(':id')

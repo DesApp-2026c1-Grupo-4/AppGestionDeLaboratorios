@@ -91,15 +91,16 @@ export class ActividadService {
     await this.actividadRepository.softRemove(actividad);
   }
 
-  async getRecursosPorLaboratorio(laboratorioId: number): Promise<{
+  async getRecursosPorEdificio(edificioId: number): Promise<{
     equipos: Recurso[];
     materiales: Recurso[];
     reactivos: Recurso[];
   }> {
-    const [equipoRecursoIdsLab, equipoRecursoIdsMovibles] = await Promise.all([
+    const [equipoRecursoIdsEdificio, equipoRecursoIdsMovibles] = await Promise.all([
       this.equipoRepository
         .createQueryBuilder('eq')
-        .where('eq.laboratorioId = :laboratorioId', { laboratorioId })
+        .innerJoin('eq.laboratorio', 'lab')
+        .where('lab.edificioId = :edificioId', { edificioId })
         .select('DISTINCT eq.recursoId', 'recursoId')
         .getRawMany()
         .then((rows) => rows.map((r) => Number(r.recursoId))),
@@ -117,7 +118,7 @@ export class ActividadService {
     });
 
     const equipoIdsSet = new Set([
-      ...equipoRecursoIdsLab,
+      ...equipoRecursoIdsEdificio,
       ...equipoRecursoIdsMovibles,
     ]);
 
