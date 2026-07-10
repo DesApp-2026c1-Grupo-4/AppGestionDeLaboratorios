@@ -14,7 +14,7 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
-import { ArrowBackOutlined } from "@mui/icons-material";
+import { ArrowBackOutlined, SaveOutlined } from "@mui/icons-material";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Controller, useFieldArray, useForm } from "react-hook-form";
@@ -77,6 +77,7 @@ export function FormActividad() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [cargandoRecursos, setCargandoRecursos] = useState(false);
+  const [recursoGlobalError, setRecursoGlobalError] = useState<string | null>(null);
 
   const {
     control,
@@ -249,8 +250,18 @@ export function FormActividad() {
     [], // eslint-disable-line react-hooks/exhaustive-deps
   );
 
+  const mostrarSnackbarErrorGeneral = useCallback(() => {
+    mostrarSnackbar(`No se pudo ${isEditing ? "guardar" : "crear"} la actividad. Complete correctamente los campos.`, "error");
+  }, [mostrarSnackbar, isEditing]);
+
+  const onInvalidSubmit = useCallback(() => {
+    mostrarSnackbarErrorGeneral();
+  }, [mostrarSnackbarErrorGeneral]);
+
   const onSubmit = async (data: FormActividadValues) => {
+    setRecursoGlobalError(null);
     if (!data.laboratorioId || data.laboratorioId <= 0) {
+      setRecursoGlobalError("Debe seleccionar un laboratorio.");
       mostrarSnackbar("Debe seleccionar un laboratorio.", "error");
       return;
     }
@@ -261,7 +272,9 @@ export function FormActividad() {
     }
     const recursoInvalido = [...data.equipos, ...data.materiales, ...data.reactivos].find((r) => r.cantidad < 0.001);
     if (recursoInvalido) {
-      mostrarSnackbar(`El recurso "${recursoInvalido.nombre}" debe tener una cantidad mínima de ${recursoInvalido.tipoId === 3 ? "0.001" : "1"}.`, "error");
+      const msg = `El recurso "${recursoInvalido.nombre}" debe tener una cantidad mínima de ${recursoInvalido.tipoId === 3 ? "0.001" : "1"}.`;
+      setRecursoGlobalError(msg);
+      mostrarSnackbar(msg, "error");
       return;
     }
     setSaving(true);
@@ -315,7 +328,7 @@ export function FormActividad() {
         <Typography variant="h5">{isEditing ? "Editar Actividad" : "Nueva Actividad"}</Typography>
       </Box>
 
-      <form onSubmit={handleSubmit(onSubmit)}>
+      <form onSubmit={handleSubmit(onSubmit, onInvalidSubmit)}>
         <Stack spacing={3}>
           <Paper sx={{ p: 3 }}>
             <Typography variant="subtitle1" sx={{ mb: 2, fontWeight: 600 }}>
@@ -335,7 +348,6 @@ export function FormActividad() {
                     label="Nombre"
                     error={!!errors.nombre}
                     helperText={errors.nombre?.message}
-                    required
                   />
                 )}
               />
@@ -396,22 +408,40 @@ export function FormActividad() {
             );
           })}
 
-          {cargandoRecursos && (
-            <Alert severity="info" icon={<CircularProgress size={16} />}>
-              Cargando recursos del edificio...
-            </Alert>
-          )}
-          {saving && (
-            <Alert severity="info" icon={<CircularProgress size={16} />}>
-              Guardando actividad...
+          {recursoGlobalError && (
+            <Alert severity="error" sx={{ mt: 2 }}>
+              {recursoGlobalError}
             </Alert>
           )}
 
+          {cargandoRecursos && (
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, py: 2, px: 2, bgcolor: "grey.50", borderRadius: 1.5, mt: 2 }}>
+              <CircularProgress size={16} />
+              <Typography variant="body2" color="text.secondary">Cargando recursos del edificio...</Typography>
+            </Box>
+          )}
+          {saving && (
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, py: 2, px: 2, bgcolor: "grey.50", borderRadius: 1.5, mt: 2 }}>
+              <CircularProgress size={16} />
+              <Typography variant="body2" color="text.secondary">Guardando actividad...</Typography>
+            </Box>
+          )}
+
           <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 2 }}>
-            <Button variant="outlined" onClick={() => navigate("/actividades")}>
+            <Button
+              variant="outlined"
+              onClick={() => navigate("/actividades")}
+              sx={{ fontWeight: 700, bgcolor: "white", borderColor: "grey.300", color: "error.main", "&:hover": { bgcolor: "white", borderColor: "grey.400" } }}
+            >
               Cancelar
             </Button>
-            <Button type="submit" variant="contained" disabled={saving || cargandoRecursos}>
+            <Button
+              type="submit"
+              variant="outlined"
+              startIcon={saving ? <CircularProgress size={20} color="primary" /> : <SaveOutlined />}
+              disabled={saving || cargandoRecursos}
+              sx={{ fontWeight: 700, bgcolor: "white", borderColor: "grey.300", color: "primary.main", "&:hover": { bgcolor: "white", borderColor: "grey.400" } }}
+            >
               {saving ? "Guardando..." : isEditing ? "Actualizar" : "Crear"}
             </Button>
           </Box>
