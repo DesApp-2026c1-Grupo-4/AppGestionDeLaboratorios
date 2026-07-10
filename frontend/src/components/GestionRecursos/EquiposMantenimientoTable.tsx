@@ -13,7 +13,7 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
-import { BuildCircleOutlined } from "@mui/icons-material";
+import { BuildCircleOutlined, CheckCircleOutlined } from "@mui/icons-material";
 import type { EquipoDetallado, Edificio, Laboratorio } from "../../types";
 import { ConfirmDialog } from "./ConfirmDialog";
 
@@ -23,6 +23,7 @@ interface EquiposMantenimientoTableProps {
   edificios: Edificio[];
   onArreglarEquipo: (id: number) => void;
   procesando: number[];
+  completados: number[];
 }
 
 export function EquiposMantenimientoTable({
@@ -31,6 +32,7 @@ export function EquiposMantenimientoTable({
   edificios,
   onArreglarEquipo,
   procesando,
+  completados,
 }: EquiposMantenimientoTableProps) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [targetId, setTargetId] = useState<number | null>(null);
@@ -96,7 +98,11 @@ export function EquiposMantenimientoTable({
                       <Typography variant="caption" color="text.disabled">ID inst. #{eq.id}</Typography>
                     </TableCell>
                     <TableCell>
-                      <Chip label="Fuera de servicio" size="small" color="error" variant="outlined" sx={{ fontWeight: 700, borderRadius: 1.5 }} />
+                      {completados.includes(eq.id) ? (
+                        <Chip label="Completado" size="small" color="success" variant="outlined" sx={{ fontWeight: 700, borderRadius: 1.5 }} />
+                      ) : (
+                        <Chip label="Fuera de servicio" size="small" color="error" variant="outlined" sx={{ fontWeight: 700, borderRadius: 1.5 }} />
+                      )}
                     </TableCell>
                     <TableCell align="center">
                       <Typography variant="body2" sx={{ fontWeight: 600 }}>
@@ -115,13 +121,21 @@ export function EquiposMantenimientoTable({
                         : <Chip label="No" size="small" variant="outlined" sx={{ fontWeight: 700, borderRadius: 1.5 }} />}
                     </TableCell>
                     <TableCell align="right">
-                      <Tooltip title={procesando.includes(eq.id) ? "Procesando..." : "Volver a disponible"}>
-                        <span>
-                          <IconButton size="small" color="success" onClick={() => handleArreglar(eq)} disabled={procesando.includes(eq.id)}>
-                            <BuildCircleOutlined fontSize="small" />
+                      {completados.includes(eq.id) ? (
+                        <Tooltip title="Completado">
+                          <IconButton size="small" color="default" disabled>
+                            <CheckCircleOutlined fontSize="small" />
                           </IconButton>
-                        </span>
-                      </Tooltip>
+                        </Tooltip>
+                      ) : (
+                        <Tooltip title={procesando.includes(eq.id) ? "Procesando..." : "Volver a disponible"}>
+                          <span>
+                            <IconButton size="small" color="success" onClick={() => handleArreglar(eq)} disabled={procesando.includes(eq.id)}>
+                              <BuildCircleOutlined fontSize="small" />
+                            </IconButton>
+                          </span>
+                        </Tooltip>
+                      )}
                     </TableCell>
                   </TableRow>
                 ))
@@ -146,12 +160,22 @@ export function EquiposMantenimientoTable({
                   </Typography>
                   <Typography variant="caption" color="text.disabled">ID inst. #{eq.id}</Typography>
                 </Box>
-                <IconButton size="small" color="success" onClick={() => handleArreglar(eq)} disabled={procesando.includes(eq.id)}>
-                  <BuildCircleOutlined fontSize="small" />
-                </IconButton>
+                {completados.includes(eq.id) ? (
+                  <IconButton size="small" color="default" disabled>
+                    <CheckCircleOutlined fontSize="small" />
+                  </IconButton>
+                ) : (
+                  <IconButton size="small" color="success" onClick={() => handleArreglar(eq)} disabled={procesando.includes(eq.id)}>
+                    <BuildCircleOutlined fontSize="small" />
+                  </IconButton>
+                )}
               </Box>
               <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, alignItems: "center" }}>
-                <Chip label="Fuera de servicio" size="small" color="error" />
+                {completados.includes(eq.id) ? (
+                  <Chip label="Completado" size="small" color="success" variant="outlined" />
+                ) : (
+                  <Chip label="Fuera de servicio" size="small" color="error" />
+                )}
                 <Chip label={`${eq.usosRestantes} usos`} size="small" variant="outlined" />
                 <Typography variant="caption" color="text.secondary">
                   {eq.laboratorio?.nombre ?? "Sin laboratorio"} · {getEdificioNombre(eq)}
