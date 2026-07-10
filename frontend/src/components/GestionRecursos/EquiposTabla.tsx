@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { AddOutlined, DeleteOutlined, EditOutlined, HistoryOutlined } from "@mui/icons-material";
-import { Box, Button, Chip, IconButton, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tooltip, Typography } from "@mui/material";
+import { AddOutlined, BuildCircleOutlined, DeleteOutlined, EditOutlined, HistoryOutlined } from "@mui/icons-material";
+import { Box, Button, Chip, IconButton, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tooltip, Typography, useMediaQuery, useTheme } from "@mui/material";
 import type { EquipoDetallado, Edificio } from "../../types";
 import type { Equipo, Recurso, Laboratorio } from "../../utils/transformaciones";
 import { EquipoDialog } from "./EquipoDialog";

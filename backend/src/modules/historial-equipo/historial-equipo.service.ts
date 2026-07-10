@@ -239,6 +239,27 @@ export class HistorialEquipoService {
     return { success: true };
   }
 
+  async findUltimosComentariosPorEquipos(
+    equipoIds: number[],
+  ): Promise<Map<number, string | null>> {
+    if (equipoIds.length === 0) return new Map();
+
+    const historiales = await this.historialRepository.find({
+      where: { equipoId: In(equipoIds) },
+      order: { createdAt: 'DESC' },
+    });
+
+    const comentarioMap = new Map<number, string | null>();
+    const seen = new Set<number>();
+    for (const h of historiales) {
+      if (!seen.has(h.equipoId)) {
+        seen.add(h.equipoId);
+        comentarioMap.set(h.equipoId, h.comentario ?? null);
+      }
+    }
+    return comentarioMap;
+  }
+
   async getEstadisticasPorTipo(
     equipoId: number,
   ): Promise<Record<string, number>> {

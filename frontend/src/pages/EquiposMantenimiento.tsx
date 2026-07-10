@@ -26,10 +26,10 @@ export function EquiposMantenimiento() {
         <PrecisionManufacturingOutlined color="primary" sx={{ fontSize: 28 }} />
         <Box>
           <Typography variant="h5" sx={{ fontWeight: 700, lineHeight: 1.2 }}>
-            Equipos en mantenimiento
+            Equipos
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
-            Equipos fuera de servicio. Podés volver a ponerlos disponibles cuando el mantenimiento esté completo.
+            Equipos fuera de servicio. Podés restaurar su disponibilidad cuando el servicio técnico esté completo.
           </Typography>
         </Box>
       </Box>
