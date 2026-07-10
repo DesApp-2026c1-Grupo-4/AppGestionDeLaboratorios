@@ -77,7 +77,7 @@ export function EquiposMantenimientoTable({
             <TableHead>
               <TableRow sx={{ bgcolor: "grey.50" }}>
                 <TableCell align="center" sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }}>Equipo</TableCell>
-                <TableCell align="center" sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }}>Justificación</TableCell>
+                <TableCell align="center" sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }}>Razón</TableCell>
                 <TableCell align="center" sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }}>Usos restantes</TableCell>
                 <TableCell align="center" sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }}>Laboratorio</TableCell>
                 <TableCell align="center" sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }}>Edificio</TableCell>
@@ -183,7 +183,7 @@ export function EquiposMantenimientoTable({
                   <Grid size={{ xs: 6 }}>
                     <Box sx={{ p: 1.5, bgcolor: 'action.hover', borderRadius: 1.5, height: '100%' }}>
                       <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: 0.5 }}>
-                        Justificación
+                        Razón
                       </Typography>
                       <Typography variant="body2" sx={{ fontWeight: 500, fontStyle: eq.comentario ? 'normal' : 'italic', wordBreak: 'break-word' }}>
                         {eq.comentario || "No especificada"}
