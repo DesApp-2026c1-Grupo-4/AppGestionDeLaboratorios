@@ -97,9 +97,10 @@ export function SeccionRecursosActividad({
                   <Button
                     size="small"
                     variant="outlined"
-                    startIcon={<AddOutlined />}
                     onClick={() => onAdd(r, cantidadPorDefecto)}
+                    sx={{ gap: 0.5, display: "inline-flex", alignItems: "center" }}
                   >
+                    <AddOutlined sx={{ fontSize: 18 }} />
                     Agregar
                   </Button>
                 </TableCell>
