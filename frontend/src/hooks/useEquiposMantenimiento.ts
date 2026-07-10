@@ -9,6 +9,7 @@ export function useEquiposMantenimiento() {
   const [equipos, setEquipos] = useState<EquipoDetallado[]>([]);
   const [laboratorios, setLaboratorios] = useState<Laboratorio[]>([]);
   const [edificios, setEdificios] = useState<Edificio[]>([]);
+  const [procesando, setProcesando] = useState<number[]>([]);
 
   const inicializar = useCallback(async () => {
     try {
@@ -29,16 +30,19 @@ export function useEquiposMantenimiento() {
   }, [mostrarSnackbar]);
 
   const arreglarEquipo = async (id: number) => {
+    setProcesando((prev) => [...prev, id]);
     try {
       await apiEquipos.arreglarEquipo(id);
       setEquipos((prev) => prev.filter((e) => e.id !== id));
       mostrarSnackbar("Equipo vuelto a disponible correctamente.", "success");
     } catch {
       mostrarSnackbar("Error al arreglar el equipo.", "error");
+    } finally {
+      setProcesando((prev) => prev.filter((p) => p !== id));
     }
   };
 
   const equiposFiltrados = equipos;
 
-  return { loading, equiposFiltrados, laboratorios, edificios, arreglarEquipo, inicializar };
+  return { loading, equiposFiltrados, laboratorios, edificios, arreglarEquipo, inicializar, procesando };
 }

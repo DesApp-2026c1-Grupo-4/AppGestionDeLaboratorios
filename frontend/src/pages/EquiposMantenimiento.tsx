@@ -5,7 +5,7 @@ import { EquiposMantenimientoTable } from "../components/GestionRecursos";
 import { useEquiposMantenimiento } from "../hooks/useEquiposMantenimiento";
 
 export function EquiposMantenimiento() {
-  const { loading, equiposFiltrados, laboratorios, edificios, arreglarEquipo, inicializar } =
+  const { loading, equiposFiltrados, laboratorios, edificios, arreglarEquipo, inicializar, procesando } =
     useEquiposMantenimiento();
 
   useEffect(() => {
@@ -38,6 +38,7 @@ export function EquiposMantenimiento() {
         laboratorios={laboratorios}
         edificios={edificios}
         onArreglarEquipo={arreglarEquipo}
+        procesando={procesando}
       />
     </Box>
   );

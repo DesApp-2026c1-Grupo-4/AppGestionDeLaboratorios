@@ -22,6 +22,7 @@ interface EquiposMantenimientoTableProps {
   laboratorios: Laboratorio[];
   edificios: Edificio[];
   onArreglarEquipo: (id: number) => void;
+  procesando: number[];
 }
 
 export function EquiposMantenimientoTable({
@@ -29,6 +30,7 @@ export function EquiposMantenimientoTable({
   laboratorios,
   edificios,
   onArreglarEquipo,
+  procesando,
 }: EquiposMantenimientoTableProps) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [targetId, setTargetId] = useState<number | null>(null);
@@ -113,10 +115,12 @@ export function EquiposMantenimientoTable({
                         : <Chip label="No" size="small" variant="outlined" sx={{ fontWeight: 700, borderRadius: 1.5 }} />}
                     </TableCell>
                     <TableCell align="right">
-                      <Tooltip title="Volver a disponible">
-                        <IconButton size="small" color="success" onClick={() => handleArreglar(eq)}>
-                          <BuildCircleOutlined fontSize="small" />
-                        </IconButton>
+                      <Tooltip title={procesando.includes(eq.id) ? "Procesando..." : "Volver a disponible"}>
+                        <span>
+                          <IconButton size="small" color="success" onClick={() => handleArreglar(eq)} disabled={procesando.includes(eq.id)}>
+                            <BuildCircleOutlined fontSize="small" />
+                          </IconButton>
+                        </span>
                       </Tooltip>
                     </TableCell>
                   </TableRow>
@@ -142,7 +146,7 @@ export function EquiposMantenimientoTable({
                   </Typography>
                   <Typography variant="caption" color="text.disabled">ID inst. #{eq.id}</Typography>
                 </Box>
-                <IconButton size="small" color="success" onClick={() => handleArreglar(eq)}>
+                <IconButton size="small" color="success" onClick={() => handleArreglar(eq)} disabled={procesando.includes(eq.id)}>
                   <BuildCircleOutlined fontSize="small" />
                 </IconButton>
               </Box>
