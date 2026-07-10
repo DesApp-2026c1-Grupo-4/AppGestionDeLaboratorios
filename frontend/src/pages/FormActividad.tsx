@@ -369,6 +369,9 @@ export function FormActividad() {
                   </FormControl>
                 )}
               />
+              <Alert severity="info" sx={{ mt: 1, py: 0, '& .MuiAlert-message': { py: 0.75 } }}>
+                Por defecto, la cantidad se establece en 1 para equipos y materiales, y en 0.001 para reactivos.
+              </Alert>
             </Stack>
           </Paper>
 
@@ -379,11 +382,6 @@ export function FormActividad() {
 
             return (
               <Paper key={key} sx={{ p: 3 }}>
-                {key === "equipos" && (
-                  <Alert severity="info" sx={{ mb: 2, py: 0, '& .MuiAlert-message': { py: 0.75 } }}>
-                    Por defecto, la cantidad se establece en 1 para equipos y materiales, y en 0.001 para reactivos.
-                  </Alert>
-                )}
                 <SeccionRecursosActividad
                   titulo={titulo}
                   color={config.color}
