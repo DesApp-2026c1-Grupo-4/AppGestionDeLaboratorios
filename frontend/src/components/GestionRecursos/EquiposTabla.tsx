@@ -1,13 +1,13 @@
 import { useState, useMemo, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { AddOutlined, BuildCircleOutlined, DeleteOutlined, EditOutlined, HistoryOutlined } from "@mui/icons-material";
-import { Box, Button, Chip, IconButton, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tooltip, Typography, useMediaQuery, useTheme } from "@mui/material";
+import { BuildCircleOutlined, DeleteOutlined, EditOutlined, HistoryOutlined, CloseOutlined, FilterListOutlined, SortOutlined } from "@mui/icons-material";
+import { Box, Button, Chip, Dialog, DialogTitle, DialogContent, DialogActions, Checkbox, FormLabel, Grid, Divider, IconButton, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tooltip, Typography, useMediaQuery, useTheme } from "@mui/material";
 import type { EquipoDetallado, Edificio } from "../../types";
 import type { Equipo, Recurso, Laboratorio } from "../../utils/transformaciones";
 import { EquipoDialog } from "./EquipoDialog";
 import { DeleteDialog } from "./DeleteDialog";
 import { ConfirmDialog } from "./ConfirmDialog";
-import { FiltrosBuscador } from "./FiltrosBuscador";
+import { TablaHeader } from "../TablaHeader";
 import { PaginationControls } from "./PaginationControls";
 
 const estadoEquipoConfig: Record<string, { color: "success" | "warning" | "error"; label: string }> = {
@@ -60,8 +60,13 @@ export function EquiposTabla({ equiposDetallados, recursos, laboratorios, edific
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<Equipo | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<EquipoDetallado | null>(null);
-const [arreglarConfirmOpen, setArreglarConfirmOpen] = useState(false);
-const [arreglarTarget, setArreglarTarget] = useState<EquipoDetallado | null>(null);
+  const [arreglarConfirmOpen, setArreglarConfirmOpen] = useState(false);
+  const [arreglarTarget, setArreglarTarget] = useState<EquipoDetallado | null>(null);
+  const [filtroDialogOpen, setFiltroDialogOpen] = useState(false);
+  const [filtroSeleccionado, setFiltroSeleccionado] = useState<string[]>([]);
+  const [sortDialogOpen, setSortDialogOpen] = useState(false);
+  const [sortBy, setSortBy] = useState("recurso.nombre");
+  const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
 
   const filtrosEstadoOpciones = [
     { label: "Disponible", value: "disponible" },
@@ -72,6 +77,16 @@ const [arreglarTarget, setArreglarTarget] = useState<EquipoDetallado | null>(nul
   const filtrosLaboratorioOpciones = useMemo(() =>
     laboratorios.map(l => ({ label: l.nombre, value: String(l.id) })),
   [laboratorios]);
+
+  const hayFiltrosActivos = filtrosEstado.length > 0 || filtrosLaboratorio.length > 0 || filtroMovible.length > 0;
+  const haySortActivo = sortBy !== "recurso.nombre" || sortDirection !== "asc";
+
+  const sortOptions = [
+    { field: "recurso.nombre", label: "Tipo" },
+    { field: "estado", label: "Estado" },
+    { field: "laboratorio", label: "Laboratorio" },
+    { field: "usos", label: "Usos restantes" },
+  ];
 
   const filtrados = useMemo(() => {
     return equiposDetallados.filter(eq => {
@@ -86,8 +101,17 @@ const [arreglarTarget, setArreglarTarget] = useState<EquipoDetallado | null>(nul
         if (soloNoMovible && eq.esMovible) return false;
       }
       return true;
+    }).sort((a, b) => {
+      let cmp = 0;
+      switch (sortBy) {
+        case "recurso.nombre": cmp = (a.recurso?.nombre ?? "").localeCompare(b.recurso?.nombre ?? ""); break;
+        case "estado": cmp = a.estado.localeCompare(b.estado); break;
+        case "laboratorio": cmp = (a.laboratorio?.nombre ?? "").localeCompare(b.laboratorio?.nombre ?? ""); break;
+        case "usos": cmp = (a.usosRestantes ?? 0) - (b.usosRestantes ?? 0); break;
+      }
+      return sortDirection === "asc" ? cmp : -cmp;
     });
-  }, [equiposDetallados, busqueda, filtrosEstado, filtrosLaboratorio, filtroMovible]);
+  }, [equiposDetallados, busqueda, filtrosEstado, filtrosLaboratorio, filtroMovible, sortBy, sortDirection]);
 
   if (filtrados.length > 0 && page > Math.ceil(filtrados.length / rowsPerPage)) {
     setPage(1);
@@ -124,44 +148,78 @@ const [arreglarTarget, setArreglarTarget] = useState<EquipoDetallado | null>(nul
 
   const recursosCatalogo = recursos.filter(r => r.tipo_nombre === "equipo");
 
+  const filtrosChips = useMemo(() => {
+    const chips: { label: string; onDelete: () => void }[] = [];
+    if (filtrosEstado.includes("disponible")) chips.push({ label: "Disponible", onDelete: () => setFiltrosEstado(filtrosEstado.filter(v => v !== "disponible")) });
+    if (filtrosEstado.includes("mantenimiento")) chips.push({ label: "Mantenimiento", onDelete: () => setFiltrosEstado(filtrosEstado.filter(v => v !== "mantenimiento")) });
+    if (filtrosEstado.includes("fuera_servicio")) chips.push({ label: "Fuera de servicio", onDelete: () => setFiltrosEstado(filtrosEstado.filter(v => v !== "fuera_servicio")) });
+    filtrosLaboratorio.forEach(labId => {
+      const lab = laboratorios.find(l => String(l.id) === labId);
+      if (lab) chips.push({ label: lab.nombre, onDelete: () => setFiltrosLaboratorio(filtrosLaboratorio.filter(v => v !== labId)) });
+    });
+    if (filtroMovible.includes("movible")) chips.push({ label: "Movible", onDelete: () => setFiltroMovible(filtroMovible.filter(v => v !== "movible")) });
+    if (filtroMovible.includes("no_movible")) chips.push({ label: "No movible", onDelete: () => setFiltroMovible(filtroMovible.filter(v => v !== "no_movible")) });
+    return chips;
+  }, [filtrosEstado, filtrosLaboratorio, filtroMovible, laboratorios]);
+
+  const sortChip = useMemo(() => {
+    if (!haySortActivo) return null;
+    const opt = sortOptions.find(o => o.field === sortBy);
+    return { label: `Orden: ${opt?.label ?? sortBy} ${sortDirection === "asc" ? "↑" : "↓"}`, onDelete: () => { setSortBy("recurso.nombre"); setSortDirection("asc"); } };
+  }, [haySortActivo, sortBy, sortDirection, sortOptions]);
+
+  const handleAbrirFiltros = () => {
+    setFiltroSeleccionado([...filtrosEstado, ...filtrosLaboratorio, ...filtroMovible]);
+    setFiltroDialogOpen(true);
+  };
+
+  const handleAplicarFiltros = () => {
+    const est = filtroSeleccionado.filter(v => ["disponible", "mantenimiento", "fuera_servicio"].includes(v));
+    const labs = filtroSeleccionado.filter(v => !isNaN(Number(v)) && !["movible", "no_movible"].includes(v));
+    const mov = filtroSeleccionado.filter(v => v === "movible" || v === "no_movible");
+    setFiltrosEstado(est);
+    setFiltrosLaboratorio(labs);
+    setFiltroMovible(mov);
+    setFiltroDialogOpen(false);
+  };
+
+  const handleLimpiarFiltros = () => {
+    setFiltroSeleccionado([]);
+    setFiltrosEstado([]);
+    setFiltrosLaboratorio([]);
+    setFiltroMovible([]);
+  };
+
+  const handleLimpiarTodo = () => {
+    setBusqueda("");
+    setFiltrosEstado([]);
+    setFiltrosLaboratorio([]);
+    setFiltroMovible([]);
+    setSortBy("recurso.nombre");
+    setSortDirection("asc");
+    setPage(1);
+  };
+
   return (
     <>
-      <Box sx={{ display: "flex", flexDirection: { xs: "column", sm: "row" }, justifyContent: "space-between", alignItems: { xs: "stretch", sm: "flex-start" }, mb: 2, gap: 2 }}>
-        <FiltrosBuscador
-          searchValue={busqueda}
-          onSearchChange={setBusqueda}
-          searchPlaceholder="Buscar equipo..."
-          grupos={[
-            {
-              titulo: "Estado",
-              opciones: filtrosEstadoOpciones,
-            },
-            {
-              titulo: "Laboratorio",
-              opciones: filtrosLaboratorioOpciones,
-            },
-            {
-              titulo: "Movilidad",
-              opciones: [
-                { label: "Movible", value: "movible" },
-                { label: "No movible", value: "no_movible" },
-              ],
-            },
-          ]}
-          valoresFiltros={[...filtrosEstado, ...filtrosLaboratorio, ...filtroMovible]}
-          onFiltroChange={(vals) => {
-            const est = vals.filter(v => ["disponible", "mantenimiento", "fuera_servicio"].includes(v));
-            const labs = vals.filter(v => !isNaN(Number(v)) && !["movible", "no_movible"].includes(v));
-            const mov = vals.filter(v => v === "movible" || v === "no_movible");
-            setFiltrosEstado(est);
-            setFiltrosLaboratorio(labs);
-            setFiltroMovible(mov);
-          }}
-        />
-        <Button variant="outlined" startIcon={<AddOutlined />} onClick={handleNuevo} sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'primary.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' }, width: { xs: "100%", sm: "auto" } }}>
-          Nuevo Equipo
-        </Button>
-      </Box>
+      <TablaHeader
+        busqueda={busqueda}
+        onBusquedaChange={setBusqueda}
+        placeholder="Buscar equipo..."
+        hayFiltrosActivos={hayFiltrosActivos}
+        haySortActivo={haySortActivo}
+        cantidadFiltros={filtrosChips.length}
+        mostrarFiltrar={true}
+        mostrarOrdenar={true}
+        mostrarCrear={true}
+        crearLabel="Nuevo Equipo"
+        onCreateClick={handleNuevo}
+        onAbrirFiltros={handleAbrirFiltros}
+        onAbrirSort={() => setSortDialogOpen(true)}
+        filtrosChips={filtrosChips}
+        sortChip={sortChip}
+        onLimpiarTodo={handleLimpiarTodo}
+      />
 
       {!isMobile && (
         <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
@@ -333,6 +391,96 @@ const [arreglarTarget, setArreglarTarget] = useState<EquipoDetallado | null>(nul
       )}
 
       <PaginationControls count={filtrados.length} page={page} rowsPerPage={rowsPerPage} onPageChange={setPage} onRowsPerPageChange={setRowsPerPage} label="Equipos por página" />
+
+      {/* Filter dialog */}
+      <Dialog open={filtroDialogOpen} onClose={() => setFiltroDialogOpen(false)} maxWidth="sm" fullWidth slotProps={{ paper: { sx: { borderRadius: 2 } } }}>
+        <DialogTitle sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", pb: 1 }}>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+            <FilterListOutlined color="primary" aria-hidden="true" />
+            <Typography variant="h6" sx={{ fontWeight: 600 }}>Filtros</Typography>
+          </Box>
+          <IconButton size="small" onClick={() => setFiltroDialogOpen(false)} aria-label="Cerrar">
+            <CloseOutlined fontSize="small" />
+          </IconButton>
+        </DialogTitle>
+        <Divider />
+        <DialogContent sx={{ pt: 2 }}>
+          {[
+            { titulo: "Estado", opciones: filtrosEstadoOpciones },
+            { titulo: "Laboratorio", opciones: filtrosLaboratorioOpciones },
+            { titulo: "Movilidad", opciones: [{ label: "Movible", value: "movible" }, { label: "No movible", value: "no_movible" }] },
+          ].map((grupo, idx) => (
+            <Box key={grupo.titulo} sx={{ mb: idx < 2 ? 3 : 0 }}>
+              {idx > 0 && <Divider sx={{ mb: 2 }} />}
+              <FormLabel sx={{ fontWeight: 600, color: "text.primary", mb: 1.5, display: "block", fontSize: "0.9rem" }}>{grupo.titulo}</FormLabel>
+              <Grid container spacing={1.5}>
+                {grupo.opciones.map(f => (
+                  <Grid size={{ xs: 12, sm: 4 }} key={f.value}>
+                    <Paper variant="outlined" sx={{ p: 1, cursor: "pointer", transition: "all 0.2s ease", borderRadius: 1.5, border: "1px solid", borderColor: filtroSeleccionado.includes(f.value) ? "primary.main" : "divider", bgcolor: "transparent", height: "100%", "&:hover": { borderColor: "primary.main", bgcolor: "action.hover" } }}
+                      onClick={() => { setFiltroSeleccionado(prev => prev.includes(f.value) ? prev.filter(v => v !== f.value) : [...prev, f.value]); }}>
+                      <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, pointerEvents: "none" }}>
+                        <Checkbox checked={filtroSeleccionado.includes(f.value)} size="small" sx={{ p: 0, flexShrink: 0 }} />
+                        <Typography variant="body2" sx={{ fontSize: "0.85rem", fontWeight: 500 }}>{f.label}</Typography>
+                      </Box>
+                    </Paper>
+                  </Grid>
+                ))}
+              </Grid>
+            </Box>
+          ))}
+        </DialogContent>
+        <Divider />
+        <DialogActions sx={{ px: 3, py: 2, flexDirection: { xs: "column", sm: "row" }, gap: 1, justifyContent: "center", '& > :not(:first-of-type)': { ml: 0 } }}>
+          <Button onClick={handleLimpiarFiltros} variant="outlined" size="small"
+            sx={{ flex: { sm: 1 }, width: { xs: '100%' }, fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'grey.700', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}>
+            Limpiar todo
+          </Button>
+          <Button onClick={() => setFiltroDialogOpen(false)} variant="outlined" size="small"
+            sx={{ flex: { sm: 1 }, width: { xs: '100%' }, fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'error.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}>
+            Cancelar
+          </Button>
+          <Button onClick={handleAplicarFiltros} variant="outlined" size="small"
+            sx={{ flex: { sm: 1 }, width: { xs: '100%' }, fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'primary.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}>
+            Filtrar
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Sort dialog */}
+      <Dialog open={sortDialogOpen} onClose={() => setSortDialogOpen(false)} maxWidth="xs" fullWidth slotProps={{ paper: { sx: { borderRadius: 2 } } }}>
+        <DialogTitle sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", pb: 1 }}>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+            <SortOutlined color="primary" aria-hidden="true" />
+            <Typography variant="h6" sx={{ fontWeight: 600 }}>Ordenar</Typography>
+          </Box>
+          <IconButton size="small" onClick={() => setSortDialogOpen(false)} aria-label="Cerrar">
+            <CloseOutlined fontSize="small" />
+          </IconButton>
+        </DialogTitle>
+        <Divider />
+        <DialogContent sx={{ pt: 2 }}>
+          {sortOptions.map(opt => (
+            <Paper key={opt.field} variant="outlined" sx={{ p: 1.5, mb: 1, cursor: "pointer", borderRadius: 1.5, border: "1px solid", borderColor: sortBy === opt.field ? "primary.main" : "divider", "&:hover": { borderColor: "primary.main", bgcolor: "action.hover" } }}
+              onClick={() => { if (sortBy === opt.field) { setSortDirection(prev => prev === "asc" ? "desc" : "asc"); } else { setSortBy(opt.field); setSortDirection("asc"); } }}>
+              <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                <Typography variant="body2" sx={{ fontWeight: sortBy === opt.field ? 700 : 500 }}>{opt.label}</Typography>
+                {sortBy === opt.field && <Typography variant="body2" color="primary.main" sx={{ fontWeight: 700 }}>{sortDirection === "asc" ? "↑" : "↓"}</Typography>}
+              </Box>
+            </Paper>
+          ))}
+        </DialogContent>
+        <Divider />
+        <DialogActions sx={{ px: 3, py: 2, flexDirection: { xs: "column", sm: "row" }, gap: 1, justifyContent: "center", '& > :not(:first-of-type)': { ml: 0 } }}>
+          <Button onClick={() => { setSortBy("recurso.nombre"); setSortDirection("asc"); setSortDialogOpen(false); }} variant="outlined" size="small"
+            sx={{ flex: { sm: 1 }, width: { xs: '100%' }, fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'grey.700', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}>
+            Limpiar todo
+          </Button>
+          <Button onClick={() => setSortDialogOpen(false)} variant="outlined" size="small"
+            sx={{ flex: { sm: 1 }, width: { xs: '100%' }, fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'error.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}>
+            Cerrar
+          </Button>
+        </DialogActions>
+      </Dialog>
 
       <EquipoDialog
         open={dialogOpen}

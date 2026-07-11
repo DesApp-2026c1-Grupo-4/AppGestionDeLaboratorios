@@ -72,7 +72,7 @@ export function FiltrosBuscador({
           input: {
             startAdornment: (
               <InputAdornment position="start">
-                <SearchOutlined fontSize="small" color="action" />
+                <SearchOutlined fontSize="small" color="action" aria-hidden="true" />
               </InputAdornment>
             ),
           },
@@ -102,10 +102,10 @@ export function FiltrosBuscador({
       >
         <DialogTitle sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", pb: 1 }}>
           <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-            <FilterListOutlined color="primary" />
+            <FilterListOutlined color="primary" aria-hidden="true" />
             <Typography variant="h6" sx={{ fontWeight: 600 }}>Filtros</Typography>
           </Box>
-          <IconButton size="small" onClick={handleCloseDialog}>
+          <IconButton size="small" onClick={handleCloseDialog} aria-label="Cerrar">
             <CloseOutlined fontSize="small" />
           </IconButton>
         </DialogTitle>
@@ -159,6 +159,7 @@ export function FiltrosBuscador({
           <Button
             onClick={handleLimpiarFiltros}
             variant="outlined"
+            size="small"
             sx={{ flex: { sm: 1 }, width: { xs: '100%' }, fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'grey.700', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}
           >
             Limpiar todo
@@ -166,6 +167,7 @@ export function FiltrosBuscador({
           <Button
             onClick={handleCloseDialog}
             variant="outlined"
+            size="small"
             sx={{ flex: { sm: 1 }, width: { xs: '100%' }, fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'error.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}
           >
             Cancelar
@@ -173,9 +175,10 @@ export function FiltrosBuscador({
           <Button
             onClick={handleApply}
             variant="outlined"
+            size="small"
             sx={{ flex: { sm: 1 }, width: { xs: '100%' }, fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'primary.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}
           >
-            Aplicar filtros
+            Filtrar
           </Button>
         </DialogActions>
       </Dialog>

@@ -1,19 +1,9 @@
 import { useState } from "react";
-import {
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  Divider,
-  FormControl,
-  FormControlLabel,
-  Radio,
-  RadioGroup,
-  Typography,
-} from "@mui/material";
+import { Box, Checkbox, Divider, Paper, Typography } from "@mui/material";
+import { FilterListOutlined } from "@mui/icons-material";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import { format, parse } from "date-fns";
+import { FiltroDialog } from "./FiltroDialog";
 import { estados } from "../types";
 
 interface Props {
@@ -21,11 +11,11 @@ interface Props {
   onClose: () => void;
   onApply: (fecha: string | undefined, estado: string | undefined) => void;
   onClear?: () => void;
-  initialFecha?: string; // yyyy-MM-dd
+  initialFecha?: string;
   initialEstado?: string;
   lastActiveElementRef?: React.RefObject<HTMLElement | null>;
   hideEstadoControl?: boolean;
-  hiddenEstadoOption?: string; // hide a specific estado option (e.g. "Aceptado")
+  hiddenEstadoOption?: string;
 }
 
 export default function FiltroPedidosDialog({ open, onClose, onApply, onClear, initialFecha, initialEstado, lastActiveElementRef, hideEstadoControl, hiddenEstadoOption }: Props) {
@@ -45,74 +35,62 @@ export default function FiltroPedidosDialog({ open, onClose, onApply, onClear, i
   };
 
   return (
-    <Dialog
+    <FiltroDialog
       open={open}
       onClose={onClose}
-      fullWidth
-      maxWidth="xs"
-      slotProps={{
-        transition: {
-          onExited: () => {
-            const lastActive = lastActiveElementRef?.current;
-            if (lastActive && document.contains(lastActive)) {
-              lastActive.focus();
-            }
-          },
-        },
-      }}
+      titulo="Filtrar pedidos"
+      icono={<FilterListOutlined color="primary" aria-hidden="true" />}
+      onAplicar={handleAplicar}
+      onLimpiar={handleLimpiar}
+      textoAplicar="Filtrar"
+      aplicarDeshabilitado={!fechaInput && !estadoInput}
+      lastActiveElementRef={lastActiveElementRef}
     >
-      <DialogTitle>Filtrar pedidos</DialogTitle>
-      <Divider />
-      <DialogContent sx={{ pt: 3 }}>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-          Seleccione los filtros a aplicar
-        </Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+        Seleccione los filtros a aplicar
+      </Typography>
 
-        <DatePicker
-          value={fechaInput}
-          onChange={(newValue) => setFechaInput(newValue)}
-          format="dd/MM/yyyy"
-          slotProps={{ textField: { size: "small", fullWidth: true } }}
-        />
+      <DatePicker
+        value={fechaInput}
+        onChange={(newValue) => setFechaInput(newValue)}
+        format="dd/MM/yyyy"
+        slotProps={{ textField: { size: "small", fullWidth: true } }}
+      />
 
-        <Divider sx={{ mb: 2, mt: 2 }} />
+      <Divider sx={{ mb: 2, mt: 2 }} />
 
-        {!hideEstadoControl && (
-          <FormControl component="fieldset" fullWidth>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-              Filtrar por estado
-            </Typography>
-            <RadioGroup
-              row
-              value={estadoInput}
-              onChange={(e) => setEstadoInput(e.target.value)}
-            >
-              {estados
-                .filter((s) => s !== hiddenEstadoOption)
-                .map((estado) => (
-                  <FormControlLabel key={estado} value={estado} control={<Radio />} label={estado} />
-              ))}
-            </RadioGroup>
-          </FormControl>
-        )}
-      </DialogContent>
-      <Divider />
-      <DialogActions sx={{ px: 3, py: 2 }}>
-        <Button onClick={onClose} color="inherit" sx={{ textTransform: "none" }}>
-          Cancelar
-        </Button>
-        <Button onClick={handleLimpiar} color="inherit" sx={{ textTransform: "none" }}>
-          Limpiar
-        </Button>
-        <Button
-          onClick={handleAplicar}
-          variant="contained"
-          sx={{ textTransform: "none" }}
-          disabled={!fechaInput && !estadoInput}
-        >
-          Aplicar
-        </Button>
-      </DialogActions>
-    </Dialog>
+      {!hideEstadoControl && (
+        <Box>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+            Filtrar por estado
+          </Typography>
+          {estados
+            .filter((s) => s !== hiddenEstadoOption)
+            .map((estado) => (
+              <Paper
+                key={estado}
+                variant="outlined"
+                sx={{
+                  p: 1,
+                  mb: 1,
+                  cursor: "pointer",
+                  borderRadius: 1.5,
+                  border: "1px solid",
+                  borderColor: estadoInput === estado ? "primary.main" : "divider",
+                  "&:hover": { borderColor: "primary.main", bgcolor: "action.hover" },
+                }}
+                onClick={() => setEstadoInput(estadoInput === estado ? "" : estado)}
+              >
+                <Box sx={{ display: "flex", alignItems: "center", gap: 1, pointerEvents: "none" }}>
+                  <Checkbox checked={estadoInput === estado} size="small" sx={{ p: 0, flexShrink: 0 }} />
+                  <Typography variant="body2" sx={{ fontSize: "0.85rem", fontWeight: 500 }}>
+                    {estado}
+                  </Typography>
+                </Box>
+              </Paper>
+            ))}
+        </Box>
+      )}
+    </FiltroDialog>
   );
 }

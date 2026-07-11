@@ -5,12 +5,12 @@ import {
   Button,
   Chip,
   CircularProgress,
-  FormControl,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
   IconButton,
-  InputLabel,
-  MenuItem,
   Paper,
-  Select,
   Table,
   TableBody,
   TableCell,
@@ -28,7 +28,10 @@ import {
   ScienceOutlined,
   BuildOutlined,
   AutorenewOutlined,
+  CloseOutlined,
+  FilterListOutlined,
 } from "@mui/icons-material";
+import { TablaHeader } from "../components/TablaHeader";
 import { ResumenTipos } from "../components/ResumenTipos";
 import { apiEquipos } from "../services/api";
 import type { EquipoHistorial, Equipo } from "../types";
@@ -83,7 +86,10 @@ export function HistorialEquipo() {
   const [historial, setHistorial] = useState<EquipoHistorial[]>([]);
   const [estadisticas, setEstadisticas] = useState<Record<string, number> | null>(null);
   const [loading, setLoading] = useState(false);
+  const [busqueda, setBusqueda] = useState("");
   const [filtroTipo, setFiltroTipo] = useState("");
+  const [filtroDialogOpen, setFiltroDialogOpen] = useState(false);
+  const [filtroSeleccionado, setFiltroSeleccionado] = useState("");
   const [descargandoPdf, setDescargandoPdf] = useState(false);
 
   useEffect(() => {
@@ -108,9 +114,11 @@ export function HistorialEquipo() {
     fetchData();
   }, [equipoId]);
 
-  const historialFiltrado = filtroTipo
-    ? historial.filter((h) => h.tipo === filtroTipo)
-    : historial;
+  const historialFiltrado = historial.filter(h => {
+    if (filtroTipo && h.tipo !== filtroTipo) return false;
+    if (busqueda && !(h.comentario ?? "").toLowerCase().includes(busqueda.toLowerCase())) return false;
+    return true;
+  });
 
   const totalMovimientos = historial.length;
 
@@ -151,6 +159,7 @@ export function HistorialEquipo() {
         </Box>
         <Button
           variant="outlined"
+          size="small"
           startIcon={<DownloadOutlined />}
           onClick={handleDescargarPdf}
           disabled={descargandoPdf}
@@ -221,29 +230,64 @@ export function HistorialEquipo() {
         />
       )}
 
-      <Box sx={{ display: "flex", flexDirection: { xs: "column", sm: "row" }, alignItems: { xs: "stretch", sm: "center" }, gap: 1.5, mb: 3 }}>
-        <Typography variant="body2" color="text.secondary">
-          Filtrar por:
-        </Typography>
-        <FormControl size="small" sx={{ width: { xs: "100%", sm: 200 } }}>
-          <InputLabel id="filtro-tipo-label" sx={{ color: 'grey.400', '&.Mui-focused': { color: 'primary.main' } }}>Tipo de movimiento</InputLabel>
-          <Select
-            labelId="filtro-tipo-label"
-            value={filtroTipo}
-            label="Tipo de movimiento"
-            onChange={(e) => setFiltroTipo(e.target.value)}
-            sx={{ '& .MuiOutlinedInput-notchedOutline': { borderColor: 'grey.300' } }}
-          >
-            <MenuItem value="">Todos los tipos</MenuItem>
-            {TIPOS.filter(Boolean).map((t) => (
-              <MenuItem key={t} value={t}>{tipoLabelMap[t]}</MenuItem>
-            ))}
-          </Select>
-        </FormControl>
-        <Typography variant="body2" color="text.secondary">
-          {historialFiltrado.length} de {totalMovimientos} movimientos
-        </Typography>
-      </Box>
+      <TablaHeader
+        busqueda={busqueda}
+        onBusquedaChange={setBusqueda}
+        placeholder="Buscar por comentario..."
+        hayFiltrosActivos={!!filtroTipo}
+        haySortActivo={false}
+        cantidadFiltros={filtroTipo ? 1 : 0}
+        mostrarFiltrar={true}
+        mostrarOrdenar={false}
+        mostrarCrear={false}
+        onAbrirFiltros={() => { setFiltroSeleccionado(filtroTipo); setFiltroDialogOpen(true); }}
+        filtrosChips={filtroTipo ? [{ label: `Tipo: ${tipoLabelMap[filtroTipo] ?? filtroTipo}`, onDelete: () => setFiltroTipo("") }] : []}
+        onLimpiarTodo={() => { setBusqueda(""); setFiltroTipo(""); }}
+      />
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+        {historialFiltrado.length} de {totalMovimientos} movimientos
+      </Typography>
+
+      {/* Filter dialog */}
+      <Dialog open={filtroDialogOpen} onClose={() => setFiltroDialogOpen(false)} maxWidth="sm" fullWidth slotProps={{ paper: { sx: { borderRadius: 2 } } }}>
+        <DialogTitle sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", pb: 1 }}>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+            <FilterListOutlined color="primary" aria-hidden="true" />
+            <Typography variant="h6" sx={{ fontWeight: 600 }}>Filtrar por tipo</Typography>
+          </Box>
+          <IconButton size="small" onClick={() => setFiltroDialogOpen(false)} aria-label="Cerrar"><CloseOutlined fontSize="small" /></IconButton>
+        </DialogTitle>
+        <DialogContent sx={{ pt: 2 }}>
+          <Paper variant="outlined" sx={{ p: 1.5, mb: 1, cursor: "pointer", borderRadius: 1.5, border: "1px solid", borderColor: filtroSeleccionado === "" ? "primary.main" : "divider", "&:hover": { borderColor: "primary.main" } }}
+            onClick={() => setFiltroSeleccionado("")}>
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+              <Chip label="Todos" size="small" color={filtroSeleccionado === "" ? "primary" : "default"} variant="outlined" />
+            </Box>
+          </Paper>
+          {TIPOS.filter(Boolean).map(t => (
+            <Paper key={t} variant="outlined" sx={{ p: 1.5, mb: 1, cursor: "pointer", borderRadius: 1.5, border: "1px solid", borderColor: filtroSeleccionado === t ? "primary.main" : "divider", "&:hover": { borderColor: "primary.main" } }}
+              onClick={() => setFiltroSeleccionado(t)}>
+              <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                <Chip label={tipoLabelMap[t] ?? t} size="small" color={filtroSeleccionado === t ? "primary" : "default"} variant="outlined" />
+              </Box>
+            </Paper>
+          ))}
+        </DialogContent>
+        <DialogActions sx={{ px: 3, py: 2, flexDirection: { xs: "column", sm: "row" }, gap: 1, justifyContent: "center", '& > :not(:first-of-type)': { ml: 0 } }}>
+          <Button onClick={() => { setFiltroSeleccionado(""); setFiltroTipo(""); setFiltroDialogOpen(false); }} variant="outlined" size="small"
+            sx={{ flex: { sm: 1 }, width: { xs: '100%' }, fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'grey.700', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}>
+            Limpiar todo
+          </Button>
+          <Button onClick={() => setFiltroDialogOpen(false)} variant="outlined" size="small"
+            sx={{ flex: { sm: 1 }, width: { xs: '100%' }, fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'error.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}>
+            Cancelar
+          </Button>
+          <Button onClick={() => { setFiltroTipo(filtroSeleccionado); setFiltroDialogOpen(false); }} variant="outlined" size="small"
+            sx={{ flex: { sm: 1 }, width: { xs: '100%' }, fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'primary.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}>
+            Filtrar
+          </Button>
+        </DialogActions>
+      </Dialog>
 
       {historialFiltrado.length === 0 ? (
         <Box sx={{ textAlign: "center", py: 4, color: "text.secondary" }}>

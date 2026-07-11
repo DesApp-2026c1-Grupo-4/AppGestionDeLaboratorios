@@ -142,7 +142,7 @@ export function Navbar() {
           </Typography>
 
           {isMobile ? (
-            <IconButton color="inherit" edge="end" onClick={toggleDrawer(true)} sx={{ color: 'grey.700', ml: 'auto' }}>
+            <IconButton color="inherit" edge="end" size="small" onClick={toggleDrawer(true)} sx={{ color: 'grey.700', ml: 'auto' }}>
               <MenuIcon />
             </IconButton>
           ) : (

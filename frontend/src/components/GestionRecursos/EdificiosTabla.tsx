@@ -1,10 +1,10 @@
 import { useState, useMemo, useEffect } from "react";
-import { AddOutlined, DeleteOutlined, EditOutlined } from "@mui/icons-material";
-import { Box, Button, IconButton, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tooltip, Typography, useMediaQuery, useTheme } from "@mui/material";
+import { DeleteOutlined, EditOutlined } from "@mui/icons-material";
+import { Box, IconButton, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tooltip, Typography, useMediaQuery, useTheme } from "@mui/material";
 import type { Edificio } from "../../utils/transformaciones";
 import { EdificioDialog } from "./EdificioDialog";
 import { DeleteDialog } from "./DeleteDialog";
-import { FiltrosBuscador } from "./FiltrosBuscador";
+import { TablaHeader } from "../TablaHeader";
 import { PaginationControls } from "./PaginationControls";
 
 interface EdificiosTablaProps {
@@ -50,6 +50,11 @@ export function EdificiosTabla({ edificios, onCrear, onEditar, onEliminar }: Edi
   useEffect(() => { try { localStorage.setItem(`${STORAGE_KEY}_page`, String(page)); } catch { /* ignore */ } }, [page, STORAGE_KEY]);
   useEffect(() => { try { localStorage.setItem(`${STORAGE_KEY}_rowsPerPage`, String(rowsPerPage)); } catch { /* ignore */ } }, [rowsPerPage, STORAGE_KEY]);
 
+  const handleLimpiarTodo = () => {
+    setBusqueda("");
+    setPage(1);
+  };
+
   const handleEditar = (e: Edificio) => { setEditTarget(e); setDialogOpen(true); };
   const handleNuevo = () => { setEditTarget(null); setDialogOpen(true); };
 
@@ -60,17 +65,19 @@ export function EdificiosTabla({ edificios, onCrear, onEditar, onEliminar }: Edi
 
   return (
     <>
-      <Box sx={{ display: "flex", flexDirection: { xs: "column", sm: "row" }, justifyContent: "space-between", alignItems: { xs: "stretch", sm: "flex-start" }, mb: 2, gap: 2 }}>
-        <FiltrosBuscador
-          searchValue={busqueda}
-          onSearchChange={setBusqueda}
-          searchPlaceholder="Buscar edificio..."
-          grupos={[]}
-        />
-        <Button variant="outlined" startIcon={<AddOutlined />} onClick={handleNuevo} sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'primary.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' }, width: { xs: "100%", sm: "auto" } }}>
-          Nuevo Edificio
-        </Button>
-      </Box>
+      <TablaHeader
+        busqueda={busqueda}
+        onBusquedaChange={setBusqueda}
+        placeholder="Buscar edificio..."
+        hayFiltrosActivos={false}
+        haySortActivo={false}
+        mostrarFiltrar={false}
+        mostrarOrdenar={false}
+        mostrarCrear={true}
+        crearLabel="Nuevo Edificio"
+        onCreateClick={handleNuevo}
+        onLimpiarTodo={handleLimpiarTodo}
+      />
 
       {!isMobile && (
         <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>

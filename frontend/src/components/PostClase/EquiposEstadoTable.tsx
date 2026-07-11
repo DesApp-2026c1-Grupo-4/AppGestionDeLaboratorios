@@ -26,6 +26,8 @@ import {
   type RecursoResponse,
   type EquipoHistorial,
 } from "../../types";
+import { useState } from "react";
+import { TablaHeader } from "../TablaHeader";
 
 const chipConfig: Record<string, { label: string; color: "success" | "warning" | "error" }> = {
   disponible:     { label: "Disponible",        color: "success" },
@@ -58,6 +60,11 @@ export function EquiposEstadoTable({
   onCompletarMantenimiento,
 }: EquiposEstadoTableProps) {
   const theme = useTheme();
+  const [busqueda, setBusqueda] = useState("");
+
+  const instanciasFiltradas = busqueda
+    ? instancias.filter(inst => getNombreTipo(inst.recurso_id).toLowerCase().includes(busqueda.toLowerCase()))
+    : instancias;
 
   const headerSx = { fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5 };
 
@@ -73,6 +80,20 @@ export function EquiposEstadoTable({
         <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
           Reportá fallas o necesidades de mantenimiento surgidas durante la clase
         </Typography>
+      </Box>
+
+      <Box sx={{ px: 3, pt: 2 }}>
+        <TablaHeader
+          busqueda={busqueda}
+          onBusquedaChange={setBusqueda}
+          placeholder="Buscar equipo..."
+          hayFiltrosActivos={false}
+          haySortActivo={false}
+          mostrarFiltrar={false}
+          mostrarOrdenar={false}
+          mostrarCrear={false}
+          onLimpiarTodo={() => setBusqueda("")}
+        />
       </Box>
 
       {(() => {
@@ -150,14 +171,14 @@ export function EquiposEstadoTable({
                           Este pedido no tiene equipos.
                         </TableCell>
                       </TableRow>
-                    ) : instancias.length === 0 ? (
+                    ) : instanciasFiltradas.length === 0 ? (
                       <TableRow>
                         <TableCell colSpan={4} sx={{ textAlign: "center", py: 3, color: "text.secondary" }}>
-                          No se encontraron instancias de equipo asociadas.
+                          {busqueda ? "No hay equipos que coincidan con la búsqueda." : "No se encontraron instancias de equipo asociadas."}
                         </TableCell>
                       </TableRow>
                     ) : (
-                      instancias.map((inst) => {
+                      instanciasFiltradas.map((inst) => {
                         const base = chipConfig[inst.estado];
                         const tipo = getNombreTipo(inst.recurso_id);
                         const reporte = reportesEquiposMap.get(inst.id);
@@ -196,12 +217,12 @@ export function EquiposEstadoTable({
                 <Paper variant="outlined" sx={{ p: 3, textAlign: "center", color: "text.secondary" }}>
                   Este pedido no tiene equipos.
                 </Paper>
-              ) : instancias.length === 0 ? (
-                <Paper variant="outlined" sx={{ p: 3, textAlign: "center", color: "text.secondary" }}>
-                  No se encontraron instancias de equipo asociadas.
-                </Paper>
-              ) : (
-                instancias.map((inst) => {
+              ) : instanciasFiltradas.length === 0 ? (
+                  <Paper variant="outlined" sx={{ p: 3, textAlign: "center", color: "text.secondary" }}>
+                    {busqueda ? "No hay equipos que coincidan con la búsqueda." : "No se encontraron instancias de equipo asociadas."}
+                  </Paper>
+                ) : (
+                  instanciasFiltradas.map((inst) => {
                   const base = chipConfig[inst.estado];
                   const tipo = getNombreTipo(inst.recurso_id);
                   const reporte = reportesEquiposMap.get(inst.id);

@@ -17,6 +17,8 @@ import {
 } from "@mui/icons-material";
 import { formatearCantidad } from "../../utils/formatearCantidad";
 import { type RecursoResponse } from "../../services/api";
+import { useState } from "react";
+import { TablaHeader } from "../TablaHeader";
 
 interface EntradaDescarte {
   movimientoId: number;
@@ -52,6 +54,10 @@ export function MaterialesDescarteTable({
   getEdificiosParaRecurso,
   onRegistrar,
 }: MaterialesDescarteTableProps) {
+  const [busqueda, setBusqueda] = useState("");
+  const materialesFiltrados = busqueda
+    ? materiales.filter(m => m.recurso.nombre.toLowerCase().includes(busqueda.toLowerCase()))
+    : materiales;
   return (
     <Paper variant="outlined" sx={{ mb: 4, borderRadius: 2, overflow: "hidden", borderColor: "grey.300" }}>
       <Box sx={{ px: 3, py: 2, borderBottom: 1, borderColor: "grey.300", bgcolor: "white" }}>
@@ -64,6 +70,20 @@ export function MaterialesDescarteTable({
         <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
           Reportar roturas o expiraciones de materiales reutilizables usados en esta clase.
         </Typography>
+      </Box>
+
+      <Box sx={{ px: 3, pt: 2 }}>
+        <TablaHeader
+          busqueda={busqueda}
+          onBusquedaChange={setBusqueda}
+          placeholder="Buscar material..."
+          hayFiltrosActivos={false}
+          haySortActivo={false}
+          mostrarFiltrar={false}
+          mostrarOrdenar={false}
+          mostrarCrear={false}
+          onLimpiarTodo={() => setBusqueda("")}
+        />
       </Box>
 
       {/* Desktop: table */}
@@ -79,14 +99,14 @@ export function MaterialesDescarteTable({
               </TableRow>
             </TableHead>
             <TableBody>
-              {materiales.length === 0 ? (
+              {materialesFiltrados.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={4} sx={{ textAlign: "center", py: 3, color: "text.secondary" }}>
-                    Este pedido no tiene materiales.
+                    {busqueda ? "No hay materiales que coincidan con la búsqueda." : "Este pedido no tiene materiales."}
                   </TableCell>
                 </TableRow>
               ) : (
-                materiales.map(({ recurso }) => {
+                materialesFiltrados.map(({ recurso }) => {
                   const entExpirado = getExistentesParaTipo(recurso.id, "expirado");
                   const entRotura   = getExistentesParaTipo(recurso.id, "rotura");
                   const unidad      = getUnidad(recurso.id);
@@ -185,12 +205,12 @@ export function MaterialesDescarteTable({
 
       {/* Mobile: cards */}
       <Box sx={{ display: { xs: "flex", sm: "none" }, flexDirection: "column", gap: 1.5, p: 1.5 }}>
-        {materiales.length === 0 ? (
+        {materialesFiltrados.length === 0 ? (
           <Paper variant="outlined" sx={{ p: 3, textAlign: "center", color: "text.secondary" }}>
-            Este pedido no tiene materiales.
+            {busqueda ? "No hay materiales que coincidan con la búsqueda." : "Este pedido no tiene materiales."}
           </Paper>
         ) : (
-          materiales.map(({ recurso }) => {
+          materialesFiltrados.map(({ recurso }) => {
             const entExpirado = getExistentesParaTipo(recurso.id, "expirado");
             const entRotura   = getExistentesParaTipo(recurso.id, "rotura");
             const unidad      = getUnidad(recurso.id);

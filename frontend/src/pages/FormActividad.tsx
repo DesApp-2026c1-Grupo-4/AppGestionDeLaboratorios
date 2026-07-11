@@ -322,7 +322,7 @@ export function FormActividad() {
   return (
     <Box sx={{ p: 3, maxWidth: 800, mx: "auto" }}>
       <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 3 }}>
-        <IconButton onClick={() => navigate("/actividades")}>
+        <IconButton size="small" onClick={() => navigate("/actividades")}>
           <ArrowBackOutlined />
         </IconButton>
         <Typography variant="h5">{isEditing ? "Editar Actividad" : "Nueva Actividad"}</Typography>

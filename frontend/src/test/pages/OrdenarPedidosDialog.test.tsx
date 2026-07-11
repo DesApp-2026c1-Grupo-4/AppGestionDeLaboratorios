@@ -4,13 +4,16 @@ import { describe, it, expect, vi } from "vitest";
 import { OrdenarPedidosDialog } from "../../components/OrdenarPedidosDialog";
 
 vi.mock("@mui/icons-material", () => ({
-  Sort: () => null,
+  SortOutlined: () => null,
 }));
 
 const defaultProps = {
   open: true,
   onClose: vi.fn(),
-  onApply: vi.fn(),
+  field: "creadoEn" as const,
+  direction: "desc" as const,
+  onChange: vi.fn(),
+  onClear: vi.fn(),
 };
 
 function renderDialog(props: Partial<Parameters<typeof OrdenarPedidosDialog>[0]> = {}) {
@@ -30,91 +33,50 @@ describe("OrdenarPedidosDialog", () => {
     expect(screen.getByText("Docente")).toBeInTheDocument();
     expect(screen.getByText("Fecha")).toBeInTheDocument();
     expect(screen.getByText("Laboratorio")).toBeInTheDocument();
-    expect(screen.getByText("Ascendente (A-Z / más antiguo)")).toBeInTheDocument();
-    expect(screen.getByText("Descendente (Z-A / más reciente)")).toBeInTheDocument();
+    expect(screen.getByText("Creación")).toBeInTheDocument();
   });
 
-  it("selecciona Fecha y Descendente por defecto", () => {
-    renderDialog();
+  it("muestra la opcion seleccionada con la direccion", () => {
+    renderDialog({ field: "creadoEn", direction: "desc" });
 
-    const creacionRadio = screen.getByRole("radio", { name: "Creación" });
-    const descRadio = screen.getByRole("radio", { name: "Descendente (Z-A / más reciente)" });
-
-    expect(creacionRadio).toBeChecked();
-    expect(descRadio).toBeChecked();
+    expect(screen.getByText("↓")).toBeInTheDocument();
   });
 
-  it("permite cambiar campo de ordenamiento", async () => {
+  it("cambia campo y resetea direccion al hacer click en una opcion diferente", async () => {
     const user = userEvent.setup();
-    renderDialog();
+    const onChange = vi.fn();
+    renderDialog({ onChange, field: "creadoEn", direction: "desc" });
 
-    await user.click(screen.getByRole("radio", { name: "Docente" }));
-    expect(screen.getByRole("radio", { name: "Docente" })).toBeChecked();
+    await user.click(screen.getByText("Docente"));
 
-    await user.click(screen.getByRole("radio", { name: "Laboratorio" }));
-    expect(screen.getByRole("radio", { name: "Laboratorio" })).toBeChecked();
+    expect(onChange).toHaveBeenCalledWith("docente", "asc");
   });
 
-  it("permite cambiar direccion", async () => {
+  it("togglea direccion al hacer click en la opcion seleccionada", async () => {
     const user = userEvent.setup();
-    renderDialog();
+    const onChange = vi.fn();
+    renderDialog({ onChange, field: "creadoEn", direction: "desc" });
 
-    await user.click(screen.getByRole("radio", { name: "Ascendente (A-Z / más antiguo)" }));
-    expect(screen.getByRole("radio", { name: "Ascendente (A-Z / más antiguo)" })).toBeChecked();
+    await user.click(screen.getByText("Creación"));
+
+    expect(onChange).toHaveBeenCalledWith("creadoEn", "asc");
   });
 
-  it("llama onApply con los valores seleccionados al hacer clic en Ordenar", async () => {
+  it("llama onClear al hacer click en Limpiar todo", async () => {
     const user = userEvent.setup();
-    const onApply = vi.fn();
-    renderDialog({ onApply });
+    const onClear = vi.fn();
+    renderDialog({ onClear });
 
-    await user.click(screen.getByRole("radio", { name: "Docente" }));
-    await user.click(screen.getByRole("radio", { name: "Ascendente (A-Z / más antiguo)" }));
-    await user.click(screen.getByRole("button", { name: "Ordenar" }));
-
-    expect(onApply).toHaveBeenCalledWith({ field: "docente", direction: "asc" });
+    await user.click(screen.getByRole("button", { name: "Limpiar todo" }));
+    expect(onClear).toHaveBeenCalled();
   });
 
-  it("llama onApply con valores iniciales custom", async () => {
-    const user = userEvent.setup();
-    const onApply = vi.fn();
-    renderDialog({ onApply, initialField: "laboratorio", initialDirection: "asc" });
-
-    await user.click(screen.getByRole("button", { name: "Ordenar" }));
-
-    expect(onApply).toHaveBeenCalledWith({ field: "laboratorio", direction: "asc" });
-  });
-
-  it("cierra al hacer clic en Cancelar", async () => {
+  it("cierra al hacer click en Cerrar", async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
     renderDialog({ onClose });
 
-    await user.click(screen.getByRole("button", { name: "Cancelar" }));
+    await user.click(screen.getByRole("button", { name: "Cerrar" }));
     expect(onClose).toHaveBeenCalled();
-  });
-
-  it("resetea al hacer clic en Limpiar y llama onClear", async () => {
-    const user = userEvent.setup();
-    const onClear = vi.fn();
-    const onApply = vi.fn();
-    renderDialog({ onClear, onApply });
-
-    await user.click(screen.getByRole("radio", { name: "Docente" }));
-    await user.click(screen.getByRole("radio", { name: "Ascendente (A-Z / más antiguo)" }));
-    await user.click(screen.getByRole("button", { name: "Limpiar" }));
-
-    expect(onClear).toHaveBeenCalled();
-
-    await user.click(screen.getByRole("button", { name: "Ordenar" }));
-    expect(onApply).toHaveBeenCalledWith({ field: "creadoEn", direction: "desc" });
-  });
-
-  it("funciona sin onClear (opcional)", async () => {
-    const user = userEvent.setup();
-    renderDialog();
-
-    await user.click(screen.getByRole("button", { name: "Limpiar" }));
-    expect(screen.getByRole("radio", { name: "Creación" })).toBeChecked();
   });
 });

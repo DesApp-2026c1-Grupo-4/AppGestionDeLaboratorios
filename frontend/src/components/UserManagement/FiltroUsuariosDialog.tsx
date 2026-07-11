@@ -1,17 +1,7 @@
 import { useState } from "react";
-import {
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  Divider,
-  FormControl,
-  FormControlLabel,
-  Radio,
-  RadioGroup,
-  Typography,
-} from "@mui/material";
+import { Box, Checkbox, Divider, Paper, Typography } from "@mui/material";
+import { FilterListOutlined } from "@mui/icons-material";
+import { FiltroDialog } from "../FiltroDialog";
 
 interface Props {
   open: boolean;
@@ -22,6 +12,9 @@ interface Props {
   initialEstado?: string;
   lastActiveElementRef?: React.RefObject<HTMLElement | null>;
 }
+
+const roles = ["Docente", "Mantenimiento"];
+const estados = ["activo", "inactivo"];
 
 export function FiltroUsuariosDialog({
   open,
@@ -48,86 +41,76 @@ export function FiltroUsuariosDialog({
   };
 
   return (
-    <Dialog
+    <FiltroDialog
       open={open}
       onClose={onClose}
-      fullWidth
-      maxWidth="xs"
-      slotProps={{
-        transition: {
-          onExited: () => {
-            const lastActive = lastActiveElementRef?.current;
-            if (lastActive && document.contains(lastActive)) {
-              lastActive.focus();
-            }
-          },
-        },
-      }}
+      titulo="Filtrar usuarios"
+      icono={<FilterListOutlined color="primary" aria-hidden="true" />}
+      onAplicar={handleAplicar}
+      onLimpiar={handleLimpiar}
+      textoAplicar="Filtrar"
+      aplicarDeshabilitado={!rolInput && !estadoInput}
+      lastActiveElementRef={lastActiveElementRef}
     >
-      <DialogTitle sx={{ fontWeight: 700, pb: 1 }}>Filtrar usuarios</DialogTitle>
-      <Divider />
-      <DialogContent sx={{ pt: 3 }}>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-          Seleccione los filtros a aplicar
-        </Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+        Seleccione los filtros a aplicar
+      </Typography>
 
-        <FormControl component="fieldset" fullWidth>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-            Filtrar por rol
-          </Typography>
-          <RadioGroup
-            row
-            value={rolInput}
-            onChange={(e) => setRolInput(e.target.value)}
-            sx={{ '& .MuiFormControlLabel-label': { fontWeight: 500, color: 'grey.600' } }}
-          >
-            <FormControlLabel value="Docente" control={<Radio size="small" sx={{ '&.Mui-checked': { color: 'primary.main' } }} />} label="Docente" />
-            <FormControlLabel value="Mantenimiento" control={<Radio size="small" sx={{ '&.Mui-checked': { color: 'primary.main' } }} />} label="Mantenimiento" />
-          </RadioGroup>
-        </FormControl>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+        Filtrar por rol
+      </Typography>
+      {roles.map((rol) => (
+        <Paper
+          key={rol}
+          variant="outlined"
+          sx={{
+            p: 1,
+            mb: 1,
+            cursor: "pointer",
+            borderRadius: 1.5,
+            border: "1px solid",
+            borderColor: rolInput === rol ? "primary.main" : "divider",
+            "&:hover": { borderColor: "primary.main", bgcolor: "action.hover" },
+          }}
+          onClick={() => setRolInput(rolInput === rol ? "" : rol)}
+        >
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1, pointerEvents: "none" }}>
+            <Checkbox checked={rolInput === rol} size="small" sx={{ p: 0, flexShrink: 0 }} />
+            <Typography variant="body2" sx={{ fontSize: "0.85rem", fontWeight: 500 }}>
+              {rol}
+            </Typography>
+          </Box>
+        </Paper>
+      ))}
 
-        <Divider sx={{ mb: 2, mt: 2 }} />
+      <Divider sx={{ mb: 2, mt: 2 }} />
 
-        <FormControl component="fieldset" fullWidth>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-            Filtrar por estado
-          </Typography>
-          <RadioGroup
-            row
-            value={estadoInput}
-            onChange={(e) => setEstadoInput(e.target.value)}
-            sx={{ '& .MuiFormControlLabel-label': { fontWeight: 500, color: 'grey.600' } }}
-          >
-            <FormControlLabel value="activo" control={<Radio size="small" sx={{ '&.Mui-checked': { color: 'primary.main' } }} />} label="Activo" />
-            <FormControlLabel value="inactivo" control={<Radio size="small" sx={{ '&.Mui-checked': { color: 'primary.main' } }} />} label="Inactivo" />
-          </RadioGroup>
-        </FormControl>
-      </DialogContent>
-      <Divider />
-      <DialogActions sx={{ px: 3, py: 2 }}>
-        <Button
-          onClick={onClose}
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+        Filtrar por estado
+      </Typography>
+      {estados.map((est) => (
+        <Paper
+          key={est}
           variant="outlined"
-          sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'error.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}
+          sx={{
+            p: 1,
+            mb: 1,
+            cursor: "pointer",
+            borderRadius: 1.5,
+            border: "1px solid",
+            borderColor: estadoInput === est ? "primary.main" : "divider",
+            "&:hover": { borderColor: "primary.main", bgcolor: "action.hover" },
+          }}
+          onClick={() => setEstadoInput(estadoInput === est ? "" : est)}
         >
-          Cancelar
-        </Button>
-        <Button
-          onClick={handleLimpiar}
-          variant="outlined"
-          sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'grey.700', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}
-        >
-          Limpiar
-        </Button>
-        <Button
-          onClick={handleAplicar}
-          variant="outlined"
-          disabled={!rolInput && !estadoInput}
-          sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'primary.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}
-        >
-          Aplicar
-        </Button>
-      </DialogActions>
-    </Dialog>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1, pointerEvents: "none" }}>
+            <Checkbox checked={estadoInput === est} size="small" sx={{ p: 0, flexShrink: 0 }} />
+            <Typography variant="body2" sx={{ fontSize: "0.85rem", fontWeight: 500 }}>
+              {est === "activo" ? "Activo" : "Inactivo"}
+            </Typography>
+          </Box>
+        </Paper>
+      ))}
+    </FiltroDialog>
   );
 }

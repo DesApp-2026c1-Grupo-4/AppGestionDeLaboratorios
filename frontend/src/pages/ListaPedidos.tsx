@@ -1,6 +1,5 @@
 import {
   Box,
-  Button,
   Chip,
   Container,
   IconButton,
@@ -18,16 +17,15 @@ import {
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { AdapterDateFns } from "@mui/x-date-pickers/AdapterDateFns";
 import FiltroPedidosDialog from "../components/FiltroPedidosDialog";
-import { OrdenarPedidosDialog, type SortConfig, type SortField, type SortDirection } from "../components/OrdenarPedidosDialog";
+import { OrdenarPedidosDialog, type SortField, type SortDirection } from "../components/OrdenarPedidosDialog";
 import { useRef, useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import FilterListOutlinedIcon from "@mui/icons-material/FilterListOutlined";
-import SortOutlinedIcon from "@mui/icons-material/SortOutlined";
 import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import AssignmentOutlinedIcon from "@mui/icons-material/AssignmentOutlined";
 import RateReviewOutlinedIcon from "@mui/icons-material/RateReviewOutlined";
 import AssignmentReturnedOutlinedIcon from "@mui/icons-material/AssignmentReturnedOutlined";
+import { TablaHeader } from "../components/TablaHeader";
 
 import { mapEstadoToBackend } from "../types";
 import { apiPedidos, apiTareas, type PedidoResponse } from "../services/api";
@@ -56,6 +54,7 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
 
   const [loading, setLoading] = useState(true);
   const [pedidos, setPedidos] = useState<PedidoResponse[]>([]);
+  const [busqueda, setBusqueda] = useState("");
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(() => {
     const saved = localStorage.getItem("listaPedidos_page");
@@ -92,12 +91,6 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
   };
 
   const handleCerrarSortModal = () => {
-    setSortModalAbierto(false);
-  };
-
-  const handleAplicarSort = (config: SortConfig) => {
-    setSortField(config.field);
-    setSortDirection(config.direction);
     setSortModalAbierto(false);
   };
 
@@ -166,7 +159,14 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
   }, [page, filtroFecha, filtroEstado, limit, docenteId, initialEstado, personalMantenimientoId]);
 
   const pedidosOrdenados = useMemo(() => {
-    const sorted = [...pedidos];
+    const filtered = pedidos.filter(p => {
+      if (!busqueda) return true;
+      const q = busqueda.toLowerCase();
+      return (p.docente?.nombre ?? "").toLowerCase().includes(q)
+        || (p.laboratorio?.nombre ?? "").toLowerCase().includes(q)
+        || (p.actividad ?? "").toLowerCase().includes(q);
+    });
+    const sorted = [...filtered];
     sorted.sort((a, b) => {
       let cmp = 0;
       switch (sortField) {
@@ -187,7 +187,7 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
       return sortDirection === "asc" ? cmp : -cmp;
     });
     return sorted;
-  }, [pedidos, sortField, sortDirection]);
+  }, [pedidos, sortField, sortDirection, busqueda]);
 
   const handleAplicar = (fecha?: string | undefined, estado?: string | undefined) => {
     setFiltroFecha(fecha ?? "");
@@ -246,80 +246,46 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
       <Box sx={{ minHeight: "100vh", backgroundColor: "background.default", py: 5 }}>
         <Container maxWidth="lg">
           <Box sx={{ mb: 4 }}>
-              <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 1 }}>
-              <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
-                <AssignmentOutlinedIcon color="primary" sx={{ fontSize: 28 }} />
-                <Box>
-                  <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                    <Typography variant="h5" sx={{ fontWeight: 700, lineHeight: 1.2 }}>
-                      {title ?? "Listado de pedidos"}
-                    </Typography>
-                    <Chip label={total} size="small" sx={{ height: 20, fontSize: "0.7rem", fontWeight: 700 }} />
-                  </Box>
-                  <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
-                    Visualizá y gestioná todos los pedidos del sistema.
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mb: 2 }}>
+              <AssignmentOutlinedIcon color="primary" sx={{ fontSize: 28 }} />
+              <Box>
+                <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                  <Typography variant="h5" sx={{ fontWeight: 700, lineHeight: 1.2 }}>
+                    {title ?? "Listado de pedidos"}
                   </Typography>
+                  <Chip label={total} size="small" sx={{ height: 20, fontSize: "0.7rem", fontWeight: 700 }} />
                 </Box>
+                <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
+                  Visualizá y gestioná todos los pedidos del sistema.
+                </Typography>
               </Box>
-              {!hideFilters && (
-                <Box sx={{ display: "flex", gap: 1 }}>
-                  <Button
-                    variant="outlined"
-                    startIcon={<FilterListOutlinedIcon />}
-                    onClick={handleAbrirModal}
-                    sx={{ textTransform: "none", fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', borderRadius: 1.5 }}
-                  >
-                    Filtrar
-                  </Button>
-                  <Button
-                    variant="outlined"
-                    startIcon={<SortOutlinedIcon />}
-                    onClick={handleAbrirSortModal}
-                    sx={{ textTransform: "none", fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', borderRadius: 1.5, color: haySortActivo ? 'primary.main' : 'grey.700' }}
-                  >
-                    Ordenar
-                  </Button>
-                </Box>
-              )}
             </Box>
+            {!hideFilters && (
+              <TablaHeader
+                busqueda={busqueda}
+                onBusquedaChange={setBusqueda}
+                placeholder="Buscar por docente, laboratorio o actividad..."
+                hayFiltrosActivos={hayFiltrosActivos}
+                haySortActivo={haySortActivo}
+                cantidadFiltros={(filtroFecha ? 1 : 0) + ((!hideEstadoControl && filtroEstado) ? 1 : 0)}
+                mostrarFiltrar={true}
+                mostrarOrdenar={true}
+                mostrarCrear={false}
+                onAbrirFiltros={handleAbrirModal}
+                onAbrirSort={handleAbrirSortModal}
+                filtrosChips={(() => {
+                  const chips: { label: string; onDelete: () => void }[] = [];
+                  if (filtroFecha) chips.push({ label: `Fecha: ${formatFecha(filtroFecha)}`, onDelete: () => { setFiltroFecha(""); setPage(1); } });
+                  if (!hideEstadoControl && filtroEstado) chips.push({ label: `Estado: ${filtroEstado}`, onDelete: () => { setFiltroEstado(""); setPage(1); } });
+                  return chips;
+                })()}
+                sortChip={haySortActivo ? { label: `Orden: ${sortField === "fecha" ? "Fecha" : sortField === "docente" ? "Docente" : sortField === "creadoEn" ? "Creación" : "Laboratorio"} ${sortDirection === "asc" ? "↑" : "↓"}`, onDelete: handleLimpiarSort } : null}
+                onLimpiarTodo={() => { setBusqueda(""); handleLimpiarFiltro(); handleLimpiarSort(); }}
+              />
+            )}
           </Box>
 
-          {(!hideFilters && (hayFiltrosActivos || haySortActivo)) && (
-            <Box sx={{ mb: 2, display: "flex", gap: 1, flexWrap: "wrap" }}>
-              {filtroFecha && (
-                <Chip
-                  label={`Fecha: ${formatFecha(filtroFecha)}`}
-                  color="primary"
-                  variant="outlined"
-                  onDelete={() => { setFiltroFecha(""); setPage(1); }}
-                  size="small"
-                />
-              )}
-              {!hideEstadoControl && filtroEstado && (
-                <Chip
-                  label={`Estado: ${filtroEstado}`}
-                  color="primary"
-                  variant="outlined"
-                  onDelete={() => { setFiltroEstado(""); setPage(1); }}
-                  size="small"
-                />
-              )}
-              {haySortActivo && (
-                <Chip
-                  label={`Orden: ${sortField === "fecha" ? "Fecha" : sortField === "docente" ? "Docente" : sortField === "creadoEn" ? "Creación" : "Laboratorio"} ${sortDirection === "asc" ? "↑" : "↓"}`}
-                  color="secondary"
-                  variant="outlined"
-                  onDelete={handleLimpiarSort}
-                  size="small"
-                />
-              )}
-              <Chip
-                label="Limpiar todo"
-                onClick={() => { handleLimpiarFiltro(); handleLimpiarSort(); }}
-                size="small"
-              />
-            </Box>
-          )}
+
 
           {loading ? (
             <Box sx={{ display: "flex", justifyContent: "center", py: 4 }}>
@@ -627,13 +593,12 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
         />
 
         <OrdenarPedidosDialog
-          key={`sort-${sortField}-${sortDirection}`}
           open={sortModalAbierto}
           onClose={handleCerrarSortModal}
-          onApply={handleAplicarSort}
+          field={sortField}
+          direction={sortDirection}
+          onChange={(field, direction) => { setSortField(field); setSortDirection(direction); }}
           onClear={handleLimpiarSort}
-          initialField={sortField}
-          initialDirection={sortDirection}
           lastActiveElementRef={lastActiveElementRef}
           hideDocenteOption={!!docenteId}
         />

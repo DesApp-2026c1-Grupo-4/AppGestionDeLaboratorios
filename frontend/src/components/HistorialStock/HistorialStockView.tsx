@@ -95,6 +95,7 @@ export function HistorialStockHeader({
         </Box>
         <Button
           variant="outlined"
+          size="small"
           startIcon={<DownloadOutlined />}
           onClick={onDescargarPdf}
           disabled={descargandoPdf}

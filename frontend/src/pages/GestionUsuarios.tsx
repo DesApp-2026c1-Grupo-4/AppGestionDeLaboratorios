@@ -13,7 +13,6 @@ import {
   TableContainer,
   TableHead,
   TableRow,
-  TextField,
   Typography,
   CircularProgress,
   IconButton,
@@ -21,17 +20,15 @@ import {
   useMediaQuery,
   useTheme,
 } from "@mui/material";
-import AddIcon from "@mui/icons-material/AddOutlined";
 import EditIcon from "@mui/icons-material/EditOutlined";
 import VisibilityOffIcon from "@mui/icons-material/VisibilityOffOutlined";
 import VisibilityIcon from "@mui/icons-material/VisibilityOutlined";
-import FilterListIcon from "@mui/icons-material/FilterListOutlined";
-import SortIcon from "@mui/icons-material/SortOutlined";
 import PeopleOutlined from "@mui/icons-material/PeopleOutlined";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { apiUsuarios } from "../services/api";
 import { UserFormDialog, FiltroUsuariosDialog, OrdenarUsuariosDialog } from "../components/UserManagement";
-import type { UsuarioSortField, UsuarioSortDirection, UsuarioSortConfig } from "../components/UserManagement/OrdenarUsuariosDialog";
+import type { UsuarioSortField, UsuarioSortDirection } from "../components/UserManagement/OrdenarUsuariosDialog";
+import { TablaHeader } from "../components/TablaHeader";
 import { PaginationControls } from "../components/GestionRecursos/PaginationControls";
 import { useSnackbar } from "../hooks/useSnackbar";
 import type { UsuarioAdmin, CreateUsuarioPayload } from "../types";
@@ -352,77 +349,27 @@ export function GestionUsuarios() {
         </Box>
       </Box>
 
-      <Box sx={{ display: "flex", gap: 2, mb: 2, flexWrap: "wrap", alignItems: "center", justifyContent: "space-between" }}>
-        <TextField
-          placeholder="Buscar por nombre, apellido o email..."
-          size="small"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          sx={{ flex: { xs: "1 1 100%", sm: "0 1 320px" }, '& .MuiOutlinedInput-root fieldset': { borderColor: 'grey.300' }, '& .MuiOutlinedInput-root:hover fieldset': { borderColor: 'grey.400' }, '& .MuiOutlinedInput-root.Mui-focused fieldset': { borderColor: 'primary.main' }, '& .MuiOutlinedInput-input': { color: 'grey.700' } }}
-        />
-        <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
-          <Button
-            variant="outlined"
-            startIcon={<AddIcon />}
-            onClick={() => { setEditUser(null); setFormOpen(true); }}
-            sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'primary.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' }, textTransform: "none" }}
-          >
-            Crear Usuario
-          </Button>
-          <Button
-            variant="outlined"
-            startIcon={<FilterListIcon />}
-            onClick={handleAbrirFiltros}
-            sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: hayFiltrosActivos ? 'primary.main' : 'grey.700', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' }, textTransform: "none" }}
-          >
-            Filtrar
-          </Button>
-          <Button
-            variant="outlined"
-            startIcon={<SortIcon />}
-            onClick={handleAbrirSort}
-            sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: haySortActivo ? 'primary.main' : 'grey.700', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' }, textTransform: "none" }}
-          >
-            Ordenar
-          </Button>
-        </Box>
-      </Box>
-
-      {(hayFiltrosActivos || haySortActivo) && (
-        <Box sx={{ mb: 2, display: "flex", gap: 1, flexWrap: "wrap" }}>
-          {filtroRol && (
-            <Chip
-              label={`Rol: ${filtroRol}`}
-              color="primary"
-              variant="outlined"
-              onDelete={() => setFiltroRol("")}
-              size="small"
-              sx={{ fontWeight: 600, borderRadius: 1.5 }}
-            />
-          )}
-          {filtroEstado && (
-            <Chip
-              label={`Estado: ${filtroEstado === "activo" ? "Activo" : "Inactivo"}`}
-              color="primary"
-              variant="outlined"
-              onDelete={() => setFiltroEstado("")}
-              size="small"
-              sx={{ fontWeight: 600, borderRadius: 1.5 }}
-            />
-          )}
-          {haySortActivo && (
-            <Chip
-              label={`Orden: ${fieldLabels[sortField]} ${sortDirection === "asc" ? "↑" : "↓"}`}
-              color="secondary"
-              variant="outlined"
-              onDelete={() => { setSortField("creadoEn"); setSortDirection("asc"); }}
-              size="small"
-              sx={{ fontWeight: 600, borderRadius: 1.5 }}
-            />
-          )}
-          <Chip label="Limpiar todo" onClick={handleLimpiarTodo} size="small" sx={{ fontWeight: 600, borderRadius: 1.5 }} />
-        </Box>
-      )}
+      <TablaHeader
+        busqueda={search}
+        onBusquedaChange={setSearch}
+        placeholder="Buscar por nombre, apellido o email..."
+        hayFiltrosActivos={hayFiltrosActivos}
+        haySortActivo={haySortActivo}
+        cantidadFiltros={(filtroRol ? 1 : 0) + (filtroEstado ? 1 : 0)}
+        mostrarFiltrar
+        mostrarOrdenar
+        mostrarCrear
+        crearLabel="Crear Usuario"
+        onCreateClick={() => { setEditUser(null); setFormOpen(true); }}
+        onAbrirFiltros={handleAbrirFiltros}
+        onAbrirSort={handleAbrirSort}
+        filtrosChips={[
+          ...(filtroRol ? [{ label: `Rol: ${filtroRol}`, onDelete: () => setFiltroRol("") }] : []),
+          ...(filtroEstado ? [{ label: `Estado: ${filtroEstado === "activo" ? "Activo" : "Inactivo"}`, onDelete: () => setFiltroEstado("") }] : []),
+        ]}
+        sortChip={haySortActivo ? { label: `Orden: ${fieldLabels[sortField]} ${sortDirection === "asc" ? "↑" : "↓"}`, onDelete: () => { setSortField("creadoEn"); setSortDirection("asc"); } } : null}
+        onLimpiarTodo={handleLimpiarTodo}
+      />
 
       {!isMobile && desktopTable}
       {isMobile && mobileCards}
@@ -450,13 +397,12 @@ export function GestionUsuarios() {
       />
 
       <OrdenarUsuariosDialog
-        key={`sort-${sortField}-${sortDirection}`}
         open={sortModalOpen}
         onClose={() => { (document.activeElement as HTMLElement | null)?.blur(); setSortModalOpen(false); }}
-        onApply={(config: UsuarioSortConfig) => { setSortField(config.field); setSortDirection(config.direction); setSortModalOpen(false); }}
+        field={sortField}
+        direction={sortDirection}
+        onChange={(field, direction) => { setSortField(field); setSortDirection(direction); }}
         onClear={() => { setSortField("creadoEn"); setSortDirection("asc"); }}
-        initialField={sortField}
-        initialDirection={sortDirection}
         lastActiveElementRef={lastActiveRef}
       />
 

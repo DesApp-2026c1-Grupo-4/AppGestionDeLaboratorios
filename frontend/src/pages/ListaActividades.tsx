@@ -1,6 +1,7 @@
 import {
   Box,
   Button,
+  Checkbox,
   Chip,
   CircularProgress,
   Container,
@@ -9,37 +10,32 @@ import {
   DialogContent,
   DialogContentText,
   DialogTitle,
-  FormControl,
   IconButton,
-  InputAdornment,
-  InputLabel,
-  MenuItem,
   Paper,
-  Select,
   Table,
   TableBody,
   TableCell,
   TableContainer,
   TableHead,
   TableRow,
-  TextField,
   Tooltip,
   Typography,
   useMediaQuery,
   useTheme,
 } from "@mui/material";
 import {
-  AddOutlined,
   BiotechOutlined,
   DeleteOutlined,
   EditOutlined,
   FilterListOutlined,
-  SearchOutlined,
   SortOutlined,
 } from "@mui/icons-material";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { apiActividades, apiLaboratorios } from "../services/api";
+import { FiltroDialog } from "../components/FiltroDialog";
+import { SortDialog } from "../components/SortDialog";
+import { TablaHeader } from "../components/TablaHeader";
 import { PaginationControls } from "../components/GestionRecursos/PaginationControls";
 import { useSnackbar } from "../hooks/useSnackbar";
 import type { Actividad } from "../types";
@@ -71,7 +67,6 @@ export function ListaActividades() {
 
   const [sortOpen, setSortOpen] = useState(false);
   const [sortConfig, setSortConfig] = useState<SortConfig>({ field: "nombre", direction: "asc" });
-  const [sortTmp, setSortTmp] = useState<SortConfig>({ field: "nombre", direction: "asc" });
 
   const isMobile = useMediaQuery(useTheme().breakpoints.down("sm"));
 
@@ -177,91 +172,27 @@ export function ListaActividades() {
           </Box>
         </Box>
 
-        <Box sx={{ display: "flex", gap: 2, mb: 2, flexWrap: "wrap", alignItems: "center", justifyContent: "space-between" }}>
-          <TextField
-            placeholder="Buscar por nombre..."
-            size="small"
-            value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
-            sx={{ flex: { xs: "1 1 100%", sm: "0 1 320px" }, '& .MuiOutlinedInput-root fieldset': { borderColor: 'grey.300' }, '& .MuiOutlinedInput-root:hover fieldset': { borderColor: 'grey.400' }, '& .MuiOutlinedInput-root.Mui-focused fieldset': { borderColor: 'primary.main' }, '& .MuiOutlinedInput-input': { color: 'grey.700' } }}
-            slotProps={{
-              input: {
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <SearchOutlined fontSize="small" color="action" />
-                  </InputAdornment>
-                ),
-              },
-            }}
-          />
-          <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
-            <Button
-              variant="outlined"
-              startIcon={<AddOutlined />}
-              onClick={() => navigate("/actividades/nueva")}
-              sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'primary.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' }, textTransform: "none" }}
-            >
-              Nueva Actividad
-            </Button>
-            <Button
-              variant="outlined"
-              startIcon={<FilterListOutlined />}
-              onClick={() => { setFilterOpen(true); setFiltroLabTmp(filtroLab); }}
-              sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: hayFiltrosActivos ? 'primary.main' : 'grey.700', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' }, textTransform: "none" }}
-            >
-              Filtrar
-            </Button>
-            <Button
-              variant="outlined"
-              startIcon={<SortOutlined />}
-              onClick={() => { setSortOpen(true); setSortTmp(sortConfig); }}
-              sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: haySortActivo ? 'primary.main' : 'grey.700', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' }, textTransform: "none" }}
-            >
-              Ordenar
-            </Button>
-          </Box>
-        </Box>
-
-        {(hayFiltrosActivos || haySortActivo) && (
-          <Box sx={{ mb: 2, display: "flex", gap: 1, flexWrap: "wrap" }}>
-            {busqueda && (
-              <Chip
-                label={`Búsqueda: "${busqueda}"`}
-                variant="outlined"
-                color="primary"
-                size="small"
-                onDelete={() => { setBusqueda(""); setPage(1); }}
-                sx={{ fontWeight: 600, borderRadius: 1.5 }}
-              />
-            )}
-            {filtroLab && (
-              <Chip
-                label={`Laboratorio: ${laboratorios.find((l) => l.id === filtroLab)?.nombre ?? ""}`}
-                variant="outlined"
-                color="primary"
-                size="small"
-                onDelete={() => { setFiltroLab(""); setPage(1); }}
-                sx={{ fontWeight: 600, borderRadius: 1.5 }}
-              />
-            )}
-            {haySortActivo && (
-              <Chip
-                label={`Orden: ${sortConfig.field === "nombre" ? "Nombre" : sortConfig.field === "laboratorio" ? "Laboratorio" : "Recursos"} ${sortConfig.direction === "asc" ? "↑" : "↓"}`}
-                variant="outlined"
-                color="secondary"
-                size="small"
-                onDelete={() => setSortConfig({ field: "nombre", direction: "asc" })}
-                sx={{ fontWeight: 600, borderRadius: 1.5 }}
-              />
-            )}
-            <Chip
-              label="Limpiar todo"
-              size="small"
-              onClick={handleClearAll}
-              sx={{ fontWeight: 600, borderRadius: 1.5 }}
-            />
-          </Box>
-        )}
+        <TablaHeader
+          busqueda={busqueda}
+          onBusquedaChange={setBusqueda}
+          placeholder="Buscar por nombre..."
+          hayFiltrosActivos={hayFiltrosActivos}
+          haySortActivo={haySortActivo}
+          cantidadFiltros={(busqueda ? 1 : 0) + (filtroLab ? 1 : 0)}
+          mostrarFiltrar
+          mostrarOrdenar
+          mostrarCrear
+          crearLabel="Nueva Actividad"
+          onCreateClick={() => navigate("/actividades/nueva")}
+          onAbrirFiltros={() => { setFilterOpen(true); setFiltroLabTmp(filtroLab); }}
+          onAbrirSort={() => { setSortOpen(true); }}
+          filtrosChips={[
+            ...(busqueda ? [{ label: `Búsqueda: "${busqueda}"`, onDelete: () => { setBusqueda(""); setPage(1); } }] : []),
+            ...(filtroLab ? [{ label: `Laboratorio: ${laboratorios.find((l) => l.id === filtroLab)?.nombre ?? ""}`, onDelete: () => { setFiltroLab(""); setPage(1); } }] : []),
+          ]}
+          sortChip={haySortActivo ? { label: `Orden: ${sortConfig.field === "nombre" ? "Nombre" : sortConfig.field === "laboratorio" ? "Laboratorio" : "Recursos"} ${sortConfig.direction === "asc" ? "↑" : "↓"}`, onDelete: () => setSortConfig({ field: "nombre", direction: "asc" })} : null}
+          onLimpiarTodo={handleClearAll}
+        />
 
         {loading ? (
           <Box sx={{ display: "flex", justifyContent: "center", py: 4 }}>
@@ -395,85 +326,57 @@ export function ListaActividades() {
         </DialogActions>
       </Dialog>
 
-      <Dialog open={filterOpen} onClose={() => setFilterOpen(false)}>
-        <DialogTitle sx={{ fontWeight: 700 }}>Filtrar actividades</DialogTitle>
-        <DialogContent sx={{ minWidth: 300 }}>
-          <FormControl fullWidth sx={{ mt: 1 }}>
-            <InputLabel>Laboratorio</InputLabel>
-            <Select
-              value={filtroLabTmp}
-              label="Laboratorio"
-              onChange={(e) => setFiltroLabTmp(e.target.value as number | "")}
-            >
-              <MenuItem value="">Todos</MenuItem>
-              {laboratorios.map((l) => (
-                <MenuItem key={l.id} value={l.id}>{l.nombre}</MenuItem>
-              ))}
-            </Select>
-          </FormControl>
-        </DialogContent>
-        <DialogActions sx={{ px: 3, py: 2, flexDirection: { xs: "column", sm: "row" }, gap: 1, justifyContent: "center", '& > :not(:first-of-type)': { ml: 0 } }}>
-          <Button
-            onClick={() => setFilterOpen(false)}
+      <FiltroDialog
+        open={filterOpen}
+        onClose={() => setFilterOpen(false)}
+        titulo="Filtrar actividades"
+        icono={<FilterListOutlined color="primary" aria-hidden="true" />}
+        onAplicar={() => { setFiltroLab(filtroLabTmp); setPage(1); setFilterOpen(false); }}
+        textoAplicar="Aplicar"
+      >
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+          Filtrar por laboratorio
+        </Typography>
+        {laboratorios.map((l) => (
+          <Paper
+            key={l.id}
             variant="outlined"
-            sx={{ flex: { sm: 1 }, width: { xs: '100%' }, fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'error.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}
+            sx={{
+              p: 1,
+              mb: 1,
+              cursor: "pointer",
+              borderRadius: 1.5,
+              border: "1px solid",
+              borderColor: filtroLabTmp === l.id ? "primary.main" : "divider",
+              "&:hover": { borderColor: "primary.main", bgcolor: "action.hover" },
+            }}
+            onClick={() => setFiltroLabTmp(l.id)}
           >
-            Cancelar
-          </Button>
-          <Button
-            onClick={() => { setFiltroLab(filtroLabTmp); setPage(1); setFilterOpen(false); }}
-            variant="outlined"
-            sx={{ flex: { sm: 1 }, width: { xs: '100%' }, fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'primary.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}
-          >
-            Aplicar
-          </Button>
-        </DialogActions>
-      </Dialog>
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1, pointerEvents: "none" }}>
+              <Checkbox checked={filtroLabTmp === l.id} size="small" sx={{ p: 0, flexShrink: 0 }} />
+              <Typography variant="body2" sx={{ fontSize: "0.85rem", fontWeight: 500 }}>
+                {l.nombre}
+              </Typography>
+            </Box>
+          </Paper>
+        ))}
+      </FiltroDialog>
 
-      <Dialog open={sortOpen} onClose={() => setSortOpen(false)}>
-        <DialogTitle sx={{ fontWeight: 700 }}>Ordenar actividades</DialogTitle>
-        <DialogContent sx={{ minWidth: 300 }}>
-          <FormControl fullWidth sx={{ mt: 1 }}>
-            <InputLabel>Campo</InputLabel>
-            <Select
-              value={sortTmp.field}
-              label="Campo"
-              onChange={(e) => setSortTmp({ ...sortTmp, field: e.target.value as SortField })}
-            >
-              <MenuItem value="nombre">Nombre</MenuItem>
-              <MenuItem value="laboratorio">Laboratorio</MenuItem>
-              <MenuItem value="recursos">Cantidad de Recursos</MenuItem>
-            </Select>
-          </FormControl>
-          <FormControl fullWidth sx={{ mt: 2 }}>
-            <InputLabel>Dirección</InputLabel>
-            <Select
-              value={sortTmp.direction}
-              label="Dirección"
-              onChange={(e) => setSortTmp({ ...sortTmp, direction: e.target.value as SortDirection })}
-            >
-              <MenuItem value="asc">Ascendente</MenuItem>
-              <MenuItem value="desc">Descendente</MenuItem>
-            </Select>
-          </FormControl>
-        </DialogContent>
-        <DialogActions sx={{ px: 3, py: 2, flexDirection: { xs: "column", sm: "row" }, gap: 1, justifyContent: "center", '& > :not(:first-of-type)': { ml: 0 } }}>
-          <Button
-            onClick={() => setSortOpen(false)}
-            variant="outlined"
-            sx={{ flex: { sm: 1 }, width: { xs: '100%' }, fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'error.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}
-          >
-            Cancelar
-          </Button>
-          <Button
-            onClick={() => { setSortConfig(sortTmp); setPage(1); setSortOpen(false); }}
-            variant="outlined"
-            sx={{ flex: { sm: 1 }, width: { xs: '100%' }, fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'primary.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}
-          >
-            Aplicar
-          </Button>
-        </DialogActions>
-      </Dialog>
+      <SortDialog
+        open={sortOpen}
+        onClose={() => setSortOpen(false)}
+        titulo="Ordenar actividades"
+        icono={<SortOutlined color="primary" aria-hidden="true" />}
+        options={[
+          { field: "nombre", label: "Nombre" },
+          { field: "laboratorio", label: "Laboratorio" },
+          { field: "recursos", label: "Cantidad de Recursos" },
+        ]}
+        value={sortConfig.field}
+        direction={sortConfig.direction}
+        onChange={(field, direction) => { setSortConfig({ field: field as SortField, direction: direction as SortDirection }); setPage(1); }}
+        onClear={() => { setSortConfig({ field: "nombre", direction: "asc" }); setPage(1); }}
+      />
     </Box>
   );
 }
