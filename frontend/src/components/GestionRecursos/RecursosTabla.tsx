@@ -121,18 +121,15 @@ export function RecursosTabla({ tipoId, recursos, stock, edificios = [], onCrear
       }
       return true;
     }).sort((a, b) => {
-      let cmp = 0;
       switch (sortBy) {
-        case "nombre": cmp = a.nombre.localeCompare(b.nombre); break;
+        case "nombre": return sortDirection === "asc" ? a.nombre.localeCompare(b.nombre) : b.nombre.localeCompare(a.nombre);
         case "stock": {
           const stockA = stock.filter(s => s.recurso_id === a.id).reduce((sum, s) => sum + Number(s.cantidad_actual), 0);
           const stockB = stock.filter(s => s.recurso_id === b.id).reduce((sum, s) => sum + Number(s.cantidad_actual), 0);
-          cmp = stockA - stockB;
-          break;
+          return sortDirection === "asc" ? stockA - stockB : stockB - stockA;
         }
-        default: cmp = a.nombre.localeCompare(b.nombre);
+        default: return sortDirection === "asc" ? a.nombre.localeCompare(b.nombre) : b.nombre.localeCompare(a.nombre);
       }
-      return sortDirection === "asc" ? cmp : -cmp;
     });
   }, [recursos, tipoId, busqueda, filtroPrep, filtroReutilizable, sortBy, sortDirection, stock]);
 

@@ -18,7 +18,6 @@ import {
   IconButton,
   Tooltip,
   useMediaQuery,
-  useTheme,
 } from "@mui/material";
 import EditIcon from "@mui/icons-material/EditOutlined";
 import VisibilityOffIcon from "@mui/icons-material/VisibilityOffOutlined";

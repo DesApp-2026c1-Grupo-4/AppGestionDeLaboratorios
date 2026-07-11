@@ -194,7 +194,9 @@ export class EquipoService {
       throw new NotFoundException(`Equipo con ID ${equipoId} no encontrado`);
     }
     if (equipo.estado !== EstadoEquipo.FUERA_SERVICIO) {
-      throw new BadRequestException('El equipo no está en estado fuera de servicio');
+      throw new BadRequestException(
+        'El equipo no está en estado fuera de servicio',
+      );
     }
 
     equipo.estado = EstadoEquipo.DISPONIBLE;

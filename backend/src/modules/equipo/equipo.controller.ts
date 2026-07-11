@@ -200,7 +200,8 @@ export class EquipoController {
 
   @Patch(':id/arreglar')
   @ApiOperation({
-    summary: 'Arreglar un equipo fuera de servicio: pasa a disponible y restablece usos',
+    summary:
+      'Arreglar un equipo fuera de servicio: pasa a disponible y restablece usos',
   })
   @ApiParam({ name: 'id', description: 'ID del equipo', type: Number })
   @ApiResponse({
@@ -212,13 +213,20 @@ export class EquipoController {
         id: 1,
         estado: 'disponible',
         usosRestantes: 10,
-        recurso: { id: 1, nombre: 'Microscopio', tipo: { id: 1, nombre: 'equipo' } },
+        recurso: {
+          id: 1,
+          nombre: 'Microscopio',
+          tipo: { id: 1, nombre: 'equipo' },
+        },
         laboratorio: { id: 1, nombre: 'Laboratorio de Química 1' },
       },
     },
   })
   @ApiResponse({ status: 404, description: 'Equipo no encontrado' })
-  @ApiResponse({ status: 400, description: 'El equipo no está en estado fuera de servicio' })
+  @ApiResponse({
+    status: 400,
+    description: 'El equipo no está en estado fuera de servicio',
+  })
   arreglarEquipo(@Param('id') id: string) {
     return this.equipoService.arreglarEquipo(+id);
   }

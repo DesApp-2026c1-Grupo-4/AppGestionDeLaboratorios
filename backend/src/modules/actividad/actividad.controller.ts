@@ -1,4 +1,14 @@
-import { Controller, Get, Post, Put, Delete, Param, Body, HttpCode, HttpStatus } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Put,
+  Delete,
+  Param,
+  Body,
+  HttpCode,
+  HttpStatus,
+} from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBody } from '@nestjs/swagger';
 import { ActividadService } from './actividad.service';
 import { Actividad } from './actividad.entity';
@@ -11,16 +21,24 @@ export class ActividadController {
   constructor(private actividadService: ActividadService) {}
 
   @Get()
-  @ApiOperation({ summary: 'Obtener todas las actividades predefinidas con sus recursos' })
+  @ApiOperation({
+    summary: 'Obtener todas las actividades predefinidas con sus recursos',
+  })
   async findAll(): Promise<Actividad[]> {
     return this.actividadService.findAll();
   }
 
   @Get('recursos-por-edificio/:edificioId')
-  @ApiOperation({ summary: 'Obtener recursos disponibles en un edificio, divididos por tipo' })
+  @ApiOperation({
+    summary: 'Obtener recursos disponibles en un edificio, divididos por tipo',
+  })
   async getRecursosPorEdificio(
     @Param('edificioId') edificioId: string,
-  ): Promise<{ equipos: Recurso[]; materiales: Recurso[]; reactivos: Recurso[] }> {
+  ): Promise<{
+    equipos: Recurso[];
+    materiales: Recurso[];
+    reactivos: Recurso[];
+  }> {
     return this.actividadService.getRecursosPorEdificio(+edificioId);
   }
 
@@ -44,7 +62,10 @@ export class ActividadController {
   @ApiOperation({ summary: 'Actualizar una actividad existente' })
   @ApiResponse({ status: 200, description: 'Actividad actualizada' })
   @ApiResponse({ status: 404, description: 'Actividad no encontrada' })
-  async update(@Param('id') id: string, @Body() dto: UpdateActividadDto): Promise<Actividad> {
+  async update(
+    @Param('id') id: string,
+    @Body() dto: UpdateActividadDto,
+  ): Promise<Actividad> {
     return this.actividadService.update(+id, dto);
   }
 

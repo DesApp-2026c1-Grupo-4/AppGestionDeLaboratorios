@@ -1,5 +1,12 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsString, IsOptional, IsNumber, IsArray, ValidateNested, Min } from 'class-validator';
+import {
+  IsString,
+  IsOptional,
+  IsNumber,
+  IsArray,
+  ValidateNested,
+  Min,
+} from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class ActividadRecursoDto {
@@ -7,7 +14,9 @@ export class ActividadRecursoDto {
   @IsNumber()
   recursoId!: number;
 
-  @ApiProperty({ description: 'ID del tipo (1=equipo, 2=material, 3=reactivo)' })
+  @ApiProperty({
+    description: 'ID del tipo (1=equipo, 2=material, 3=reactivo)',
+  })
   @IsNumber()
   tipoId!: number;
 
@@ -18,7 +27,10 @@ export class ActividadRecursoDto {
 }
 
 export class CreateActividadDto {
-  @ApiProperty({ description: 'Nombre de la actividad', example: 'Microscopía de Células' })
+  @ApiProperty({
+    description: 'Nombre de la actividad',
+    example: 'Microscopía de Células',
+  })
   @IsString()
   nombre!: string;
 
@@ -31,7 +43,10 @@ export class CreateActividadDto {
   @IsNumber()
   laboratorioId!: number;
 
-  @ApiProperty({ description: 'Recursos asociados', type: [ActividadRecursoDto] })
+  @ApiProperty({
+    description: 'Recursos asociados',
+    type: [ActividadRecursoDto],
+  })
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => ActividadRecursoDto)
@@ -53,7 +68,9 @@ export class UpdateActividadDto {
   @IsNumber()
   laboratorioId!: number;
 
-  @ApiPropertyOptional({ description: 'Recursos asociados (reemplaza los existentes)' })
+  @ApiPropertyOptional({
+    description: 'Recursos asociados (reemplaza los existentes)',
+  })
   @IsOptional()
   @IsArray()
   @ValidateNested({ each: true })

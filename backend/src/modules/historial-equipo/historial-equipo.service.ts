@@ -168,9 +168,7 @@ export class HistorialEquipoService {
 
   async findByPedido(pedidoId: number): Promise<EquipoHistorial[]> {
     const registros = await this.historialRepository.find({
-      where: [
-        { pedidoId },
-      ],
+      where: [{ pedidoId }],
       relations: ['equipo', 'equipo.recurso'],
       order: { createdAt: 'DESC' },
     });
@@ -193,8 +191,7 @@ export class HistorialEquipoService {
       });
       registros.push(...arreglos);
       registros.sort(
-        (a, b) =>
-          (b.createdAt?.getTime() || 0) - (a.createdAt?.getTime() || 0),
+        (a, b) => (b.createdAt?.getTime() || 0) - (a.createdAt?.getTime() || 0),
       );
     }
 

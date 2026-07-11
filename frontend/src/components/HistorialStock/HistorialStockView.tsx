@@ -222,9 +222,10 @@ export function HistorialStockPorEdificio({
   perEdificioStats: PerEdificioStats[];
   unidad: string;
 }) {
-  if (perEdificioStats.length === 0) return null;
   const theme = useTheme();
   const isDesktop = useMediaQuery(theme.breakpoints.up(800));
+
+  if (perEdificioStats.length === 0) return null;
 
   return (
     <Paper variant="outlined" sx={{ p: 0, borderRadius: 2, mb: 3, borderColor: 'grey.300', overflow: 'hidden' }}>

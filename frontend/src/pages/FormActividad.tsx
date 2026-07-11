@@ -84,6 +84,7 @@ export function FormActividad() {
     handleSubmit,
     reset,
     watch,
+    getValues,
     formState: { errors },
   } = useForm<FormActividadValues>({
     defaultValues: {
@@ -92,6 +93,7 @@ export function FormActividad() {
     },
   });
 
+  // eslint-disable-next-line react-hooks/incompatible-library
   const laboratorioId = watch("laboratorioId");
 
   const { fields: equiposFields, append: appendEquipo, remove: removeEquipo, replace: replaceEquipo } =
@@ -136,9 +138,9 @@ export function FormActividad() {
           ...data.materiales.map((r) => r.id),
           ...data.reactivos.map((r) => r.id),
         ]);
-        const currentEquipos: ActividadRecursoFormItem[] = watch("equipos") ?? [];
-        const currentMateriales: ActividadRecursoFormItem[] = watch("materiales") ?? [];
-        const currentReactivos: ActividadRecursoFormItem[] = watch("reactivos") ?? [];
+        const currentEquipos: ActividadRecursoFormItem[] = getValues("equipos") ?? [];
+        const currentMateriales: ActividadRecursoFormItem[] = getValues("materiales") ?? [];
+        const currentReactivos: ActividadRecursoFormItem[] = getValues("reactivos") ?? [];
         const keepEquipos = currentEquipos.filter((f) => nuevosIds.has(f.recursoId));
         const keepMateriales = currentMateriales.filter((f) => nuevosIds.has(f.recursoId));
         const keepReactivos = currentReactivos.filter((f) => nuevosIds.has(f.recursoId));
@@ -158,7 +160,7 @@ export function FormActividad() {
         if (mounted) setCargandoRecursos(false);
       });
     return () => { mounted = false; };
-  }, [laboratorioSeleccionado]);
+  }, [laboratorioSeleccionado, getValues, replaceEquipo, replaceMaterial, replaceReactivo, mostrarSnackbar]);
 
   useEffect(() => {
     let mounted = true;

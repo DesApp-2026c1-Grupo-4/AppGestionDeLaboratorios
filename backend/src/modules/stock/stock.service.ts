@@ -788,7 +788,7 @@ export class StockService {
       .createQueryBuilder('stock')
       .where('stock.edificioId = :edificioId', { edificioId })
       .select('DISTINCT stock.recursoId', 'recursoId')
-      .getRawMany();
+      .getRawMany<{ recursoId: string }>();
     return stocks.map((s) => Number(s.recursoId));
   }
 

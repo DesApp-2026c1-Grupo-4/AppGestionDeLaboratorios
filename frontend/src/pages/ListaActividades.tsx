@@ -21,7 +21,6 @@ import {
   Tooltip,
   Typography,
   useMediaQuery,
-  useTheme,
 } from "@mui/material";
 import {
   BiotechOutlined,

@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, IsNull } from 'typeorm';
 import { Actividad } from './actividad.entity';
@@ -22,9 +22,13 @@ export class ActividadService {
     private stockService: StockService,
   ) {}
 
-  private async validarRecursosExisten(recursos: { recursoId: number }[]): Promise<void> {
+  private async validarRecursosExisten(
+    recursos: { recursoId: number }[],
+  ): Promise<void> {
     for (const r of recursos) {
-      const recurso = await this.recursoRepository.findOne({ where: { id: r.recursoId } });
+      const recurso = await this.recursoRepository.findOne({
+        where: { id: r.recursoId },
+      });
       if (!recurso) {
         throw new NotFoundException(`Recurso ID ${r.recursoId} no encontrado`);
       }
@@ -54,7 +58,7 @@ export class ActividadService {
       nombre: data.nombre,
       descripcion: data.descripcion,
       laboratorioId: data.laboratorioId,
-      recursos: data.recursos.map(r => ({
+      recursos: data.recursos.map((r) => ({
         recursoId: r.recursoId,
         tipoId: r.tipoId,
         cantidad: r.cantidad,
@@ -69,15 +73,16 @@ export class ActividadService {
     }
     const actividad = await this.findOne(id);
     if (data.nombre !== undefined) actividad.nombre = data.nombre;
-    if (data.descripcion !== undefined) actividad.descripcion = data.descripcion;
+    if (data.descripcion !== undefined)
+      actividad.descripcion = data.descripcion;
     actividad.laboratorioId = data.laboratorioId;
-    (actividad as any).laboratorio = undefined;
+    actividad.laboratorio = undefined;
 
     if (data.recursos !== undefined) {
       if (actividad.recursos?.length) {
         await this.actividadRecursoRepository.remove(actividad.recursos);
       }
-      actividad.recursos = data.recursos.map(r => ({
+      actividad.recursos = data.recursos.map((r) => ({
         recursoId: r.recursoId,
         tipoId: r.tipoId,
         cantidad: r.cantidad,
@@ -96,21 +101,22 @@ export class ActividadService {
     materiales: Recurso[];
     reactivos: Recurso[];
   }> {
-    const [equipoRecursoIdsEdificio, equipoRecursoIdsMovibles] = await Promise.all([
-      this.equipoRepository
-        .createQueryBuilder('eq')
-        .innerJoin('eq.laboratorio', 'lab')
-        .where('lab.edificioId = :edificioId', { edificioId })
-        .select('DISTINCT eq.recursoId', 'recursoId')
-        .getRawMany()
-        .then((rows) => rows.map((r) => Number(r.recursoId))),
-      this.equipoRepository
-        .createQueryBuilder('eq')
-        .where('eq.esMovible = :movible', { movible: true })
-        .select('DISTINCT eq.recursoId', 'recursoId')
-        .getRawMany()
-        .then((rows) => rows.map((r) => Number(r.recursoId))),
-    ]);
+    const [equipoRecursoIdsEdificio, equipoRecursoIdsMovibles] =
+      await Promise.all([
+        this.equipoRepository
+          .createQueryBuilder('eq')
+          .innerJoin('eq.laboratorio', 'lab')
+          .where('lab.edificioId = :edificioId', { edificioId })
+          .select('DISTINCT eq.recursoId', 'recursoId')
+          .getRawMany<{ recursoId: string }>()
+          .then((rows) => rows.map((r) => Number(r.recursoId))),
+        this.equipoRepository
+          .createQueryBuilder('eq')
+          .where('eq.esMovible = :movible', { movible: true })
+          .select('DISTINCT eq.recursoId', 'recursoId')
+          .getRawMany<{ recursoId: string }>()
+          .then((rows) => rows.map((r) => Number(r.recursoId))),
+      ]);
 
     const allRecursos = await this.recursoRepository.find({
       where: { deletedAt: IsNull() },
@@ -126,12 +132,8 @@ export class ActividadService {
       equipos: allRecursos.filter(
         (r) => r.tipo?.nombre === 'equipo' && equipoIdsSet.has(r.id),
       ),
-      materiales: allRecursos.filter(
-        (r) => r.tipo?.nombre === 'material',
-      ),
-      reactivos: allRecursos.filter(
-        (r) => r.tipo?.nombre === 'reactivo',
-      ),
+      materiales: allRecursos.filter((r) => r.tipo?.nombre === 'material'),
+      reactivos: allRecursos.filter((r) => r.tipo?.nombre === 'reactivo'),
     };
   }
 }

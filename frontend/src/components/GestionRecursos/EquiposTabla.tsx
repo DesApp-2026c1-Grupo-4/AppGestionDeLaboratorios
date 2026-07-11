@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { BuildCircleOutlined, DeleteOutlined, EditOutlined, HistoryOutlined, CloseOutlined, FilterListOutlined, SortOutlined } from "@mui/icons-material";
-import { Box, Button, Chip, Dialog, DialogTitle, DialogContent, DialogActions, Checkbox, FormLabel, Grid, Divider, IconButton, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tooltip, Typography, useMediaQuery, useTheme } from "@mui/material";
+import { Box, Button, Chip, Dialog, DialogTitle, DialogContent, DialogActions, Checkbox, FormLabel, Grid, Divider, IconButton, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tooltip, Typography, useMediaQuery } from "@mui/material";
 import type { EquipoDetallado, Edificio } from "../../types";
 import type { Equipo, Recurso, Laboratorio } from "../../utils/transformaciones";
 import { EquipoDialog } from "./EquipoDialog";
@@ -81,12 +81,12 @@ export function EquiposTabla({ equiposDetallados, recursos, laboratorios, edific
   const hayFiltrosActivos = filtrosEstado.length > 0 || filtrosLaboratorio.length > 0 || filtroMovible.length > 0;
   const haySortActivo = sortBy !== "recurso.nombre" || sortDirection !== "asc";
 
-  const sortOptions = [
+  const sortOptions = useMemo(() => [
     { field: "recurso.nombre", label: "Tipo" },
     { field: "estado", label: "Estado" },
     { field: "laboratorio", label: "Laboratorio" },
     { field: "usos", label: "Usos restantes" },
-  ];
+  ], []);
 
   const filtrados = useMemo(() => {
     return equiposDetallados.filter(eq => {

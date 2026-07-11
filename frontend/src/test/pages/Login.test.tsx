@@ -177,7 +177,7 @@ describe("Login page", () => {
 
   it("muestra loading durante login", async () => {
     const user = userEvent.setup();
-    let resolveLogin: () => void;
+    let resolveLogin: (value: unknown) => void;
     const loginPromise = new Promise((resolve) => { resolveLogin = resolve; });
     vi.mocked(login).mockReturnValue(loginPromise as any);
 
@@ -192,7 +192,7 @@ describe("Login page", () => {
     expect(submitButton).toBeDisabled();
     expect(screen.getByRole("progressbar")).toBeInTheDocument();
 
-    resolveLogin!();
+    resolveLogin!(undefined);
     await waitFor(() => {
       expect(submitButton).not.toBeDisabled();
     });

@@ -74,11 +74,11 @@ export function LaboratoriosTabla({ laboratorios, edificios, onCrear, onEditar, 
   const hayFiltrosActivos = filtrosEdificio.length > 0;
   const haySortActivo = sortBy !== "nombre" || sortDirection !== "asc";
 
-  const sortOptions = [
+  const sortOptions = useMemo(() => [
     { field: "nombre", label: "Nombre" },
     { field: "edificio", label: "Edificio" },
     { field: "capacidad", label: "Capacidad" },
-  ];
+  ], []);
 
   const filtrosChips = useMemo(() => {
     return filtrosEdificio.map(edId => {

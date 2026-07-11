@@ -1,13 +1,9 @@
 import { useState, useMemo } from "react";
 import {
   Box,
-  Card,
-  CardContent,
   Chip,
-  Grid,
   IconButton,
   Paper,
-  Stack,
   Table,
   TableBody,
   TableCell,
@@ -63,7 +59,7 @@ export function EquiposMantenimientoTable({
     if (eq.laboratorio?.edificio?.nombre) return eq.laboratorio.edificio.nombre;
     const lab = laboratorios.find((l) => l.id === (eq.laboratorio?.id ?? 0));
     if (!lab) return "Sin edificio";
-    const ed = edificios.find((e) => e.id === (lab as any).edificio_id);
+    const ed = edificios.find((e) => e.id === lab.edificio?.id);
     return ed?.nombre ?? "Sin edificio";
   };
 
