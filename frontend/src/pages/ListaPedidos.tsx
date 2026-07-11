@@ -298,6 +298,7 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
                   <Table size="small">
                     <TableHead>
                       <TableRow sx={{ bgcolor: "white", '& th': { borderBottom: '1px solid', borderBottomColor: 'grey.300' } }}>
+                        <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5 }} align="center">ID</TableCell>
                         {!docenteId && (
                           <TableCell sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5 }} align="center">Profesor</TableCell>
                         )}
@@ -320,6 +321,9 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
                               ...(isMantenimiento && pedido.fecha !== hoyStr && { opacity: 0.45 }),
                             }}
                           >
+                            <TableCell align="center" sx={{ py: 2 }}>
+                              <Typography variant="body2" color="text.secondary">{pedido.id}</Typography>
+                            </TableCell>
                             {!docenteId && (
                               <TableCell align="center" sx={{ py: 2 }}>
                                 <Typography variant="body2" color="grey.500">{pedido.docente?.nombre ?? "—"}</Typography>
@@ -449,12 +453,8 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
                     <Paper key={pedido.id} variant="outlined" sx={{ p: 2, borderRadius: 2, borderColor: 'grey.300', boxShadow: 'none', ...(isMantenimiento && pedido.fecha !== hoyStr && { opacity: 0.45 }) }}>
                       <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 1, mb: 1.25 }}>
                         <Box sx={{ minWidth: 0 }}>
-                          {!docenteId && (
-                            <>
-                              <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>Profesor</Typography>
-                              <Typography variant="body2" sx={{ fontWeight: 700 }}>{pedido.docente?.nombre ?? "—"}</Typography>
-                            </>
-                          )}
+                          <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>ID</Typography>
+                          <Typography variant="body2" sx={{ fontWeight: 700 }}>{pedido.id}</Typography>
                         </Box>
                         <Box sx={{ display: "flex", gap: 0.25, flexShrink: 0 }}>
                           <Tooltip title={isMantenimiento && pedido.fecha !== hoyStr ? "Solo disponible para pedidos de hoy" : "Ver detalle"}>
@@ -534,6 +534,12 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
                       </Box>
 
                       <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1 }}>
+                        {!docenteId && (
+                          <Paper variant="outlined" sx={{ p: 1.25, borderRadius: 1.5, borderColor: 'grey.300', bgcolor: 'grey.50', gridColumn: 'span 2' }}>
+                            <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>Profesor</Typography>
+                            <Typography variant="body2" sx={{ fontWeight: 700, mt: 0.5 }}>{pedido.docente?.nombre ?? "—"}</Typography>
+                          </Paper>
+                        )}
                         <Paper variant="outlined" sx={{ p: 1.25, borderRadius: 1.5, borderColor: 'grey.300', bgcolor: 'grey.50' }}>
                           <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>Fecha</Typography>
                           <Typography variant="body2" sx={{ fontWeight: 700, mt: 0.5 }}>{pedido.fecha ? formatFecha(pedido.fecha) : "—"}</Typography>

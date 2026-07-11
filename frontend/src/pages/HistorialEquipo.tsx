@@ -19,6 +19,8 @@ import {
   TableRow,
   Tooltip,
   Typography,
+  useMediaQuery,
+  useTheme,
 } from "@mui/material";
 import {
   ArrowBackOutlined,
@@ -91,6 +93,9 @@ export function HistorialEquipo() {
   const [filtroDialogOpen, setFiltroDialogOpen] = useState(false);
   const [filtroSeleccionado, setFiltroSeleccionado] = useState("");
   const [descargandoPdf, setDescargandoPdf] = useState(false);
+
+  const theme = useTheme();
+  const isDesktop = useMediaQuery(theme.breakpoints.up(950));
 
   useEffect(() => {
     if (!equipoId) return;
@@ -299,7 +304,7 @@ export function HistorialEquipo() {
         </Box>
       ) : (
         <>
-          <Box sx={{ display: { xs: "none", sm: "block" } }}>
+          {isDesktop && (
             <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2, borderColor: 'grey.300', overflowX: 'auto' }}>
               <Table size="small" sx={{ minWidth: 900 }}>
                 <TableHead>
@@ -378,9 +383,10 @@ sx={{ fontWeight: 700, borderRadius: 1.5, borderColor: 'grey.300' }}
                 </TableBody>
               </Table>
             </TableContainer>
-          </Box>
+          )}
 
-          <Box sx={{ display: { xs: "flex", sm: "none" }, flexDirection: "column", gap: 1.5 }}>
+          {!isDesktop && (
+            <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
             {historialFiltrado.map((h) => (
               <Paper key={h.id} variant="outlined" sx={{ p: 2, borderRadius: 2, borderColor: 'grey.300', boxShadow: 'none' }}>
                 <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 1, mb: 1.25 }}>
@@ -462,6 +468,7 @@ sx={{ fontWeight: 700, borderRadius: 1.5, borderColor: 'grey.300' }}
               </Paper>
             ))}
           </Box>
+        )}
         </>
       )}
     </Box>

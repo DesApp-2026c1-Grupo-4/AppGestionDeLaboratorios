@@ -1,4 +1,28 @@
-import { Alert, Box, Button, Chip, CircularProgress, Container, FormControl, IconButton, InputLabel, MenuItem, Paper, Select, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tooltip, Typography } from "@mui/material";
+import {
+  Alert,
+  Box,
+  Button,
+  Chip,
+  CircularProgress,
+  Container,
+  FormControl,
+  IconButton,
+  InputLabel,
+  MenuItem,
+  Paper,
+  Select,
+  Stack,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Tooltip,
+  Typography,
+  useMediaQuery,
+  useTheme,
+} from "@mui/material";
 import { ArrowBackOutlined, DownloadOutlined, Inventory2Outlined, ScienceOutlined } from "@mui/icons-material";
 import { useNavigate } from "react-router-dom";
 import type { Edificio, MovimientoStock, Recurso } from "../../types";
@@ -199,6 +223,8 @@ export function HistorialStockPorEdificio({
   unidad: string;
 }) {
   if (perEdificioStats.length === 0) return null;
+  const theme = useTheme();
+  const isDesktop = useMediaQuery(theme.breakpoints.up(800));
 
   return (
     <Paper variant="outlined" sx={{ p: 0, borderRadius: 2, mb: 3, borderColor: 'grey.300', overflow: 'hidden' }}>
@@ -207,7 +233,7 @@ export function HistorialStockPorEdificio({
           Desglose por edificio
         </Typography>
       </Box>
-      <Box sx={{ display: { xs: 'none', sm: 'block' } }}>
+      {isDesktop && (
         <TableContainer>
           <Table size="small">
             <TableHead>
@@ -242,40 +268,44 @@ export function HistorialStockPorEdificio({
             </TableBody>
           </Table>
         </TableContainer>
-      </Box>
-      <Box sx={{ display: { xs: 'flex', sm: 'none' }, flexDirection: 'column', gap: 1.5, p: 2 }}>
-        {perEdificioStats.map((entry) => (
-          <Paper key={entry.edificioId} variant="outlined" sx={{ borderRadius: 2, overflow: 'hidden', borderColor: 'grey.300' }}>
-            <Box sx={{ px: 2, py: 1, bgcolor: 'white', borderBottom: '1px solid', borderColor: 'grey.300' }}>
-              <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'primary.main' }}>{entry.nombre}</Typography>
-            </Box>
-            <Box sx={{ p: 1.5, display: 'flex', flexDirection: 'column', gap: 1 }}>
-              {[
-                { label: 'Stock actual', value: `${entry.stockActual}`, detail: unidad, color: 'primary.main' },
-                { label: 'Entradas', value: `+${entry.totalEntradas}`, detail: unidad, color: 'success.main' },
-                { label: 'Salidas', value: `-${entry.totalSalidas}`, detail: unidad, color: 'error.main' },
-                { label: 'Movimientos', value: `${entry.totalMovimientos}`, detail: 'registros', color: 'text.primary' },
-              ].map((card) => (
-                <Box key={card.label} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <Typography variant="caption" color="text.secondary">{card.label}</Typography>
-                  <Typography variant="body2" sx={{ fontWeight: 700, color: card.color }}>{card.value} {card.detail}</Typography>
-                </Box>
-              ))}
-            </Box>
-          </Paper>
-        ))}
-      </Box>
+      )}
+      {!isDesktop && (
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, p: 2 }}>
+          {perEdificioStats.map((entry) => (
+            <Paper key={entry.edificioId} variant="outlined" sx={{ borderRadius: 2, overflow: 'hidden', borderColor: 'grey.300' }}>
+              <Box sx={{ px: 2, py: 1, bgcolor: 'white', borderBottom: '1px solid', borderColor: 'grey.300' }}>
+                <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'primary.main' }}>{entry.nombre}</Typography>
+              </Box>
+              <Box sx={{ p: 1.5, display: 'flex', flexDirection: 'column', gap: 1 }}>
+                {[
+                  { label: 'Stock actual', value: `${entry.stockActual}`, detail: unidad, color: 'primary.main' },
+                  { label: 'Entradas', value: `+${entry.totalEntradas}`, detail: unidad, color: 'success.main' },
+                  { label: 'Salidas', value: `-${entry.totalSalidas}`, detail: unidad, color: 'error.main' },
+                  { label: 'Movimientos', value: `${entry.totalMovimientos}`, detail: 'registros', color: 'text.primary' },
+                ].map((card) => (
+                  <Box key={card.label} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <Typography variant="caption" color="text.secondary">{card.label}</Typography>
+                    <Typography variant="body2" sx={{ fontWeight: 700, color: card.color }}>{card.value} {card.detail}</Typography>
+                  </Box>
+                ))}
+              </Box>
+            </Paper>
+          ))}
+        </Box>
+      )}
     </Paper>
   );
 }
 
 export function HistorialStockTabla({ movimientos, unidad, edificioNombreMap, ocultarEdificio }: { movimientos: MovimientoStock[]; unidad: string; edificioNombreMap: Record<number, string>; ocultarEdificio?: boolean }) {
   const navigate = useNavigate();
+  const theme = useTheme();
+  const isDesktop = useMediaQuery(theme.breakpoints.up(800));
 
   return (
     <>
       {/* Desktop: table */}
-      <Box sx={{ display: { xs: "none", sm: "block" } }}>
+      {isDesktop && (
         <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2, borderColor: 'grey.300', overflowX: 'auto' }}>
           <Table size="small" sx={{ minWidth: 760 }}>
             <TableHead>
@@ -349,90 +379,92 @@ export function HistorialStockTabla({ movimientos, unidad, edificioNombreMap, oc
             </TableBody>
           </Table>
         </TableContainer>
-      </Box>
+      )}
 
       {/* Mobile: cards */}
-      <Box sx={{ display: { xs: "flex", sm: "none" }, flexDirection: "column", gap: 1.5 }}>
-        {movimientos.length === 0 ? (
-          <Paper variant="outlined" sx={{ p: 3, textAlign: "center", color: "text.secondary", borderRadius: 2, borderColor: 'grey.300' }}>
-            Sin movimientos registrados.
-          </Paper>
-        ) : (
-          movimientos.map((movimiento) => {
-            const cfg = TIPO_CONFIG[movimiento.tipo];
-            const nombreEdificio = !ocultarEdificio && movimiento.edificioId !== undefined
-              ? edificioNombreMap[movimiento.edificioId] ?? `Edificio ${movimiento.edificioId}`
-              : null;
-            return (
-              <Paper key={movimiento.id} variant="outlined" sx={{ p: 2, borderRadius: 2, borderColor: 'grey.300', boxShadow: 'none' }}>
-                <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 1, mb: 1.25 }}>
-                  <Box sx={{ minWidth: 0 }}>
-                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
-                      Fecha
-                    </Typography>
-                    <Typography variant="body2" sx={{ fontWeight: 700 }}>
-                      {formatFecha(movimiento.fecha)}
-                    </Typography>
+      {!isDesktop && (
+        <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
+          {movimientos.length === 0 ? (
+            <Paper variant="outlined" sx={{ p: 3, textAlign: "center", color: "text.secondary", borderRadius: 2, borderColor: 'grey.300' }}>
+              Sin movimientos registrados.
+            </Paper>
+          ) : (
+            movimientos.map((movimiento) => {
+              const cfg = TIPO_CONFIG[movimiento.tipo];
+              const nombreEdificio = !ocultarEdificio && movimiento.edificioId !== undefined
+                ? edificioNombreMap[movimiento.edificioId] ?? `Edificio ${movimiento.edificioId}`
+                : null;
+              return (
+                <Paper key={movimiento.id} variant="outlined" sx={{ p: 2, borderRadius: 2, borderColor: 'grey.300', boxShadow: 'none' }}>
+                  <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 1, mb: 1.25 }}>
+                    <Box sx={{ minWidth: 0 }}>
+                      <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                        Fecha
+                      </Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                        {formatFecha(movimiento.fecha)}
+                      </Typography>
+                    </Box>
+                    <Chip
+                      label={cfg.label}
+                      size="small"
+                      color={cfg.color}
+                      variant="outlined"
+                      sx={{ borderRadius: 1.5, borderColor: 'grey.300', "& .MuiChip-label": { fontWeight: 700 } }}
+                    />
                   </Box>
-                  <Chip
-                    label={cfg.label}
-                    size="small"
-                    color={cfg.color}
-                    variant="outlined"
-                    sx={{ borderRadius: 1.5, borderColor: 'grey.300', "& .MuiChip-label": { fontWeight: 700 } }}
-                  />
-                </Box>
 
-                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1 }}>
-                  <Paper variant="outlined" sx={{ p: 1.25, borderRadius: 1.5, borderColor: 'grey.300', bgcolor: 'grey.50' }}>
-                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
-                      Cantidad
-                    </Typography>
-                    <Typography variant="body2" sx={{ fontWeight: 700, color: cfg.color === "success" ? "success.main" : cfg.color === "info" ? "info.main" : cfg.color === "warning" ? "warning.main" : "error.main" }}>
-                      {cfg.signo}{Number(movimiento.cantidad).toString()} {unidad}
-                    </Typography>
-                  </Paper>
+                  <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1 }}>
+                    <Paper variant="outlined" sx={{ p: 1.25, borderRadius: 1.5, borderColor: 'grey.300', bgcolor: 'grey.50' }}>
+                      <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                        Cantidad
+                      </Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 700, color: cfg.color === "success" ? "success.main" : cfg.color === "info" ? "info.main" : cfg.color === "warning" ? "warning.main" : "error.main" }}>
+                        {cfg.signo}{Number(movimiento.cantidad).toString()} {unidad}
+                      </Typography>
+                    </Paper>
 
-                  <Paper variant="outlined" sx={{ p: 1.25, borderRadius: 1.5, borderColor: 'grey.300', bgcolor: 'grey.50' }}>
-                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
-                      Pedido
-                    </Typography>
-                    {movimiento.pedidoId != null ? (
-                      <Chip
-                        label={`#${movimiento.pedidoId}`}
-                        size="small"
-                        variant="outlined"
-                        clickable
-                        onClick={() => navigate(`/pedidos/${movimiento.pedidoId}`)}
-                        sx={{ mt: 0.5, fontWeight: 700, borderRadius: 1.5, borderColor: 'grey.300', alignSelf: 'flex-start' }}
-                      />
-                    ) : (
-                      <Typography variant="body2" color="text.disabled" sx={{ mt: 0.5 }}>
-                        —
+                    <Paper variant="outlined" sx={{ p: 1.25, borderRadius: 1.5, borderColor: 'grey.300', bgcolor: 'grey.50' }}>
+                      <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                        Pedido
                       </Typography>
-                    )}
-                  </Paper>
+                      {movimiento.pedidoId != null ? (
+                        <Chip
+                          label={`#${movimiento.pedidoId}`}
+                          size="small"
+                          variant="outlined"
+                          clickable
+                          onClick={() => navigate(`/pedidos/${movimiento.pedidoId}`)}
+                          sx={{ mt: 0.5, fontWeight: 700, borderRadius: 1.5, borderColor: 'grey.300', alignSelf: 'flex-start' }}
+                        />
+                      ) : (
+                        <Typography variant="body2" color="text.disabled" sx={{ mt: 0.5 }}>
+                          —
+                        </Typography>
+                      )}
+                    </Paper>
 
-                  <Paper variant="outlined" sx={{ p: 1.25, borderRadius: 1.5, borderColor: 'grey.300', bgcolor: 'grey.50', gridColumn: '1 / -1' }}>
-                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
-                      Edificio
-                    </Typography>
-                    {nombreEdificio ? (
-                      <Typography variant="body2" sx={{ fontWeight: 600, mt: 0.5 }}>
-                        {nombreEdificio}
+                    <Paper variant="outlined" sx={{ p: 1.25, borderRadius: 1.5, borderColor: 'grey.300', bgcolor: 'grey.50', gridColumn: '1 / -1' }}>
+                      <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                        Edificio
                       </Typography>
-                    ) : (
-                      <Typography variant="body2" color="text.disabled" sx={{ mt: 0.5 }}>
-                        —
-                      </Typography>
-                    )}
-                  </Paper>
-                </Box>
-              </Paper>
-            );
-          })
-        )}
-      </Box>
+                      {nombreEdificio ? (
+                        <Typography variant="body2" sx={{ fontWeight: 600, mt: 0.5 }}>
+                          {nombreEdificio}
+                        </Typography>
+                      ) : (
+                        <Typography variant="body2" color="text.disabled" sx={{ mt: 0.5 }}>
+                          —
+                        </Typography>
+                      )}
+                    </Paper>
+                  </Box>
+                </Paper>
+              );
+            })
+          )}
+        </Box>
+      )}
     </>
   );
 }

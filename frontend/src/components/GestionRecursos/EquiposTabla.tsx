@@ -49,7 +49,7 @@ export function EquiposTabla({ equiposDetallados, recursos, laboratorios, edific
   const [filtrosLaboratorio, setFiltrosLaboratorio] = useState<string[]>([]);
   const [filtroMovible, setFiltroMovible] = useState<string[]>([]);
 
-  const isMobile = useMediaQuery(useTheme().breakpoints.down("sm"));
+  const isMobile = useMediaQuery('(max-width: 900px)');
   const STORAGE_KEY = "gestionRecursos_equipos";
   const [page, setPage] = useState(() => {
     try { const v = localStorage.getItem(`${STORAGE_KEY}_page`); return v ? Number(v) : 1; } catch { return 1; }
@@ -414,10 +414,17 @@ export function EquiposTabla({ equiposDetallados, recursos, laboratorios, edific
               {idx > 0 && <Divider sx={{ mb: 2 }} />}
               <FormLabel sx={{ fontWeight: 600, color: "text.primary", mb: 1.5, display: "block", fontSize: "0.9rem" }}>{grupo.titulo}</FormLabel>
               <Grid container spacing={1.5}>
-                {grupo.opciones.map(f => (
-                  <Grid size={{ xs: 12, sm: 4 }} key={f.value}>
-                    <Paper variant="outlined" sx={{ p: 1, cursor: "pointer", transition: "all 0.2s ease", borderRadius: 1.5, border: "1px solid", borderColor: filtroSeleccionado.includes(f.value) ? "primary.main" : "divider", bgcolor: "transparent", height: "100%", "&:hover": { borderColor: "primary.main", bgcolor: "action.hover" } }}
-                      onClick={() => { setFiltroSeleccionado(prev => prev.includes(f.value) ? prev.filter(v => v !== f.value) : [...prev, f.value]); }}>
+{grupo.opciones.map(f => (
+                    <Grid size={{ xs: 12, sm: 4 }} key={f.value}>
+                      <Paper variant="outlined" sx={{ p: 1, cursor: "pointer", transition: "all 0.2s ease", borderRadius: 1.5, border: "1px solid", borderColor: filtroSeleccionado.includes(f.value) ? "primary.main" : "divider", bgcolor: "transparent", height: "100%", "&:hover": { borderColor: "primary.main", bgcolor: "action.hover" } }}
+                        onClick={() => { setFiltroSeleccionado(prev => {
+                          const grupoValores = grupo.opciones.map(o => o.value);
+                          const nuevos = prev.filter(v => !grupoValores.includes(v));
+                          if (nuevos.includes(f.value)) {
+                            return nuevos.filter(v => v !== f.value);
+                          }
+                          return [...nuevos, f.value];
+                        }); }}>
                       <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, pointerEvents: "none" }}>
                         <Checkbox checked={filtroSeleccionado.includes(f.value)} size="small" sx={{ p: 0, flexShrink: 0 }} />
                         <Typography variant="body2" sx={{ fontSize: "0.85rem", fontWeight: 500 }}>{f.label}</Typography>

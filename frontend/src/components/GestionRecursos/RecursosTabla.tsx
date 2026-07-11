@@ -582,11 +582,14 @@ const stockEntries = stock.filter(s => s.recurso_id === r.id);
                         "&:hover": { borderColor: "primary.main", bgcolor: "action.hover" },
                       }}
                       onClick={() => {
-                        if (filtroSeleccionado.includes(f.value)) {
-                          setFiltroSeleccionado(filtroSeleccionado.filter(v => v !== f.value));
-                        } else {
-                          setFiltroSeleccionado([...filtroSeleccionado, f.value]);
-                        }
+                        setFiltroSeleccionado(prev => {
+                          const grupoValores = grupo.opciones.map(o => o.value);
+                          const nuevos = prev.filter(v => !grupoValores.includes(v));
+                          if (nuevos.includes(f.value)) {
+                            return nuevos.filter(v => v !== f.value);
+                          }
+                          return [...nuevos, f.value];
+                        });
                       }}
                     >
                       <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, pointerEvents: "none" }}>

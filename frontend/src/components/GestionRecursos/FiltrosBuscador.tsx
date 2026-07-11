@@ -45,6 +45,20 @@ export function FiltrosBuscador({
     setDialogOpen(false);
   };
 
+  const handleOptionClick = (value: string) => {
+    const grupo = grupos.find(g => g.opciones.some(o => o.value === value));
+    if (!grupo) return;
+    
+    const otherValuesInGroup = grupo.opciones.map(o => o.value);
+    const filtered = filtrosSeleccionados.filter(v => !otherValuesInGroup.includes(v));
+    
+    if (filtrosSeleccionados.includes(value)) {
+      setFiltrosSeleccionados(filtered);
+    } else {
+      setFiltrosSeleccionados([...filtered, value]);
+    }
+  };
+
   const handleLimpiarFiltros = () => {
     setFiltrosSeleccionados([]);
     if (onFiltroChange) onFiltroChange([]);
@@ -133,13 +147,7 @@ export function FiltrosBuscador({
                         height: "100%",
                         "&:hover": { borderColor: "primary.main", bgcolor: "action.hover" },
                       }}
-                      onClick={() => {
-                        if (filtrosSeleccionados.includes(f.value)) {
-                          setFiltrosSeleccionados(filtrosSeleccionados.filter(v => v !== f.value));
-                        } else {
-                          setFiltrosSeleccionados([...filtrosSeleccionados, f.value]);
-                        }
-                      }}
+                      onClick={() => handleOptionClick(f.value)}
                     >
                       <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, pointerEvents: "none" }}>
                         <Checkbox checked={filtrosSeleccionados.includes(f.value)} size="small" sx={{ p: 0, flexShrink: 0 }} />

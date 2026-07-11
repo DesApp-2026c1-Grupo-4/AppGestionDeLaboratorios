@@ -65,7 +65,7 @@ export function GestionUsuarios() {
 
   const lastActiveRef = useRef<HTMLElement | null>(null);
 
-  const isMobile = useMediaQuery(useTheme().breakpoints.down("sm"));
+  const isMobile = useMediaQuery('(max-width: 800px)');
 
   const [page, setPage] = useState(() => {
     try { const v = localStorage.getItem("gestionUsuarios_page"); return v ? Number(v) : 1; } catch { return 1; }
@@ -339,9 +339,12 @@ export function GestionUsuarios() {
         <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mb: 0.5 }}>
           <PeopleOutlined color="primary" sx={{ fontSize: 28 }} />
           <Box>
-            <Typography variant="h5" sx={{ fontWeight: 700, lineHeight: 1.2 }}>
-              Administrar Usuarios
-            </Typography>
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+              <Typography variant="h5" sx={{ fontWeight: 700, lineHeight: 1.2 }}>
+                Administrar Usuarios
+              </Typography>
+              <Chip label={ordenados.length} size="small" sx={{ height: 20, fontSize: "0.7rem", fontWeight: 700 }} />
+            </Box>
             <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
               Gestioná los usuarios del sistema, sus roles y permisos.
             </Typography>

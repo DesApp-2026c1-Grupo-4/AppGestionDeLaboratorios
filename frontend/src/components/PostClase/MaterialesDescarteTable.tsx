@@ -10,6 +10,8 @@ import {
   TableHead,
   TableRow,
   Typography,
+  useMediaQuery,
+  useTheme,
 } from "@mui/material";
 import {
   EditOutlined,
@@ -55,6 +57,8 @@ export function MaterialesDescarteTable({
   onRegistrar,
 }: MaterialesDescarteTableProps) {
   const [busqueda, setBusqueda] = useState("");
+  const theme = useTheme();
+  const isDesktop = useMediaQuery(theme.breakpoints.up(650));
   const materialesFiltrados = busqueda
     ? materiales.filter(m => m.recurso.nombre.toLowerCase().includes(busqueda.toLowerCase()))
     : materiales;
@@ -87,7 +91,7 @@ export function MaterialesDescarteTable({
       </Box>
 
       {/* Desktop: table */}
-      <Box sx={{ display: { xs: "none", sm: "block" } }}>
+      {isDesktop && (
         <TableContainer>
           <Table size="small">
             <TableHead>
@@ -201,10 +205,11 @@ export function MaterialesDescarteTable({
             </TableBody>
           </Table>
         </TableContainer>
-      </Box>
+      )}
 
       {/* Mobile: cards */}
-      <Box sx={{ display: { xs: "flex", sm: "none" }, flexDirection: "column", gap: 1.5, p: 1.5 }}>
+      {!isDesktop && (
+        <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5, p: 1.5 }}>
         {materialesFiltrados.length === 0 ? (
           <Paper variant="outlined" sx={{ p: 3, textAlign: "center", color: "text.secondary" }}>
             {busqueda ? "No hay materiales que coincidan con la búsqueda." : "Este pedido no tiene materiales."}
@@ -288,6 +293,8 @@ export function MaterialesDescarteTable({
           })
         )}
       </Box>
+      )}
+
     </Paper>
   );
 }

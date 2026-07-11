@@ -16,6 +16,8 @@ import {
   TableRow,
   Tooltip,
   Typography,
+  useMediaQuery,
+  useTheme,
 } from "@mui/material";
 import { BuildCircleOutlined, CheckCircleOutlined } from "@mui/icons-material";
 import type { EquipoDetallado, Edificio, Laboratorio } from "../../types";
@@ -65,13 +67,16 @@ export function EquiposMantenimientoTable({
     return ed?.nombre ?? "Sin edificio";
   };
 
+  const theme = useTheme();
+  const isDesktop = useMediaQuery(theme.breakpoints.up(950));
+
   const filtrados = useMemo(() => {
     return equiposDetallados;
   }, [equiposDetallados]);
 
   return (
     <>
-      <Box sx={{ display: { xs: "none", sm: "block" } }}>
+      {isDesktop && (
         <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
           <Table size="small">
             <TableHead>
@@ -145,80 +150,75 @@ export function EquiposMantenimientoTable({
             </TableBody>
           </Table>
         </TableContainer>
-      </Box>
+      )}
 
-      <Box sx={{ display: { xs: "flex", sm: "none" }, flexDirection: "column", gap: 1.5 }}>
+      {!isDesktop && (
+        <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
         {filtrados.length === 0 ? (
           <Paper variant="outlined" sx={{ p: 3, textAlign: "center", color: "text.secondary", borderRadius: 2, borderColor: 'grey.300' }}>
             No hay equipos fuera de servicio.
           </Paper>
         ) : (
           filtrados.map((eq) => (
-            <Card key={eq.id} variant="outlined" sx={{ borderRadius: 2, boxShadow: 1 }}>
-              <CardContent sx={{ p: 2, '&:last-child': { pb: 2 } }}>
-                <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", mb: 2 }}>
-                  <Box>
-                    <Typography variant="subtitle1" sx={{ fontWeight: "bold", lineHeight: 1.2 }}>
-                      {eq.recurso?.nombre ?? `Equipo #${eq.id}`}
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary">
-                      ID inst. #{eq.id}
-                    </Typography>
-                  </Box>
+            <Paper key={eq.id} variant="outlined" sx={{ p: 2, borderRadius: 2, borderColor: 'grey.300', boxShadow: 'none' }}>
+              <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 1, mb: 1.25 }}>
+                <Box sx={{ minWidth: 0 }}>
+                  <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>Equipo</Typography>
+                  <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                    {eq.recurso?.nombre ?? `Equipo #${eq.id}`}
+                  </Typography>
+                  <Typography variant="caption" color="text.disabled">ID inst. #{eq.id}</Typography>
+                </Box>
+                <Box sx={{ display: "flex", gap: 0.25, flexShrink: 0 }}>
                   {completados.includes(eq.id) ? (
                     <Tooltip title="Completado">
                       <IconButton size="small" color="default" disabled>
-                        <CheckCircleOutlined sx={{ fontSize: 24 }} />
+                        <CheckCircleOutlined fontSize="small" />
                       </IconButton>
                     </Tooltip>
                   ) : (
                     <Tooltip title={procesando.includes(eq.id) ? "Procesando..." : "Volver a disponible"}>
                       <IconButton size="small" color="success" onClick={() => handleArreglar(eq)} disabled={procesando.includes(eq.id)}>
-                        <BuildCircleOutlined sx={{ fontSize: 24 }} />
+                        <BuildCircleOutlined fontSize="small" />
                       </IconButton>
                     </Tooltip>
                   )}
                 </Box>
-                <Grid container spacing={1.5} sx={{ mb: 2 }}>
-                  <Grid size={{ xs: 6 }}>
-                    <Box sx={{ p: 1.5, bgcolor: 'action.hover', borderRadius: 1.5, height: '100%' }}>
-                      <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: 0.5 }}>
-                        Razón
-                      </Typography>
-                      <Typography variant="body2" sx={{ fontWeight: 500, fontStyle: eq.comentario ? 'normal' : 'italic', wordBreak: 'break-word' }}>
-                        {eq.comentario || "No especificada"}
-                      </Typography>
-                    </Box>
-                  </Grid>
-                  <Grid size={{ xs: 6 }}>
-                    <Box sx={{ p: 1.5, bgcolor: 'action.hover', borderRadius: 1.5, height: '100%' }}>
-                      <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: 0.5 }}>
-                        Laboratorio
-                      </Typography>
-                      <Typography variant="body2" sx={{ fontWeight: 500, lineHeight: 1.3 }}>
-                        {eq.laboratorio?.nombre ?? "Sin laboratorio"}
-                      </Typography>
-                      <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 0.5 }}>
-                        {getEdificioNombre(eq)}
-                      </Typography>
-                    </Box>
-                  </Grid>
-                </Grid>
-                <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap" }}>
-                  <Chip label={`${eq.usosRestantes} usos restantes`} size="small" variant="outlined" sx={{ borderRadius: 1 }} />
-                  <Chip
-                    label={eq.esMovible ? "Movible" : "No movible"}
-                    size="small"
-                    color={eq.esMovible ? "primary" : "default"}
-                    variant="outlined"
-                    sx={{ borderRadius: 1, fontWeight: 500 }}
-                  />
-                </Stack>
-              </CardContent>
-            </Card>
+              </Box>
+              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1 }}>
+                <Paper variant="outlined" sx={{ p: 1.25, borderRadius: 1.5, borderColor: 'grey.300', bgcolor: 'grey.50' }}>
+                  <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>Razón</Typography>
+                  <Typography variant="body2" sx={{ fontWeight: 500, fontStyle: eq.comentario ? 'normal' : 'italic', mt: 0.5, wordBreak: 'break-word' }}>
+                    {eq.comentario || "No especificada"}
+                  </Typography>
+                </Paper>
+                <Paper variant="outlined" sx={{ p: 1.25, borderRadius: 1.5, borderColor: 'grey.300', bgcolor: 'grey.50' }}>
+                  <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>Laboratorio</Typography>
+                  <Typography variant="body2" sx={{ fontWeight: 500, mt: 0.5, lineHeight: 1.3 }}>
+                    {eq.laboratorio?.nombre ?? "Sin laboratorio"}
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
+                    {getEdificioNombre(eq)}
+                  </Typography>
+                </Paper>
+                <Paper variant="outlined" sx={{ p: 1.25, borderRadius: 1.5, borderColor: 'grey.300', bgcolor: 'grey.50' }}>
+                  <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>Usos restantes</Typography>
+                  <Typography variant="body2" sx={{ fontWeight: 700, mt: 0.5 }}>
+                    {eq.usosRestantes}
+                  </Typography>
+                </Paper>
+                <Paper variant="outlined" sx={{ p: 1.25, borderRadius: 1.5, borderColor: 'grey.300', bgcolor: 'grey.50' }}>
+                  <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>Movible</Typography>
+                  {eq.esMovible
+                    ? <Chip label="Sí" size="small" color="primary" variant="outlined" sx={{ mt: 0.5, fontWeight: 700, borderRadius: 1.5 }} />
+                    : <Chip label="No" size="small" variant="outlined" sx={{ mt: 0.5, fontWeight: 700, borderRadius: 1.5 }} />}
+                </Paper>
+              </Box>
+            </Paper>
           ))
         )}
-      </Box>
+        </Box>
+      )}
 
       <ConfirmDialog
         open={confirmOpen}

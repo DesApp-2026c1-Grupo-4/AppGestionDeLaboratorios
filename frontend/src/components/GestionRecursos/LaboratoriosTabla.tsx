@@ -278,7 +278,15 @@ export function LaboratoriosTabla({ laboratorios, edificios, onCrear, onEditar, 
             {edificios.map(ed => (
               <Grid size={{ xs: 12, sm: 4 }} key={ed.id}>
                 <Paper variant="outlined" sx={{ p: 1, cursor: "pointer", transition: "all 0.2s ease", borderRadius: 1.5, border: "1px solid", borderColor: filtroSeleccionado.includes(String(ed.id)) ? "primary.main" : "divider", bgcolor: "transparent", height: "100%", "&:hover": { borderColor: "primary.main", bgcolor: "action.hover" } }}
-                  onClick={() => { setFiltroSeleccionado(prev => prev.includes(String(ed.id)) ? prev.filter(v => v !== String(ed.id)) : [...prev, String(ed.id)]); }}>
+                  onClick={() => { setFiltroSeleccionado(prev => {
+                          const ids = edificios.map(e => String(e.id));
+                          const nuevos = prev.filter(v => !ids.includes(v));
+                          const val = String(ed.id);
+                          if (nuevos.includes(val)) {
+                            return nuevos.filter(v => v !== val);
+                          }
+                          return [...nuevos, val];
+                        }); }}>
                   <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, pointerEvents: "none" }}>
                     <Checkbox checked={filtroSeleccionado.includes(String(ed.id))} size="small" sx={{ p: 0, flexShrink: 0 }} />
                     <Typography variant="body2" sx={{ fontSize: "0.85rem", fontWeight: 500 }}>{ed.nombre}</Typography>
