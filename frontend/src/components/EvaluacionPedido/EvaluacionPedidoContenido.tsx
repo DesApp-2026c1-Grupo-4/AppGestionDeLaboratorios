@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Container, type SelectChangeEvent } from "@mui/material";
+import { Container, Typography, type SelectChangeEvent } from "@mui/material";
 import type { RefObject } from "react";
 import type { RecursoItem, VerificacionDisponibilidad, PersonalMantenimiento, RecursosAgrupados } from "../../types";
 import type { PedidoResponse, Recurso } from "../../services/api";
@@ -131,6 +131,10 @@ export function EvaluacionPedidoContenido({
       <DetallePedidoEvaluacion pedido={pedido} />
 
       <SeccionDisponibilidadPedido verificacion={verificacion} />
+
+      <Typography variant="h6" sx={{ fontWeight: 600, mb: -1 }}>
+        Modificar Pedido
+      </Typography>
 
       <SeccionLaboratorioEvaluacion
         laboratorios={laboratorios}
