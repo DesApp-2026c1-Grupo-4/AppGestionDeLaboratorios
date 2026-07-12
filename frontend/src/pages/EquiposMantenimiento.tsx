@@ -1,16 +1,30 @@
-import { useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Box, CircularProgress, Container, Typography } from "@mui/material";
 import { PrecisionManufacturingOutlined } from "@mui/icons-material";
 import { EquiposMantenimientoTable } from "../components/GestionRecursos";
+import { TablaHeader } from "../components/TablaHeader";
 import { useEquiposMantenimiento } from "../hooks/useEquiposMantenimiento";
 
 export function EquiposMantenimiento() {
   const { loading, equiposFiltrados, laboratorios, edificios, arreglarEquipo, inicializar, procesando, completados } =
     useEquiposMantenimiento();
 
+  const [busqueda, setBusqueda] = useState("");
+
   useEffect(() => {
     void inicializar();
   }, [inicializar]);
+
+  const datosFiltrados = useMemo(() => {
+    if (!busqueda.trim()) return equiposFiltrados;
+    const q = busqueda.toLowerCase();
+    return equiposFiltrados.filter((eq) => {
+      const nombre = eq.recurso?.nombre?.toLowerCase() ?? "";
+      const comentario = eq.comentario?.toLowerCase() ?? "";
+      const laboratorio = eq.laboratorio?.nombre?.toLowerCase() ?? "";
+      return nombre.includes(q) || comentario.includes(q) || laboratorio.includes(q);
+    });
+  }, [equiposFiltrados, busqueda]);
 
   return (
     <Box sx={{ minHeight: "100vh", backgroundColor: "background.default", py: 5 }}>
@@ -21,7 +35,7 @@ export function EquiposMantenimiento() {
           </Box>
         ) : (
           <>
-            <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mb: 4 }}>
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mb: 3 }}>
               <PrecisionManufacturingOutlined color="primary" sx={{ fontSize: 28 }} />
               <Box>
                 <Typography variant="h5" sx={{ fontWeight: 700, lineHeight: 1.2 }}>
@@ -32,8 +46,19 @@ export function EquiposMantenimiento() {
                 </Typography>
               </Box>
             </Box>
+            <TablaHeader
+              busqueda={busqueda}
+              onBusquedaChange={setBusqueda}
+              placeholder="Buscar por equipo, comentario o laboratorio..."
+              hayFiltrosActivos={false}
+              haySortActivo={false}
+              mostrarFiltrar={false}
+              mostrarOrdenar={false}
+              mostrarCrear={false}
+              onLimpiarTodo={() => setBusqueda("")}
+            />
             <EquiposMantenimientoTable
-              equiposDetallados={equiposFiltrados}
+              equiposDetallados={datosFiltrados}
               laboratorios={laboratorios}
               edificios={edificios}
               onArreglarEquipo={arreglarEquipo}

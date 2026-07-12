@@ -21,6 +21,7 @@
 | `pages/HistorialEquipo.tsx` | No tiene buscador. Usa un `Select` aislado para filtrar por tipo de movimiento | Migrar a `<TablaHeader>` con `mostrarFiltrar=true`, `mostrarOrdenar=false`, `mostrarCrear=false` y modal de filtro por tipo de movimiento | ✅ |
 | `components/PostClase/EquiposEstadoTable.tsx` | No tiene buscador ni botones de filtro/orden | Migrar a `<TablaHeader>` con `mostrarFiltrar=false`, `mostrarOrdenar=false`, `mostrarCrear=false` (solo buscador) | ✅ |
 | `components/PostClase/MaterialesDescarteTable.tsx` | No tiene buscador ni botones de filtro/orden | Migrar a `<TablaHeader>` con `mostrarFiltrar=false`, `mostrarOrdenar=false`, `mostrarCrear=false` (solo buscador) | ✅ |
+| `pages/EquiposMantenimiento.tsx` | No tiene buscador ni botones de filtro/orden | Migrar a `<TablaHeader>` con `mostrarFiltrar=false`, `mostrarOrdenar=false`, `mostrarCrear=false` (solo buscador) | ✅ |
 
 ### Componente unificado `<TablaHeader>` ✅ (Implementado en `frontend/src/components/TablaHeader.tsx`)
 
@@ -137,6 +138,7 @@ Cada buscador debe filtrar datos localmente por los siguientes campos:
 | `pages/ListaActividades.tsx` | `nombre` | Ya existe (filtra por `a.nombre`) |
 | `pages/HistorialEquipo.tsx` | `comentario` | Ya existe (filtra por `h.comentario`) |
 | `components/HistorialStock/HistorialStockView.tsx` | — (no aplica búsqueda textual, solo filtros por edificio) | No aplica (solo filtro por edificio) |
+| `pages/EquiposMantenimiento.tsx` | `recurso.nombre`, `comentario`, `laboratorio.nombre` | Agregado (filtra por los 3 campos) |
 
 **Nota:** `TablaHeader` provee el valor de búsqueda mediante la prop `onBusquedaChange`. Cada tabla implementa su propia lógica de filtrado local usando ese valor. Las tablas con "Ya existe" en la columna anterior ya tienen la lógica de filtrado; solo deben migrar el header visual a `<TablaHeader>`. Las tablas marcadas como "No tiene" deben agregar la lógica de filtrado local.
 
@@ -157,6 +159,7 @@ No todas las tablas necesitan botones de filtrar y ordenar. La siguiente tabla d
 | `components/HistorialStock/HistorialStockView.tsx` | ✅ Sí | ❌ Opcional | Filtrar por edificio. Orden no crítico |
 | `components/PostClase/EquiposEstadoTable.tsx` | ❌ No | ❌ No | Vista contextual dentro de un pedido específico. No aplica búsqueda general |
 | `components/PostClase/MaterialesDescarteTable.tsx` | ❌ No | ❌ No | Vista contextual dentro de un pedido específico. No aplica búsqueda general |
+| `pages/EquiposMantenimiento.tsx` | ❌ No | ❌ No | Solo equipos fuera de servicio; búsqueda textual suficiente |
 
 **Conclusión:** Los botones de "Filtrar" y "Ordenar" deben implementarse solo donde la tabla lo requiera. Las tablas marcadas con ❌ deben omitir esos botones y mostrar únicamente el buscador (si aplica).
 
@@ -430,6 +433,7 @@ El diseño responsive forma parte del componente `<TablaHeader>`. Ver sección 1
 | `pages/ListaActividades.tsx` | ✅ vía `TablaHeader` | ✅ vía `TablaHeader` | ✅ vía `TablaHeader` |
 | `pages/HistorialEquipo.tsx` | ✅ vía `TablaHeader` | ❌ No aplica | ✅ vía `TablaHeader` |
 | `components/HistorialStock/HistorialStockView.tsx` | ✅ vía `TablaHeader` | ❌ No aplica | ✅ vía `TablaHeader` |
+| `pages/EquiposMantenimiento.tsx` | ❌ No aplica | ❌ No aplica | ❌ No aplica |
 
 ### Implementación (incluida en `<TablaHeader>`)
 
@@ -466,6 +470,7 @@ La sección de chips se incluye dentro del componente `<TablaHeader>`, manejada 
 - `pages/ListaActividades.tsx` — migrar a `<TablaHeader>`; modales refactorizados a `FiltroDialog`/`SortDialog` ✅
 - `pages/HistorialEquipo.tsx` — migrar a `<TablaHeader>` reemplazando el Select de filtro ✅
 - `components/HistorialStock/HistorialStockView.tsx` — migrar a `<TablaHeader>` reemplazando el Select de edificio ✅
+- `pages/EquiposMantenimiento.tsx` — migrar a `<TablaHeader>` con buscador y filtrado local sin botones de filtro/orden ✅
 
 ---
 
@@ -484,6 +489,7 @@ Al migrar cada tabla a `<TablaHeader>`, debe eliminarse el código existente que
 | `pages/ListaActividades.tsx` | Header actual con buscador + botones. | ✅ |
 | `pages/HistorialEquipo.tsx` | Componente `Select` de tipo de movimiento y su estado asociado. | ✅ |
 | `components/HistorialStock/HistorialStockView.tsx` | Componente `Select` de edificio y su estado asociado. | ✅ |
+| `pages/EquiposMantenimiento.tsx` | Header manual sin buscador ni filtros. Agregar estado `busqueda` y filtrado local por `recurso.nombre`, `comentario`, `laboratorio.nombre`. | ✅ |
 
 > **Nota:** La lógica de filtrado (búsqueda local por campos) permanece en cada tabla, no en el componente. `TablaHeader` solo provee el valor de búsqueda mediante `onBusquedaChange`. Cada tabla debe implementar su propio filtro sobre los datos según los campos definidos en la sección 1 (tabla "Campos de búsqueda por tabla").
 
@@ -493,7 +499,7 @@ Al migrar cada tabla a `<TablaHeader>`, debe eliminarse el código existente que
 
 | # | Etapa | Descripción | Estado |
 |---|-------|-------------|--------|
-| 1 | **Header de tablas** | Componente `<TablaHeader>` unificado con buscador (ocultable vía `mostrarBusqueda`), botones (Filtrar/Ordenar/Crear) y chips de indicación. Migradas 9 tablas. | ✅ |
+| 1 | **Header de tablas** | Componente `<TablaHeader>` unificado con buscador (ocultable vía `mostrarBusqueda`), botones (Filtrar/Ordenar/Crear) y chips de indicación. Migradas 10 tablas. | ✅ |
 | 2 | **CSS de modales** | Componente `<FiltroDialog>` (shell de diálogo con título, divisores, acciones responsive). Componente `<SortDialog>` (Paper cards cliqueables con toggle de dirección). Todos los modales de filtro/orden ahora usan Paper cards con Checkbox/↑↓ (estilo GestionRecursos). | ✅ |
 | 3 | **CSS de botones** | Botones en modales pasados a `variant="outlined"` con sx unificado (`fontWeight: 700`, `bgcolor: 'white'`, `borderColor: 'grey.300'`). Manejado por `FiltroDialog`/`SortDialog`. | ✅ |
 | 4 | **Altura uniforme** | Todos los botones en header (vía `TablaHeader`), modales (vía `FiltroDialog`/`SortDialog`) y botones sueltos (Descargar PDF en HistorialEquipo/HistorialStock) usan `size="small"`. | ✅ |

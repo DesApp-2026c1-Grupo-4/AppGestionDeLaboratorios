@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState } from "react";
 import {
   Box,
   Chip,
@@ -66,36 +66,32 @@ export function EquiposMantenimientoTable({
   const theme = useTheme();
   const isDesktop = useMediaQuery(theme.breakpoints.up(950));
 
-  const filtrados = useMemo(() => {
-    return equiposDetallados;
-  }, [equiposDetallados]);
-
   return (
     <>
       {isDesktop && (
-        <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
-          <Table size="small">
+        <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2, borderColor: 'grey.300', overflowX: 'auto' }}>
+          <Table size="small" sx={{ minWidth: 900 }}>
             <TableHead>
-              <TableRow sx={{ bgcolor: "grey.50" }}>
-                <TableCell align="center" sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }}>Equipo</TableCell>
-                <TableCell align="center" sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }}>Razón</TableCell>
-                <TableCell align="center" sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }}>Usos restantes</TableCell>
-                <TableCell align="center" sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }}>Laboratorio</TableCell>
-                <TableCell align="center" sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }}>Edificio</TableCell>
-                <TableCell align="center" sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5 }}>Movible</TableCell>
-                <TableCell align="center" sx={{ fontWeight: 500, fontSize: "0.875rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.02857em", py: 1.5, width: 80 }}>Acciones</TableCell>
+              <TableRow sx={{ bgcolor: "white", '& th': { borderBottom: '1px solid', borderBottomColor: 'grey.300' } }}>
+                <TableCell align="center" sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5, whiteSpace: "nowrap" }}>Equipo</TableCell>
+                <TableCell align="center" sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5, whiteSpace: "nowrap" }}>Razón</TableCell>
+                <TableCell align="center" sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5, whiteSpace: "nowrap" }}>Usos restantes</TableCell>
+                <TableCell align="center" sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5, whiteSpace: "nowrap" }}>Laboratorio</TableCell>
+                <TableCell align="center" sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5, whiteSpace: "nowrap" }}>Edificio</TableCell>
+                <TableCell align="center" sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5, whiteSpace: "nowrap" }}>Movible</TableCell>
+                <TableCell align="center" sx={{ fontWeight: 600, fontSize: "0.75rem", color: "primary.main", textTransform: "uppercase", letterSpacing: "0.05em", py: 1.5, width: 80, whiteSpace: "nowrap" }}>Acciones</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
-              {filtrados.length === 0 ? (
+              {equiposDetallados.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={7} sx={{ textAlign: "center", py: 4, color: "text.secondary" }}>
                     No hay equipos fuera de servicio.
                   </TableCell>
                 </TableRow>
               ) : (
-                filtrados.map((eq) => (
-                  <TableRow key={eq.id} hover sx={{ '&:nth-of-type(even)': { bgcolor: 'grey.50' }, '& .MuiTableCell-root': { borderColor: 'grey.100', py: 2 } }}>
+                equiposDetallados.map((eq) => (
+                  <TableRow key={eq.id} hover sx={{ '&:nth-of-type(even)': { bgcolor: 'grey.50' } }}>
                     <TableCell align="center">
                       <Typography variant="body2" sx={{ fontWeight: 500 }}>
                         {eq.recurso?.nombre ?? `Equipo #${eq.id}`}
@@ -150,12 +146,12 @@ export function EquiposMantenimientoTable({
 
       {!isDesktop && (
         <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
-        {filtrados.length === 0 ? (
+        {equiposDetallados.length === 0 ? (
           <Paper variant="outlined" sx={{ p: 3, textAlign: "center", color: "text.secondary", borderRadius: 2, borderColor: 'grey.300' }}>
             No hay equipos fuera de servicio.
           </Paper>
         ) : (
-          filtrados.map((eq) => (
+          equiposDetallados.map((eq) => (
             <Paper key={eq.id} variant="outlined" sx={{ p: 2, borderRadius: 2, borderColor: 'grey.300', boxShadow: 'none' }}>
               <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 1, mb: 1.25 }}>
                 <Box sx={{ minWidth: 0 }}>
