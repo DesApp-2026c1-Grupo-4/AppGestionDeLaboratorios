@@ -132,7 +132,17 @@ export function EvaluacionPedidoContenido({
 
       <SeccionDisponibilidadPedido verificacion={verificacion} />
 
-      <Typography variant="h5" sx={{ fontWeight: 700, mb: 2 }}>
+      <Typography
+        variant="h6"
+        sx={{
+          fontWeight: 600,
+          mb: 2,
+          pl: 1.5,
+          borderLeft: 3,
+          borderColor: 'primary.main',
+          color: 'text.primary',
+        }}
+      >
         Modificar Pedido
       </Typography>
 
