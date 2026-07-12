@@ -606,6 +606,7 @@ export interface PedidoResponse {
   pedidoRecursos: RecursoResponse[];
   personalMantenimientoId?: number;
   personalMantenimiento?: PersonalMantenimiento;
+  docenteEmail?: string | null;
 }
 
 export interface PedidosResponse {

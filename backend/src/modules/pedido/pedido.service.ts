@@ -13,6 +13,7 @@ import { Recurso } from '../recurso/recurso.entity';
 import { ReactivoSustancia } from '../reactivo-sustancia/reactivo-sustancia.entity';
 import { Laboratorio } from '../laboratorio/laboratorio.entity';
 import { Stock } from '../stock/stock.entity';
+import { Usuario } from '../usuario/usuario.entity';
 import { StockService } from '../stock/stock.service';
 import { HistorialService } from '../historial/historial.service';
 import { ReservaService } from '../reserva/reserva.service';
@@ -45,6 +46,8 @@ export class PedidoService {
     private laboratorioRepository: Repository<Laboratorio>,
     @InjectRepository(Stock)
     private stockRepository: Repository<Stock>,
+    @InjectRepository(Usuario)
+    private usuarioRepository: Repository<Usuario>,
     private stockService: StockService,
     @Inject(forwardRef(() => HistorialService))
     private historialService: HistorialService,
@@ -269,6 +272,12 @@ export class PedidoService {
     if (!pedido) return null;
 
     const cleaned = this.excludePedidoKeys(pedido);
+
+    const usuario = pedido.docente?.id
+      ? await this.usuarioRepository.findOne({ where: { docenteId: pedido.docente.id } })
+      : null;
+    (cleaned as Record<string, unknown>).docenteEmail = usuario?.email ?? null;
+
     if (cleaned.pedidoRecursos) {
       cleaned.pedidoRecursos = cleaned.pedidoRecursos.map((pr: PedidoRecurso) =>
         this.excludePedidoRecursoKeys(pr),

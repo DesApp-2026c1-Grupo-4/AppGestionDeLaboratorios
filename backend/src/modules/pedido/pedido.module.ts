@@ -14,6 +14,7 @@ import { Docente } from '../docente/docente.entity';
 import { Laboratorio } from '../laboratorio/laboratorio.entity';
 import { ReactivoSustancia } from '../reactivo-sustancia/reactivo-sustancia.entity';
 import { PersonalMantenimiento } from '../personal-mantenimiento/personal-mantenimiento.entity';
+import { Usuario } from '../usuario/usuario.entity';
 import { Stock } from '../stock/stock.entity';
 import { StockModule } from '../stock/stock.module';
 import { HistorialModule } from '../historial/historial.module';
@@ -58,6 +59,7 @@ export class PedidoLaboratorioIdMiddleware extends ValidateForeignKeyMiddleware<
     TypeOrmModule.forFeature([PersonalMantenimiento]),
     TypeOrmModule.forFeature([ReactivoSustancia]),
     TypeOrmModule.forFeature([Stock]),
+    TypeOrmModule.forFeature([Usuario]),
     StockModule,
     forwardRef(() => HistorialModule),
     forwardRef(() => ReservaModule),

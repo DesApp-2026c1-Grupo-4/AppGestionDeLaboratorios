@@ -27,6 +27,7 @@ import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { getCurrentUser } from "../utils/auth";
 import { DetallesGenerales } from "../components/DetallesGenerales";
+import { InformacionProfesorCard } from "../components/InformacionProfesorCard";
 import { SeccionRecursos, type SeccionRecursosProps } from "../components/SeccionRecursos";
 import { HistorialCambios } from "../components/HistorialCambios";
 import { apiPedidos, type PedidoResponse, type PedidoRecursosAgrupados } from "../services/api";
@@ -109,6 +110,7 @@ export function DetallePedido() {
     );
   }
 
+  const esGestion = currentUser?.role === "Gestor";
   const estado = pedido.estado;
   const estadoInfo = estadoConfig[estado] ?? { color: "warning" as const, label: estado };
   const mostrarJustificacion = (estado === "Aceptado" || estado === "Rechazado") && pedido.justificacion;
@@ -199,7 +201,8 @@ export function DetallePedido() {
       </Box>
 
       <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
-        <DetallesGenerales pedido={pedido} />
+        <DetallesGenerales pedido={pedido} ocultarProfesor={esGestion} />
+        {esGestion && <InformacionProfesorCard pedido={pedido} />}
         {mostrarPersonalMantenimiento && (
           <Paper variant="outlined" sx={{ borderRadius: 2, overflow: "hidden", borderColor: 'grey.300' }}>
             <Box
