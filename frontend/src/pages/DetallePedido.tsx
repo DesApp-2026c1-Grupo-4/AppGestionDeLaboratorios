@@ -201,8 +201,8 @@ export function DetallePedido() {
       </Box>
 
       <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
-        <DetallesGenerales pedido={pedido} ocultarProfesor={esGestion} />
         {esGestion && <InformacionProfesorCard pedido={pedido} />}
+        <DetallesGenerales pedido={pedido} ocultarProfesor={esGestion} />
         {mostrarPersonalMantenimiento && (
           <Paper variant="outlined" sx={{ borderRadius: 2, overflow: "hidden", borderColor: 'grey.300' }}>
             <Box
