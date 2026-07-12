@@ -209,7 +209,11 @@ export class TareaService {
         `Tarea "${tarea.descripcion}" cambiada de ${estadoAnterior} a ${updateDto.estado}.`,
       );
 
-      if (updateDto.estado === EstadoTarea.COMPLETADA && tarea.recursoId) {
+      if (
+        updateDto.estado === EstadoTarea.COMPLETADA &&
+        tarea.recursoId &&
+        tarea.tipo !== 'post-clase'
+      ) {
         const recurso = await this.recursoRepository.findOne({
           where: { id: tarea.recursoId },
           relations: ['tipo'],
@@ -220,7 +224,8 @@ export class TareaService {
       } else if (
         estadoAnterior === EstadoTarea.COMPLETADA &&
         updateDto.estado !== EstadoTarea.COMPLETADA &&
-        tarea.recursoId
+        tarea.recursoId &&
+        tarea.tipo !== 'post-clase'
       ) {
         const recurso = await this.recursoRepository.findOne({
           where: { id: tarea.recursoId },
@@ -259,7 +264,8 @@ export class TareaService {
     if (
       estado === EstadoTarea.COMPLETADA &&
       estadoAnterior !== EstadoTarea.COMPLETADA &&
-      tarea.recursoId
+      tarea.recursoId &&
+      tarea.tipo !== 'post-clase'
     ) {
       const recurso = await this.recursoRepository.findOne({
         where: { id: tarea.recursoId },
@@ -271,7 +277,8 @@ export class TareaService {
     } else if (
       estadoAnterior === EstadoTarea.COMPLETADA &&
       estado !== EstadoTarea.COMPLETADA &&
-      tarea.recursoId
+      tarea.recursoId &&
+      tarea.tipo !== 'post-clase'
     ) {
       const recurso = await this.recursoRepository.findOne({
         where: { id: tarea.recursoId },
@@ -343,12 +350,14 @@ export class TareaService {
 
       if (
         nuevoEstado === EstadoTarea.COMPLETADA &&
-        (tarea.estado as EstadoTarea) !== EstadoTarea.COMPLETADA
+        (tarea.estado as EstadoTarea) !== EstadoTarea.COMPLETADA &&
+        tarea.tipo !== 'post-clase'
       ) {
         await this.decrementarEquiposPorTarea(tarea);
       } else if (
         (tarea.estado as EstadoTarea) === EstadoTarea.COMPLETADA &&
-        nuevoEstado !== EstadoTarea.COMPLETADA
+        nuevoEstado !== EstadoTarea.COMPLETADA &&
+        tarea.tipo !== 'post-clase'
       ) {
         await this.incrementarEquiposPorTarea(tarea);
       }
@@ -662,7 +671,10 @@ export class TareaService {
     );
 
     for (const reserva of equiposAfectados) {
-      await this.equipoService.incrementarUsos(reserva.equipoId);
+      await this.equipoService.incrementarUsos(
+        reserva.equipoId,
+        tarea.pedidoId,
+      );
     }
   }
 }

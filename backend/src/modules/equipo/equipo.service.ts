@@ -172,7 +172,10 @@ export class EquipoService {
     }
   }
 
-  async incrementarUsos(equipoId: number): Promise<void> {
+  async incrementarUsos(
+    equipoId: number,
+    pedidoId?: number,
+  ): Promise<void> {
     const equipo = await this.equipoRepository.findOneBy({ id: equipoId });
     if (!equipo || equipo.usosRestantes >= equipo.cantidadUsos) return;
     equipo.usosRestantes += 1;
@@ -183,6 +186,9 @@ export class EquipoService {
       equipo.estado = EstadoEquipo.DISPONIBLE;
     }
     await this.equipoRepository.save(equipo);
+    if (pedidoId) {
+      await this.historialEquipoService.deleteUso(equipoId, pedidoId);
+    }
   }
 
   async arreglarEquipo(equipoId: number): Promise<Equipo> {
