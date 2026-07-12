@@ -166,7 +166,7 @@ function App() {
             <Route
               path="/pedidos/:id/post-clase"
               element={
-                <ProtectedRoute allowedRoles={['Mantenimiento', 'Gestor']}>
+                <ProtectedRoute allowedRoles="Mantenimiento">
                   <PostClase />
                 </ProtectedRoute>
               }

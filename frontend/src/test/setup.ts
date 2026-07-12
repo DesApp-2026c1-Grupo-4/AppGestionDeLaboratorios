@@ -58,6 +58,18 @@ vi.mock('@mui/icons-material', () => {
     ChevronRight: createMockComponent('chevron-right-icon'),
     KeyboardArrowLeft: createMockComponent('keyboard-arrow-left-icon'),
     KeyboardArrowRight: createMockComponent('keyboard-arrow-right-icon'),
+    SearchOutlined: createMockComponent('search-outlined-icon'),
+    FilterListOutlined: createMockComponent('filter-list-outlined-icon'),
+    SortOutlined: createMockComponent('sort-outlined-icon'),
+    AddOutlined: createMockComponent('add-outlined-icon'),
+    CloseOutlined: createMockComponent('close-outlined-icon'),
+    DownloadOutlined: createMockComponent('download-outlined-icon'),
+    VisibilityOutlined: createMockComponent('visibility-outlined-icon'),
+    VisibilityOffOutlined: createMockComponent('visibility-off-outlined-icon'),
+    EditOutlined: createMockComponent('edit-outlined-icon'),
+    AssignmentOutlined: createMockComponent('assignment-outlined-icon'),
+    RateReviewOutlined: createMockComponent('rate-review-outlined-icon'),
+    AssignmentReturnedOutlined: createMockComponent('assignment-returned-outlined-icon'),
   };
   return {
     ...icons,

@@ -7,11 +7,21 @@ import { getCurrentUser } from "../../utils/auth";
 
 const mockNavigate = vi.fn();
 
-vi.mock("@mui/icons-material/FilterList", () => ({ default: () => null }));
-vi.mock("@mui/icons-material/Visibility", () => ({ default: () => null }));
-vi.mock("@mui/icons-material/Edit", () => ({ default: () => null }));
-vi.mock("@mui/icons-material/Assignment", () => ({ default: () => null }));
-vi.mock("@mui/icons-material/RateReview", () => ({ default: () => null }));
+vi.mock("@mui/icons-material", () => ({
+  FilterListOutlined: () => null,
+  SearchOutlined: () => null,
+  SortOutlined: () => null,
+  AddOutlined: () => null,
+  CloseOutlined: () => null,
+  VisibilityOutlined: () => null,
+  EditOutlined: () => null,
+  AssignmentOutlined: () => null,
+  RateReviewOutlined: () => null,
+  AssignmentReturnedOutlined: () => null,
+  ChevronLeft: () => null,
+  ChevronRight: () => null,
+  __esModule: true,
+}));
 
 vi.mock("react-router-dom", async () => {
   const actual = await vi.importActual<typeof import("react-router-dom")>("react-router-dom");
