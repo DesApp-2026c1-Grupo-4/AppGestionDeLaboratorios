@@ -176,6 +176,7 @@ export function DetallePedido() {
               label={estadoInfo.label}
               color={estadoInfo.color}
               size="small"
+              variant="outlined"
               sx={{ fontWeight: 700, borderRadius: 1.5 }}
             />
           </Box>

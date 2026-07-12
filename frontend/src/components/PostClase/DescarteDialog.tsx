@@ -128,7 +128,7 @@ export function DescarteDialog({
           </IconButton>
           <BusinessOutlined color="action" />
           Gestionar{" "}
-          <Chip label={tipo === "expirado" ? "Expirado" : "Rotura"} size="small" color={tipo === "rotura" ? "error" : "default"} sx={{ borderRadius: 1.5 }} />
+          <Chip label={tipo === "expirado" ? "Expirado" : "Rotura"} size="small" color={tipo === "rotura" ? "error" : "default"} variant="outlined" sx={{ borderRadius: 1.5 }} />
           <Typography variant="body2" color="text.secondary" sx={{ ml: { xs: 0, sm: "auto" } }}>{recursoNombre}</Typography>
         </DialogTitle>
         <DialogContent>
@@ -227,6 +227,7 @@ export function DescarteDialog({
           label={tipo === "expirado" ? "Expirado" : "Rotura"}
           size="small"
           color={tipo === "rotura" ? "error" : "default"}
+          variant="outlined"
           sx={{ ml: 0.5, borderRadius: 1.5 }}
         />
       </DialogTitle>

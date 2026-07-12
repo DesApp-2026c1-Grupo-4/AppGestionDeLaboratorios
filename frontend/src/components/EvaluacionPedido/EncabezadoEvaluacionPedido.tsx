@@ -34,6 +34,7 @@ export function EncabezadoEvaluacionPedido({ pedidoId, estado, onVolver }: Encab
                       : "error"
               }
               size="small"
+              variant="outlined"
               sx={{ fontWeight: 600, borderRadius: 1.5 }}
             />
           </Box>

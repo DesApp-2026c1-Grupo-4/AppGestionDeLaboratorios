@@ -117,12 +117,13 @@ export const DiaCalendarioCard = forwardRef<HTMLDivElement, DiaCalendarioCardPro
                 <Chip
                   label="Detalle"
                   size="small"
+                  variant="outlined"
                   icon={<ChevronRightOutlined />}
                   onClick={(event) => {
                     event.stopPropagation();
                     onGoToDetalle(pedido);
                   }}
-                  sx={{ bgcolor: "success.main", color: "white", "&:hover": { bgcolor: "success.main" } }}
+                  sx={{ color: "success.main", borderColor: "success.main" }}
                 />
               }
             >
@@ -156,22 +157,24 @@ export const DiaCalendarioCard = forwardRef<HTMLDivElement, DiaCalendarioCardPro
                   <Chip
                     label="Evaluar"
                     size="small"
+                    variant="outlined"
                     icon={<AssessmentOutlined fontSize="small" />}
                     onClick={(event) => {
                       event.stopPropagation();
                       onGoToEvaluacion(pedido);
                     }}
-                    sx={{ bgcolor: "info.main", color: "white", "&:hover": { bgcolor: "info.main" } }}
+                    sx={{ color: "info.main", borderColor: "info.main" }}
                   />
                   <Chip
                     label="Detalle"
                     size="small"
+                    variant="outlined"
                     icon={<ChevronRightOutlined />}
                     onClick={(event) => {
                       event.stopPropagation();
                       onGoToDetalle(pedido);
                     }}
-                    sx={{ bgcolor: "info.main", color: "white", "&:hover": { bgcolor: "info.main" } }}
+                    sx={{ color: "info.main", borderColor: "info.main" }}
                   />
                 </>
               }
@@ -206,6 +209,7 @@ export const DiaCalendarioCard = forwardRef<HTMLDivElement, DiaCalendarioCardPro
                   <Chip
                     label="Evaluar"
                     size="small"
+                    variant="outlined"
                     icon={<AssessmentOutlined fontSize="small" />}
                     onClick={async (event) => {
                       event.stopPropagation();
@@ -216,17 +220,18 @@ export const DiaCalendarioCard = forwardRef<HTMLDivElement, DiaCalendarioCardPro
                         console.error("Error actualizando estado:", error);
                       }
                     }}
-                    sx={{ bgcolor: "warning.main", color: "white", "&:hover": { bgcolor: "warning.main" } }}
+                    sx={{ color: "warning.main", borderColor: "warning.main" }}
                   />
                   <Chip
                     label="Detalle"
                     size="small"
+                    variant="outlined"
                     icon={<ChevronRightOutlined />}
                     onClick={(event) => {
                       event.stopPropagation();
                       onGoToDetalle(pedido);
                     }}
-                    sx={{ bgcolor: "warning.main", color: "white", "&:hover": { bgcolor: "warning.main" } }}
+                    sx={{ color: "warning.main", borderColor: "warning.main" }}
                   />
                 </>
               }
@@ -260,12 +265,13 @@ export const DiaCalendarioCard = forwardRef<HTMLDivElement, DiaCalendarioCardPro
                 <Chip
                   label="Detalle"
                   size="small"
+                  variant="outlined"
                   icon={<ChevronRightOutlined />}
                   onClick={(event) => {
                     event.stopPropagation();
                     onGoToDetalle(pedido);
                   }}
-                  sx={{ bgcolor: "error.main", color: "white", "&:hover": { bgcolor: "error.main" } }}
+                  sx={{ color: "error.main", borderColor: "error.main" }}
                 />
               }
             >

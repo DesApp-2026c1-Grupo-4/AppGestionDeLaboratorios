@@ -172,10 +172,7 @@ export class EquipoService {
     }
   }
 
-  async incrementarUsos(
-    equipoId: number,
-    pedidoId?: number,
-  ): Promise<void> {
+  async incrementarUsos(equipoId: number, pedidoId?: number): Promise<void> {
     const equipo = await this.equipoRepository.findOneBy({ id: equipoId });
     if (!equipo || equipo.usosRestantes >= equipo.cantidadUsos) return;
     equipo.usosRestantes += 1;

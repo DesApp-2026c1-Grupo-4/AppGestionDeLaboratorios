@@ -157,7 +157,7 @@ export function ListaActividades() {
             <Box>
               <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
                 <Typography variant="h5" sx={{ fontWeight: 700, lineHeight: 1.2 }}>Actividades</Typography>
-                <Chip label={actividades.length} size="small" sx={{ height: 20, fontSize: "0.7rem", fontWeight: 700 }} />
+                <Chip label={actividades.length} size="small" variant="outlined" sx={{ height: 20, fontSize: "0.7rem", fontWeight: 700 }} />
               </Box>
               <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
                 Gestioná las actividades de laboratorio disponibles en el sistema.

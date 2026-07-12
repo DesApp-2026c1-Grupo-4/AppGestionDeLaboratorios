@@ -4,8 +4,19 @@ import { es } from "date-fns/locale";
 import { apiPedidos, apiReservas, type PedidoResponse } from "../services/api";
 import type { OcupacionFechaResponse, ReservaResponse } from "../types";
 
+const SEMANA_KEY = "calendario_semana";
+
+function loadDate(key: string, fallback: () => Date): Date {
+  try {
+    const stored = localStorage.getItem(key);
+    return stored ? new Date(stored) : fallback();
+  } catch {
+    return fallback();
+  }
+}
+
 export function useCalendarioReservas(selectedDate: Date | null) {
-  const [currentWeek, setCurrentWeek] = useState(new Date());
+  const [currentWeek, setCurrentWeek] = useState(() => loadDate(SEMANA_KEY, () => new Date()));
   const [pedidosPorFecha, setPedidosPorFecha] = useState<Record<string, PedidoResponse[]>>({});
   const [loadingFechas, setLoadingFechas] = useState<Record<string, boolean>>({});
   const [reservasPorFecha, setReservasPorFecha] = useState<Record<string, ReservaResponse[]>>({});
@@ -16,6 +27,7 @@ export function useCalendarioReservas(selectedDate: Date | null) {
 
   useEffect(() => {
     currentWeekRef.current = currentWeek;
+    localStorage.setItem(SEMANA_KEY, currentWeek.toISOString());
   }, [currentWeek]);
 
   useEffect(() => {

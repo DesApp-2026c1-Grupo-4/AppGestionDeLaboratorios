@@ -101,7 +101,7 @@ export function PostClase() {
               <Typography variant="h5" sx={{ fontWeight: 700, lineHeight: 1.2 }}>
                 Reporte post-clase — Pedido #{pedido.id}
               </Typography>
-              <Chip label={pedido.estado} color="success" size="small" sx={{ fontWeight: 600, borderRadius: 1.5 }} />
+              <Chip label={pedido.estado} color="success" size="small" variant="outlined" sx={{ fontWeight: 600, borderRadius: 1.5 }} />
             </Box>
             <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
               Registrá novedades, descartes y estados de equipos posteriores a la clase.

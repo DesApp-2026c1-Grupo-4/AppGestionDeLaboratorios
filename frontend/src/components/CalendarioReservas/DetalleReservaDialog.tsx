@@ -138,7 +138,7 @@ export function DetalleReservaDialog({
             {/* Mobile: stacked rows */}
             <Box sx={{ display: { xs: "block", sm: "none" } }}>
               <Stack spacing={1}>
-                <Chip label={getEstadoInfo(selectedReserva).label} color={getEstadoInfo(selectedReserva).color} size="small" sx={{ alignSelf: "flex-start" }} />
+                <Chip label={getEstadoInfo(selectedReserva).label} color={getEstadoInfo(selectedReserva).color} size="small" variant="outlined" sx={{ alignSelf: "flex-start" }} />
                 <Typography variant="h6" sx={{ fontWeight: 700, lineHeight: 1.3 }}>
                   {selectedReserva.actividad}
                 </Typography>
@@ -153,7 +153,7 @@ export function DetalleReservaDialog({
             {/* Desktop: left (chip+actividad+laboratorio) + right (jornada) */}
             <Box sx={{ display: { xs: "none", sm: "flex" }, justifyContent: "space-between", alignItems: "flex-start", gap: 2 }}>
               <Box>
-                <Chip label={getEstadoInfo(selectedReserva).label} color={getEstadoInfo(selectedReserva).color} size="small" sx={{ mb: 1 }} />
+                <Chip label={getEstadoInfo(selectedReserva).label} color={getEstadoInfo(selectedReserva).color} size="small" variant="outlined" sx={{ mb: 1 }} />
                 <Typography variant="h6" sx={{ fontWeight: 700 }}>
                   {selectedReserva.actividad}
                 </Typography>

@@ -56,13 +56,14 @@ export function SeccionRecursos({
         <Chip
           label={items.length}
           size="small"
+          variant="outlined"
           sx={{
             height: 18,
             fontSize: 11,
             fontWeight: 700,
-            bgcolor: color,
-            color: "#fff",
             ml: "auto",
+            borderColor: color,
+            color: color,
             "& .MuiChip-label": { px: 1 },
           }}
         />

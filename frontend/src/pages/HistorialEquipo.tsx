@@ -409,6 +409,7 @@ sx={{ fontWeight: 700, borderRadius: 1.5, borderColor: 'grey.300' }}
                     label={estadoLabelMap[h.estadoNuevo] ?? h.estadoNuevo}
                     size="small"
                     color={estadoColorMap[h.estadoNuevo] ?? "default"}
+                    variant="outlined"
                     sx={{ borderRadius: 1.5, borderColor: 'grey.300' }}
                   />
                 </Box>

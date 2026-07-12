@@ -253,7 +253,7 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
                   <Typography variant="h5" sx={{ fontWeight: 700, lineHeight: 1.2 }}>
                     {title ?? "Listado de pedidos"}
                   </Typography>
-                  <Chip label={total} size="small" sx={{ height: 20, fontSize: "0.7rem", fontWeight: 700 }} />
+                  <Chip label={total} size="small" variant="outlined" sx={{ height: 20, fontSize: "0.7rem", fontWeight: 700 }} />
                 </Box>
                 <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
                   Visualizá y gestioná todos los pedidos del sistema.

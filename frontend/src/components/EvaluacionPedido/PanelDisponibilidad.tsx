@@ -91,6 +91,7 @@ export function PanelDisponibilidad({ verificacion }: PanelDisponibilidadProps) 
               label={laboratorio.capacidadSuficiente ? "Capacidad OK" : "Capacidad insuficiente"}
               size="small"
               color={laboratorio.capacidadSuficiente ? "success" : "error"}
+              variant="outlined"
               sx={{ borderRadius: 1.5, borderColor: 'grey.300' }}
             />
           </Box>

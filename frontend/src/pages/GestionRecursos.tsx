@@ -124,6 +124,7 @@ export function GestionRecursos() {
                     <Chip
                       label={counts[i]}
                       size="small"
+                      variant="outlined"
                       sx={{ height: 18, fontSize: "0.65rem", ml: 0.5, fontWeight: 600, borderRadius: 1.5 }}
                     />
                   </Box>

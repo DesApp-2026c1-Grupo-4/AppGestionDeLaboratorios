@@ -357,6 +357,7 @@ export function TareasPedido() {
               label={estadoPedidoInfo.label}
               color={estadoPedidoInfo.color}
               size="small"
+              variant="outlined"
               sx={{ fontWeight: 700, borderRadius: 1.5 }}
             />
 </Box>
@@ -442,7 +443,7 @@ export function TareasPedido() {
                 color="success"
                 size="small"
                 variant="outlined"
-                sx={{ borderRadius: 1.5, borderColor: 'grey.300' }}
+                sx={{ fontWeight: 700, borderRadius: 1.5, borderColor: 'grey.300' }}
               />
               <Chip
                 icon={<RadioButtonUnchecked />}
@@ -450,7 +451,7 @@ export function TareasPedido() {
                 color="warning"
                 size="small"
                 variant="outlined"
-                sx={{ borderRadius: 1.5, borderColor: 'grey.300' }}
+                sx={{ fontWeight: 700, borderRadius: 1.5, borderColor: 'grey.300' }}
               />
               <Button
                 variant="outlined"
@@ -516,9 +517,10 @@ export function TareasPedido() {
                   label={todasCompletadas ? "Completado" : "Pendiente"}
                   color={todasCompletadas ? "success" : "warning"}
                   size="small"
-                  sx={{ borderRadius: 1.5, fontWeight: 600 }}
+                  variant="outlined"
+                  sx={{ borderRadius: 1.5, fontWeight: 700 }}
                 />
-                <Chip label={`${totalTareas} tareas`} size="small" variant="outlined" sx={{ borderRadius: 1.5, borderColor: 'grey.300' }} />
+                <Chip label={`${totalTareas} tareas`} size="small" variant="outlined" sx={{ fontWeight: 700, borderRadius: 1.5, borderColor: 'grey.300' }} />
               </Box>
               <Tabs
                 value={tipoActivo}
@@ -594,7 +596,7 @@ export function TareasPedido() {
                   <Typography variant="subtitle1" sx={{ fontWeight: 600, color: 'primary.main' }}>
                     {tipoActivo === "pre-clase" ? "Checklist Pre-Clase" : "Checklist Post-Clase"}
                   </Typography>
-                  <Chip label={`${totalTareas} tareas`} size="small" variant="outlined" sx={{ borderRadius: 1.5, borderColor: 'grey.300' }} />
+                  <Chip label={`${totalTareas} tareas`} size="small" variant="outlined" sx={{ fontWeight: 700, borderRadius: 1.5, borderColor: 'grey.300' }} />
                 </Box>
                 <TextField
                   size="small"

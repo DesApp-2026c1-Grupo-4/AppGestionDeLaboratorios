@@ -114,12 +114,12 @@ export function ListaReservasDia({
                   </Typography>
                   <Stack direction="row" spacing={0.5} sx={{ mt: 0.5, flexWrap: "wrap", gap: 0.5 }}>
                     {reserva.laboratorio?.nombre ? (
-                      <Chip label={reserva.laboratorio.nombre} size="small" />
+                      <Chip label={reserva.laboratorio.nombre} size="small" variant="outlined" />
                     ) : (
-                      <Chip label="Sin laboratorio" size="small" color="default" />
+                      <Chip label="Sin laboratorio" size="small" color="default" variant="outlined" />
                     )}
-                    <Chip label={reserva.jornada} size="small" icon={<AccessTimeOutlined />} />
-                    <Chip label="Confirmado" size="small" color="success" />
+                    <Chip label={reserva.jornada} size="small" variant="outlined" icon={<AccessTimeOutlined />} />
+                    <Chip label="Confirmado" size="small" color="success" variant="outlined" />
                   </Stack>
                 </Box>
               </Box>

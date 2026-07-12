@@ -100,7 +100,7 @@ export function TablaHeader({
             <Chip label={sortChip.label} color="secondary" variant="outlined" onDelete={sortChip.onDelete}
               size="small" sx={{ fontWeight: 600, borderRadius: 1.5 }} />
           )}
-          <Chip label="Limpiar todo" onClick={onLimpiarTodo}
+          <Chip label="Limpiar todo" variant="outlined" onClick={onLimpiarTodo}
             size="small" sx={{ fontWeight: 600, borderRadius: 1.5 }} />
         </Box>
       )}

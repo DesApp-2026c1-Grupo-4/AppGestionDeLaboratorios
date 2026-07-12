@@ -13,9 +13,18 @@ import { DiaCalendarioCard } from "../components/CalendarioReservas/DiaCalendari
 import type { CalendarioReservaItem } from "../components/CalendarioReservas/types";
 import { useCalendarioReservas } from "../hooks/useCalendarioReservas";
 
+const FECHA_KEY = "calendario_fecha";
+
 export function CalendarioReservas() {
   const navigate = useNavigate();
-  const [selectedDate, setSelectedDate] = useState<Date | null>(null);
+  const [selectedDate, setSelectedDate] = useState<Date | null>(() => {
+    try {
+      const stored = localStorage.getItem(FECHA_KEY);
+      return stored ? new Date(stored) : null;
+    } catch {
+      return null;
+    }
+  });
   const [scrollRequest, setScrollRequest] = useState<{ dateKey: string; mode: "center" | "end" } | null>(null);
   const dayCardRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const {
@@ -31,6 +40,14 @@ export function CalendarioReservas() {
     goToPreviousWeek,
     goToNextWeek,
   } = useCalendarioReservas(selectedDate);
+
+  useEffect(() => {
+    if (selectedDate) {
+      localStorage.setItem(FECHA_KEY, selectedDate.toISOString());
+    } else {
+      localStorage.removeItem(FECHA_KEY);
+    }
+  }, [selectedDate]);
 
   const [selectedReserva, setSelectedReserva] = useState<CalendarioReservaItem | null>(null);
   const [openDetail, setOpenDetail] = useState(false);

@@ -41,13 +41,14 @@ export function SeccionPedidosEstado<T>({
           <Chip
             label={items.length}
             size="small"
+            variant="outlined"
             sx={{
               fontWeight: 700,
               fontSize: "0.7rem",
               minWidth: 22,
               height: 22,
-              bgcolor: dotColor,
-              color: "white",
+              borderColor: dotColor,
+              color: dotColor,
             }}
           />
         )}

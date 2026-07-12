@@ -342,7 +342,7 @@ export function GestionUsuarios() {
               <Typography variant="h5" sx={{ fontWeight: 700, lineHeight: 1.2 }}>
                 Administrar Usuarios
               </Typography>
-              <Chip label={ordenados.length} size="small" sx={{ height: 20, fontSize: "0.7rem", fontWeight: 700 }} />
+              <Chip label={ordenados.length} size="small" variant="outlined" sx={{ height: 20, fontSize: "0.7rem", fontWeight: 700 }} />
             </Box>
             <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
               Gestioná los usuarios del sistema, sus roles y permisos.
