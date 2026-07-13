@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, In } from 'typeorm';
 import { ReservaLaboratorio } from './entities/reserva-laboratorio.entity';
@@ -273,7 +277,7 @@ export class ReservaService {
     }
 
     if (!pedido.laboratorioId) {
-      throw new Error('El pedido no tiene laboratorio asignado');
+      throw new BadRequestException('El pedido no tiene laboratorio asignado');
     }
 
     const reservaLaboratorio = this.reservaLaboratorioRepo.create({
@@ -363,7 +367,7 @@ export class ReservaService {
     }
 
     if (!pedido.laboratorioId) {
-      throw new Error('El pedido no tiene laboratorio asignado');
+      throw new BadRequestException('El pedido no tiene laboratorio asignado');
     }
 
     const reservaLaboratorio = this.reservaLaboratorioRepo.create({
@@ -449,7 +453,7 @@ export class ReservaService {
     };
   }
 
-  async getAgenda(): Promise<AgendaResponseDto> {
+  async getAgenda(): Promise<Record<string, Array<{ id: number; actividad: string; jornada: string; laboratorio: string }>>> {
     const pedidos = await this.pedidoRepository
       .createQueryBuilder('pedido')
       .innerJoinAndSelect('pedido.laboratorio', 'laboratorio')
@@ -459,14 +463,14 @@ export class ReservaService {
       .addOrderBy('pedido.jornada', 'ASC')
       .getMany();
 
-    const agenda: AgendaResponseDto = {};
+    const agendaData: Record<string, Array<{ id: number; actividad: string; jornada: string; laboratorio: string }>> = {};
 
     for (const pedido of pedidos) {
       const fecha = pedido.fecha;
-      if (!agenda[fecha]) {
-        agenda[fecha] = [];
+      if (!agendaData[fecha]) {
+        agendaData[fecha] = [];
       }
-      agenda[fecha].push({
+      agendaData[fecha].push({
         id: pedido.id,
         actividad: pedido.actividad,
         jornada: pedido.jornada,
@@ -474,7 +478,7 @@ export class ReservaService {
       });
     }
 
-    return agenda;
+    return agendaData;
   }
 
   async getEquiposDisponibles(
@@ -484,7 +488,7 @@ export class ReservaService {
   ) {
     const jornadasValidas = ['Mañana', 'Tarde', 'Noche'];
     if (!jornadasValidas.includes(jornada)) {
-      throw new Error(
+      throw new BadRequestException(
         `Jornada inválida: ${jornada}. Debe ser Mañana, Tarde o Noche`,
       );
     }
@@ -564,7 +568,7 @@ export class ReservaService {
   ) {
     const jornadasValidas = ['Mañana', 'Tarde', 'Noche'];
     if (!jornadasValidas.includes(jornada)) {
-      throw new Error(
+      throw new BadRequestException(
         `Jornada inválida: ${jornada}. Debe ser Mañana, Tarde o Noche`,
       );
     }
@@ -648,7 +652,7 @@ export class ReservaService {
   ) {
     const jornadasValidas = ['Mañana', 'Tarde', 'Noche'];
     if (!jornadasValidas.includes(jornada)) {
-      throw new Error(
+      throw new BadRequestException(
         `Jornada inválida: ${jornada}. Debe ser Mañana, Tarde o Noche`,
       );
     }
@@ -783,7 +787,7 @@ export class ReservaService {
   ) {
     const jornadasValidas = ['Mañana', 'Tarde', 'Noche'];
     if (!jornadasValidas.includes(jornada)) {
-      throw new Error(
+      throw new BadRequestException(
         `Jornada inválida: ${jornada}. Debe ser Mañana, Tarde o Noche`,
       );
     }

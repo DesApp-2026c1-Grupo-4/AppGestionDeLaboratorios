@@ -231,7 +231,7 @@ export function ListaActividades() {
                           <Tooltip title="Editar">
                             <span>
                               <IconButton size="small" onClick={() => navigate(`/actividades/${a.id}/editar`)}>
-                                <EditOutlined fontSize="small" />
+                                <EditOutlined fontSize="small" sx={{ color: "secondary.main" }} />
                               </IconButton>
                             </span>
                           </Tooltip>
@@ -260,9 +260,9 @@ export function ListaActividades() {
                         <Typography variant="body2" sx={{ fontWeight: 700 }}>{a.nombre}</Typography>
                       </Box>
                       <Box sx={{ display: "flex", gap: 0.25, flexShrink: 0 }}>
-                        <Tooltip title="Editar">
-                          <IconButton size="small" color="primary" onClick={() => navigate(`/actividades/${a.id}/editar`)}>
-                            <EditOutlined fontSize="small" />
+                          <Tooltip title="Editar">
+                          <IconButton size="small" onClick={() => navigate(`/actividades/${a.id}/editar`)}>
+                            <EditOutlined fontSize="small" sx={{ color: "secondary.main" }} />
                           </IconButton>
                         </Tooltip>
                         <Tooltip title="Eliminar">

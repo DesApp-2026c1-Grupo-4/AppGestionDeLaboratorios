@@ -103,17 +103,12 @@ describe('StockService', () => {
       mockStockRepository.find.mockResolvedValue(mockStocks);
       mockRecursoRepository.find.mockResolvedValue([]);
 
-      const result = (await service.findAll()) as {
-        recursoId: number;
-        cantidadActual: number;
-        recurso: { nombre: string };
-        edificio: undefined;
-      }[];
+      const result = await service.findAll();
 
       expect(result).toHaveLength(1);
       expect(result[0].recursoId).toBe(1);
       expect(result[0].cantidadActual).toBe(50);
-      expect(result[0].recurso.nombre).toBe('Tubos');
+      expect(result[0].recurso!.nombre).toBe('Tubos');
       expect(mockStockRepository.find).toHaveBeenCalledWith({
         relations: ['recurso', 'recurso.tipo'],
       });
@@ -372,17 +367,12 @@ describe('StockService', () => {
       mockStockRepository.find.mockResolvedValue(mockStocks);
       mockRecursoRepository.find.mockResolvedValue([]);
 
-      const result = (await service.getStockWithRelations()) as {
-        recursoId: number;
-        cantidadActual: number;
-        recurso: { nombre: string };
-        edificio: undefined;
-      }[];
+      const result = await service.getStockWithRelations();
 
       expect(result).toHaveLength(1);
       expect(result[0].recursoId).toBe(1);
       expect(result[0].cantidadActual).toBe(50);
-      expect(result[0].recurso.nombre).toBe('Tubos');
+      expect(result[0].recurso!.nombre).toBe('Tubos');
     });
   });
 });

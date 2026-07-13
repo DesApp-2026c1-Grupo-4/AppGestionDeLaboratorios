@@ -24,6 +24,11 @@ vi.mock("@mui/icons-material", () => ({
   SearchOutlined: () => null,
   Undo: () => null,
   WarningOutlined: () => null,
+  SearchOutlined: () => null,
+  AddOutlined: () => null,
+  FilterListOutlined: () => null,
+  SortOutlined: () => null,
+  __esModule: true,
 }));
 
 const instanciaDisponible = { id: 1, recurso_id: 10, estado: "disponible" as const };

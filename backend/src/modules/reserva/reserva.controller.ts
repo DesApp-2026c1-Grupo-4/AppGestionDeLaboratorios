@@ -14,6 +14,7 @@ import {
   ApiParam,
   ApiQuery,
   ApiBody,
+  ApiBearerAuth,
 } from '@nestjs/swagger';
 import { ReservaService } from './reserva.service';
 import {
@@ -23,11 +24,11 @@ import {
   ReservaPorPedidoResponseDto,
   CreateReservaResponseDto,
   DeleteReservaResponseDto,
-  AgendaResponseDto,
   OcupacionFechaDto,
 } from './dto/reserva.dto';
 
 @ApiTags('Reservas')
+@ApiBearerAuth('JWT-auth')
 @Controller('reservas')
 export class ReservaController {
   constructor(private readonly reservaService: ReservaService) {}
@@ -43,6 +44,10 @@ export class ReservaController {
     status: 200,
     description: 'Reservas obtenidas',
     type: [ReservaResponseDto],
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
   })
   @ApiResponse({ status: 400, description: 'Formato de fecha inválido' })
   async findByFecha(
@@ -68,6 +73,11 @@ export class ReservaController {
     description: 'Reservas obtenidas',
     type: [ReservaResponseDto],
   })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
+  })
+  @ApiResponse({ status: 400, description: 'Formato de fecha inválido' })
   async findByRango(
     @Query() query: QueryReservaRangoDto,
   ): Promise<ReservaResponseDto[]> {
@@ -82,7 +92,16 @@ export class ReservaController {
     description: 'Reservas del pedido',
     type: Object,
   })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
+  })
   @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
+  @ApiResponse({
+    status: 200,
+    description: 'Reservas del pedido',
+    type: ReservaPorPedidoResponseDto,
+  })
   async findByPedido(
     @Param('pedidoId') pedidoId: string,
   ): Promise<ReservaPorPedidoResponseDto | null> {
@@ -91,8 +110,30 @@ export class ReservaController {
 
   @Get('agenda')
   @ApiOperation({ summary: 'Obtener agenda agrupada por fecha' })
-  @ApiResponse({ status: 200, description: 'Agenda de reservas', type: Object })
-  async getAgenda(): Promise<AgendaResponseDto> {
+  @ApiResponse({
+    status: 200,
+    description: 'Agenda de reservas',
+    schema: {
+      type: 'object',
+      additionalProperties: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            id: { type: 'number', example: 1 },
+            actividad: { type: 'string', example: 'Práctica de Química' },
+            jornada: { type: 'string', example: 'Mañana' },
+            laboratorio: { type: 'string', example: 'Lab 101' },
+          },
+        },
+      },
+    },
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
+  })
+  async getAgenda(): Promise<Record<string, Array<{ id: number; actividad: string; jornada: string; laboratorio: string }>>> {
     return this.reservaService.getAgenda();
   }
 
@@ -109,6 +150,10 @@ export class ReservaController {
     status: 200,
     description: 'Estadísticas de ocupación',
     type: OcupacionFechaDto,
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
   })
   @ApiResponse({ status: 400, description: 'Formato de fecha inválido' })
   async getOcupacion(
@@ -154,6 +199,10 @@ export class ReservaController {
         ],
       },
     },
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
   })
   @ApiResponse({
     status: 400,
@@ -212,6 +261,10 @@ export class ReservaController {
     },
   })
   @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
+  })
+  @ApiResponse({
     status: 400,
     description: 'Formato de fecha o jornada inválida',
   })
@@ -267,6 +320,10 @@ export class ReservaController {
         ],
       },
     },
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
   })
   @ApiResponse({
     status: 400,
@@ -333,6 +390,10 @@ export class ReservaController {
     },
   })
   @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
+  })
+  @ApiResponse({
     status: 400,
     description: 'Formato de fecha o jornada inválida',
   })
@@ -364,6 +425,10 @@ export class ReservaController {
     description: 'Reservas creadas',
     type: CreateReservaResponseDto,
   })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
+  })
   @ApiResponse({ status: 400, description: 'Error en los datos' })
   @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
   async create(
@@ -380,6 +445,11 @@ export class ReservaController {
     description: 'Reservas eliminadas',
     type: DeleteReservaResponseDto,
   })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
+  })
+  @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
   async deleteByPedido(
     @Param('pedidoId') pedidoId: string,
   ): Promise<DeleteReservaResponseDto> {

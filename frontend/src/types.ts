@@ -387,13 +387,15 @@ export interface ReservaPorPedido {
   }>;
 }
 
+export interface AgendaItem {
+  id: number;
+  actividad: string;
+  jornada: string;
+  laboratorio: string;
+}
+
 export interface AgendaResponse {
-  [fecha: string]: Array<{
-    id: number;
-    actividad: string;
-    jornada: string;
-    laboratorio: string;
-  }>;
+  agenda: Record<string, AgendaItem[]>;
 }
 
 export interface OcupacionJornadaResponse {

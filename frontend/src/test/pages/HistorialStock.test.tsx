@@ -296,7 +296,7 @@ describe("HistorialStock", () => {
     expect(tableCells.length).toBeGreaterThanOrEqual(5);
   });
 
-  it("filtra movimientos por edificio cuando se selecciona uno", async () => {
+it("filtra movimientos por edificio cuando se selecciona uno", async () => {
     const user = userEvent.setup();
     const stockMultiEdificio = [
       { recursoId: 1, cantidadActual: 10, edificio: { id: 2, nombre: "Edificio Central" } },
