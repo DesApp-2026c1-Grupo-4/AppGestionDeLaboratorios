@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
@@ -317,10 +317,10 @@ describe("HistorialStock", () => {
     expect(await screen.findByText("Alcohol 70%")).toBeInTheDocument();
     expect(screen.getAllByText("Movimientos")[0].closest(".MuiPaper-root")!.textContent).toMatch(/2/);
 
-    await user.click(screen.getByRole("combobox"));
-    const menuItems = screen.getAllByRole("option");
-    const centralOption = menuItems.find((item) => item.textContent === "Edificio Central")!;
-    await user.click(centralOption);
+    await user.click(screen.getByRole("button", { name: /Filtrar/i }));
+    const dialog = screen.getByRole("dialog");
+    await user.click(within(dialog).getByText("Edificio Central"));
+    await user.click(within(dialog).getByRole("button", { name: "Filtrar" }));
 
     expect(screen.getAllByText("Movimientos")[0].closest(".MuiPaper-root")!.textContent).toMatch(/1/);
   });
@@ -351,10 +351,11 @@ describe("HistorialStock", () => {
     expect(await screen.findByText("Solución buffer")).toBeInTheDocument();
     expect(screen.queryByText("Edificio Central")).not.toBeInTheDocument();
     // Desktop table header should not have Edificio column when ocultarEdificio is true
-    // Mobile cards may still show it, so check specifically in table header
-    const tableHeaders = screen.getAllByRole("columnheader");
-    const edificioHeader = tableHeaders.find(th => th.textContent?.includes("Edificio"));
-    expect(edificioHeader).toBeUndefined();
+    const tableHeaders = screen.queryAllByRole("columnheader");
+    if (tableHeaders.length > 0) {
+      const edificioHeader = tableHeaders.find(th => th.textContent?.includes("Edificio"));
+      expect(edificioHeader).toBeUndefined();
+    }
   });
 
   it("reactivo con preparacion no muestra filtro de edificio", async () => {

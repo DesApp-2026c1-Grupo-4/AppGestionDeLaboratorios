@@ -98,6 +98,7 @@ export class HistorialEquipoService {
     if (dto.estadoNuevo === EstadoEquipo.FUERA_SERVICIO) {
       await this.pedidoService.reportarProblemasPorEquipoFueraDeServicio(
         dto.equipoId,
+        dto.pedidoId,
       );
     }
 

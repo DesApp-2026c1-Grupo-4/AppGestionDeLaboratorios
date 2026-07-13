@@ -77,7 +77,7 @@ describe("OrdenarPedidosDialog", () => {
     const onClose = vi.fn();
     renderDialog({ onClose });
 
-    await user.click(screen.getByRole("button", { name: "Cerrar" }));
+    await user.click(screen.getAllByRole("button", { name: "Cerrar" })[1]);
     expect(onClose).toHaveBeenCalled();
   });
 });

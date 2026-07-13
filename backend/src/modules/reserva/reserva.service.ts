@@ -439,19 +439,6 @@ export class ReservaService {
   }
 
   async deleteByPedido(pedidoId: number): Promise<DeleteReservaResponseDto> {
-    const reservasEquipo = await this.reservaEquipoRepo.find({
-      where: { pedidoId },
-    });
-
-    for (const re of reservasEquipo) {
-      await this.equipoRepository
-        .createQueryBuilder()
-        .update(Equipo)
-        .set({ laboratorioId: null as any })
-        .where('id = :id', { id: re.equipoId })
-        .execute();
-    }
-
     await this.reservaRecursoRepo.delete({ pedidoId });
     await this.reservaEquipoRepo.delete({ pedidoId });
     await this.reservaLaboratorioRepo.delete({ pedidoId });

@@ -116,3 +116,72 @@ esMantenimiento === true
 | Tareas pre/post-clase | Activas | Borrado físico directo |
 | Personal mantenimiento | Asignado | `null` (disponible para otros pedidos) |
 | Visibilidad en Mantenimiento | Aparece en su listado | Ya no aparece |
+
+---
+
+## Correcciones posteriores
+
+### 1. Bug en `reserva.service.ts` — `deleteByPedido` seteaba `laboratorioId = null` en equipos
+
+**Problema:** Al eliminar reservas se ejecutaba `UPDATE equipo SET laboratorioId = null` sobre cada equipo reservado. El `laboratorioId` representa la asignación física del equipo (solo editable desde Gestión de Recursos), no un dato transitorio de la reserva.
+
+**Fix:** Se eliminó el bloque completo (líneas 446-453):
+
+```diff
+-    const reservasEquipo = await this.reservaEquipoRepo.find({
+-      where: { pedidoId },
+-    });
+-
+-    for (const re of reservasEquipo) {
+-      await this.equipoRepository
+-        .createQueryBuilder()
+-        .update(Equipo)
+-        .set({ laboratorioId: null as any })
+-        .where('id = :id', { id: re.equipoId })
+-        .execute();
+-    }
+-
+     await this.reservaRecursoRepo.delete({ pedidoId });
+     await this.reservaEquipoRepo.delete({ pedidoId });
+```
+
+### 2. Bug en `pedido.service.ts` — `reportarProblemasPorEquipoFueraDeServicio`
+
+**Problema:** El método (usado desde PostClase cuando un equipo pasa a `fuera_servicio`):
+- Afectaba al **pedido actual** (el que originó el reporte), cuando no debería modificarlo
+- No consideraba la **jornada** para pedidos del mismo día, revertiendo pedidos que ya ocurrieron
+
+**Fix:** Se agregó parámetro opcional `pedidoActualId` con lógica de filtrado:
+
+```diff
+  async reportarProblemasPorEquipoFueraDeServicio(
+    equipoId: number,
++   pedidoActualId?: number,
+  ): Promise<{ pedidosAfectados: number }> {
+```
+
+Reglas aplicadas por pedido afectado:
+| Condición | Acción |
+|-----------|--------|
+| `pedidoId === pedidoActualId` | **Skip** — no se modifica |
+| `fecha < today` | **Skip** — ya pasó |
+| `fecha == today` y `jornada <= jornada_actual` | **Skip** — ya pasó o está ocurriendo |
+| `fecha == today` y `jornada > jornada_actual` | **Revierte** — aún no ocurrió |
+| `fecha > today` | **Revierte** — futuro |
+
+Orden de jornadas: `Mañana (0) < Tarde (1) < Noche (2)`.
+
+### 3. Caller en `historial-equipo.service.ts`
+
+Se actualizó la llamada para pasar el `pedidoId` del reporte:
+
+```diff
+  await this.pedidoService.reportarProblemasPorEquipoFueraDeServicio(
+    dto.equipoId,
++   dto.pedidoId,
+  );
+```
+
+### 4. Nota: Eliminación del reporte de fuera de servicio
+
+`DELETE /equipos/historial/:id` solo restaura el **estado del equipo** al historial anterior (o `disponible` si no hay más registros). Los pedidos revertidos quedan en **Pendiente** y deben re-evaluarse manualmente por un Gestor. No se puede restaurar automáticamente porque los hard-deletes de reservas, stock y tareas son irreversibles.

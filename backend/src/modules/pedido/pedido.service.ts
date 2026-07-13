@@ -1163,6 +1163,7 @@ export class PedidoService {
 
   async reportarProblemasPorEquipoFueraDeServicio(
     equipoId: number,
+    pedidoActualId?: number,
   ): Promise<{ pedidosAfectados: number }> {
     const equipo = await this.equipoService.findOne(equipoId);
     if (!equipo) {
@@ -1182,15 +1183,37 @@ export class PedidoService {
 
     const pedidoIds = [...new Set(reservas.map((r) => r.pedidoId))];
     const today = new Date().toISOString().split('T')[0];
+    const ordenJornada: Record<string, number> = {
+      Mañana: 0,
+      Tarde: 1,
+      Noche: 2,
+    };
+
+    let jornadaActual: string | undefined;
+    if (pedidoActualId) {
+      const pedidoActual = await this.pedidoRepository.findOne({
+        where: { id: pedidoActualId },
+      });
+      jornadaActual = pedidoActual?.jornada;
+    }
+
     let afectados = 0;
 
     for (const pedidoId of pedidoIds) {
+      if (pedidoActualId && pedidoId === pedidoActualId) continue;
+
       const pedido = await this.pedidoRepository.findOne({
         where: { id: pedidoId, estado: EstadoPedido.ACEPTADO },
       });
 
       if (!pedido) continue;
       if (pedido.fecha < today) continue;
+
+      if (pedido.fecha === today && jornadaActual) {
+        const ordenOtro = ordenJornada[pedido.jornada] ?? -1;
+        const ordenActual = ordenJornada[jornadaActual] ?? -1;
+        if (ordenOtro <= ordenActual) continue;
+      }
 
       const movimientos = await this.stockService.getMovimientosByPedido(pedidoId);
       for (const mov of movimientos) {

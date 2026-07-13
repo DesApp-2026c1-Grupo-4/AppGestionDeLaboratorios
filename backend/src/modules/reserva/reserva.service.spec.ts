@@ -405,20 +405,15 @@ describe('ReservaService', () => {
   });
 
   describe('deleteByPedido', () => {
-    it('should delete reservas and release equipos', async () => {
-      const mockReservasEquipo = [{ id: 1, equipoId: 1, pedidoId: 1 }];
-
-      mockReservaEquipoRepo.find.mockResolvedValue(mockReservasEquipo);
+    it('should delete reservas', async () => {
       mockReservaRecursoRepo.delete.mockResolvedValue({ affected: 1 });
       mockReservaEquipoRepo.delete.mockResolvedValue({ affected: 1 });
       mockReservaLaboratorioRepo.delete.mockResolvedValue({ affected: 1 });
-      mockEquipoRepository.update.mockResolvedValue({ affected: 1 });
 
       const result = await service.deleteByPedido(1);
 
       expect(result.success).toBe(true);
       expect(result.mensaje).toBe('Reservas eliminadas correctamente');
-      expect(mockEquipoRepository.createQueryBuilder).toHaveBeenCalled();
     });
   });
 

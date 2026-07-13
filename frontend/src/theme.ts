@@ -106,6 +106,11 @@ export const theme = createTheme({
         },
       },
     },
+    MuiDialog: {
+      defaultProps: {
+        disableRestoreFocus: true,
+      },
+    },
     MuiPaper: {
       defaultProps: {
         sx: {

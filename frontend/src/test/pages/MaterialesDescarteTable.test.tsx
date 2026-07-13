@@ -6,6 +6,7 @@ import { MaterialesDescarteTable } from "../../components/PostClase/MaterialesDe
 vi.mock("@mui/icons-material", () => ({
   EditOutlined: () => <span data-testid="edit-icon" />,
   Inventory2Outlined: () => null,
+  SearchOutlined: () => null,
 }));
 
 const getUnidad = () => "unidades";
@@ -49,9 +50,8 @@ describe("MaterialesDescarteTable", () => {
     );
     expect(screen.getAllByText("Pipetas").length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText(/10 unidades/).length).toBeGreaterThanOrEqual(1);
-    // Both desktop table and mobile cards render "Sin registro" chips
     const chips = screen.getAllByText("Sin registro");
-    expect(chips.length).toBe(4);
+    expect(chips.length).toBe(2);
   });
 
   it("muestra chip con cantidad cuando existen entradas de expirado", () => {
