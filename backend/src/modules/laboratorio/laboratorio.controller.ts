@@ -16,8 +16,11 @@ import {
   ApiResponse,
   ApiBody,
   ApiQuery,
+  ApiParam,
+  ApiBearerAuth,
 } from '@nestjs/swagger';
 import { LaboratorioService } from './laboratorio.service';
+import { Laboratorio } from './laboratorio.entity';
 import {
   CreateLaboratorioDto,
   UpdateLaboratorioDto,
@@ -25,6 +28,7 @@ import {
 } from './dto/laboratorio.dto';
 
 @ApiTags('Laboratorios')
+@ApiBearerAuth('JWT-auth')
 @Controller('laboratorios')
 export class LaboratorioController {
   constructor(private readonly laboratorioService: LaboratorioService) {}
@@ -57,28 +61,25 @@ export class LaboratorioController {
       },
     },
   })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
+  })
   findAll(@Query() query: QueryLaboratorioDto) {
     return this.laboratorioService.findAll(query);
   }
 
   @Get(':id')
   @ApiOperation({ summary: 'Obtener un laboratorio por ID' })
+  @ApiParam({ name: 'id', description: 'ID del laboratorio', type: Number })
   @ApiResponse({
     status: 200,
     description: 'Laboratorio encontrado',
-    schema: {
-      type: 'object',
-      example: {
-        id: 1,
-        nombre: 'Laboratorio de Química 1',
-        capacidad: 30,
-        edificio: {
-          id: 1,
-          nombre: 'Edificio de Ciencias',
-          ubicacion: 'Campus Principal',
-        },
-      },
-    },
+    type: Laboratorio,
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
   })
   @ApiResponse({ status: 404, description: 'Laboratorio no encontrado' })
   findOne(@Param('id') id: string) {
@@ -91,19 +92,15 @@ export class LaboratorioController {
   @ApiResponse({
     status: 201,
     description: 'Laboratorio creado',
-    schema: {
-      type: 'object',
-      example: {
-        id: 1,
-        nombre: 'Laboratorio de Química 1',
-        capacidad: 30,
-        edificio: {
-          id: 1,
-          nombre: 'Edificio de Ciencias',
-          ubicacion: 'Campus Principal',
-        },
-      },
-    },
+    type: Laboratorio,
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Error de validación (nombre requerido)',
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
   })
   @ApiResponse({ status: 404, description: 'Edificio no encontrado' })
   @ApiBody({
@@ -122,18 +119,15 @@ export class LaboratorioController {
 
   @Put(':id')
   @ApiOperation({ summary: 'Actualizar un laboratorio' })
+  @ApiParam({ name: 'id', description: 'ID del laboratorio', type: Number })
   @ApiResponse({
     status: 200,
     description: 'Laboratorio actualizado',
-    schema: {
-      type: 'object',
-      example: {
-        id: 1,
-        nombre: 'Laboratorio de Química Actualizado',
-        capacidad: 35,
-        edificio: { id: 2, nombre: 'Edificio B', ubicacion: 'Campus Norte' },
-      },
-    },
+    type: Laboratorio,
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
   })
   @ApiResponse({ status: 404, description: 'Laboratorio no encontrado' })
   @ApiBody({
@@ -153,7 +147,12 @@ export class LaboratorioController {
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Eliminar un laboratorio' })
+  @ApiParam({ name: 'id', description: 'ID del laboratorio', type: Number })
   @ApiResponse({ status: 204, description: 'Laboratorio eliminado' })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
+  })
   @ApiResponse({ status: 404, description: 'Laboratorio no encontrado' })
   delete(@Param('id') id: string) {
     return this.laboratorioService.delete(+id);

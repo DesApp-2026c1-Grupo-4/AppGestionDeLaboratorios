@@ -16,6 +16,8 @@ import {
   ApiResponse,
   ApiBody,
   ApiParam,
+  ApiQuery,
+  ApiBearerAuth,
 } from '@nestjs/swagger';
 import { TareaService } from './tarea.service';
 import { Tarea } from './tarea.entity';
@@ -28,6 +30,7 @@ import {
 } from './dto/tarea.dto';
 
 @ApiTags('Tareas')
+@ApiBearerAuth('JWT-auth')
 @Controller('tareas')
 export class TareaController {
   constructor(private readonly tareaService: TareaService) {}
@@ -38,6 +41,11 @@ export class TareaController {
       'Obtener todas las tareas de un pedido (opcionalmente filtrado por tipo)',
   })
   @ApiParam({ name: 'pedidoId', description: 'ID del pedido', type: Number })
+  @ApiQuery({
+    name: 'tipo',
+    required: false,
+    description: 'Filtrar por tipo (pre-clase / post-clase)',
+  })
   @ApiResponse({
     status: 200,
     description: 'Lista de tareas del pedido',
@@ -53,6 +61,10 @@ export class TareaController {
         },
       ],
     },
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
   })
   @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
   async findByPedido(
@@ -71,6 +83,11 @@ export class TareaController {
       'Obtener el progreso de tareas de un pedido (opcionalmente filtrado por tipo)',
   })
   @ApiParam({ name: 'pedidoId', description: 'ID del pedido', type: Number })
+  @ApiQuery({
+    name: 'tipo',
+    required: false,
+    description: 'Filtrar por tipo (pre-clase / post-clase)',
+  })
   @ApiResponse({
     status: 200,
     description: 'Progreso de tareas',
@@ -84,6 +101,10 @@ export class TareaController {
         porcentaje: 70,
       },
     },
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
   })
   @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
   async getProgreso(
@@ -111,6 +132,10 @@ export class TareaController {
         estado: 'pendiente',
       },
     },
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
   })
   @ApiResponse({ status: 400, description: 'Datos inválidos' })
   @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
@@ -143,6 +168,10 @@ export class TareaController {
       ],
     },
   })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
+  })
   @ApiResponse({ status: 400, description: 'Datos inválidos' })
   @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
   @ApiBody({
@@ -170,6 +199,10 @@ export class TareaController {
     description: 'Tarea encontrada',
     type: Tarea,
   })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
+  })
   @ApiResponse({ status: 404, description: 'Tarea no encontrada' })
   findOne(@Param('id') id: string) {
     return this.tareaService.findOne(+id);
@@ -192,6 +225,10 @@ export class TareaController {
         estado: 'completada',
       },
     },
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
   })
   @ApiResponse({ status: 400, description: 'Datos inválidos' })
   @ApiResponse({ status: 404, description: 'Tarea no encontrada' })
@@ -224,6 +261,10 @@ export class TareaController {
       },
     },
   })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
+  })
   @ApiResponse({ status: 400, description: 'Estado inválido' })
   @ApiResponse({ status: 404, description: 'Tarea no encontrada' })
   @ApiBody({
@@ -246,6 +287,10 @@ export class TareaController {
   @ApiOperation({ summary: 'Eliminar una tarea' })
   @ApiParam({ name: 'id', description: 'ID de la tarea', type: Number })
   @ApiResponse({ status: 204, description: 'Tarea eliminada' })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
+  })
   @ApiResponse({ status: 404, description: 'Tarea no encontrada' })
   delete(@Param('id') id: string) {
     return this.tareaService.delete(+id);
@@ -257,6 +302,11 @@ export class TareaController {
       'Cambiar el estado de todas las tareas de un pedido (opcionalmente filtrado por tipo)',
   })
   @ApiParam({ name: 'pedidoId', description: 'ID del pedido', type: Number })
+  @ApiQuery({
+    name: 'tipo',
+    required: false,
+    description: 'Filtrar por tipo (pre-clase / post-clase)',
+  })
   @ApiResponse({
     status: 200,
     description: 'Estados actualizados',
@@ -266,6 +316,10 @@ export class TareaController {
         actualizadas: 10,
       },
     },
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
   })
   @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
   @ApiBody({

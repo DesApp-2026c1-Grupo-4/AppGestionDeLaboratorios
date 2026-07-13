@@ -1,11 +1,18 @@
 import { Controller, Get, Param, NotFoundException } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiParam,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { HistorialService } from './historial.service';
 import { Pedido } from '../pedido/pedido.entity';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 
 @ApiTags('Historial')
+@ApiBearerAuth('JWT-auth')
 @Controller('historial')
 export class HistorialController {
   constructor(
@@ -40,6 +47,10 @@ export class HistorialController {
         },
       ],
     },
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
   })
   @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
   async obtenerPorPedido(@Param('pedidoId') pedidoId: string) {

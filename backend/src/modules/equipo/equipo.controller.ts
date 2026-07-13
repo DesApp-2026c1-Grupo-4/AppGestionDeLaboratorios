@@ -18,6 +18,7 @@ import {
   ApiBody,
   ApiQuery,
   ApiParam,
+  ApiBearerAuth,
 } from '@nestjs/swagger';
 import { EquipoService } from './equipo.service';
 import {
@@ -28,6 +29,7 @@ import {
 import { EstadoEquipo } from './equipo.entity';
 
 @ApiTags('Equipos')
+@ApiBearerAuth('JWT-auth')
 @Controller('equipos')
 export class EquipoController {
   constructor(private readonly equipoService: EquipoService) {}
@@ -60,6 +62,10 @@ export class EquipoController {
       },
     },
   })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
+  })
   findAll(@Query() query: QueryEquipoDto) {
     return this.equipoService.findAll(query);
   }
@@ -89,6 +95,10 @@ export class EquipoController {
         },
       ],
     },
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
   })
   getDetallado() {
     return this.equipoService.getDetallado();
@@ -130,6 +140,10 @@ export class EquipoController {
       ],
     },
   })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
+  })
   @ApiResponse({ status: 404, description: 'Edificio no encontrado' })
   findByEdificio(
     @Param('edificioId') edificioId: string,
@@ -141,6 +155,7 @@ export class EquipoController {
 
   @Get(':id')
   @ApiOperation({ summary: 'Obtener un equipo por ID' })
+  @ApiParam({ name: 'id', description: 'ID del equipo', type: Number })
   @ApiResponse({
     status: 200,
     description: 'Equipo encontrado',
@@ -157,6 +172,10 @@ export class EquipoController {
         laboratorio: { id: 1, nombre: 'Laboratorio de Química 1' },
       },
     },
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
   })
   @ApiResponse({ status: 404, description: 'Equipo no encontrado' })
   findOne(@Param('id') id: string) {
@@ -182,6 +201,14 @@ export class EquipoController {
         laboratorio: { id: 1, nombre: 'Laboratorio de Química 1' },
       },
     },
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Error de validación (recursoId requerido, etc.)',
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
   })
   @ApiResponse({ status: 404, description: 'Recurso no encontrado' })
   @ApiBody({
@@ -222,6 +249,10 @@ export class EquipoController {
       },
     },
   })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
+  })
   @ApiResponse({ status: 404, description: 'Equipo no encontrado' })
   @ApiResponse({
     status: 400,
@@ -261,6 +292,10 @@ export class EquipoController {
       },
     },
   })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
+  })
   @ApiResponse({ status: 404, description: 'Equipo no encontrado' })
   @ApiResponse({
     status: 400,
@@ -278,6 +313,7 @@ export class EquipoController {
 
   @Put(':id')
   @ApiOperation({ summary: 'Actualizar un equipo' })
+  @ApiParam({ name: 'id', description: 'ID del equipo', type: Number })
   @ApiResponse({
     status: 200,
     description: 'Equipo actualizado',
@@ -294,6 +330,10 @@ export class EquipoController {
         laboratorio: { id: 2, nombre: 'Laboratorio de Física 1' },
       },
     },
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
   })
   @ApiResponse({ status: 404, description: 'Equipo no encontrado' })
   @ApiBody({
@@ -312,7 +352,12 @@ export class EquipoController {
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Eliminar un equipo' })
+  @ApiParam({ name: 'id', description: 'ID del equipo', type: Number })
   @ApiResponse({ status: 204, description: 'Equipo eliminado' })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
+  })
   @ApiResponse({ status: 404, description: 'Equipo no encontrado' })
   delete(@Param('id') id: string) {
     return this.equipoService.delete(+id);

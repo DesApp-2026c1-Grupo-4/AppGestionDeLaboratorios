@@ -16,8 +16,11 @@ import {
   ApiResponse,
   ApiBody,
   ApiQuery,
+  ApiParam,
+  ApiBearerAuth,
 } from '@nestjs/swagger';
 import { EdificioService } from './edificio.service';
+import { Edificio } from './edificio.entity';
 import {
   CreateEdificioDto,
   UpdateEdificioDto,
@@ -25,6 +28,7 @@ import {
 } from './dto/edificio.dto';
 
 @ApiTags('Edificios')
+@ApiBearerAuth('JWT-auth')
 @Controller('edificios')
 export class EdificioController {
   constructor(private readonly edificioService: EdificioService) {}
@@ -51,13 +55,26 @@ export class EdificioController {
       },
     },
   })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
+  })
   findAll(@Query() query: QueryEdificioDto) {
     return this.edificioService.findAll(query);
   }
 
   @Get(':id')
   @ApiOperation({ summary: 'Obtener un edificio por ID' })
-  @ApiResponse({ status: 200, description: 'Edificio encontrado' })
+  @ApiParam({ name: 'id', description: 'ID del edificio', type: Number })
+  @ApiResponse({
+    status: 200,
+    description: 'Edificio encontrado',
+    type: Edificio,
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
+  })
   @ApiResponse({ status: 404, description: 'Edificio no encontrado' })
   findOne(@Param('id') id: string) {
     return this.edificioService.findOne(+id);
@@ -66,7 +83,15 @@ export class EdificioController {
   @Post()
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Crear un nuevo edificio' })
-  @ApiResponse({ status: 201, description: 'Edificio creado' })
+  @ApiResponse({ status: 201, description: 'Edificio creado', type: Edificio })
+  @ApiResponse({
+    status: 400,
+    description: 'Error de validación (nombre requerido)',
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
+  })
   @ApiBody({
     schema: {
       type: 'object',
@@ -82,7 +107,17 @@ export class EdificioController {
 
   @Put(':id')
   @ApiOperation({ summary: 'Actualizar un edificio' })
-  @ApiResponse({ status: 200, description: 'Edificio actualizado' })
+  @ApiParam({ name: 'id', description: 'ID del edificio', type: Number })
+  @ApiResponse({
+    status: 200,
+    description: 'Edificio actualizado',
+    type: Edificio,
+  })
+  @ApiResponse({ status: 400, description: 'Error de validación' })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
+  })
   @ApiResponse({ status: 404, description: 'Edificio no encontrado' })
   @ApiBody({
     schema: {
@@ -100,7 +135,12 @@ export class EdificioController {
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Eliminar un edificio' })
+  @ApiParam({ name: 'id', description: 'ID del edificio', type: Number })
   @ApiResponse({ status: 204, description: 'Edificio eliminado' })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
+  })
   @ApiResponse({ status: 404, description: 'Edificio no encontrado' })
   delete(@Param('id') id: string) {
     return this.edificioService.delete(+id);

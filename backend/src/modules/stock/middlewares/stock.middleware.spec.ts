@@ -7,6 +7,7 @@ import { ValidateStockSuficienteMiddleware } from './stock.middleware';
 import { ValidateStockExistsMiddleware } from './stock.middleware';
 import { RecursoExistsMiddleware } from './stock.middleware';
 import { Recurso } from '../../recurso/recurso.entity';
+import { Equipo } from '../../equipo/equipo.entity';
 import { Stock } from '../stock.entity';
 
 describe('Stock Middlewares', () => {
@@ -367,7 +368,7 @@ describe('Stock Middlewares', () => {
       middleware = new ValidateStockExistsMiddleware(
         mockStockRepository as unknown as Repository<Stock>,
         mockRecursoRepository as unknown as Repository<Recurso>,
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
+
         mockEquipoRepository as unknown as Repository<Equipo>,
       );
     });

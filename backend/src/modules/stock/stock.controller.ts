@@ -18,6 +18,7 @@ import {
   ApiParam,
   ApiBody,
   ApiQuery,
+  ApiBearerAuth,
 } from '@nestjs/swagger';
 import { StockService } from './stock.service';
 import {
@@ -28,6 +29,7 @@ import {
 import { TipoMovimiento } from './movimiento-stock.entity';
 
 @ApiTags('Stock')
+@ApiBearerAuth('JWT-auth')
 @Controller('stock')
 export class StockController {
   constructor(private readonly stockService: StockService) {}
@@ -54,6 +56,10 @@ export class StockController {
         },
       ],
     },
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
   })
   findAll() {
     return this.stockService.getStockWithRelations();
@@ -87,6 +93,10 @@ export class StockController {
       },
     },
   })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
+  })
   getAgrupadosPorTipo() {
     return this.stockService.getAgrupadosPorTipo();
   }
@@ -107,7 +117,14 @@ export class StockController {
     },
   })
   @ApiResponse({ status: 201, description: 'Movimiento registrado' })
-  @ApiResponse({ status: 400, description: 'Datos inválidos' })
+  @ApiResponse({
+    status: 400,
+    description: 'Datos inválidos',
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
+  })
   @ApiResponse({ status: 404, description: 'Recurso no encontrado' })
   createMovimiento(@Body() createDto: CreateMovimientoStockDto) {
     return this.stockService.createMovimiento(createDto);
@@ -127,6 +144,10 @@ export class StockController {
     },
   })
   @ApiResponse({ status: 200, description: 'Movimiento actualizado' })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
+  })
   @ApiResponse({ status: 404, description: 'Movimiento no encontrado' })
   updateMovimiento(
     @Param('id') id: string,
@@ -142,6 +163,10 @@ export class StockController {
   })
   @ApiParam({ name: 'id', description: 'ID del movimiento', type: Number })
   @ApiResponse({ status: 200, description: 'Movimiento eliminado' })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
+  })
   @ApiResponse({ status: 404, description: 'Movimiento no encontrado' })
   deleteMovimiento(@Param('id') id: string) {
     return this.stockService.deleteMovimiento(+id);
@@ -164,6 +189,10 @@ export class StockController {
     description: 'Filtrar por tipo de movimiento',
   })
   @ApiResponse({ status: 200, description: 'Movimientos del pedido' })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
+  })
   getMovimientosByPedido(
     @Query('pedidoId') pedidoId: string,
     @Query('tipo') tipo?: string,

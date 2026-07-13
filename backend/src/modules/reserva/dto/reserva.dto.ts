@@ -177,13 +177,30 @@ export class DeleteReservaResponseDto {
   mensaje!: string;
 }
 
+export class AgendaItemDto {
+  @ApiProperty()
+  id!: number;
+
+  @ApiProperty()
+  actividad!: string;
+
+  @ApiProperty()
+  jornada!: string;
+
+  @ApiProperty()
+  laboratorio!: string;
+}
+
 export class AgendaResponseDto {
-  [fecha: string]: Array<{
-    id: number;
-    actividad: string;
-    jornada: string;
-    laboratorio: string;
-  }>;
+  @ApiProperty({
+    description: 'Agenda agrupada por fecha',
+    type: 'object',
+    additionalProperties: {
+      type: 'array',
+      items: { $ref: '#/components/schemas/AgendaItemDto' },
+    },
+  })
+  agenda!: Record<string, AgendaItemDto[]>;
 }
 
 export class OcupacionJornadaDto {
