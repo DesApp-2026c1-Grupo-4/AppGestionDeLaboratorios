@@ -3,6 +3,7 @@ import {
   MiddlewareConsumer,
   RequestMethod,
   Injectable,
+  forwardRef,
 } from '@nestjs/common';
 import { TypeOrmModule, InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -13,6 +14,7 @@ import { Stock } from '../stock/stock.entity';
 import { EquipoService } from './equipo.service';
 import { EquipoController } from './equipo.controller';
 import { HistorialEquipoModule } from '../historial-equipo/historial-equipo.module';
+import { PedidoModule } from '../pedido/pedido.module';
 import { ValidateEntityExistsMiddleware } from '../../common/middlewares/validate-entity-exists.middleware';
 import { ValidateForeignKeyMiddleware } from '../../common/middlewares/validate-foreign-key.middleware';
 
@@ -46,6 +48,7 @@ export class EquipoLaboratorioIdMiddleware extends ValidateForeignKeyMiddleware<
   imports: [
     TypeOrmModule.forFeature([Equipo, Recurso, Laboratorio, Stock]),
     HistorialEquipoModule,
+    forwardRef(() => PedidoModule),
   ],
   providers: [
     EquipoService,

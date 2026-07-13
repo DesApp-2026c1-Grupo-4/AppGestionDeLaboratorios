@@ -815,6 +815,46 @@ export class PedidoController {
     return this.pedidoService.rechazar(+id, body.justificacion);
   }
 
+  @Post(':id/reportar-problema')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Reportar un problema en un pedido aprobado y revertirlo a Pendiente',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Problema reportado exitosamente',
+    schema: {
+      type: 'object',
+      example: {
+        id: 1,
+        estado: 'Pendiente',
+        actividad: 'Práctica de Química',
+        fecha: '2024-03-15',
+        jornada: 'Mañana',
+      },
+    },
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Pedido no está en estado "Aceptado" o descripción inválida',
+  })
+  @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
+  @ApiBody({
+    schema: {
+      type: 'object',
+      example: {
+        descripcion: 'El microscopio principal no funcionaba correctamente',
+      },
+    },
+  })
+  reportarProblema(
+    @Param('id') id: string,
+    @Body() body: { descripcion: string },
+  ) {
+    return this.pedidoService.reportarProblema(+id, body.descripcion);
+  }
+
   @Post(':id/validar-disponibilidad')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({

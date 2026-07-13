@@ -5,6 +5,7 @@ import {
   IsEmail,
   IsIn,
   IsBoolean,
+  MinLength,
 } from 'class-validator';
 import type { UsuarioRol } from '../usuario.entity';
 
@@ -38,4 +39,10 @@ export class UpdateUsuarioDto {
   @IsBoolean()
   @IsOptional()
   activo?: boolean;
+
+  @ApiProperty({ description: 'Nueva contraseña del usuario', required: false })
+  @IsString()
+  @MinLength(6)
+  @IsOptional()
+  password?: string;
 }

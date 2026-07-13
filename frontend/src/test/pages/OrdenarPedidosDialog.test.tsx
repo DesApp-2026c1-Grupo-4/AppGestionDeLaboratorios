@@ -6,7 +6,6 @@ import { OrdenarPedidosDialog } from "../../components/OrdenarPedidosDialog";
 vi.mock("@mui/icons-material", () => ({
   SortOutlined: () => null,
   CloseOutlined: () => null,
-  __esModule: true,
 }));
 
 const defaultProps = {
@@ -78,11 +77,7 @@ describe("OrdenarPedidosDialog", () => {
     const onClose = vi.fn();
     renderDialog({ onClose });
 
-    // There are two "Cerrar" buttons: the dialog close icon button (aria-label) 
-    // and the action button with text "Cerrar". We want the action button.
-    const cerrarButtons = screen.getAllByRole("button", { name: "Cerrar" });
-    // The last one is the action button in dialog actions
-    await user.click(cerrarButtons[cerrarButtons.length - 1]);
+    await user.click(screen.getAllByRole("button", { name: "Cerrar" })[1]);
     expect(onClose).toHaveBeenCalled();
   });
 });

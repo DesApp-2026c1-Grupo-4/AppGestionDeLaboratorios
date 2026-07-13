@@ -245,8 +245,8 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
     <LocalizationProvider dateAdapter={AdapterDateFns}>
       <Box sx={{ minHeight: "100vh", backgroundColor: "background.default", py: 5 }}>
         <Container maxWidth="lg">
-          <Box sx={{ mb: 4 }}>
-            <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mb: 2 }}>
+          <Box sx={{ mb: 3 }}>
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mb: 0.5 }}>
               <AssignmentOutlinedIcon color="primary" sx={{ fontSize: 28 }} />
               <Box>
                 <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
@@ -260,6 +260,7 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
                 </Typography>
               </Box>
             </Box>
+          </Box>
             {!hideFilters && (
               <TablaHeader
                 busqueda={busqueda}
@@ -283,9 +284,6 @@ export function ListaPedidos({ docenteId, personalMantenimientoId, title, initia
                 onLimpiarTodo={() => { setBusqueda(""); handleLimpiarFiltro(); handleLimpiarSort(); }}
               />
             )}
-          </Box>
-
-
 
           {loading ? (
             <Box sx={{ display: "flex", justifyContent: "center", py: 4 }}>

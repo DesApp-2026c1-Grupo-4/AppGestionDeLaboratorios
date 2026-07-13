@@ -24,8 +24,7 @@ import { Controller, useWatch, type Control, type FieldErrors } from "react-hook
 import { getCurrentUser } from "../../utils/auth";
 import { type Docente, type Actividad } from "../../types";
 import { type FormPedidoFormValues } from "../../pages/FormPedido/formPedidoConfig";
-import { jornadas } from "../../types";
-import { getJornadaHorarioLabel } from "../../utils/jornadaHorario";
+import { getJornadaHorarioLabel, getJornadasDisponibles } from "../../utils/jornadaHorario";
 
 interface InformacionPedidoProps {
   control: Control<FormPedidoFormValues>;
@@ -64,6 +63,7 @@ export function InformacionPedido({
   const watchedFecha = useWatch({ control, name: "fecha" });
   const watchedJornada = useWatch({ control, name: "jornada" });
   const actividadPredefinidaDisabled = !watchedFecha || !watchedJornada;
+  const jornadasDisponibles = getJornadasDisponibles(watchedFecha);
   return (
     <LocalizationProvider dateAdapter={AdapterDateFns} adapterLocale={es}>
       <Box sx={{ mb: 4,
@@ -111,7 +111,15 @@ export function InformacionPedido({
                       field.onChange("");
                     }
                   }}
-                  shouldDisableDate={(date) => date?.getDay() === 0}
+                  shouldDisableDate={(date) => {
+                    if (!date) return false;
+                    if (date.getDay() === 0) return true;
+                    const hoy = new Date();
+                    const hoyDate = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
+                    const dateDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+                    if (dateDate.getTime() === hoyDate.getTime() && hoy.getHours() >= 18) return true;
+                    return false;
+                  }}
                   slotProps={{
                     textField: {
                       fullWidth: true,
@@ -137,7 +145,7 @@ export function InformacionPedido({
                   label="Jornada"
                   value={field.value || ""}
                 >
-                  {jornadas.map((j) => (
+                  {jornadasDisponibles.map((j) => (
                     <MenuItem key={j} value={j}>{getJornadaHorarioLabel(j)}</MenuItem>
                   ))}
                 </Select>

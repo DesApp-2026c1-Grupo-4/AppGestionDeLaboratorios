@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
@@ -52,12 +52,11 @@ vi.mock("@mui/icons-material", () => ({
   DownloadOutlined: () => null,
   Inventory2Outlined: () => null,
   ScienceOutlined: () => null,
-  CloseOutlined: () => null,
+  AddOutlined: () => null,
   FilterListOutlined: () => null,
   SearchOutlined: () => null,
-  AddOutlined: () => null,
   SortOutlined: () => null,
-  __esModule: true,
+  CloseOutlined: () => null,
 }));
 
 vi.mock("../../services/api", () => ({
@@ -318,15 +317,10 @@ it("filtra movimientos por edificio cuando se selecciona uno", async () => {
     expect(await screen.findByText("Alcohol 70%")).toBeInTheDocument();
     expect(screen.getAllByText("Movimientos")[0].closest(".MuiPaper-root")!.textContent).toMatch(/2/);
 
-    // The filter is a "Filtrar" button that opens a dialog with clickable paper elements
     await user.click(screen.getByRole("button", { name: /Filtrar/i }));
-    // Click the checkbox for "Edificio Central" directly (role="checkbox")
-    const checkboxes = screen.getAllByRole("checkbox");
-    // The first checkbox is "Todos los edificios", second is "Edificio Central"
-    await user.click(checkboxes[1]);
-    // Click "Filtrar" button in the dialog (the last button)
-    const dialogFiltrarButtons = screen.getAllByRole("button", { name: /^Filtrar$/ });
-    await user.click(dialogFiltrarButtons[dialogFiltrarButtons.length - 1]);
+    const dialog = screen.getByRole("dialog");
+    await user.click(within(dialog).getByText("Edificio Central"));
+    await user.click(within(dialog).getByRole("button", { name: "Filtrar" }));
 
     expect(screen.getAllByText("Movimientos")[0].closest(".MuiPaper-root")!.textContent).toMatch(/1/);
   });
@@ -356,11 +350,12 @@ it("filtra movimientos por edificio cuando se selecciona uno", async () => {
 
     expect(await screen.findByText("Solución buffer")).toBeInTheDocument();
     expect(screen.queryByText("Edificio Central")).not.toBeInTheDocument();
-    // For reactivo con preparacion, the Edificio column should be hidden (ocultarEdificio={true})
-    // In desktop table, the column should not appear; in mobile cards, edificio should not be shown
-    // Check that no element contains "Edificio" in the movements section
-    const movimientoElements = screen.getAllByText(/movimientos/i);
-    expect(movimientoElements.length).toBeGreaterThan(0);
+    // Desktop table header should not have Edificio column when ocultarEdificio is true
+    const tableHeaders = screen.queryAllByRole("columnheader");
+    if (tableHeaders.length > 0) {
+      const edificioHeader = tableHeaders.find(th => th.textContent?.includes("Edificio"));
+      expect(edificioHeader).toBeUndefined();
+    }
   });
 
   it("reactivo con preparacion no muestra filtro de edificio", async () => {

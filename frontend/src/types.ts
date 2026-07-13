@@ -297,12 +297,17 @@ export type FiltroTarea = "todas" | "pendientes" | "completadas";
 export type TipoCambio =
   | "creacion"
   | "cambio_estado"
+  | "cambio_estado_pendiente"
+  | "cambio_estado_en_curso"
+  | "cambio_estado_aceptado"
+  | "cambio_estado_rechazado"
   | "cambio_laboratorio"
   | "cambio_recursos"
   | "edicion"
   | "creacion_tarea"
   | "cambio_estado_tarea"
-  | "eliminacion_tarea";
+  | "eliminacion_tarea"
+  | "reporte_problema";
 
 export interface HistorialPedido {
   id: number;
@@ -608,6 +613,7 @@ export interface PedidoResponse {
   pedidoRecursos: RecursoResponse[];
   personalMantenimientoId?: number;
   personalMantenimiento?: PersonalMantenimiento;
+  docenteEmail?: string | null;
 }
 
 export interface PedidosResponse {

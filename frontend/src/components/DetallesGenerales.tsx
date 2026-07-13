@@ -53,9 +53,10 @@ function InfoField({ icon, label, value }: InfoFieldProps) {
 /** Recibe directamente un PedidoResponse y muestra los datos generales */
 interface DetallesGeneralesProps {
   pedido: PedidoResponse;
+  ocultarProfesor?: boolean;
 }
 
-export function DetallesGenerales({ pedido }: DetallesGeneralesProps) {
+export function DetallesGenerales({ pedido, ocultarProfesor = false }: DetallesGeneralesProps) {
   const {
     fecha,
     actividad,
@@ -122,11 +123,13 @@ export function DetallesGenerales({ pedido }: DetallesGeneralesProps) {
             label="Cantidad de alumnos"
             value={cantidadAlumnos}
           />
-          <InfoField
-            icon={<PersonOutlined fontSize="small" />}
-            label="Profesor a cargo"
-            value={docente.nombre}
-          />
+          {!ocultarProfesor && (
+            <InfoField
+              icon={<PersonOutlined fontSize="small" />}
+              label="Profesor a cargo"
+              value={docente.nombre}
+            />
+          )}
         </Box>
 
         {/* Comentarios opcionales */}

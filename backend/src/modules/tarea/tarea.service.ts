@@ -318,6 +318,11 @@ export class TareaService {
     }
   }
 
+  async hardDeleteByPedido(pedidoId: number): Promise<number> {
+    const result = await this.tareaRepository.delete({ pedidoId });
+    return result.affected ?? 0;
+  }
+
   async updateBatchEstado(
     pedidoId: number,
     updateDto: UpdateTareasBatchEstadoDto,

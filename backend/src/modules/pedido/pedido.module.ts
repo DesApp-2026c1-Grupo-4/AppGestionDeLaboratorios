@@ -14,12 +14,14 @@ import { Docente } from '../docente/docente.entity';
 import { Laboratorio } from '../laboratorio/laboratorio.entity';
 import { ReactivoSustancia } from '../reactivo-sustancia/reactivo-sustancia.entity';
 import { PersonalMantenimiento } from '../personal-mantenimiento/personal-mantenimiento.entity';
+import { Usuario } from '../usuario/usuario.entity';
 import { Stock } from '../stock/stock.entity';
 import { StockModule } from '../stock/stock.module';
 import { HistorialModule } from '../historial/historial.module';
 import { ReservaModule } from '../reserva/reserva.module';
 import { TareaModule } from '../tarea/tarea.module';
 import { ActividadModule } from '../actividad/actividad.module';
+import { ReservaEquipo } from '../reserva/entities/reserva-equipo.entity';
 import { EquipoModule } from '../equipo/equipo.module';
 import { PedidoService } from './pedido.service';
 import { PedidoController } from './pedido.controller';
@@ -58,12 +60,14 @@ export class PedidoLaboratorioIdMiddleware extends ValidateForeignKeyMiddleware<
     TypeOrmModule.forFeature([PersonalMantenimiento]),
     TypeOrmModule.forFeature([ReactivoSustancia]),
     TypeOrmModule.forFeature([Stock]),
+    TypeOrmModule.forFeature([Usuario]),
+    TypeOrmModule.forFeature([ReservaEquipo]),
     StockModule,
     forwardRef(() => HistorialModule),
     forwardRef(() => ReservaModule),
     forwardRef(() => TareaModule),
     ActividadModule,
-    EquipoModule,
+    forwardRef(() => EquipoModule),
   ],
   providers: [
     PedidoService,

@@ -13,6 +13,7 @@ import { Recurso } from '../recurso/recurso.entity';
 import { ReactivoSustancia } from '../reactivo-sustancia/reactivo-sustancia.entity';
 import { Laboratorio } from '../laboratorio/laboratorio.entity';
 import { Stock } from '../stock/stock.entity';
+import { Usuario } from '../usuario/usuario.entity';
 import { StockService } from '../stock/stock.service';
 import { HistorialService } from '../historial/historial.service';
 import { ReservaService } from '../reserva/reserva.service';
@@ -20,6 +21,7 @@ import { TareaService } from '../tarea/tarea.service';
 import { ActividadService } from '../actividad/actividad.service';
 import { EquipoService } from '../equipo/equipo.service';
 import { EventoPedido } from '../historial/historial-pedido.entity';
+import { ReservaEquipo } from '../reserva/entities/reserva-equipo.entity';
 import {
   CreatePedidoDto,
   UpdatePedidoDto,
@@ -45,6 +47,10 @@ export class PedidoService {
     private laboratorioRepository: Repository<Laboratorio>,
     @InjectRepository(Stock)
     private stockRepository: Repository<Stock>,
+    @InjectRepository(Usuario)
+    private usuarioRepository: Repository<Usuario>,
+    @InjectRepository(ReservaEquipo)
+    private reservaEquipoRepo: Repository<ReservaEquipo>,
     private stockService: StockService,
     @Inject(forwardRef(() => HistorialService))
     private historialService: HistorialService,
@@ -53,6 +59,7 @@ export class PedidoService {
     @Inject(forwardRef(() => TareaService))
     private tareaService: TareaService,
     private actividadService: ActividadService,
+    @Inject(forwardRef(() => EquipoService))
     private equipoService: EquipoService,
   ) {}
 
@@ -180,7 +187,7 @@ export class PedidoService {
 
         await this.historialService.registrarCambio(
           pedido.id,
-          EventoPedido.CAMBIO_ESTADO,
+          EventoPedido.CAMBIO_ESTADO_RECHAZADO,
           `Estado cambiado de ${estadoAnterior} → Rechazado (fecha vencida).`,
         );
       }
@@ -269,6 +276,12 @@ export class PedidoService {
     if (!pedido) return null;
 
     const cleaned = this.excludePedidoKeys(pedido);
+
+    const usuario = pedido.docente?.id
+      ? await this.usuarioRepository.findOne({ where: { docenteId: pedido.docente.id } })
+      : null;
+    (cleaned as Record<string, unknown>).docenteEmail = usuario?.email ?? null;
+
     if (cleaned.pedidoRecursos) {
       cleaned.pedidoRecursos = cleaned.pedidoRecursos.map((pr: PedidoRecurso) =>
         this.excludePedidoRecursoKeys(pr),
@@ -494,11 +507,18 @@ export class PedidoService {
     const estadoAnterior = pedido.estado as EstadoPedido;
     await this.pedidoRepository.update(id, { estado });
 
+    const estadoEventMap: Record<string, EventoPedido> = {
+      [EstadoPedido.PENDIENTE]: EventoPedido.CAMBIO_ESTADO_PENDIENTE,
+      [EstadoPedido.EN_CURSO]: EventoPedido.CAMBIO_ESTADO_EN_CURSO,
+      [EstadoPedido.ACEPTADO]: EventoPedido.CAMBIO_ESTADO_ACEPTADO,
+      [EstadoPedido.RECHAZADO]: EventoPedido.CAMBIO_ESTADO_RECHAZADO,
+    };
+
     // Registrar primero el cambio de estado para que aparezca antes
     // de la creación automática de reservas/tareas en el historial.
     await this.historialService.registrarCambio(
       id,
-      EventoPedido.CAMBIO_ESTADO,
+      estadoEventMap[estado] ?? EventoPedido.CAMBIO_ESTADO_EN_CURSO,
       `Estado cambiado de ${estadoAnterior} → ${estado}.`,
     );
 
@@ -1027,13 +1047,13 @@ export class PedidoService {
     // de crear reservas y tareas para que los registros aparezcan en orden.
     await this.historialService.registrarCambio(
       id,
-      EventoPedido.CAMBIO_ESTADO,
+      EventoPedido.CAMBIO_ESTADO_ACEPTADO,
       `Estado cambiado de ${estadoAnterior} → ${EstadoPedido.ACEPTADO}.`,
     );
 
     await this.historialService.registrarCambio(
       id,
-      EventoPedido.CAMBIO_ESTADO,
+      EventoPedido.CAMBIO_ESTADO_ACEPTADO,
       `Pedido aprobado. Stock actualizado automáticamente.`,
     );
 
@@ -1077,11 +1097,148 @@ export class PedidoService {
 
     await this.historialService.registrarCambio(
       id,
-      EventoPedido.CAMBIO_ESTADO,
+      EventoPedido.CAMBIO_ESTADO_RECHAZADO,
       `Pedido rechazado. Justificación: ${justificacion.trim()}`,
     );
 
     return (await this.findOne(id))!;
+  }
+
+  async reportarProblema(
+    id: number,
+    descripcion: string,
+  ): Promise<Pedido> {
+    const pedido = await this.findOne(id);
+    if (!pedido) {
+      throw new NotFoundException({
+        statusCode: 404,
+        message: `Pedido con ID ${id} no encontrado`,
+        error: 'Not Found',
+      });
+    }
+
+    if ((pedido.estado as EstadoPedido) !== EstadoPedido.ACEPTADO) {
+      throw new BadRequestException({
+        statusCode: 400,
+        message: `El pedido debe estar en estado "Aceptado" para reportar un problema. Estado actual: "${pedido.estado}"`,
+        error: 'Bad Request',
+      });
+    }
+
+    if (!descripcion || descripcion.trim().length < 5) {
+      throw new BadRequestException({
+        statusCode: 400,
+        message: 'La descripción del problema debe tener al menos 5 caracteres',
+        error: 'Bad Request',
+      });
+    }
+
+    // 1. Revertir stock: deleteMovimiento restaura stock en desecho, solo borra registro en en_uso
+    const movimientos = await this.stockService.getMovimientosByPedido(id);
+    for (const mov of movimientos) {
+      await this.stockService.deleteMovimiento(mov.id);
+    }
+
+    // 2. Eliminar reservas
+    await this.reservaService.deleteByPedido(id);
+
+    // 3. Borrar tareas físicamente
+    await this.tareaService.hardDeleteByPedido(id);
+
+    // 4. Desasignar personal de mantenimiento y volver a Pendiente
+    await this.pedidoRepository.update(id, {
+      personalMantenimientoId: null as unknown as undefined,
+      estado: EstadoPedido.PENDIENTE,
+    });
+
+    // 5. Registrar en historial
+    await this.historialService.registrarCambio(
+      id,
+      EventoPedido.REPORTE_PROBLEMA,
+      `Problema reportado por mantenimiento: ${descripcion.trim()}.`,
+    );
+
+    return (await this.findOne(id))!;
+  }
+
+  async reportarProblemasPorEquipoFueraDeServicio(
+    equipoId: number,
+    pedidoActualId?: number,
+  ): Promise<{ pedidosAfectados: number }> {
+    const equipo = await this.equipoService.findOne(equipoId);
+    if (!equipo) {
+      throw new NotFoundException({
+        statusCode: 404,
+        message: `Equipo con ID ${equipoId} no encontrado`,
+        error: 'Not Found',
+      });
+    }
+    const nombreEquipo = (equipo as any).recurso?.nombre || `Equipo #${equipoId}`;
+
+    const reservas = await this.reservaEquipoRepo.find({
+      where: { equipoId },
+    });
+
+    if (reservas.length === 0) return { pedidosAfectados: 0 };
+
+    const pedidoIds = [...new Set(reservas.map((r) => r.pedidoId))];
+    const today = new Date().toISOString().split('T')[0];
+    const ordenJornada: Record<string, number> = {
+      Mañana: 0,
+      Tarde: 1,
+      Noche: 2,
+    };
+
+    let jornadaActual: string | undefined;
+    if (pedidoActualId) {
+      const pedidoActual = await this.pedidoRepository.findOne({
+        where: { id: pedidoActualId },
+      });
+      jornadaActual = pedidoActual?.jornada;
+    }
+
+    let afectados = 0;
+
+    for (const pedidoId of pedidoIds) {
+      if (pedidoActualId && pedidoId === pedidoActualId) continue;
+
+      const pedido = await this.pedidoRepository.findOne({
+        where: { id: pedidoId, estado: EstadoPedido.ACEPTADO },
+      });
+
+      if (!pedido) continue;
+      if (pedido.fecha < today) continue;
+
+      if (pedido.fecha === today && jornadaActual) {
+        const ordenOtro = ordenJornada[pedido.jornada] ?? -1;
+        const ordenActual = ordenJornada[jornadaActual] ?? -1;
+        if (ordenOtro <= ordenActual) continue;
+      }
+
+      const movimientos = await this.stockService.getMovimientosByPedido(pedidoId);
+      for (const mov of movimientos) {
+        await this.stockService.deleteMovimiento(mov.id);
+      }
+
+      await this.reservaService.deleteByPedido(pedidoId);
+
+      await this.tareaService.hardDeleteByPedido(pedidoId);
+
+      await this.pedidoRepository.update(pedidoId, {
+        personalMantenimientoId: null as unknown as undefined,
+        estado: EstadoPedido.PENDIENTE,
+      });
+
+      await this.historialService.registrarCambio(
+        pedidoId,
+        EventoPedido.REPORTE_PROBLEMA,
+        `El equipo ${nombreEquipo} se encuentra fuera de servicio.`,
+      );
+
+      afectados++;
+    }
+
+    return { pedidosAfectados: afectados };
   }
 
   async getRecursosConStock(pedidoId: number): Promise<{
