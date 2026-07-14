@@ -1,4 +1,9 @@
-import { Module, MiddlewareConsumer, RequestMethod, forwardRef } from '@nestjs/common';
+import {
+  Module,
+  MiddlewareConsumer,
+  RequestMethod,
+  forwardRef,
+} from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { Equipo } from '../equipo/equipo.entity';
 import { Pedido } from '../pedido/pedido.entity';

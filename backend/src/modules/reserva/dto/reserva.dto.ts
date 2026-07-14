@@ -1,19 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsString, IsNumber } from 'class-validator';
-
-export class CreateReservaDto {
-  @ApiProperty({ description: 'ID del pedido', example: 1 })
-  @IsNumber()
-  pedidoId!: number;
-
-  @ApiProperty({
-    description: 'Jornada de la reserva',
-    example: 'Mañana',
-    enum: ['Mañana', 'Tarde', 'Noche'],
-  })
-  @IsString()
-  jornada!: string;
-}
+import { IsString } from 'class-validator';
 
 export class QueryReservaRangoDto {
   @ApiProperty({
@@ -154,53 +140,12 @@ export class ReservaPorPedidoResponseDto {
   equipos!: ReservaEquipoResponseDto[];
 }
 
-export class CreateReservaResponseDto {
-  @ApiProperty()
-  success!: boolean;
-
-  @ApiProperty()
-  mensaje!: string;
-
-  @ApiProperty()
-  reservas!: {
-    laboratorio: { id: number };
-    recursos: Array<{ id: number }>;
-    equipos: Array<{ id: number }>;
-  };
-}
-
 export class DeleteReservaResponseDto {
   @ApiProperty()
   success!: boolean;
 
   @ApiProperty()
   mensaje!: string;
-}
-
-export class AgendaItemDto {
-  @ApiProperty()
-  id!: number;
-
-  @ApiProperty()
-  actividad!: string;
-
-  @ApiProperty()
-  jornada!: string;
-
-  @ApiProperty()
-  laboratorio!: string;
-}
-
-export class AgendaResponseDto {
-  @ApiProperty({
-    description: 'Agenda agrupada por fecha',
-    type: 'object',
-    additionalProperties: {
-      type: 'array',
-      items: { $ref: '#/components/schemas/AgendaItemDto' },
-    },
-  })
-  agenda!: Record<string, AgendaItemDto[]>;
 }
 
 export class OcupacionJornadaDto {

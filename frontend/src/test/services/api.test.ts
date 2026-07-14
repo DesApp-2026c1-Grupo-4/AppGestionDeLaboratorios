@@ -77,12 +77,6 @@ describe("apiEdificios", () => {
     expect(mockGet).toHaveBeenCalledWith("/edificios?page=1&limit=10");
   });
 
-  it("getById llama GET /edificios/:id", async () => {
-    mockGet.mockResolvedValue({ data: { id: 1, nombre: "A" } });
-    const result = await apiEdificios.getById(1);
-    expect(mockGet).toHaveBeenCalledWith("/edificios/1");
-  });
-
   it("create llama POST /edificios", async () => {
     mockPost.mockResolvedValue({ data: { id: 2 } });
     await apiEdificios.create({ nombre: "B", ubicacion: "UB" });
@@ -114,12 +108,6 @@ describe("apiLaboratorios", () => {
     mockGet.mockResolvedValue({ data: { data: [], meta: { total: 0, page: 1, limit: 10, totalPages: 0 } } });
     await apiLaboratorios.getAllPaginated({ page: 1, limit: 10 });
     expect(mockGet).toHaveBeenCalledWith("/laboratorios?page=1&limit=10");
-  });
-
-  it("getById llama GET /laboratorios/:id", async () => {
-    mockGet.mockResolvedValue({ data: { id: 1, nombre: "Lab" } });
-    await apiLaboratorios.getById(1);
-    expect(mockGet).toHaveBeenCalledWith("/laboratorios/1");
   });
 
   it("create llama POST /laboratorios", async () => {
@@ -197,13 +185,6 @@ describe("apiRecursos", () => {
 });
 
 describe("apiEquipos", () => {
-  it("getAll llama GET /equipos via fetchAllPaginated", async () => {
-    mockGet.mockResolvedValue({ data: { data: [], meta: { total: 0, page: 1, limit: 1000, totalPages: 1 } } });
-    const result = await apiEquipos.getAll();
-    expect(mockGet).toHaveBeenCalledWith("/equipos?page=1&limit=1000");
-    expect(result).toEqual([]);
-  });
-
   it("getAllPaginated llama GET /equipos con paginacion", async () => {
     mockGet.mockResolvedValue({ data: { data: [], meta: { total: 0, page: 1, limit: 10, totalPages: 0 } } });
     await apiEquipos.getAllPaginated({ page: 1, limit: 10 });
@@ -226,12 +207,6 @@ describe("apiEquipos", () => {
     mockGet.mockResolvedValue({ data: [] });
     await apiEquipos.getDetallados();
     expect(mockGet).toHaveBeenCalledWith("/equipos/detallado");
-  });
-
-  it("updateEstado llama PUT /equipos/:id", async () => {
-    mockPut.mockResolvedValue({ data: {} });
-    await apiEquipos.updateEstado(1, "operativo");
-    expect(mockPut).toHaveBeenCalledWith("/equipos/1", { estado: "operativo" });
   });
 
   it("create llama POST /equipos", async () => {
@@ -384,12 +359,6 @@ describe("apiPedidos", () => {
     expect(result.valido).toBe(true);
   });
 
-  it("getRecursosStock llama GET", async () => {
-    mockGet.mockResolvedValue({ data: {} });
-    await apiPedidos.getRecursosStock(1);
-    expect(mockGet).toHaveBeenCalledWith("/pedidos/1/recursos-stock");
-  });
-
   it("getRecursosAgrupadosPedido llama GET", async () => {
     mockGet.mockResolvedValue({ data: {} });
     await apiPedidos.getRecursosAgrupadosPedido(1);
@@ -422,12 +391,6 @@ describe("apiPedidos", () => {
     const result = await apiPedidos.updateJustificacionEvaluacion(1, "just");
     expect(mockPut).toHaveBeenCalledWith("/pedidos/1/evaluacion/justificacion", { justificacion: "just" });
     expect(result.success).toBe(true);
-  });
-
-  it("getPrevistaStock llama GET", async () => {
-    mockGet.mockResolvedValue({ data: {} });
-    await apiPedidos.getPrevistaStock(1);
-    expect(mockGet).toHaveBeenCalledWith("/pedidos/1/prevista-stock");
   });
 
   it("getStockRecursosPedido llama GET", async () => {
@@ -477,12 +440,6 @@ describe("apiStock", () => {
     expect(mockGet).toHaveBeenCalledWith("/stock/3");
   });
 
-  it("getByTipo llama GET /stock/tipo/:tipo", async () => {
-    mockGet.mockResolvedValue({ data: [] });
-    await apiStock.getByTipo("material");
-    expect(mockGet).toHaveBeenCalledWith("/stock/tipo/material");
-  });
-
   it("getMovimientosByPedido llama GET", async () => {
     mockGet.mockResolvedValue({ data: [] });
     await apiStock.getMovimientosByPedido(1, "expirado");
@@ -509,22 +466,10 @@ describe("apiStock", () => {
     expect(mockGet).toHaveBeenCalledWith("/stock/1/historial");
   });
 
-  it("getEstadisticasPorTipo llama GET", async () => {
-    mockGet.mockResolvedValue({ data: {} });
-    await apiStock.getEstadisticasPorTipo();
-    expect(mockGet).toHaveBeenCalledWith("/stock/movimientos/estadisticas/tipos");
-  });
-
   it("getEstadisticasPorRecurso llama GET", async () => {
     mockGet.mockResolvedValue({ data: [] });
     await apiStock.getEstadisticasPorRecurso(3);
     expect(mockGet).toHaveBeenCalledWith(expect.stringContaining("estadisticas/recursos"));
-  });
-
-  it("getEstadisticasPorRecursoEdificio llama GET", async () => {
-    mockGet.mockResolvedValue({ data: [] });
-    await apiStock.getEstadisticasPorRecursoEdificio();
-    expect(mockGet).toHaveBeenCalledWith("/stock/movimientos/estadisticas/recursos-edificio");
   });
 
   it("updateMovimiento llama PUT", async () => {
@@ -576,12 +521,6 @@ describe("apiTareas", () => {
     expect(mockGet).toHaveBeenCalledWith("/tareas/pedido/1");
   });
 
-  it("create llama POST /tareas", async () => {
-    mockPost.mockResolvedValue({ data: {} });
-    await apiTareas.create({ pedidoId: 1, descripcion: "test", tipo: "pre-clase" });
-    expect(mockPost).toHaveBeenCalledWith("/tareas", { pedidoId: 1, descripcion: "test", tipo: "pre-clase" });
-  });
-
   it("delete llama DELETE /tareas/:id", async () => {
     mockDelete.mockResolvedValue({ data: {} });
     await apiTareas.delete(1);
@@ -600,12 +539,6 @@ describe("apiTareas", () => {
     expect(mockGet).toHaveBeenCalledWith("/tareas/pedido/1/progreso");
   });
 
-  it("getById llama GET /tareas/:id", async () => {
-    mockGet.mockResolvedValue({ data: {} });
-    await apiTareas.getById(1);
-    expect(mockGet).toHaveBeenCalledWith("/tareas/1");
-  });
-
   it("createBatch llama POST /tareas/batch", async () => {
     mockPost.mockResolvedValue({ data: [] });
     const result = await apiTareas.createBatch({ pedidoId: 1, descripciones: ["t1", "t2"], tipo: "pre-clase" });
@@ -617,12 +550,6 @@ describe("apiTareas", () => {
     mockPatch.mockResolvedValue({ data: {} });
     await apiTareas.update(1, { descripcion: "upd" });
     expect(mockPatch).toHaveBeenCalledWith("/tareas/1", { descripcion: "upd" });
-  });
-
-  it("updateEstado llama PATCH /tareas/:id/estado", async () => {
-    mockPatch.mockResolvedValue({ data: {} });
-    await apiTareas.updateEstado(1, "completada");
-    expect(mockPatch).toHaveBeenCalledWith("/tareas/1/estado", { estado: "completada" });
   });
 
   it("updateBatchEstado llama PATCH", async () => {
@@ -648,18 +575,6 @@ describe("apiTareas", () => {
 });
 
 describe("apiReservas", () => {
-  it("getByFecha llama GET /reservas/fecha/:fecha", async () => {
-    mockGet.mockResolvedValue({ data: [] });
-    await apiReservas.getByFecha("2026-06-01");
-    expect(mockGet).toHaveBeenCalledWith("/reservas/fecha/2026-06-01");
-  });
-
-  it("create llama POST /reservas/crear", async () => {
-    mockPost.mockResolvedValue({ data: {} });
-    await apiReservas.create({ pedidoId: 1, fecha: "2026-06-01", jornada: "Mañana", laboratorioId: 1 });
-    expect(mockPost).toHaveBeenCalledWith("/reservas/crear", expect.objectContaining({ pedidoId: 1 }));
-  });
-
   it("getOcupacion llama GET", async () => {
     mockGet.mockResolvedValue({ data: {} });
     await apiReservas.getOcupacion("2026-06-01");
@@ -680,17 +595,6 @@ describe("apiReservas", () => {
     expect(result).toBeNull();
   });
 
-  it("getAgenda llama GET /reservas/agenda", async () => {
-    mockGet.mockResolvedValue({ data: {} });
-    await apiReservas.getAgenda();
-    expect(mockGet).toHaveBeenCalledWith("/reservas/agenda");
-  });
-
-  it("deleteByPedido llama DELETE /reservas/pedido/:pedidoId", async () => {
-    mockDelete.mockResolvedValue({ data: {} });
-    await apiReservas.deleteByPedido(1);
-    expect(mockDelete).toHaveBeenCalledWith("/reservas/pedido/1");
-  });
 });
 
 describe("apiDisponibilidad", () => {

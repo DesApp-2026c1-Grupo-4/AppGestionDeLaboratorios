@@ -2,7 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Login } from "../../pages/Login";
-import { login, getCurrentUser, isAuthenticated, forgotPassword, getRoleHome } from "../../utils/auth";
+import { login, getCurrentUser, isAuthenticated, getRoleHome } from "../../utils/auth";
 
 const mockNavigate = vi.fn();
 
@@ -18,7 +18,6 @@ vi.mock("../../utils/auth", () => ({
   getCurrentUser: vi.fn(() => null),
   isAuthenticated: vi.fn(() => false),
   login: vi.fn(),
-  forgotPassword: vi.fn(),
   getRoleHome: vi.fn(() => "/pedidos"),
 }));
 
@@ -30,7 +29,6 @@ describe("Login page", () => {
     vi.mocked(getCurrentUser).mockReturnValue(null);
     vi.mocked(isAuthenticated).mockReturnValue(false);
     vi.mocked(login).mockResolvedValue({} as any);
-    vi.mocked(forgotPassword).mockResolvedValue({ message: "Email enviado" });
     vi.mocked(getRoleHome).mockReturnValue("/pedidos");
   });
 
@@ -133,32 +131,20 @@ describe("Login page", () => {
     await user.click(screen.getByText("¿Olvidaste tu contraseña?"));
 
     expect(screen.getByRole("dialog")).toBeInTheDocument();
-    expect(screen.getByText("Restablecer contraseña")).toBeInTheDocument();
+    expect(screen.getAllByText("¿Olvidaste tu contraseña?").length).toBe(2);
+    expect(screen.getByRole("button", { name: "Entendido" })).toBeInTheDocument();
   });
 
-  it("envia email de recuperacion", async () => {
+  it("cierra dialogo de recuperar contraseña", async () => {
     const user = userEvent.setup();
     render(<Login />);
 
     await user.click(screen.getByText("¿Olvidaste tu contraseña?"));
-    
-    // Find the email input in the dialog specifically using getByRole
-    const dialog = screen.getByRole("dialog");
-    const emailInput = dialog.querySelector('input[type="email"]') as HTMLElement;
-    if (emailInput) {
-      await user.type(emailInput, "test@test.com");
-    } else {
-      // Fallback: find all email inputs and use the one in the dialog
-      const emailInputs = screen.getAllByLabelText(/email/i);
-      const dialogEmailInput = emailInputs.find(input => input.closest('[role="dialog"]'));
-      if (dialogEmailInput) {
-        await user.type(dialogEmailInput, "test@test.com");
-      }
-    }
-    await user.click(screen.getByRole("button", { name: "Enviar instrucciones" }));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
 
+    await user.click(screen.getByRole("button", { name: "Entendido" }));
     await waitFor(() => {
-      expect(forgotPassword).toHaveBeenCalledWith("test@test.com");
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
   });
 

@@ -12,7 +12,6 @@ import { Recurso } from '../recurso/recurso.entity';
 import { HistorialService } from '../historial/historial.service';
 import { EventoTarea } from '../historial/historial-pedido.entity';
 import {
-  CreateTareaDto,
   CreateTareaBatchDto,
   UpdateTareaDto,
   UpdateTareasBatchEstadoDto,
@@ -99,37 +98,6 @@ export class TareaService {
     return tareas.map((t) => this.excludeTareaKeys(t));
   }
 
-  async create(createDto: CreateTareaDto): Promise<Tarea> {
-    const pedido = await this.pedidoRepository.findOneBy({
-      id: createDto.pedidoId,
-    });
-    if (!pedido) {
-      throw new NotFoundException({
-        statusCode: 404,
-        message: `Pedido con ID ${createDto.pedidoId} no encontrado`,
-        error: 'Not Found',
-      });
-    }
-
-    const tarea = this.tareaRepository.create({
-      pedidoId: createDto.pedidoId,
-      descripcion: createDto.descripcion,
-      estado: EstadoTarea.PENDIENTE,
-      recursoId: createDto.recursoId,
-      tipo: createDto.tipo || 'pre-clase',
-    });
-
-    const savedTarea = await this.tareaRepository.save(tarea);
-
-    await this.historialService.registrarCambio(
-      createDto.pedidoId,
-      EventoTarea.CREACION,
-      `Tarea creada: ${createDto.descripcion}.`,
-    );
-
-    return this.excludeTareaKeys(savedTarea);
-  }
-
   async createBatch(createBatchDto: CreateTareaBatchDto): Promise<Tarea[]> {
     const pedido = await this.pedidoRepository.findOneBy({
       id: createBatchDto.pedidoId,
@@ -161,21 +129,6 @@ export class TareaService {
     );
 
     return savedTareas.map((t) => this.excludeTareaKeys(t));
-  }
-
-  async findOne(id: number): Promise<Tarea> {
-    const tarea = await this.tareaRepository.findOne({
-      where: { id },
-      relations: ['pedido'],
-    });
-    if (!tarea) {
-      throw new NotFoundException({
-        statusCode: 404,
-        message: `Tarea con ID ${id} no encontrada`,
-        error: 'Not Found',
-      });
-    }
-    return this.excludeTareaKeys(tarea);
   }
 
   async update(id: number, updateDto: UpdateTareaDto): Promise<Tarea> {
@@ -234,58 +187,6 @@ export class TareaService {
         if (recurso?.tipo?.nombre?.toLowerCase() === 'equipo') {
           await this.incrementarEquiposPorTarea(tarea);
         }
-      }
-    }
-
-    return this.excludeTareaKeys(updatedTarea);
-  }
-
-  async updateEstado(id: number, estado: EstadoTarea): Promise<Tarea> {
-    const tarea = await this.tareaRepository.findOne({ where: { id } });
-    if (!tarea) {
-      throw new NotFoundException({
-        statusCode: 404,
-        message: `Tarea con ID ${id} no encontrada`,
-        error: 'Not Found',
-      });
-    }
-
-    const estadoAnterior = tarea.estado as EstadoTarea;
-    tarea.estado = estado;
-
-    const updatedTarea = await this.tareaRepository.save(tarea);
-
-    await this.historialService.registrarCambio(
-      tarea.pedidoId,
-      EventoTarea.CAMBIO_ESTADO,
-      `Tarea "${tarea.descripcion}" cambiada de ${estadoAnterior} a ${estado}.`,
-    );
-
-    if (
-      estado === EstadoTarea.COMPLETADA &&
-      estadoAnterior !== EstadoTarea.COMPLETADA &&
-      tarea.recursoId &&
-      tarea.tipo !== 'post-clase'
-    ) {
-      const recurso = await this.recursoRepository.findOne({
-        where: { id: tarea.recursoId },
-        relations: ['tipo'],
-      });
-      if (recurso?.tipo?.nombre?.toLowerCase() === 'equipo') {
-        await this.decrementarEquiposPorTarea(tarea);
-      }
-    } else if (
-      estadoAnterior === EstadoTarea.COMPLETADA &&
-      estado !== EstadoTarea.COMPLETADA &&
-      tarea.recursoId &&
-      tarea.tipo !== 'post-clase'
-    ) {
-      const recurso = await this.recursoRepository.findOne({
-        where: { id: tarea.recursoId },
-        relations: ['tipo'],
-      });
-      if (recurso?.tipo?.nombre?.toLowerCase() === 'equipo') {
-        await this.incrementarEquiposPorTarea(tarea);
       }
     }
 

@@ -1,7 +1,7 @@
 import api from './axios';
 
-import type { Docente, Laboratorio, Recurso, StockRecurso, StockAgrupadoResponse, MovimientoStock, HistorialPedido, Tarea, ProgresoTareas, CreateTareaPayload, CreateTareaBatchPayload, UpdateTareaPayload, ReservaResponse, ReservaPorPedido, AgendaResponse, OcupacionFechaResponse, CreateReservaPayload, RecursoInput, EquipoInput, LaboratorioInput, EdificioInput, DisponibilidadLaboratorio, DisponibilidadEquipo, DisponibilidadMaterial, DisponibilidadReactivo, PedidoResponse, PedidosResponse, RecursoItemPayload, PedidoCreacionPayload, Edificio, TipoRecurso, RecursoResponse, Equipo, RecursosAgrupados, EquipoDetallado, PedidoRecursosAgrupados, StockRecursosPedido, EstadisticasMovimientoStockPorTipo, EstadisticasMovimientoStockPorRecurso, EstadisticasMovimientoStockPorRecursoEdificio, PersonalMantenimiento, EstadoEquipo, EquipoInstancia, TipoMovimientoStock, EquipoHistorial, CreateEquipoHistorialPayload, UpdateEquipoHistorialPayload, ReactivoSustancia, Actividad, UsuarioAdmin, CreateUsuarioPayload, PaginatedRecursoResponse, PaginatedEquipoResponse, PaginatedLaboratorioResponse, PaginatedEdificioResponse, CreateActividadPayload, RecursosPorEdificio, UpdateActividadPayload } from '../types';
-export type { Docente, Laboratorio, Recurso, RecursoInput, EquipoInput, LaboratorioInput, EdificioInput, DisponibilidadLaboratorio, DisponibilidadEquipo, DisponibilidadMaterial, DisponibilidadReactivo, PedidoResponse, PedidosResponse, RecursoItemPayload, PedidoCreacionPayload, Edificio, TipoRecurso, RecursoResponse, Equipo, RecursosAgrupados, StockAgrupadoResponse, EquipoDetallado, PedidoRecursosAgrupados, StockRecursosPedido, OcupacionFechaResponse, EstadisticasMovimientoStockPorTipo, EstadisticasMovimientoStockPorRecurso, EstadisticasMovimientoStockPorRecursoEdificio, PersonalMantenimiento, MovimientoStock, EstadoEquipo, EquipoInstancia, TipoMovimientoStock, EquipoHistorial, CreateEquipoHistorialPayload, UpdateEquipoHistorialPayload, ReactivoSustancia, Actividad, UsuarioAdmin, CreateUsuarioPayload, ReservaPorPedido };
+import type { Docente, Laboratorio, Recurso, StockRecurso, StockAgrupadoResponse, MovimientoStock, HistorialPedido, Tarea, ProgresoTareas, CreateTareaBatchPayload, UpdateTareaPayload, ReservaResponse, ReservaPorPedido, OcupacionFechaResponse, RecursoInput, EquipoInput, LaboratorioInput, EdificioInput, DisponibilidadLaboratorio, DisponibilidadEquipo, DisponibilidadMaterial, DisponibilidadReactivo, PedidoResponse, PedidosResponse, RecursoItemPayload, PedidoCreacionPayload, Edificio, TipoRecurso, RecursoResponse, Equipo, RecursosAgrupados, EquipoDetallado, PedidoRecursosAgrupados, StockRecursosPedido, EstadisticasMovimientoStockPorRecurso, PersonalMantenimiento, EstadoEquipo, EquipoInstancia, TipoMovimientoStock, EquipoHistorial, CreateEquipoHistorialPayload, UpdateEquipoHistorialPayload, ReactivoSustancia, Actividad, UsuarioAdmin, CreateUsuarioPayload, PaginatedRecursoResponse, PaginatedEquipoResponse, PaginatedLaboratorioResponse, PaginatedEdificioResponse, CreateActividadPayload, RecursosPorEdificio, UpdateActividadPayload } from '../types';
+export type { Docente, Laboratorio, Recurso, RecursoInput, EquipoInput, LaboratorioInput, EdificioInput, DisponibilidadLaboratorio, DisponibilidadEquipo, DisponibilidadMaterial, DisponibilidadReactivo, PedidoResponse, PedidosResponse, RecursoItemPayload, PedidoCreacionPayload, Edificio, TipoRecurso, RecursoResponse, Equipo, RecursosAgrupados, StockAgrupadoResponse, EquipoDetallado, PedidoRecursosAgrupados, StockRecursosPedido, OcupacionFechaResponse, EstadisticasMovimientoStockPorRecurso, PersonalMantenimiento, MovimientoStock, EstadoEquipo, EquipoInstancia, TipoMovimientoStock, EquipoHistorial, CreateEquipoHistorialPayload, UpdateEquipoHistorialPayload, ReactivoSustancia, Actividad, UsuarioAdmin, CreateUsuarioPayload, ReservaPorPedido };
 
 type PaginatedResponse<T> = {
   data: T[];
@@ -60,7 +60,6 @@ export const apiEdificios = {
   getAllPaginated: (params?: { page?: number; limit?: number }) => {
     return api.get<PaginatedEdificioResponse>(`/edificios${buildPaginationQuery(params)}`).then(r => r.data);
   },
-  getById: (id: number) => api.get<Edificio>(`/edificios/${id}`).then(r => r.data),
   create: (data: EdificioInput) =>
     api.post<Edificio>('/edificios', data).then(r => r.data),
   update: (id: number, data: Partial<EdificioInput>) =>
@@ -76,7 +75,6 @@ export const apiLaboratorios = {
   getAllPaginated: (params?: { page?: number; limit?: number }) => {
     return api.get<PaginatedLaboratorioResponse>(`/laboratorios${buildPaginationQuery(params)}`).then(r => r.data);
   },
-  getById: (id: number) => api.get<Laboratorio>(`/laboratorios/${id}`).then(r => r.data),
   create: (data: LaboratorioInput) =>
     api.post<Laboratorio>('/laboratorios', data).then(r => r.data),
   update: (id: number, data: Partial<LaboratorioInput>) =>
@@ -111,7 +109,6 @@ export const apiRecursos = {
 // --- Equipos ---
 
 export const apiEquipos = {
-  getAll: () => fetchAllPaginated<Equipo>('/equipos'),
   getAllPaginated: (params?: { page?: number; limit?: number }) => {
     return api.get<PaginatedEquipoResponse>(`/equipos${buildPaginationQuery(params)}`).then(r => r.data);
   },
@@ -119,8 +116,6 @@ export const apiEquipos = {
   getByEdificio: (edificioId: number) =>
     api.get<Equipo[]>(`/equipos/edificio/${edificioId}`).then(r => r.data),
   getDetallados: () => api.get<EquipoDetallado[]>('/equipos/detallado').then(r => r.data),
-  updateEstado: (id: number, estado: EstadoEquipo) =>
-    api.put<Equipo>(`/equipos/${id}`, { estado }).then(r => r.data),
   create: (data: EquipoInput) =>
     api.post<Equipo>('/equipos', data).then(r => r.data),
   update: (id: number, data: Partial<EquipoInput>) =>
@@ -245,12 +240,6 @@ export const apiPedidos = {
   reportarProblema: (id: number, descripcion: string) =>
     api.post<PedidoResponse>(`/pedidos/${id}/reportar-problema`, { descripcion }).then(r => r.data),
 
-  getRecursosStock: (id: number) =>
-    api.get<{ pedidoId: number; recursos: Array<{ recursoId: number; nombre: string; tipo: string; cantidadSolicitada: number; stockActual: number; tipoMovimiento: string }> }>(`/pedidos/${id}/recursos-stock`).then(r => r.data),
-
-  getPrevistaStock: (id: number) =>
-    api.get<{ pedidoId: number; movimientos: Array<{ recurso: string; cantidad: number; tipo: string; accion: string }>; resumen: { totalEquipos: number; totalMateriales: number; totalReactivos: number } }>(`/pedidos/${id}/prevista-stock`).then(r => r.data),
-
   getRecursosAgrupadosPedido: (id: number) =>
     api.get<PedidoRecursosAgrupados>(`/pedidos/${id}/recursos-agrupados`).then(r => r.data),
 
@@ -272,9 +261,6 @@ export const apiStock = {
   getByRecursoId: (recursoId: number) =>
     api.get<StockRecurso[]>(`/stock/${recursoId}`).then(r => r.data),
 
-  getByTipo: (tipo: 'material' | 'reactivo') =>
-    api.get<StockRecurso[]>(`/stock/tipo/${tipo}`).then(r => r.data),
-
   createMovimiento: (data: { recursoId: number; edificioId?: number; pedidoId?: number; cantidad: number; tipo: 'ingreso' | 'en_uso' | 'desecho' | 'rotura' | 'expirado' }) =>
     api.post<MovimientoStock>('/stock/movimiento', data).then(r => r.data),
 
@@ -286,19 +272,9 @@ export const apiStock = {
     return api.get<MovimientoStock[]>(`/stock/${recursoId}/historial${query}`).then(r => r.data);
   },
 
-  getEstadisticasPorTipo: (edificioId?: number) => {
-    const query = edificioId ? `?edificioId=${encodeURIComponent(String(edificioId))}` : '';
-    return api.get<EstadisticasMovimientoStockPorTipo>(`/stock/movimientos/estadisticas/tipos${query}`).then(r => r.data);
-  },
-
   getEstadisticasPorRecurso: (edificioId?: number) => {
     const query = edificioId ? `?edificioId=${encodeURIComponent(String(edificioId))}` : '';
     return api.get<EstadisticasMovimientoStockPorRecurso[]>(`/stock/movimientos/estadisticas/recursos${query}`).then(r => r.data);
-  },
-
-  getEstadisticasPorRecursoEdificio: (edificioId?: number) => {
-    const query = edificioId ? `?edificioId=${encodeURIComponent(String(edificioId))}` : '';
-    return api.get<EstadisticasMovimientoStockPorRecursoEdificio[]>(`/stock/movimientos/estadisticas/recursos-edificio${query}`).then(r => r.data);
   },
 
   updateMovimiento: (id: number, data: { cantidad: number }) =>
@@ -344,20 +320,11 @@ export const apiTareas = {
     return api.get<ProgresoTareas>(`/tareas/pedido/${pedidoId}/progreso${query}`).then(r => r.data);
   },
 
-  getById: (id: number) =>
-    api.get<Tarea>(`/tareas/${id}`).then(r => r.data),
-
-  create: (payload: CreateTareaPayload) =>
-    api.post<Tarea>('/tareas', payload).then(r => r.data),
-
   createBatch: (payload: CreateTareaBatchPayload) =>
     api.post<Tarea[]>('/tareas/batch', payload).then(r => r.data),
 
   update: (id: number, payload: UpdateTareaPayload) =>
     api.patch<Tarea>(`/tareas/${id}`, payload).then(r => r.data),
-
-  updateEstado: (id: number, estado: 'pendiente' | 'completada') =>
-    api.patch<Tarea>(`/tareas/${id}/estado`, { estado }).then(r => r.data),
 
   updateBatchEstado: (pedidoId: number, estado: 'pendiente' | 'completada', tipo?: 'pre-clase' | 'post-clase') => {
     const query = tipo ? `?tipo=${tipo}` : '';
@@ -371,9 +338,6 @@ export const apiTareas = {
 // --- Reservas ---
 
 export const apiReservas = {
-  getByFecha: (fecha: string) =>
-    api.get<ReservaResponse[]>(`/reservas/fecha/${fecha}`).then(r => r.data),
-
   getOcupacion: (fecha: string) =>
     api.get<OcupacionFechaResponse>(`/reservas/estadisticas/ocupacion?fecha=${fecha}`).then(r => r.data),
 
@@ -383,14 +347,6 @@ export const apiReservas = {
   getByPedido: (pedidoId: number) =>
     api.get<ReservaPorPedido | null>(`/reservas/pedido/${pedidoId}`).then(r => r.data),
 
-  getAgenda: () =>
-    api.get<AgendaResponse>('/reservas/agenda').then(r => r.data),
-
-  create: (payload: CreateReservaPayload) =>
-    api.post<{ success: boolean; mensaje: string }>('/reservas/crear', payload).then(r => r.data),
-
-  deleteByPedido: (pedidoId: number) =>
-    api.delete<{ success: boolean; mensaje: string }>(`/reservas/pedido/${pedidoId}`).then(r => r.data),
 };
 
 // --- Disponibilidad ---

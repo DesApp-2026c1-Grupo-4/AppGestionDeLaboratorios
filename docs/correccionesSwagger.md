@@ -1,5 +1,22 @@
 # Correcciones Swagger — Seguimiento
 
+## 🗑️ Endpoints eliminados (segunda tanda)
+
+Se eliminaron los siguientes endpoints que no eran utilizados por el frontend (detalle en `docs/eliminar-endpoints-no-utilizados.md`):
+
+| Módulo | Endpoints eliminados |
+|--------|---------------------|
+| Edificios | `GET /edificios/:id` |
+| Laboratorios | `GET /laboratorios/:id` |
+| Pedidos | `GET /pedidos/:id/recursos-stock`, `GET /pedidos/:id/prevista-stock` |
+| Tareas | `GET /tareas/:id`, `POST /tareas`, `PATCH /tareas/:id/estado` |
+| Stock | `GET /stock/tipo/:tipo`, `GET /stock/movimientos/estadisticas/tipos`, `GET /stock/movimientos/estadisticas/recursos-edificio` |
+| Reservas | `GET /reservas/fecha/:fecha`, `GET /reservas/agenda`, `POST /reservas/crear` |
+
+Y se agregó `POST /pedidos/:id/reportar-problema` (existente en backend pero no documentado).
+
+---
+
 ## Leyenda
 
 | Símbolo | Significado |
@@ -241,7 +258,7 @@ Para cada módulo se detalla:
 **Importa decoradores:** `ApiTags`, `ApiOperation`, `ApiResponse`, `ApiBody`, `ApiQuery`, `ApiParam`
 
 ### Middlewares que afectan:
-- **EdificiosExistsMiddleware** sobre `GET/PUT/DELETE /edificios/:id` → 404
+- **EdificiosExistsMiddleware** sobre `PUT/DELETE /edificios/:id` → 404
 
 ### GET `/edificios`
 
@@ -252,20 +269,6 @@ Para cada módulo se detalla:
 | `@ApiQuery` | ✅ | |
 
 **Respuestas posibles reales:** 200 (éxito), 401 (JWT guard)
-
-
-
-### GET `/edificios/:id`
-
-| Aspecto | Estado | Observación |
-|---------|--------|-------------|
-| `@ApiOperation` | ✅ | |
-| `@ApiResponse` 200 | ✅ | `type: Edificio` |
-| `@ApiResponse` 404 | ✅ | |
-| `@ApiParam` | ✅ | |
-
-**Respuestas posibles reales:** 200 (éxito), 401 (JWT guard), 404 (edificio no encontrado)
-
 
 
 ### POST `/edificios`
@@ -320,7 +323,7 @@ Para cada módulo se detalla:
 **Importa decoradores:** `ApiTags`, `ApiOperation`, `ApiResponse`, `ApiBody`, `ApiQuery`, `ApiParam`
 
 ### Middlewares que afectan:
-- **LaboratoriosExistsMiddleware** sobre `GET/PUT/DELETE /laboratorios/:id` → 404
+- **LaboratoriosExistsMiddleware** sobre `PUT/DELETE /laboratorios/:id` → 404
 - **LaboratorioEdificioIdMiddleware** sobre `POST /laboratorios` y `PUT /laboratorios/:id` → 404 (edificioId FK no encontrado)
 
 ### GET `/laboratorios`
@@ -332,20 +335,6 @@ Para cada módulo se detalla:
 | `@ApiQuery` | ✅ | |
 
 **Respuestas posibles reales:** 200 (éxito), 401 (JWT guard)
-
-
-
-### GET `/laboratorios/:id`
-
-| Aspecto | Estado | Observación |
-|---------|--------|-------------|
-| `@ApiOperation` | ✅ | |
-| `@ApiResponse` 200 | ✅ | Schema con example |
-| `@ApiResponse` 404 | ✅ | |
-| `@ApiParam` | ✅ | |
-
-**Respuestas posibles reales:** 200 (éxito), 401 (JWT guard), 404 (laboratorio no encontrado)
-
 
 
 ### POST `/laboratorios`
@@ -747,32 +736,6 @@ Para cada módulo se detalla:
 
 
 
-### GET `/pedidos/:id/recursos-stock`
-
-| Aspecto | Estado | Observación |
-|---------|--------|-------------|
-| `@ApiOperation` | ✅ | |
-| `@ApiResponse` 200 | ✅ | |
-| `@ApiResponse` 404 | ✅ | |
-| `@ApiParam` | ✅ | |
-
-**Respuestas posibles reales:** 200 (éxito), 401 (JWT guard), 404 (pedido no encontrado)
-
-
-
-### GET `/pedidos/:id/prevista-stock`
-
-| Aspecto | Estado | Observación |
-|---------|--------|-------------|
-| `@ApiOperation` | ✅ | |
-| `@ApiResponse` 200 | ✅ | |
-| `@ApiResponse` 404 | ✅ | |
-| `@ApiParam` | ✅ | |
-
-**Respuestas posibles reales:** 200 (éxito), 401 (JWT guard), 404 (pedido no encontrado)
-
-
-
 ### PUT `/pedidos/:id`
 
 | Aspecto | Estado | Observación |
@@ -1021,6 +984,29 @@ Para cada módulo se detalla:
 
 
 
+### POST `/pedidos/:id/reportar-problema`
+
+| Aspecto | Estado | Observación |
+|---------|--------|-------------|
+| `@ApiOperation` | ✅ | `summary: 'Reportar un problema en un pedido aprobado y revertirlo a Pendiente'` |
+| `@ApiBody` | ✅ | Schema inline `{ descripcion: string }` con example |
+| `@ApiResponse` 200 | ✅ | Pedido revertido a Pendiente (schema con example: id, estado, actividad, fecha, jornada) |
+| `@ApiResponse` 400 | ✅ | Pedido no está en "Aceptado" o descripción < 5 caracteres |
+| `@ApiResponse` 404 | ✅ | Pedido no encontrado |
+| `@ApiParam` | ✅ | `id` (ID del pedido) |
+
+**Respuestas posibles reales:** 200 (problema reportado, pedido revertido a Pendiente), 400 (estado inválido o descripción muy corta), 401 (JWT guard), 404 (pedido no encontrado)
+
+**Efectos secundarios:**
+1. Revierte movimientos de stock asociados
+2. Elimina reservas del pedido
+3. Elimina tareas físicamente
+4. Desasigna personal de mantenimiento
+5. Cambia estado a `Pendiente`
+6. Registra evento `REPORTE_PROBLEMA` en el historial
+
+
+
 ---
 
 ## 10. Historial (`/historial`)
@@ -1089,33 +1075,6 @@ Para cada módulo se detalla:
 
 
 
-### GET `/tareas/:id`
-
-| Aspecto | Estado | Observación |
-|---------|--------|-------------|
-| `@ApiOperation` | ✅ | |
-| `@ApiResponse` 200 | ✅ | `type: Tarea` |
-| `@ApiResponse` 404 | ✅ | |
-| `@ApiParam` | ✅ | |
-
-**Respuestas posibles reales:** 200 (éxito), 401 (JWT guard), 404 (tarea no encontrada)
-
-
-
-### POST `/tareas`
-
-| Aspecto | Estado | Observación |
-|---------|--------|-------------|
-| `@ApiOperation` | ✅ | |
-| `@ApiBody` | ✅ | `type: CreateTareaDto` |
-| `@ApiResponse` 201 | ✅ | `type: Tarea` |
-| `@ApiResponse` 400 | ✅ | |
-| `@ApiResponse` 404 | ✅ | Pedido no encontrado |
-
-**Respuestas posibles reales:** 201 (creada), 400 (ValidationPipe), 401 (JWT guard), 404 (pedido no encontrado)
-
-
-
 ### POST `/tareas/batch`
 
 | Aspecto | Estado | Observación |
@@ -1136,21 +1095,6 @@ Para cada módulo se detalla:
 |---------|--------|-------------|
 | `@ApiOperation` | ✅ | |
 | `@ApiBody` | ✅ | `type: UpdateTareaDto` |
-| `@ApiResponse` 200 | ✅ | `type: Tarea` |
-| `@ApiResponse` 400 | ✅ | |
-| `@ApiResponse` 404 | ✅ | |
-| `@ApiParam` | ✅ | |
-
-**Respuestas posibles reales:** 200 (actualizada), 400 (ValidationPipe), 401 (JWT guard), 404 (tarea no encontrada)
-
-
-
-### PATCH `/tareas/:id/estado`
-
-| Aspecto | Estado | Observación |
-|---------|--------|-------------|
-| `@ApiOperation` | ✅ | |
-| `@ApiBody` | ✅ | `type: UpdateEstadoTareaDto` |
 | `@ApiResponse` 200 | ✅ | `type: Tarea` |
 | `@ApiResponse` 400 | ✅ | |
 | `@ApiResponse` 404 | ✅ | |
@@ -1230,20 +1174,6 @@ Para cada módulo se detalla:
 | `@ApiResponse` 401 | ✅ | JWT guard |
 
 **Respuestas posibles reales:** 200 (éxito), 401 (JWT guard)
-
-
-
-### GET `/stock/tipo/:tipo`
-
-| Aspecto | Estado | Observación |
-|---------|--------|-------------|
-| `@ApiOperation` | ✅ | |
-| `@ApiResponse` 200 | ✅ | |
-| `@ApiResponse` 400 | ✅ | Tipo inválido (controller) |
-| `@ApiResponse` 401 | ✅ | JWT guard |
-| `@ApiParam` | ✅ | Con enum |
-
-**Respuestas posibles reales:** 200 (éxito), 400 (tipo inválido), 401 (JWT guard)
 
 
 
@@ -1335,40 +1265,12 @@ Para cada módulo se detalla:
 
 
 
-### GET `/stock/movimientos/estadisticas/tipos`
-
-| Aspecto | Estado | Observación |
-|---------|--------|-------------|
-| `@ApiOperation` | ✅ | |
-| `@ApiResponse` 200 | ✅ | |
-| `@ApiResponse` 400 | ✅ | Tipo inválido (servicio privado) |
-| `@ApiResponse` 401 | ✅ | JWT guard |
-| `@ApiQuery` | ✅ | |
-
-**Respuestas posibles reales:** 200 (éxito), 400 (tipo inválido), 401 (JWT guard)
-
-
-
 ### GET `/stock/movimientos/estadisticas/recursos`
 
 | Aspecto | Estado | Observación |
 |---------|--------|-------------|
 | `@ApiOperation` | ✅ | |
 | `@ApiResponse` 200 | ✅ | |
-| `@ApiResponse` 400 | ✅ | Tipo inválido |
-| `@ApiResponse` 401 | ✅ | JWT guard |
-| `@ApiQuery` | ✅ | |
-
-**Respuestas posibles reales:** 200 (éxito), 400 (tipo inválido), 401 (JWT guard)
-
-
-
-### GET `/stock/movimientos/estadisticas/recursos-edificio`
-
-| Aspecto | Estado | Observación |
-|---------|--------|-------------|
-| `@ApiOperation` | ✅ | |
-| `@ApiResponse` 200 | ✅ | Con type DTO |
 | `@ApiResponse` 400 | ✅ | Tipo inválido |
 | `@ApiResponse` 401 | ✅ | JWT guard |
 | `@ApiQuery` | ✅ | |
@@ -1384,24 +1286,13 @@ Para cada módulo se detalla:
 **Tag:** `Reservas`
 **Estado general:** ✅ Corregido
 
+> Nota: `DELETE /reservas/pedido/:pedidoId` se conservó porque `reservaService.deleteByPedido()` es usado internamente por `pedido.service.ts`.
+
 ### Controlador: `reserva.controller.ts`
-**Importa decoradores:** `ApiTags`, `ApiOperation`, `ApiResponse`, `ApiParam`, `ApiQuery`, `ApiBody`
+**Importa decoradores:** `ApiTags`, `ApiOperation`, `ApiResponse`, `ApiParam`, `ApiQuery`
 
 ### Middlewares que afectan:
 - Ninguno
-
-### GET `/reservas/fecha/:fecha`
-
-| Aspecto | Estado | Observación |
-|---------|--------|-------------|
-| `@ApiOperation` | ✅ | |
-| `@ApiResponse` 200 | ✅ | `type: [ReservaResponseDto]` |
-| `@ApiResponse` 400 | ✅ | |
-| `@ApiParam` | ✅ | |
-
-**Respuestas posibles reales:** 200 (éxito), 400 (formato fecha inválido), 401 (JWT guard)
-
-
 
 ### GET `/reservas/rango`
 
@@ -1426,17 +1317,6 @@ Para cada módulo se detalla:
 | `@ApiParam` | ✅ | |
 
 **Respuestas posibles reales:** 200 (éxito), 401 (JWT guard), 404 (pedido no encontrado)
-
-
-
-### GET `/reservas/agenda`
-
-| Aspecto | Estado | Observación |
-|---------|--------|-------------|
-| `@ApiOperation` | ✅ | |
-| `@ApiResponse` 200 | ✅ | Schema con `additionalProperties` |
-
-**Respuestas posibles reales:** 200 (éxito), 401 (JWT guard)
 
 
 
@@ -1502,21 +1382,6 @@ Para cada módulo se detalla:
 | `@ApiQuery` | ✅ | |
 
 **Respuestas posibles reales:** 200 (éxito), 400 (parámetros inválidos), 401 (JWT guard), 500 (jornada inválida — Error nativo)
-
-
-
-### POST `/reservas/crear`
-
-| Aspecto | Estado | Observación |
-|---------|--------|-------------|
-| `@ApiOperation` | ✅ | |
-| `@ApiBody` | ✅ | Schema con example |
-| `@ApiResponse` 201 | ✅ | `type: CreateReservaResponseDto` |
-| `@ApiResponse` 400 | ✅ | |
-| `@ApiResponse` 404 | ✅ | Pedido no encontrado |
-| `@ApiResponse` 500 | ✅ | Pedido sin laboratorioId (Error nativo — bug en servicio) |
-
-**Respuestas posibles reales:** 201 (creada), 400 (ValidationPipe), 401 (JWT guard), 404 (pedido no encontrado), 500 (pedido sin laboratorio — bug, debería ser 400)
 
 
 
@@ -1875,7 +1740,7 @@ Estos producían **500 Internal Server Error**; ahora devuelven **400 Bad Reques
 | Tipos de Recurso | ✅ | ✅ (GET, GET/:id) | - | ✅ | ✅ |
 | Recursos | ✅ | ✅ (all) | - | ✅ | ✅ |
 | Equipos | ✅ | ✅ (all) | - | ✅ | ✅ |
-| Pedidos | ✅ | ✅ (all 24 endpoints) | - | ✅ | ✅ |
+| Pedidos | ✅ | ✅ (all 23 endpoints) | - | ✅ | ✅ |
 | Historial | ✅ | ✅ (1 endpoint) | - | ✅ | ✅ |
 | Tareas | ✅ | ✅ (all) | - | ✅ | ✅ |
 | Stock | ✅ | ✅ (all) | - | ✅ | ✅ |
@@ -1912,6 +1777,7 @@ Estos producían **500 Internal Server Error**; ahora devuelven **400 Bad Reques
 - **6 instancias** `throw new Error(...)` en `ReservaService` → `BadRequestException` (500 → 400)
 - **2 fixes** TypeScript en specs (`StockGroupedItem` + optional chaining)
 - **1 fix** import en `stock.middleware.spec.ts` (Equipo)
+- **1 fix** `@ApiParam` faltante en `POST /pedidos/:id/reportar-problema` (agregado en controller)
 
 ### Archivo actualizado
 - `docs/correccionesSwagger.md` con seguimiento completo
@@ -1922,20 +1788,19 @@ Estos producían **500 Internal Server Error**; ahora devuelven **400 Bad Reques
 
 | Problema | Estado | Módulos afectados |
 |----------|--------|-------------------|
-| Falta `@ApiParam({ name: 'id' })` | ✅ Resuelto | Pedido (19 endpoints), Recurso, Equipo, Edificio, Laboratorio, Docente, TipoRecurso, PersonalMantenimiento, ReactivoSustancia, Usuario, Actividad |
+| Falta `@ApiParam({ name: 'id' })` | ✅ Resuelto | Pedido (18 endpoints), Recurso, Equipo, Edificio, Laboratorio, Docente, TipoRecurso, PersonalMantenimiento, ReactivoSustancia, Usuario, Actividad |
 | Falta `@ApiBody` | ✅ Resuelto | Auth (3 endpoints), Usuario (3 endpoints), ReactivoSustancia PUT, Actividad PUT |
 | Falta `@ApiResponse` de error (400/404) | ✅ Resuelto | Auth (todos), Historial-Equipo (varios), Actividad GETs, Usuario POST |
-| Falta schema/type en `@ApiResponse` 200 | ✅ Resuelto | Edificio `:id`, TipoRecurso, PersonalMantenimiento `:id`, Actividad GETs |
+| Falta schema/type en `@ApiResponse` 200 | ✅ Resuelto | TipoRecurso, PersonalMantenimiento `:id`, Actividad GETs |
 | Faltan imports de decoradores | ✅ Resuelto | Recurso (`ApiParam`), Edificio (`ApiParam`), Laboratorio (`ApiParam`), Docente (`ApiParam`), TipoRecurso (`ApiParam`), PersonalMantenimiento (`ApiParam`), ReactivoSustancia (`ApiParam`), Usuario (`ApiParam`, `ApiBody`, `ApiQuery`), Auth (`ApiBody`, `ApiResponse`), Actividad (`ApiParam`) |
 | Falta `@ApiQuery` | ✅ Resuelto | Pedido GET (page, limit, estado, etc.), Tarea `tipo` (3 endpoints) |
 | Falta `@ApiResponse` 401 (JWT) | ✅ Resuelto | **Todos los endpoints no públicos** |
 | Bugs: `throw new Error(...)` en vez de HTTP exceptions | ✅ Resuelto | ReservaService (6 lugares) — ahora 400 en vez de 500 |
 
-### Schemas que requieren revisión
+### Schemas revisados
 
 | Schema | Problema | Estado |
 |--------|----------|--------|
-| `AgendaResponseDto` | Usa index signature `[fecha: string]` — no puede usar `@ApiProperty`. Requiere enfoque alternativo (limitación conocida de TypeScript/Swagger) | ✅ **Corregido** — Se cambió a wrapper con propiedad `agenda` y se usa `Record<string, AgendaItemDto[]>` con `@ApiProperty` usando `additionalProperties` |
 | `ReservaPorPedidoResponseDto` | No se usaba como `type` en `@ApiResponse` del GET | ✅ **Corregido** — Ahora se usa como `type: ReservaPorPedidoResponseDto` y tiene `@ApiProperty` en todos sus campos y DTOs anidados |
 | Varias entidades usadas como response type | Verificar que tengan `@ApiProperty` en todos los campos | ✅ **Verificado** — Todas las entidades (Pedido, Recurso, Equipo, Laboratorio, Edificio, Docente, TipoRecurso, Usuario, Actividad, PersonalMantenimiento, etc.) tienen `@ApiProperty` en todas sus columnas |
 

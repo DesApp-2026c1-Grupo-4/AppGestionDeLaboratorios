@@ -176,42 +176,6 @@ describe('TareaService', () => {
     });
   });
 
-  describe('create', () => {
-    it('should throw NotFoundException if pedido not found', async () => {
-      mockPedidoRepository.findOneBy.mockResolvedValue(null);
-
-      await expect(
-        service.create({ pedidoId: 999, descripcion: 'Nueva tarea' }),
-      ).rejects.toThrow(NotFoundException);
-    });
-
-    it('should create a new tarea', async () => {
-      const mockPedido = { id: 42 };
-      const createDto = { pedidoId: 42, descripcion: 'Nueva tarea' };
-      const mockTarea = {
-        id: 1,
-        pedidoId: 42,
-        descripcion: 'Nueva tarea',
-        estado: EstadoTarea.PENDIENTE,
-      };
-
-      mockPedidoRepository.findOneBy.mockResolvedValue(mockPedido);
-      mockTareaRepository.create.mockReturnValue(mockTarea);
-      mockTareaRepository.save.mockResolvedValue(mockTarea);
-
-      const result = await service.create(createDto);
-
-      expect(result).toBeDefined();
-      expect(mockTareaRepository.create).toHaveBeenCalledWith({
-        pedidoId: 42,
-        descripcion: 'Nueva tarea',
-        estado: EstadoTarea.PENDIENTE,
-        tipo: 'pre-clase',
-      });
-      expect(mockHistorialService.registrarCambio).toHaveBeenCalled();
-    });
-  });
-
   describe('createBatch', () => {
     it('should throw NotFoundException if pedido not found', async () => {
       mockPedidoRepository.findOneBy.mockResolvedValue(null);
@@ -257,27 +221,6 @@ describe('TareaService', () => {
         expect.any(String),
         '2 tareas creadas en batch.',
       );
-    });
-  });
-
-  describe('findOne', () => {
-    it('should throw NotFoundException if tarea not found', async () => {
-      mockTareaRepository.findOne.mockResolvedValue(null);
-
-      await expect(service.findOne(999)).rejects.toThrow(NotFoundException);
-    });
-
-    it('should return tarea by id', async () => {
-      const mockTarea = {
-        id: 1,
-        descripcion: 'Test tarea',
-        estado: EstadoTarea.PENDIENTE,
-      };
-      mockTareaRepository.findOne.mockResolvedValue(mockTarea);
-
-      const result = await service.findOne(1);
-
-      expect(result).toEqual(mockTarea);
     });
   });
 
@@ -332,28 +275,6 @@ describe('TareaService', () => {
         expect.any(String),
         expect.stringContaining('cambiada de pendiente a completada'),
       );
-    });
-  });
-
-  describe('updateEstado', () => {
-    it('should update estado of tarea', async () => {
-      const mockTarea = {
-        id: 1,
-        pedidoId: 42,
-        descripcion: 'Tarea',
-        estado: EstadoTarea.PENDIENTE,
-      };
-
-      mockTareaRepository.findOne.mockResolvedValue(mockTarea);
-      mockTareaRepository.save.mockResolvedValue({
-        ...mockTarea,
-        estado: EstadoTarea.COMPLETADA,
-      });
-
-      const result = await service.updateEstado(1, EstadoTarea.COMPLETADA);
-
-      expect(result.estado).toBe(EstadoTarea.COMPLETADA);
-      expect(mockHistorialService.registrarCambio).toHaveBeenCalled();
     });
   });
 

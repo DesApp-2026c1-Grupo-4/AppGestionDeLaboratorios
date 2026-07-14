@@ -63,23 +63,6 @@ export class EdificioController {
     return this.edificioService.findAll(query);
   }
 
-  @Get(':id')
-  @ApiOperation({ summary: 'Obtener un edificio por ID' })
-  @ApiParam({ name: 'id', description: 'ID del edificio', type: Number })
-  @ApiResponse({
-    status: 200,
-    description: 'Edificio encontrado',
-    type: Edificio,
-  })
-  @ApiResponse({
-    status: 401,
-    description: 'No autorizado - Token JWT inválido o expirado',
-  })
-  @ApiResponse({ status: 404, description: 'Edificio no encontrado' })
-  findOne(@Param('id') id: string) {
-    return this.edificioService.findOne(+id);
-  }
-
   @Post()
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Crear un nuevo edificio' })

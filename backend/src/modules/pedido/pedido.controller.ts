@@ -280,74 +280,6 @@ export class PedidoController {
   ) {
     return this.pedidoService.getStockRecursos(+id, edificioId);
   }
-
-  @Get(':id/recursos-stock')
-  @ApiOperation({
-    summary: 'Obtener recursos del pedido con información de stock',
-  })
-  @ApiParam({ name: 'id', description: 'ID del pedido', type: Number })
-  @ApiResponse({
-    status: 200,
-    description: 'Recursos del pedido con stock',
-    schema: {
-      type: 'object',
-      example: {
-        pedidoId: 1,
-        recursos: [
-          {
-            recursoId: 5,
-            nombre: 'Tubos de ensayo',
-            tipo: 'material',
-            cantidadSolicitada: 20,
-            stockActual: 50,
-            tipoMovimiento: 'desecho',
-          },
-        ],
-      },
-    },
-  })
-  @ApiResponse({
-    status: 401,
-    description: 'No autorizado - Token JWT inválido o expirado',
-  })
-  @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
-  getRecursosStock(@Param('id') id: string) {
-    return this.pedidoService.getRecursosConStock(+id);
-  }
-
-  @Get(':id/prevista-stock')
-  @ApiOperation({
-    summary: 'Obtener vista previa de movimientos de stock al aprobar',
-  })
-  @ApiParam({ name: 'id', description: 'ID del pedido', type: Number })
-  @ApiResponse({
-    status: 200,
-    description: 'Vista previa de movimientos de stock',
-    schema: {
-      type: 'object',
-      example: {
-        pedidoId: 1,
-        movimientos: [
-          {
-            recurso: 'Tubos de ensayo',
-            cantidad: 20,
-            tipo: 'material',
-            accion: 'desecho',
-          },
-        ],
-        resumen: { totalEquipos: 0, totalMateriales: 20, totalReactivos: 5 },
-      },
-    },
-  })
-  @ApiResponse({
-    status: 401,
-    description: 'No autorizado - Token JWT inválido o expirado',
-  })
-  @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
-  getPrevistaStock(@Param('id') id: string) {
-    return this.pedidoService.getPrevistaStock(+id);
-  }
-
   @Put(':id')
   @ApiOperation({ summary: 'Actualizar un pedido' })
   @ApiParam({ name: 'id', description: 'ID del pedido', type: Number })
@@ -821,6 +753,7 @@ export class PedidoController {
     summary:
       'Reportar un problema en un pedido aprobado y revertirlo a Pendiente',
   })
+  @ApiParam({ name: 'id', description: 'ID del pedido', type: Number })
   @ApiResponse({
     status: 200,
     description: 'Problema reportado exitosamente',

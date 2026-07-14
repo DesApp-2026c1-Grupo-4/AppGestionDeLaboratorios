@@ -3,7 +3,6 @@ import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 const mockFetch = vi.fn();
 vi.stubGlobal("fetch", mockFetch);
 
-let mockLocationHref = "";
 Object.defineProperty(window, "location", {
   value: { ...window.location, href: "" },
   writable: true,

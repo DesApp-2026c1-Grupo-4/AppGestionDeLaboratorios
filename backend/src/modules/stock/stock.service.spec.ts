@@ -161,46 +161,6 @@ describe('StockService', () => {
     });
   });
 
-  describe('findByTipo', () => {
-    it('should return stocks for material type', async () => {
-      const mockStocks = [{ id: 1, recursoId: 1, cantidadActual: 50 }];
-      const mockQueryBuilder = {
-        innerJoinAndSelect: jest.fn().mockReturnThis(),
-        leftJoinAndSelect: jest.fn().mockReturnThis(),
-        where: jest.fn().mockReturnThis(),
-        andWhere: jest.fn().mockReturnThis(),
-        getMany: jest.fn().mockResolvedValue(mockStocks),
-      };
-      mockStockRepository.createQueryBuilder.mockReturnValue(mockQueryBuilder);
-
-      const result = await service.findByTipo('material');
-
-      expect(result).toEqual(mockStocks);
-    });
-
-    it('should return stocks for reactivo type', async () => {
-      const mockStocks = [{ id: 1, recursoId: 2, cantidadActual: 30 }];
-      const mockQueryBuilder = {
-        innerJoinAndSelect: jest.fn().mockReturnThis(),
-        leftJoinAndSelect: jest.fn().mockReturnThis(),
-        where: jest.fn().mockReturnThis(),
-        andWhere: jest.fn().mockReturnThis(),
-        getMany: jest.fn().mockResolvedValue(mockStocks),
-      };
-      mockStockRepository.createQueryBuilder.mockReturnValue(mockQueryBuilder);
-
-      const result = await service.findByTipo('reactivo');
-
-      expect(result).toEqual(mockStocks);
-    });
-
-    it('should return empty array for invalid type', async () => {
-      const result = await service.findByTipo('invalid');
-
-      expect(result).toEqual([]);
-    });
-  });
-
   describe('createMovimiento', () => {
     it('should create an ingreso movimiento and increase stock', async () => {
       const mockRecurso = { id: 1, nombre: 'Tubos' };

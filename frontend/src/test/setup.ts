@@ -64,6 +64,9 @@ vi.mock('@mui/icons-material', () => {
     PersonOutlined: createMockComponent('person-outlined-icon'),
     AddOutlined: createMockComponent('add-outlined-icon'),
     EmailOutlined: createMockComponent('email-outlined-icon'),
+    VisibilityOutlined: createMockComponent('visibility-outlined-icon'),
+    VisibilityOffOutlined: createMockComponent('visibility-off-outlined-icon'),
+    DownloadOutlined: createMockComponent('download-outlined-icon'),
   };
   return {
     ...icons,

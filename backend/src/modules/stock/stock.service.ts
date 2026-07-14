@@ -36,14 +36,6 @@ interface RawEstadisticaRow {
   total: string;
 }
 
-interface RawEstadisticaEdificioRow {
-  recursoId: string;
-  recurso: string;
-  edificioId: string | null;
-  edificio: string | null;
-  [key: string]: string | null | undefined;
-}
-
 export interface EstadisticaRecursoItem {
   recursoId: number;
   nombre: string;
@@ -54,14 +46,6 @@ export interface EstadisticaRecursoItem {
     edificio: string | null;
     total: number;
   }>;
-}
-
-export interface EstadisticaRecursoEdificioItem {
-  recursoId: number;
-  recurso: string;
-  edificioId: number | null;
-  edificio: string | null;
-  [key: string]: number | string | null | undefined;
 }
 
 export interface AgrupadoItem {
@@ -216,22 +200,6 @@ export class StockService {
     return { map, recursos };
   }
 
-  async findByTipo(tipo: string): Promise<Stock[]> {
-    const tiposValidos = ['material', 'reactivo'];
-    if (!tiposValidos.includes(tipo.toLowerCase())) {
-      return [];
-    }
-
-    return this.stockRepository
-      .createQueryBuilder('stock')
-      .innerJoinAndSelect('stock.recurso', 'recurso')
-      .innerJoinAndSelect('recurso.tipo', 'tipo')
-      .leftJoinAndSelect('stock.edificio', 'edificio')
-      .andWhere('recurso.deletedAt IS NULL')
-      .andWhere('tipo.nombre = :tipo', { tipo: tipo.toLowerCase() })
-      .getMany();
-  }
-
   async createMovimiento(
     dto: CreateMovimientoStockDto,
   ): Promise<MovimientoStock> {
@@ -339,7 +307,8 @@ export class StockService {
     if (stock) {
       switch (tipoEnum) {
         case TipoMovimiento.INGRESO:
-          stock.cantidadActual = Number(stock.cantidadActual) + Number(dto.cantidad);
+          stock.cantidadActual =
+            Number(stock.cantidadActual) + Number(dto.cantidad);
           break;
         case TipoMovimiento.EN_USO:
           break;
@@ -405,7 +374,7 @@ export class StockService {
     if (recurso) {
       const tipoRecurso = recurso.tipo?.nombre?.toLowerCase();
       if (tipoRecurso === 'equipo' || tipoRecurso === 'material') {
-      if (Number(dto.cantidad) % 1 !== 0) {
+        if (Number(dto.cantidad) % 1 !== 0) {
           throw new BadRequestException(
             `La cantidad para "${recurso.nombre}" (${tipoRecurso}) debe ser un número entero`,
           );
@@ -622,33 +591,6 @@ export class StockService {
     return Array.from(grouped.values());
   }
 
-  async getEstadisticasPorTipo(
-    edificioId?: number,
-  ): Promise<Record<string, number>> {
-    const query = this.movimientoStockRepository
-      .createQueryBuilder('ms')
-      .select('ms.tipo', 'tipo')
-      .addSelect('SUM(ms.cantidad)', 'total');
-
-    if (edificioId !== undefined) {
-      query.where('ms.edificioId = :edificioId', { edificioId });
-    }
-
-    query.groupBy('ms.tipo');
-
-    const rows: Array<{ tipo: string; total: string }> =
-      await query.getRawMany();
-
-    const result: Record<string, number> = {};
-    for (const t of Object.values(TipoMovimiento)) {
-      result[t] = 0;
-    }
-    for (const row of rows) {
-      result[row.tipo] = Number(row.total) || 0;
-    }
-    return result;
-  }
-
   private validateTipoMovimiento(tipo?: string): void {
     if (
       tipo &&
@@ -721,66 +663,6 @@ export class StockService {
     }
 
     return Array.from(recursoMap.values());
-  }
-
-  async getEstadisticasPorRecursoEdificio(
-    tipo?: string,
-    edificioId?: number,
-  ): Promise<EstadisticaRecursoEdificioItem[]> {
-    this.validateTipoMovimiento(tipo);
-
-    const query = this.movimientoStockRepository
-      .createQueryBuilder('ms')
-      .innerJoin(Recurso, 'r', 'r.id = ms.recursoId')
-      .leftJoin(Edificio, 'e', 'e.id = ms.edificioId')
-      .select('ms.recursoId', 'recursoId')
-      .addSelect('r.nombre', 'recurso')
-      .addSelect('e.id', 'edificioId')
-      .addSelect('e.nombre', 'edificio');
-
-    if (tipo) {
-      query.addSelect('SUM(ms.cantidad)', tipo);
-      query.where('ms.tipo = :tipo', { tipo });
-    } else {
-      for (const t of Object.values(TipoMovimiento)) {
-        const param = `tipo_${t}`;
-        query.addSelect(
-          `SUM(CASE WHEN ms.tipo = :${param} THEN ms.cantidad ELSE 0 END)`,
-          t,
-        );
-        query.setParameter(param, t);
-      }
-    }
-
-    if (edificioId !== undefined) {
-      query.andWhere('ms.edificioId = :edificioId', { edificioId });
-    }
-
-    query
-      .groupBy('ms.recursoId')
-      .addGroupBy('r.nombre')
-      .addGroupBy('e.id')
-      .addGroupBy('e.nombre')
-      .orderBy('r.nombre');
-
-    const rows: RawEstadisticaEdificioRow[] = await query.getRawMany();
-
-    return rows.map((row: RawEstadisticaEdificioRow) => {
-      const item: EstadisticaRecursoEdificioItem = {
-        recursoId: parseInt(row.recursoId, 10),
-        recurso: row.recurso,
-        edificioId: row.edificioId ? parseInt(row.edificioId, 10) : null,
-        edificio: row.edificio || null,
-      };
-      if (tipo) {
-        item[tipo] = Number(row[tipo]) || 0;
-      } else {
-        for (const t of Object.values(TipoMovimiento)) {
-          item[t] = Number(row[t]) || 0;
-        }
-      }
-      return item;
-    });
   }
 
   async getRecursoIdsByEdificio(edificioId: number): Promise<number[]> {

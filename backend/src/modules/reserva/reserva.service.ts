@@ -9,12 +9,9 @@ import { ReservaLaboratorio } from './entities/reserva-laboratorio.entity';
 import { ReservaRecurso } from './entities/reserva-recurso.entity';
 import { ReservaEquipo } from './entities/reserva-equipo.entity';
 import {
-  CreateReservaDto,
   ReservaResponseDto,
   ReservaPorPedidoResponseDto,
-  CreateReservaResponseDto,
   DeleteReservaResponseDto,
-  AgendaResponseDto,
   OcupacionFechaDto,
   OcupacionJornadaDto,
 } from './dto/reserva.dto';
@@ -68,64 +65,6 @@ export class ReservaService {
       where: { laboratorioId, fecha, jornada },
     });
     return !!existente;
-  }
-
-  async findByFecha(fecha: string): Promise<ReservaResponseDto[]> {
-    const reservas = await this.reservaLaboratorioRepo.find({
-      where: { fecha },
-      relations: [
-        'laboratorio',
-        'laboratorio.edificio',
-        'pedido',
-        'pedido.docente',
-      ],
-      order: { jornada: 'ASC' },
-    });
-
-    const result: ReservaResponseDto[] = [];
-
-    for (const reserva of reservas) {
-      const recursos = await this.reservaRecursoRepo.find({
-        where: { pedidoId: reserva.pedidoId },
-        relations: ['recurso', 'recurso.tipo'],
-      });
-
-      const equipos = await this.reservaEquipoRepo.find({
-        where: { pedidoId: reserva.pedidoId },
-        relations: ['equipo', 'equipo.recurso', 'equipo.laboratorio'],
-      });
-
-      result.push({
-        id: reserva.id,
-        pedidoId: reserva.pedidoId,
-        fecha: reserva.fecha,
-        jornada: reserva.jornada,
-        actividad: reserva.pedido?.actividad || '',
-        cantidadAlumnos: reserva.pedido?.cantidadAlumnos || 0,
-        laboratorio: {
-          id: reserva.laboratorio?.id || 0,
-          nombre: reserva.laboratorio?.nombre || '',
-          edificio: reserva.laboratorio?.edificio?.nombre || '',
-        },
-        docente: {
-          id: reserva.pedido?.docente?.id || 0,
-          nombre: reserva.pedido?.docente?.nombre || '',
-        },
-        recursos: recursos.map((r) => ({
-          nombre: r.recurso?.nombre || '',
-          tipo: r.recurso?.tipo?.nombre || '',
-          cantidad: r.cantidad,
-          unidad: r.recurso?.unidad || '',
-        })),
-        equipos: equipos.map((e) => ({
-          id: e.equipo?.id || 0,
-          nombre: e.equipo?.recurso?.nombre || '',
-          estado: e.equipo?.estado || '',
-        })),
-      });
-    }
-
-    return result;
   }
 
   async findByRango(
@@ -264,98 +203,6 @@ export class ReservaService {
     };
   }
 
-  async create(dto: CreateReservaDto): Promise<CreateReservaResponseDto> {
-    const pedido = await this.pedidoRepository.findOne({
-      where: { id: dto.pedidoId },
-      relations: ['laboratorio'],
-    });
-
-    if (!pedido) {
-      throw new NotFoundException(
-        `Pedido con ID ${dto.pedidoId} no encontrado`,
-      );
-    }
-
-    if (!pedido.laboratorioId) {
-      throw new BadRequestException('El pedido no tiene laboratorio asignado');
-    }
-
-    const reservaLaboratorio = this.reservaLaboratorioRepo.create({
-      pedidoId: dto.pedidoId,
-      laboratorioId: pedido.laboratorioId,
-      fecha: pedido.fecha,
-      jornada: dto.jornada,
-    });
-    await this.reservaLaboratorioRepo.save(reservaLaboratorio);
-
-    const pedidoRecursos = await this.pedidoRepository
-      .createQueryBuilder('pedido')
-      .leftJoinAndSelect('pedido.pedidoRecursos', 'pr')
-      .leftJoinAndSelect('pr.recurso', 'recurso')
-      .leftJoinAndSelect('recurso.tipo', 'tipo')
-      .andWhere('pedido.deletedAt IS NULL')
-      .andWhere('pedido.id = :pedidoId', { pedidoId: dto.pedidoId })
-      .getOne();
-
-    const recursosIds: number[] = [];
-
-    if (pedidoRecursos?.pedidoRecursos) {
-      for (const pr of pedidoRecursos.pedidoRecursos) {
-        const tipoNombreReserva = pr.recurso?.tipo?.nombre?.toLowerCase();
-        if (
-          tipoNombreReserva === 'material' ||
-          tipoNombreReserva === 'reactivo'
-        ) {
-          const reservaRecurso = this.reservaRecursoRepo.create({
-            pedidoId: dto.pedidoId,
-            recursoId: pr.recursoId,
-            cantidad: pr.cantidad,
-            fecha: pedido.fecha,
-            jornada: dto.jornada,
-          });
-          await this.reservaRecursoRepo.save(reservaRecurso);
-          recursosIds.push(reservaRecurso.id);
-        }
-      }
-    }
-
-    const equiposIds: number[] = [];
-
-    const equipos = await this.equipoRepository.find({
-      where: {
-        estado: EstadoEquipo.DISPONIBLE,
-        esMovible: true,
-      },
-      relations: ['laboratorio'],
-    });
-
-    for (const equipo of equipos) {
-      if (
-        equipo.laboratorioId === pedido.laboratorioId ||
-        !equipo.laboratorioId
-      ) {
-        const reservaEquipo = this.reservaEquipoRepo.create({
-          pedidoId: dto.pedidoId,
-          equipoId: equipo.id,
-          fecha: pedido.fecha,
-          jornada: dto.jornada,
-        });
-        await this.reservaEquipoRepo.save(reservaEquipo);
-        equiposIds.push(reservaEquipo.id);
-      }
-    }
-
-    return {
-      success: true,
-      mensaje: 'Reservas creadas correctamente',
-      reservas: {
-        laboratorio: { id: reservaLaboratorio.id },
-        recursos: recursosIds.map((id) => ({ id })),
-        equipos: equiposIds.map((id) => ({ id })),
-      },
-    };
-  }
-
   async createFromPedido(pedidoId: number): Promise<void> {
     const pedido = await this.pedidoRepository.findOne({
       where: { id: pedidoId },
@@ -451,34 +298,6 @@ export class ReservaService {
       success: true,
       mensaje: 'Reservas eliminadas correctamente',
     };
-  }
-
-  async getAgenda(): Promise<Record<string, Array<{ id: number; actividad: string; jornada: string; laboratorio: string }>>> {
-    const pedidos = await this.pedidoRepository
-      .createQueryBuilder('pedido')
-      .innerJoinAndSelect('pedido.laboratorio', 'laboratorio')
-      .andWhere('pedido.deletedAt IS NULL')
-      .andWhere('pedido.estado = :estado', { estado: 'Aceptado' })
-      .orderBy('pedido.fecha', 'ASC')
-      .addOrderBy('pedido.jornada', 'ASC')
-      .getMany();
-
-    const agendaData: Record<string, Array<{ id: number; actividad: string; jornada: string; laboratorio: string }>> = {};
-
-    for (const pedido of pedidos) {
-      const fecha = pedido.fecha;
-      if (!agendaData[fecha]) {
-        agendaData[fecha] = [];
-      }
-      agendaData[fecha].push({
-        id: pedido.id,
-        actividad: pedido.actividad,
-        jornada: pedido.jornada,
-        laboratorio: pedido.laboratorio?.nombre || '',
-      });
-    }
-
-    return agendaData;
   }
 
   async getEquiposDisponibles(

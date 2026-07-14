@@ -20,16 +20,19 @@ Validar el correcto funcionamiento de los flujos críticos del sistema desde la 
 | Creación de pedidos | `FormPedido.test.tsx` |
 | Gestión de recursos | `GestionRecursos.test.tsx` |
 | Gestión de recursos (hook) | `useGestionRecursos.test.tsx` |
+| Gestión de recursos — Diálogo de recurso | `RecursoDialog.test.tsx` |
+| Gestión de recursos — Stock por edificio | `StockByEdificioDialog.test.tsx` |
 | Historial de stock | `HistorialStock.test.tsx` |
 | Historial de stock (componente) | `HistorialStockView.test.tsx` |
 | Lista de pedidos | `ListaPedidos.test.tsx` |
 | Detalle de pedido | `DetallePedido.test.tsx` |
 | Inicio de sesión | `Login.test.tsx` |
+| Login — Recuperar contraseña | `ForgotPasswordDialog.test.tsx` |
 | Rutas protegidas | `ProtectedRoute.test.tsx` |
 | Calendario de reservas | `CalendarioReservas.test.tsx` |
 | Ordenar pedidos (diálogo) | `OrdenarPedidosDialog.test.tsx` |
 | Ordenar genérico (diálogo) | `SortDialog.test.tsx` |
-| Filtro de pedidos (diálogo) | `FiltroPedidosDialog.test.tsx` |
+| TablaHeader (componente) | `TablaHeader.test.tsx` |
 | PostClase — Reportar estado equipos | `EstadoEquipoDialog.test.tsx` |
 | PostClase — Tabla de estado de equipos | `EquiposEstadoTable.test.tsx` |
 | PostClase — Descartes de materiales | `DescarteDialog.test.tsx` |
@@ -507,6 +510,71 @@ Validar el correcto funcionamiento de los flujos críticos del sistema desde la 
 | 8 | Encabezado Agregados | Visible cuando hay items |
 | 9 | Encabezado Disponibles | Siempre visible |
 
+### 4.29 Gestión de recursos — Diálogo de recurso (`RecursoDialog.test.tsx`)
+
+| # | Caso | Descripción |
+|---|---|---|
+| 1 | Formulario básico para crear reactivo | Renderiza campos básicos |
+| 2 | Sin preparación ni reutilizable para sustancias básicas | Switches ocultos según tipo |
+| 3 | Sección de sustancias al activar preparación | Muestra sección al marcar requiere preparación |
+| 4 | Agregar sustancia básica | Permite agregar a la lista |
+| 5 | Eliminar sustancia | Permite remover de la lista |
+| 6 | Validación sin sustancias | No guarda si requiere preparación y no hay sustancias |
+| 7 | Guardar con sustancias | Llama onGuardar con la lista de sustancias |
+| 8 | Switch deshabilitado con stock | No permite cambiar preparación si hay stock |
+| 9 | Tabs al editar reactivo con preparación | Muestra pestañas de información y sustancias |
+
+### 4.30 Gestión de recursos — Stock por edificio (`StockByEdificioDialog.test.tsx`)
+
+| # | Caso | Descripción |
+|---|---|---|
+| 1 | Título y nombre del recurso | Muestra encabezado con datos del recurso |
+| 2 | Tabla de stock por edificio | Renderiza filas con cantidad y ubicación |
+| 3 | Modo readOnly para reactivos con preparación | Muestra composición sin controles |
+| 4 | Sin controles en readOnly | Oculta botones de sumar/restar |
+| 5 | Sumar stock | Selecciona edificio y registra ingreso |
+| 6 | Restar stock | Registra egreso con tipo de salida |
+| 7 | Validación de cantidad | Error si cantidad supera stock disponible |
+| 8 | Botón Aplicar deshabilitado | Deshabilitado sin datos suficientes |
+| 9 | Loading durante operación | Muestra indicador de progreso |
+
+### 4.31 Login — Recuperar contraseña (`ForgotPasswordDialog.test.tsx`)
+
+| # | Caso | Descripción |
+|---|---|---|
+| 1 | Open/close | Se muestra/oculta según prop open |
+| 2 | Email vacío | Muestra error de validación |
+| 3 | Email inválido | Muestra error de formato |
+| 4 | forgotPassword exitoso | Llama API con email y pasa al paso reset |
+| 5 | forgotPassword error | Maneja error de la API |
+| 6 | Contraseña corta | Validación < 6 caracteres en paso reset |
+| 7 | resetPassword exitoso | Llama API y cierra el diálogo |
+| 8 | resetPassword error | Maneja error en reset |
+| 9 | Cancelar | Cierra el diálogo |
+
+### 4.32 TablaHeader — Componente (`TablaHeader.test.tsx`)
+
+| # | Caso | Descripción |
+|---|---|---|
+| 1 | Campo de búsqueda por defecto | Renderiza input de búsqueda |
+| 2 | Placeholder personalizado | Muestra texto personalizado |
+| 3 | Ocultar búsqueda | No renderiza input cuando mostrarBusqueda=false |
+| 4 | onChange al escribir | Llama callback con el texto |
+| 5 | Botón Filtrar con contador | Muestra badge con cantidad de filtros activos |
+| 6 | Botón Filtrar sin contador | Sin badge cuando no hay filtros |
+| 7 | Ocultar botón Filtrar | No renderiza cuando mostrarFiltrar=false |
+| 8 | Ocultar botón Ordenar | No renderiza cuando mostrarOrdenar=false |
+| 9 | Ocultar botón Crear | No renderiza cuando mostrarCrear=false |
+| 10 | Label personalizado en Crear | Texto del botón configurable |
+| 11 | onClick en Nuevo | Llama onCreateClick |
+| 12 | onClick en Filtrar | Llama onAbrirFiltros |
+| 13 | onClick en Ordenar | Llama onAbrirSort |
+| 14 | Chips de filtros activos | Muestra chips cuando hay filtros |
+| 15 | Chip de sort activo | Muestra chip de ordenamiento |
+| 16 | Sin chips | No renderiza cuando no hay filtros ni sort |
+| 17 | Botón Limpiar todo | Visible cuando hay chips |
+| 18 | onClick en Limpiar todo | Llama onLimpiarTodo |
+
 ---
 
 ## 5. Resultados actuales
@@ -516,18 +584,18 @@ Validar el correcto funcionamiento de los flujos críticos del sistema desde la 
 | Métrica | Valor |
 |---|---|
 | Archivos de test | 34 |
-| Tests totales | 470 |
-| Tests pasados | 470 (100%) |
+| Tests totales | 454 |
+| Tests pasados | 454 (100%) |
 | Tests fallidos | 0 |
 
 ### 5.2 Cobertura de código
 
 | Métrica | Porcentaje |
-|---|---|
-| Statements (sentencias) | 81.89% |
-| Branches (ramas condicionales) | 67.55% |
-| Functions (funciones) | 80.72% |
-| Lines (líneas) | 84.6% |
+|---|---|---|
+| Statements (sentencias) | 81.14% |
+| Branches (ramas condicionales) | 67.41% |
+| Functions (funciones) | 79.62% |
+| Lines (líneas) | 84.04% |
 
 ### 5.3 Desglose por módulo
 
@@ -535,45 +603,53 @@ Validar el correcto funcionamiento de los flujos críticos del sistema desde la 
 |---|---|---|---|---|
 | `theme.ts` | 100% | 100% | 100% | 100% |
 | `types.ts` | 100% | 50% | 100% | 100% |
-| `transformaciones.ts` | 100% | 100% | 100% | 100% |
-| `formPedidoConfig.ts` | 100% | 100% | 100% | 100% |
+| `FiltroDialog.tsx` | 57.14% | 63.63% | 66.66% | 57.14% |
+| `InformacionProfesorCard.tsx` | 100% | 100% | 100% | 100% |
+| `OrdenarPedidosDialog.tsx` | 100% | 100% | 100% | 100% |
+| `ProtectedRoute.tsx` | 100% | 90% | 100% | 100% |
+| `ResumenTipos.tsx` | 100% | 100% | 100% | 100% |
 | `SeccionRecursos.tsx` | 100% | 100% | 100% | 100% |
 | `SeccionRecursosActividad.tsx` | 100% | 100% | 100% | 100% |
-| `EstadoEquipoDialog.tsx` | 100% | 100% | 100% | 100% |
-| `ProtectedRoute.tsx` | 100% | 90% | 100% | 100% |
-| `EquiposEstadoTable.tsx` | 89.65% | 81.48% | 66.66% | 89.65% |
-| `useSnackbar.ts` | 100% | 100% | 100% | 100% |
-| `useActividades.ts` | 97.56% | 100% | 100% | 97.56% |
-| `useHistorialStock.ts` | 95.16% | 78.26% | 100% | 100% |
-| `historialStock.ts` | 95.45% | 67.64% | 100% | 95.45% |
-| `HistorialStockView.tsx` | 85% | 62.5% | 80% | 84.21% |
-| `DescarteDialog.tsx` | 92.85% | 71.2% | 100% | 92.59% |
-| `FormPedido.tsx` | 61.19% | 53.9% | 53.48% | 68.6% |
-| `Login.tsx` | 90% | 100% | 75% | 90% |
-| `CalendarioReservas.tsx` | 88.14% | 74.13% | 92.59% | 91.26% |
-| `GestionRecursos.tsx` | 91.3% | 93.75% | 81.81% | 91.3% |
-| `usePostClase.ts` | 60.18% | 34.48% | 58.69% | 62.58% |
-| `DetallePedido.tsx` | 97.91% | 71.42% | 92.3% | 100% |
-| `EvaluacionPedido.tsx` | 83.47% | 75% | 66.66% | 88.39% |
-| `ListaPedidos.tsx` | 72.39% | 67.11% | 63.63% | 76.02% |
-| `useGestionRecursos.ts` | 77.68% | 42.04% | 63.23% | 82.75% |
-| `useRecursosForm.ts` | 77.68% | 42.04% | 63.23% | 82.75% |
-| `MaterialesDescarteTable.tsx` | 41.55% | 33.33% | 33.33% | 45.16% |
-| `StockByEdificioDialog.tsx` | 86.66% | 78.16% | 87.5% | 92.5% |
-| `RecursoDialog.tsx` | 72.8% | 66.97% | 72.91% | 82.47% |
-| `EdificioDialog.tsx` | 86.66% | 78.16% | 87.5% | 92.5% |
-| `OrdenarPedidosDialog.tsx` | 100% | 100% | 100% | 100% |
+| `SnackbarGlobal.tsx` | 100% | 100% | 100% | 100% |
 | `SortDialog.tsx` | 75% | 77.77% | 80% | 75% |
-| `FiltroDialog.tsx` | 57.14% | 63.63% | 66.66% | 57.14% |
-| `UserFormDialog.tsx` | 91.56% | 91.66% | 84.37% | 93.65% |
+| `TablaHeader.tsx` | 100% | 100% | 100% | 100% |
+| `PaginationControls.tsx` | 77.77% | 60% | 60% | 77.77% |
+| `RecursoDialog.tsx` | 72.8% | 66.97% | 72.91% | 82.47% |
+| `StockByEdificioDialog.tsx` | 86.66% | 78.16% | 87.5% | 92.5% |
+| `HistorialStockView.tsx` | 85% | 62.5% | 80% | 84.21% |
+| `ForgotPasswordDialog.tsx` | 100% | 100% | 100% | 100% |
+| `LoginCard.tsx` | 88% | 66.66% | 71.42% | 88% |
+| `LoginFooter.tsx` | 100% | 100% | 100% | 100% |
+| `LoginHeader.tsx` | 100% | 100% | 100% | 100% |
+| `LoginLayout.tsx` | 87.5% | 50% | 100% | 87.5% |
+| `DescarteDialog.tsx` | 92.85% | 71.2% | 100% | 92.59% |
+| `EquiposEstadoTable.tsx` | 89.65% | 81.48% | 66.66% | 89.65% |
+| `EstadoEquipoDialog.tsx` | 100% | 100% | 100% | 100% |
+| `MaterialesDescarteTable.tsx` | 41.55% | 33.33% | 33.33% | 45.16% |
 | `FiltroUsuariosDialog.tsx` | 100% | 86.36% | 100% | 100% |
 | `OrdenarUsuariosDialog.tsx` | 100% | 100% | 100% | 100% |
-| `api.ts` | 100% | 84% | 100% | 100% |
+| `UserFormDialog.tsx` | 86.17% | 89.58% | 75% | 88.88% |
+| `useActividades.ts` | 97.56% | 100% | 100% | 97.56% |
+| `useGestionRecursos.ts` | 77.68% | 42.04% | 63.23% | 82.75% |
+| `useHistorialStock.ts` | 95.16% | 78.26% | 100% | 100% |
+| `usePostClase.ts` | 60.18% | 34.48% | 58.69% | 62.58% |
+| `useSnackbar.ts` | 100% | 100% | 100% | 100% |
+| `CalendarioReservas.tsx` | 88.14% | 74.13% | 92.59% | 91.26% |
+| `DetallePedido.tsx` | 97.95% | 72.97% | 92.3% | 100% |
+| `EvaluacionPedido.tsx` | 83.47% | 75% | 66.66% | 88.39% |
+| `GestionRecursos.tsx` | 91.3% | 93.75% | 81.81% | 91.3% |
+| `HistorialStock.tsx` | 82.22% | 91.66% | 66.66% | 89.47% |
+| `ListaPedidos.tsx` | 72.39% | 67.11% | 63.63% | 76.02% |
+| `Login.tsx` | 90.9% | 100% | 80% | 90.9% |
+| `FormPedido.tsx` | 60.97% | 53.84% | 53.48% | 68.18% |
+| `formPedidoConfig.ts` | 100% | 100% | 100% | 100% |
+| `api.ts` | 99.11% | 86.95% | 98.87% | 99.29% |
 | `axios.ts` | 84.61% | 50% | 66.66% | 84.61% |
 | `auth.ts` | 100% | 92.3% | 100% | 100% |
-| `SnackbarGlobal.tsx` | 100% | 100% | 100% | 100% |
-| `ResumenTipos.tsx` | 100% | 100% | 100% | 100% |
 | `formatearCantidad.ts` | 100% | 100% | 100% | 100% |
+| `historialStock.ts` | 95.45% | 67.64% | 100% | 95.45% |
+| `jornadaHorario.ts` | 30% | 16.66% | 50% | 33.33% |
+| `transformaciones.ts` | 100% | 100% | 100% | 100% |
 
 ---
 

@@ -69,23 +69,6 @@ export class LaboratorioController {
     return this.laboratorioService.findAll(query);
   }
 
-  @Get(':id')
-  @ApiOperation({ summary: 'Obtener un laboratorio por ID' })
-  @ApiParam({ name: 'id', description: 'ID del laboratorio', type: Number })
-  @ApiResponse({
-    status: 200,
-    description: 'Laboratorio encontrado',
-    type: Laboratorio,
-  })
-  @ApiResponse({
-    status: 401,
-    description: 'No autorizado - Token JWT inválido o expirado',
-  })
-  @ApiResponse({ status: 404, description: 'Laboratorio no encontrado' })
-  findOne(@Param('id') id: string) {
-    return this.laboratorioService.findOne(+id);
-  }
-
   @Post()
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Crear un nuevo laboratorio' })

@@ -102,14 +102,6 @@ export class EstadisticasRecursoDto {
   expirado?: number;
 }
 
-export class EstadisticasRecursoEdificioDto extends EstadisticasRecursoDto {
-  @ApiPropertyOptional({ description: 'ID del edificio' })
-  edificioId?: number;
-
-  @ApiPropertyOptional({ description: 'Nombre del edificio' })
-  edificio?: string;
-}
-
 export class EstadisticasPorEdificioDto {
   @ApiProperty({ description: 'ID del edificio' })
   edificioId!: number;

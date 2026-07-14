@@ -39,12 +39,14 @@ async function bootstrap() {
       'application/json': { example: responseExamples.edificios.list },
     },
   };
-  p['/edificios/{id}']['get']['responses']['200'] = {
-    description: 'Edificio encontrado',
-    content: {
-      'application/json': { example: responseExamples.edificios.one },
-    },
-  };
+  if (p['/edificios/{id}']?.['get']) {
+    p['/edificios/{id}']['get']['responses']['200'] = {
+      description: 'Edificio encontrado',
+      content: {
+        'application/json': { example: responseExamples.edificios.one },
+      },
+    };
+  }
 
   // Laboratorios
   p['/laboratorios']['get']['responses']['200'] = {
@@ -53,12 +55,14 @@ async function bootstrap() {
       'application/json': { example: responseExamples.laboratorios.list },
     },
   };
-  p['/laboratorios/{id}']['get']['responses']['200'] = {
-    description: 'Laboratorio encontrado',
-    content: {
-      'application/json': { example: responseExamples.laboratorios.one },
-    },
-  };
+  if (p['/laboratorios/{id}']?.['get']) {
+    p['/laboratorios/{id}']['get']['responses']['200'] = {
+      description: 'Laboratorio encontrado',
+      content: {
+        'application/json': { example: responseExamples.laboratorios.one },
+      },
+    };
+  }
 
   // Tipos de Recurso
   p['/tipos-recurso']['get']['responses']['200'] = {

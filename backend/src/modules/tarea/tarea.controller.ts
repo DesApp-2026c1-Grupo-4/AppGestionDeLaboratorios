@@ -22,10 +22,8 @@ import {
 import { TareaService } from './tarea.service';
 import { Tarea } from './tarea.entity';
 import {
-  CreateTareaDto,
   CreateTareaBatchDto,
   UpdateTareaDto,
-  UpdateEstadoTareaDto,
   UpdateTareasBatchEstadoDto,
 } from './dto/tarea.dto';
 
@@ -117,41 +115,6 @@ export class TareaController {
     return this.tareaService.getProgreso(+pedidoId);
   }
 
-  @Post()
-  @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: 'Crear una nueva tarea' })
-  @ApiResponse({
-    status: 201,
-    description: 'Tarea creada',
-    type: Tarea,
-    schema: {
-      type: 'object',
-      example: {
-        id: 11,
-        descripcion: 'Nueva tarea de preparación',
-        estado: 'pendiente',
-      },
-    },
-  })
-  @ApiResponse({
-    status: 401,
-    description: 'No autorizado - Token JWT inválido o expirado',
-  })
-  @ApiResponse({ status: 400, description: 'Datos inválidos' })
-  @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
-  @ApiBody({
-    schema: {
-      type: 'object',
-      example: {
-        pedidoId: 42,
-        descripcion: 'Nueva tarea de preparación',
-      },
-    },
-  })
-  create(@Body() createDto: CreateTareaDto) {
-    return this.tareaService.create(createDto);
-  }
-
   @Post('batch')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Crear múltiples tareas para un pedido' })
@@ -191,23 +154,6 @@ export class TareaController {
     return this.tareaService.createBatch(createBatchDto);
   }
 
-  @Get(':id')
-  @ApiOperation({ summary: 'Obtener una tarea por ID' })
-  @ApiParam({ name: 'id', description: 'ID de la tarea', type: Number })
-  @ApiResponse({
-    status: 200,
-    description: 'Tarea encontrada',
-    type: Tarea,
-  })
-  @ApiResponse({
-    status: 401,
-    description: 'No autorizado - Token JWT inválido o expirado',
-  })
-  @ApiResponse({ status: 404, description: 'Tarea no encontrada' })
-  findOne(@Param('id') id: string) {
-    return this.tareaService.findOne(+id);
-  }
-
   @Patch(':id')
   @ApiOperation({
     summary: 'Actualizar una tarea (cambiar descripción o estado)',
@@ -243,43 +189,6 @@ export class TareaController {
   })
   update(@Param('id') id: string, @Body() updateDto: UpdateTareaDto) {
     return this.tareaService.update(+id, updateDto);
-  }
-
-  @Patch(':id/estado')
-  @ApiOperation({ summary: 'Cambiar el estado de una tarea' })
-  @ApiParam({ name: 'id', description: 'ID de la tarea', type: Number })
-  @ApiResponse({
-    status: 200,
-    description: 'Estado actualizado',
-    type: Tarea,
-    schema: {
-      type: 'object',
-      example: {
-        id: 1,
-        descripcion: 'Preparar solución de ácido salicílico',
-        estado: 'completada',
-      },
-    },
-  })
-  @ApiResponse({
-    status: 401,
-    description: 'No autorizado - Token JWT inválido o expirado',
-  })
-  @ApiResponse({ status: 400, description: 'Estado inválido' })
-  @ApiResponse({ status: 404, description: 'Tarea no encontrada' })
-  @ApiBody({
-    schema: {
-      type: 'object',
-      example: {
-        estado: 'completada',
-      },
-    },
-  })
-  updateEstado(
-    @Param('id') id: string,
-    @Body() updateDto: UpdateEstadoTareaDto,
-  ) {
-    return this.tareaService.updateEstado(+id, updateDto.estado);
   }
 
   @Delete(':id')

@@ -510,3 +510,287 @@ Todos los cambios fueron aplicados y verificados con `tsc --noEmit` (backend y f
 - El endpoint `GET /pedidos/cantidad` ya estaba roto por el middleware `ValidatePedidoExistsMiddleware` (respondía siempre 404). Su eliminación no tiene impacto.
 - Los métodos `reservaService.verificarDisponibilidadLaboratorio()`, `reactivoSustanciaService.findOne()` y `usuarioService.findOne()` se conservaron porque tienen dependencias internas.
 - Los errores de compilación en `reserva.service.spec.ts` y `stock.service.spec.ts` son **preexistentes** y no relacionados con estos cambios.
+
+---
+
+## 10. Segunda tanda: Funciones en `api.ts` definidas pero no usadas por hooks/componentes
+
+Tras un análisis exhaustivo de todo el frontend (hooks, componentes, páginas), se identificaron **16 funciones adicionales** en `api.ts` que **ningún hook ni componente** utiliza. Solo son referenciadas en archivos de test (`test/services/api.test.ts` y/o tests de páginas).
+
+### 10.1. Funciones con endpoint único (sin uso en app code)
+
+| # | Función | Endpoint | Línea `api.ts` | Método service | ¿Usado internamente? | Acción |
+|---|---------|----------|----------------|---------------|---------------------|--------|
+| 1 | `apiEdificios.getById` | `GET /edificios/:id` | 63 | `EdificioService.findOne()` | ✅ **Sí** — usado internamente por `update()` (L44, L49) del mismo service | Eliminar solo api.ts + endpoint del controller. **Conservar método en service** |
+| 2 | `apiLaboratorios.getById` | `GET /laboratorios/:id` | 79 | `LaboratorioService.findOne()` | ✅ **Sí** — usado internamente por `update()` (L57, L62) del mismo service | Eliminar solo api.ts + endpoint del controller. **Conservar método en service** |
+| 3 | `apiPedidos.getRecursosStock` | `GET /pedidos/:id/recursos-stock` | 245–246 | `PedidoService.getRecursosConStock()` | ❌ No | Eliminar api.ts + controller + service |
+| 4 | `apiPedidos.getPrevistaStock` | `GET /pedidos/:id/prevista-stock` | 248–249 | `PedidoService.getPrevistaStock()` | ❌ No | Eliminar api.ts + controller + service |
+| 5 | `apiStock.getByTipo` | `GET /stock/tipo/:tipo` | 272–273 | `StockService.findByTipo()` | ❌ No | Eliminar api.ts + controller + service |
+| 6 | `apiStock.getEstadisticasPorTipo` | `GET /stock/movimientos/estadisticas/tipos` | 286–289 | `StockService.getEstadisticasPorTipo()` | ❌ No | Eliminar api.ts + controller + service |
+| 7 | `apiStock.getEstadisticasPorRecursoEdificio` | `GET /stock/movimientos/estadisticas/recursos-edificio` | 296–299 | `StockService.getEstadisticasPorRecursoEdificio()` | ❌ No | Eliminar api.ts + controller + service |
+| 8 | `apiTareas.getById` | `GET /tareas/:id` | 344–345 | `TareaService.findOne()` | ❌ No | Eliminar api.ts + controller + service |
+| 9 | `apiTareas.create` | `POST /tareas` | 347–348 | `TareaService.create()` | ❌ No | Eliminar api.ts + controller + service |
+| 10 | `apiTareas.updateEstado` | `PATCH /tareas/:id/estado` | 356–357 | `TareaService.updateEstado()` | ❌ No | Eliminar api.ts + controller + service |
+| 11 | `apiReservas.getByFecha` | `GET /reservas/fecha/:fecha` | 371–372 | `ReservaService.findByFecha()` | ❌ No | Eliminar api.ts + controller + service |
+| 12 | `apiReservas.getAgenda` | `GET /reservas/agenda` | 383–384 | `ReservaService.getAgenda()` | ❌ No | Eliminar api.ts + controller + service |
+| 13 | `apiReservas.create` | `POST /reservas/crear` | 386–387 | `ReservaService.create()` | ❌ No | Eliminar api.ts + controller + service |
+| 14 | `apiReservas.deleteByPedido` | `DELETE /reservas/pedido/:pedidoId` | 389–390 | `ReservaService.deleteByPedido()` | ✅ **Sí** — usado por `pedido.service.ts:515` | Eliminar solo api.ts + endpoint del controller. **Conservar método en service** |
+
+### 10.2. Funciones redundantes (wrappers para endpoints ya usados)
+
+| # | Función | Endpoint | Línea `api.ts` | ¿Por qué es redundante? | Acción |
+|---|---------|----------|----------------|------------------------|--------|
+| 15 | `apiEquipos.getAll` | `GET /equipos` | 114 | `apiEquipos.getAllPaginated()` usa el mismo endpoint y SÍ es usado por hooks | Eliminar solo de `api.ts` |
+| 16 | `apiEquipos.updateEstado` | `PUT /equipos/:id` | 122–123 | `apiEquipos.update()` usa el mismo endpoint y SÍ es usado por hooks | Eliminar solo de `api.ts` |
+
+### 10.3. Análisis de Middlewares y Dependencias (segunda tanda)
+
+Se verificaron los 6 controladores adicionales involucrados.
+
+| # | Controller | Endpoints | ¿Middlewares compartidos? | ¿Riesgo? |
+|---|-----------|-----------|--------------------------|----------|
+| 1 | `Edificio` | `GET /:id` | `EdificiosExistsMiddleware` sobre `edificios/:id` (GET, PUT, DELETE) — al eliminar solo el endpoint GET el middleware sigue activo para PUT/DELETE | ✅ **Seguro** — solo se elimina la ruta, no el middleware |
+| 2 | `Laboratorio` | `GET /:id` | `LaboratoriosExistsMiddleware` sobre `laboratorios/:id` (GET, PUT, DELETE) — igual que edificio | ✅ **Seguro** — solo se elimina la ruta, no el middleware |
+| 3 | `Pedido` | `GET /:id/recursos-stock`, `GET /:id/prevista-stock` | `ValidatePedidoExistsMiddleware` se aplica a todas las rutas `pedidos/:id*` | ✅ **Seguro** — los endpoints existen de forma independiente |
+| 4 | `Stock` | `GET /tipo/:tipo`, `GET /movimientos/estadisticas/tipos`, `GET /movimientos/estadisticas/recursos-edificio` | **Sin middlewares** en `StockModule` | ✅ **Seguro** |
+| 5 | `Tarea` | `GET /:id`, `POST /`, `PATCH /:id/estado` | **Sin middlewares** en `TareaModule` | ✅ **Seguro** |
+| 6 | `Reserva` | `GET /fecha/:fecha`, `GET /agenda`, `POST /crear`, `DELETE /pedido/:pedidoId` | **Sin middlewares** en `ReservaModule` | ✅ **Seguro** |
+
+### 10.4. Dependencias entre servicios (segunda tanda)
+
+| Endpoint a eliminar | Método service | ¿Usado por otro service? | Acción |
+|---------------------|---------------|------------------------|--------|
+| `GET /edificios/:id` | `EdificioService.findOne()` | ❌ No de otros services, pero ⚠️ **usado internamente** por `update()` (L44, L49) del mismo service | Eliminar solo endpoint. **Conservar método** |
+| `GET /laboratorios/:id` | `LaboratorioService.findOne()` | ❌ No de otros services, pero ⚠️ **usado internamente** por `update()` (L57, L62) del mismo service | Eliminar solo endpoint. **Conservar método** |
+| `GET /pedidos/:id/recursos-stock` | `PedidoService.getRecursosConStock()` | ❌ No | Eliminar todo |
+| `GET /pedidos/:id/prevista-stock` | `PedidoService.getPrevistaStock()` | ❌ No | Eliminar todo |
+| `GET /stock/tipo/:tipo` | `StockService.findByTipo()` | ❌ No | Eliminar todo |
+| `GET /stock/movimientos/estadisticas/tipos` | `StockService.getEstadisticasPorTipo()` | ❌ No | Eliminar todo |
+| `GET /stock/movimientos/estadisticas/recursos-edificio` | `StockService.getEstadisticasPorRecursoEdificio()` | ❌ No | Eliminar todo |
+| `GET /tareas/:id` | `TareaService.findOne()` | ❌ No | Eliminar todo |
+| `POST /tareas` | `TareaService.create()` | ❌ No (⚠️ `PedidoService` usa `tareaService.createFromPedido()`, que es otro método) | Eliminar todo |
+| `PATCH /tareas/:id/estado` | `TareaService.updateEstado()` | ❌ No | Eliminar todo |
+| `GET /reservas/fecha/:fecha` | `ReservaService.findByFecha()` | ❌ No | Eliminar todo |
+| `GET /reservas/agenda` | `ReservaService.getAgenda()` | ❌ No | Eliminar todo |
+| `POST /reservas/crear` | `ReservaService.create()` | ❌ No (⚠️ `PedidoService` usa `reservaService.createFromPedido()`, que es otro método) | Eliminar todo |
+| `DELETE /reservas/pedido/:pedidoId` | `ReservaService.deleteByPedido()` | ✅ **Sí** — usado por `pedido.service.ts:515` | Eliminar solo endpoint. **Conservar método** |
+
+### 10.5. Resumen de acciones (segunda tanda)
+
+#### Frontend — Funciones a eliminar de `api.ts`
+
+| # | Función | Línea |
+|---|---------|-------|
+| 1 | `apiEdificios.getById` | 63 |
+| 2 | `apiLaboratorios.getById` | 79 |
+| 3 | `apiEquipos.getAll` | 114 |
+| 4 | `apiEquipos.updateEstado` | 122–123 |
+| 5 | `apiPedidos.getRecursosStock` | 245–246 |
+| 6 | `apiPedidos.getPrevistaStock` | 248–249 |
+| 7 | `apiStock.getByTipo` | 272–273 |
+| 8 | `apiStock.getEstadisticasPorTipo` | 286–289 |
+| 9 | `apiStock.getEstadisticasPorRecursoEdificio` | 296–299 |
+| 10 | `apiTareas.getById` | 344–345 |
+| 11 | `apiTareas.create` | 347–348 |
+| 12 | `apiTareas.updateEstado` | 356–357 |
+| 13 | `apiReservas.getByFecha` | 371–372 |
+| 14 | `apiReservas.getAgenda` | 383–384 |
+| 15 | `apiReservas.create` | 386–387 |
+| 16 | `apiReservas.deleteByPedido` | 389–390 |
+
+#### Frontend — Tipos huérfanos a remover de imports/re-exports de `api.ts`
+
+⚠️ `tsconfig.app.json` y `tsconfig.node.json` tienen `noUnusedLocals: true`. Al eliminar las funciones, los siguientes tipos quedarán sin uso y deben removerse de la import (L3) y re-export (L4) de `api.ts`:
+
+| Tipo | Línea en import | Línea en re-export | ¿Solo se usaba en función eliminada? |
+|------|----------------|-------------------|--------------------------------------|
+| `EstadisticasMovimientoStockPorTipo` | L3 | L4 | ✅ Solo en `apiStock.getEstadisticasPorTipo` |
+| `EstadisticasMovimientoStockPorRecursoEdificio` | L3 | L4 | ✅ Solo en `apiStock.getEstadisticasPorRecursoEdificio` |
+| `AgendaResponse` | L3 | ❌ No re-exportado | ✅ Solo en `apiReservas.getAgenda` |
+| `CreateReservaPayload` | L3 | ❌ No re-exportado | ✅ Solo en `apiReservas.create` |
+| `CreateTareaPayload` | L3 | ❌ No re-exportado | ✅ Solo en `apiTareas.create` |
+
+**Total:** 5 tipos a limpiar de la import y 2 de la re-export.
+
+#### Backend — DTOs huérfanos a eliminar
+
+Al eliminar los métodos del controller y service, los siguientes DTOs quedan sin uso y deben eliminarse de sus respectivos archivos:
+
+| DTO | Archivo | Líneas | ¿Usado por otro endpoint/servicio? |
+|-----|---------|--------|-----------------------------------|
+| `CreateTareaDto` | `modules/tarea/dto/tarea.dto.ts` | 20–48 | ❌ Solo usado por `POST /tareas` |
+| `UpdateEstadoTareaDto` | `modules/tarea/dto/tarea.dto.ts` | 119–128 | ❌ Solo usado por `PATCH /tareas/:id/estado` |
+| `CreateReservaDto` | `modules/reserva/dto/reserva.dto.ts` | 4–16 | ❌ Solo usado por `POST /reservas/crear` |
+| `CreateReservaResponseDto` | `modules/reserva/dto/reserva.dto.ts` | 157–170 | ❌ Solo usado por `POST /reservas/crear` |
+| `AgendaResponseDto` | `modules/reserva/dto/reserva.dto.ts` | 194–204 | ❌ Solo usado por `ReservaService.getAgenda()` |
+| `AgendaItemDto` | `modules/reserva/dto/reserva.dto.ts` | 180–192 | ❌ Solo usado dentro de `AgendaResponseDto` |
+
+**Nota:** `DeleteReservaResponseDto`, `OcupacionFechaDto`, `ReservaResponseDto`, `QueryReservaRangoDto` y `ReservaPorPedidoResponseDto` NO se eliminan porque son usados por métodos que se conservan en el service/controller.
+
+#### Frontend — Tests a eliminar en `test/services/api.test.ts`
+
+Cada función eliminada tiene un test correspondiente en el archivo de tests. Al eliminar las 16 funciones, los siguientes tests quedan huérfanos y deben eliminarse:
+
+| # | Describe block | Test (`it()`) | Líneas |
+|---|---------------|---------------|--------|
+| 1 | `describe("apiEdificios")` | `"getById llama GET /edificios/:id"` | 80–84 |
+| 2 | `describe("apiLaboratorios")` | `"getById llama GET /laboratorios/:id"` | 119–123 |
+| 3 | `describe("apiEquipos")` | `"getAll llama GET /equipos via fetchAllPaginated"` | 200–205 |
+| 4 | `describe("apiEquipos")` | `"updateEstado llama PUT /equipos/:id"` | 231–235 |
+| 5 | `describe("apiPedidos")` | `"getRecursosStock llama GET"` | 387–391 |
+| 6 | `describe("apiPedidos")` | `"getPrevistaStock llama GET"` | 427–431 |
+| 7 | `describe("apiStock")` | `"getByTipo llama GET /stock/tipo/:tipo"` | 480–484 |
+| 8 | `describe("apiStock")` | `"getEstadisticasPorTipo llama GET"` | 512–516 |
+| 9 | `describe("apiStock")` | `"getEstadisticasPorRecursoEdificio llama GET"` | 524–528 |
+| 10 | `describe("apiTareas")` | `"getById llama GET /tareas/:id"` | 603–607 |
+| 11 | `describe("apiTareas")` | `"create llama POST /tareas"` | 579–583 |
+| 12 | `describe("apiTareas")` | `"updateEstado llama PATCH /tareas/:id/estado"` | 622–626 |
+| 13 | `describe("apiReservas")` | `"getByFecha llama GET /reservas/fecha/:fecha"` | 651–655 |
+| 14 | `describe("apiReservas")` | `"getAgenda llama GET /reservas/agenda"` | 683–687 |
+| 15 | `describe("apiReservas")` | `"create llama POST /reservas/crear"` | 657–661 |
+| 16 | `describe("apiReservas")` | `"deleteByPedido llama DELETE /reservas/pedido/:pedidoId"` | 689–693 |
+
+**Total:** 16 tests a eliminar (~48 líneas).
+
+#### Backend — Endpoints a eliminar completos (controller + service)
+
+| # | Endpoint | Controller |
+|---|----------|------------|
+| 1 | `GET /pedidos/:id/recursos-stock` | `pedido.controller.ts` |
+| 2 | `GET /pedidos/:id/prevista-stock` | `pedido.controller.ts` |
+| 3 | `GET /stock/tipo/:tipo` | `stock.controller.ts` |
+| 4 | `GET /stock/movimientos/estadisticas/tipos` | `stock.controller.ts` |
+| 5 | `GET /stock/movimientos/estadisticas/recursos-edificio` | `stock.controller.ts` |
+| 6 | `GET /tareas/:id` | `tarea.controller.ts` |
+| 7 | `POST /tareas` | `tarea.controller.ts` |
+| 8 | `PATCH /tareas/:id/estado` | `tarea.controller.ts` |
+| 9 | `GET /reservas/fecha/:fecha` | `reserva.controller.ts` |
+| 10 | `GET /reservas/agenda` | `reserva.controller.ts` |
+| 11 | `POST /reservas/crear` | `reserva.controller.ts` |
+
+#### Backend — Endpoints a eliminar SOLO del controller (conservar método en service)
+
+| # | Endpoint | Controlador | Método a conservar |
+|---|----------|-------------|-------------------|
+| 12 | `GET /edificios/:id` | `edificio.controller.ts` | `edificioService.findOne()` ⚠️ usado por `update()` |
+| 13 | `GET /laboratorios/:id` | `laboratorio.controller.ts` | `laboratorioService.findOne()` ⚠️ usado por `update()` |
+| 14 | `DELETE /reservas/pedido/:pedidoId` | `reserva.controller.ts` | `reservaService.deleteByPedido()` ⚠️ usado por `pedido.service.ts` |
+
+### 10.6. Orden sugerido de ejecución (segunda tanda)
+
+#### Fase 1 — Frontend
+1. `api.ts` — Eliminar las 16 funciones + 5 tipos huérfanos de import/re-export.
+2. `test/services/api.test.ts` — Eliminar los 16 tests correspondientes.
+
+#### Fase 2 — Backend (endpoints + service methods + DTOs)
+1. `GET /pedidos/:id/recursos-stock` — eliminar + `PedidoService.getRecursosConStock()`
+2. `GET /pedidos/:id/prevista-stock` — eliminar + `PedidoService.getPrevistaStock()`
+3. `GET /stock/tipo/:tipo` — eliminar + `StockService.findByTipo()`
+4. `GET /stock/movimientos/estadisticas/tipos` — eliminar + `StockService.getEstadisticasPorTipo()`
+5. `GET /stock/movimientos/estadisticas/recursos-edificio` — eliminar + `StockService.getEstadisticasPorRecursoEdificio()`
+6. `GET /tareas/:id` — eliminar + `TareaService.findOne()` + DTO (ninguno)
+7. `POST /tareas` — eliminar + `TareaService.create()` + DTO `CreateTareaDto`
+8. `PATCH /tareas/:id/estado` — eliminar + `TareaService.updateEstado()` + DTO `UpdateEstadoTareaDto`
+9. `GET /reservas/fecha/:fecha` — eliminar + `ReservaService.findByFecha()`
+10. `GET /reservas/agenda` — eliminar + `ReservaService.getAgenda()` + DTOs `AgendaResponseDto`, `AgendaItemDto`
+11. `POST /reservas/crear` — eliminar + `ReservaService.create()` + DTOs `CreateReservaDto`, `CreateReservaResponseDto`
+
+#### Fase 3 — Backend (solo eliminar ruta del controller, conservar método en service)
+12. `GET /edificios/:id` — conservar `EdificioService.findOne()` (usado por `update()`)
+13. `GET /laboratorios/:id` — conservar `LaboratorioService.findOne()` (usado por `update()`)
+14. `DELETE /reservas/pedido/:pedidoId` — conservar `ReservaService.deleteByPedido()` (usado por `pedido.service.ts`)
+
+### 10.7. Total de líneas eliminables (segunda tanda)
+
+| Ámbito | Endpoints | Archivos a modificar | Líneas aproximadas |
+|--------|-----------|---------------------|--------------------|
+| Frontend | 16 funciones + 5 tipos huérfanos + 16 tests | 2 archivos (`api.ts`, `api.test.ts`) | ~68 líneas |
+| Backend | 11 endpoints completos + 3 rutas (controller only) + 6 DTOs huérfanos | ~12 archivos | ~150 líneas |
+| **Total** | **30 elementos** | **~14 archivos** | **~218 líneas** |
+
+### 10.8. Swagger — Decoradores a eliminar (segunda tanda)
+
+#### Edificios (`edificio.controller.ts`) — SOLO ruta (conservar método en service)
+
+| Decoradores a eliminar | Líneas |
+|------------------------|--------|
+| `@ApiOperation({ summary: 'Obtener un edificio por ID' })` | — |
+| `@ApiResponse({ status: 200, description: 'Edificio encontrado' })` | — |
+| `@ApiResponse({ status: 404, description: 'Edificio no encontrado' })` | — |
+| `@ApiParam({ name: 'id', description: 'ID del edificio', type: Number })` | — |
+| Toda la sección `@Get(':id')` + método `findOne()` | L66–81 |
+
+#### Laboratorios (`laboratorio.controller.ts`) — SOLO ruta (conservar método en service)
+
+| Decoradores a eliminar | Líneas |
+|------------------------|--------|
+| `@ApiOperation({ summary: 'Obtener un laboratorio por ID' })` | — |
+| `@ApiResponse({ status: 200, description: 'Laboratorio encontrado' })` | — |
+| `@ApiResponse({ status: 404, description: 'Laboratorio no encontrado' })` | — |
+| `@ApiParam({ name: 'id', description: 'ID del laboratorio', type: Number })` | — |
+| Toda la sección `@Get(':id')` + método `findOne()` | L72–87 |
+
+#### Pedidos (`pedido.controller.ts`)
+
+| Decoradores a eliminar | Líneas |
+|------------------------|--------|
+| `@ApiOperation({ summary: ... })` y `@ApiResponse(...)` para `GET /:id/recursos-stock` | — |
+| `@ApiOperation({ summary: ... })` y `@ApiResponse(...)` para `GET /:id/prevista-stock` | — |
+
+#### Stock (`stock.controller.ts`)
+
+| Decoradores a eliminar | Líneas |
+|------------------------|--------|
+| Decoradores de `GET /tipo/:tipo` | — |
+| Decoradores de `GET /movimientos/estadisticas/tipos` | — |
+| Decoradores de `GET /movimientos/estadisticas/recursos-edificio` | — |
+
+#### Tareas (`tarea.controller.ts`)
+
+| Decoradores a eliminar | Líneas |
+|------------------------|--------|
+| Decoradores de `GET /:id` | — |
+| Decoradores de `POST /` | — |
+| Decoradores de `PATCH /:id/estado` | — |
+
+#### Reservas (`reserva.controller.ts`)
+
+| Decoradores a eliminar | Líneas |
+|------------------------|--------|
+| Decoradores de `GET /fecha/:fecha` | — |
+| Decoradores de `GET /agenda` | — |
+| Decoradores de `POST /crear` | — |
+| Decoradores de `DELETE /pedido/:pedidoId` | — |
+
+---
+
+## 11. Ajuste post-eliminación: Swagger en `main.ts`
+
+Al eliminar endpoints del controller, el documento Swagger generado por `SwaggerModule.createDocument()` ya no incluye esas rutas o métodos HTTP. Sin embargo, `main.ts` tenía asignaciones directas como:
+
+```ts
+p['/edificios/{id}']['get']['responses']['200'] = { ... };
+```
+
+### Problema
+- `/edificios/{id}` y `/laboratorios/{id}` siguen existiendo en el documento Swagger porque conservan métodos PUT/DELETE, pero al eliminar el `@Get(':id')` del controller, ya **no tienen método GET**.
+- `p['/edificios/{id}']['get']` es `undefined` → `TypeError: Cannot read properties of undefined (reading 'responses')`.
+- Lo mismo para laboratorios.
+
+### Solución aplicada (`main.ts`)
+Cambiar el guard de `if (p['/edificios/{id}'])` a `if (p['/edificios/{id}']?.['get'])` para verificar que el método GET exista antes de asignar la respuesta de ejemplo:
+
+```ts
+if (p['/edificios/{id}']?.['get']) {
+  p['/edificios/{id}']['get']['responses']['200'] = { ... };
+}
+```
+
+Lo mismo para `/laboratorios/{id}`.
+
+### Archivos involucrados
+| Archivo | Cambio |
+|---------|--------|
+| `main.ts` | Guard con `?.['get']` para `/edificios/{id}` y `/laboratorios/{id}` |
+
+### Estado: ✅ Aplicado

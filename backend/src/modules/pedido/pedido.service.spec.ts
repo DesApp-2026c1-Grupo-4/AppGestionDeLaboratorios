@@ -120,7 +120,10 @@ describe('PedidoService - Evaluación', () => {
           useValue: mockLaboratorioRepository,
         },
         { provide: getRepositoryToken(Stock), useValue: mockStockRepository },
-        { provide: getRepositoryToken(Usuario), useValue: mockUsuarioRepository },
+        {
+          provide: getRepositoryToken(Usuario),
+          useValue: mockUsuarioRepository,
+        },
         {
           provide: getRepositoryToken(ReservaEquipo),
           useValue: mockReservaEquipoRepository,

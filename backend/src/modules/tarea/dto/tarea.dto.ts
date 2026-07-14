@@ -17,36 +17,6 @@ export enum EstadoTarea {
   COMPLETADA = 'completada',
 }
 
-export class CreateTareaDto {
-  @ApiProperty({ description: 'ID del pedido asociado', example: 42 })
-  @IsNumber()
-  @IsNotEmpty()
-  pedidoId!: number;
-
-  @ApiProperty({
-    description: 'Descripción de la tarea',
-    example: 'Preparar solución de ácido salicílico (50 mL)',
-  })
-  @IsString()
-  @IsNotEmpty()
-  @MinLength(1)
-  @MaxLength(300)
-  descripcion!: string;
-
-  @ApiPropertyOptional({ description: 'ID del recurso equipo asociado' })
-  @IsOptional()
-  @IsNumber()
-  recursoId?: number;
-
-  @ApiPropertyOptional({
-    description: 'Tipo de tarea: pre-clase o post-clase',
-    enum: ['pre-clase', 'post-clase'],
-  })
-  @IsOptional()
-  @IsString()
-  tipo?: 'pre-clase' | 'post-clase';
-}
-
 export class CreateTareaBatchDto {
   @ApiProperty({ description: 'ID del pedido asociado', example: 42 })
   @IsNumber()
@@ -114,17 +84,6 @@ export class UpdateTareaDto {
   @IsOptional()
   @IsString()
   tipo?: 'pre-clase' | 'post-clase';
-}
-
-export class UpdateEstadoTareaDto {
-  @ApiProperty({
-    description: 'Nuevo estado de la tarea',
-    enum: EstadoTarea,
-    example: 'completada',
-  })
-  @IsString()
-  @IsEnum(EstadoTarea)
-  estado!: EstadoTarea;
 }
 
 export class UpdateTareasBatchEstadoDto {
