@@ -20,6 +20,8 @@ import { SECCIONES_RECURSOS, type FormPedidoFormValues } from "./formPedidoConfi
 import { InformacionPedido } from "../../components/FormPedidoYEditarPedido/InformacionPedido";
 import { SeccionRecursosForm } from "../../components/FormPedidoYEditarPedido/SeccionRecursosForm";
 import { useSnackbar } from "../../hooks/useSnackbar";
+import { getJornadasDisponibles } from "../../utils/jornadaHorario";
+import type { Jornada } from "../../types";
 
 const DEFAULT_VALUES: FormPedidoFormValues = {
   fecha: "",
@@ -293,6 +295,12 @@ export function FormPedido() {
 
     if (!data.jornada || !data.cantidadAlumnos || !data.laboratorioId || data.laboratorioId === 0) {
       mostrarSnackbar("Por favor complete todos los campos obligatorios", "error");
+      return;
+    }
+
+    const disponibles = getJornadasDisponibles(data.fecha);
+    if (!disponibles.includes(data.jornada as Jornada)) {
+      mostrarSnackbar("La jornada seleccionada ya no está disponible para esta fecha", "error");
       return;
     }
 

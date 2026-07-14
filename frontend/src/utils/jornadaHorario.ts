@@ -14,3 +14,21 @@ export function getJornadaHorarioLabel(jornada: string): string {
 
   return `${jornada} - ${horario.inicio} a ${horario.fin}`;
 }
+
+export function getJornadasDisponibles(fecha?: string): Jornada[] {
+  if (!fecha) return ["Mañana", "Tarde", "Noche"];
+
+  const hoy = new Date();
+  const hoyStr = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, "0")}-${String(hoy.getDate()).padStart(2, "0")}`;
+
+  if (fecha !== hoyStr) return ["Mañana", "Tarde", "Noche"];
+
+  const hora = hoy.getHours();
+  const disponibles: Jornada[] = [];
+
+  if (hora < 8) disponibles.push("Mañana");
+  if (hora < 13) disponibles.push("Tarde");
+  if (hora < 18) disponibles.push("Noche");
+
+  return disponibles;
+}

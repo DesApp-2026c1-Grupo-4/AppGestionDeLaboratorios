@@ -21,6 +21,8 @@ import { useInformacionPedido } from "../../hooks/useInformacionPedido";
 import { SECCIONES_RECURSOS, type FormPedidoFormValues } from "../FormPedido/formPedidoConfig";
 import { InformacionPedido } from "../../components/FormPedidoYEditarPedido/InformacionPedido";
 import { SeccionRecursosForm } from "../../components/FormPedidoYEditarPedido/SeccionRecursosForm";
+import { getJornadasDisponibles } from "../../utils/jornadaHorario";
+import type { Jornada } from "../../types";
 
 const DEFAULT_VALUES: FormPedidoFormValues = {
   fecha: "",
@@ -290,6 +292,12 @@ export function EdicionPedido() {
     if (submitRef.current) return;
 
     if (!validarRecursosObligatorios()) {
+      return;
+    }
+
+    const disponibles = getJornadasDisponibles(data.fecha);
+    if (!disponibles.includes(data.jornada as Jornada)) {
+      mostrarSnackbar("La jornada seleccionada ya no está disponible para esta fecha", "error");
       return;
     }
 
