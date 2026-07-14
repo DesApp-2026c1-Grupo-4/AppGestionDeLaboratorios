@@ -1122,48 +1122,25 @@ export class PedidoService {
       });
     }
 
-    // 1. Obtener movimientos y limpiar ingresos previos (evita conflictos de unicidad en re-reportes)
+    // 1. Revertir stock: deleteMovimiento restaura stock en desecho, solo borra registro en en_uso
     const movimientos = await this.stockService.getMovimientosByPedido(id);
     for (const mov of movimientos) {
-      if (mov.tipo === 'ingreso') {
-        await this.stockService.eliminarRegistroMovimiento(mov.id);
-      }
+      await this.stockService.deleteMovimiento(mov.id);
     }
 
-    // 2. Crear movimientos de ingreso para cada desecho (restaura stock con traza)
-    for (const mov of movimientos) {
-      if (mov.tipo === 'desecho') {
-        if (mov.recurso?.requierePreparacion) continue;
-        await this.stockService.createMovimiento({
-          recursoId: mov.recursoId,
-          edificioId: mov.edificioId ?? undefined,
-          cantidad: Number(mov.cantidad),
-          tipo: 'ingreso',
-          pedidoId: id,
-        });
-      }
-    }
-
-    // 3. Borrar registros originales (desecho y en_uso) — el ingreso nuevo queda como evidencia
-    for (const mov of movimientos) {
-      if (mov.tipo !== 'ingreso') {
-        await this.stockService.eliminarRegistroMovimiento(mov.id);
-      }
-    }
-
-    // 4. Eliminar reservas
+    // 2. Eliminar reservas
     await this.reservaService.deleteByPedido(id);
 
-    // 5. Borrar tareas físicamente
+    // 3. Borrar tareas físicamente
     await this.tareaService.hardDeleteByPedido(id);
 
-    // 6. Desasignar personal de mantenimiento y volver a Pendiente
+    // 4. Desasignar personal de mantenimiento y volver a Pendiente
     await this.pedidoRepository.update(id, {
       personalMantenimientoId: null as unknown as undefined,
       estado: EstadoPedido.PENDIENTE,
     });
 
-    // 7. Registrar en historial
+    // 5. Registrar en historial
     await this.historialService.registrarCambio(
       id,
       EventoPedido.REPORTE_PROBLEMA,

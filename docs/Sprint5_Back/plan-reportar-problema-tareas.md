@@ -30,49 +30,24 @@ async hardDeleteByPedido(pedidoId: number): Promise<number> {
 }
 ```
 
-### 3. `stock.service.ts`
+### 3. `pedido.service.ts`
 
-Nuevo método — borrar registro de `movimiento_stock` sin modificar stock:
-
-```ts
-async eliminarRegistroMovimiento(id: number): Promise<{ success: boolean }> {
-  const movimiento = await this.movimientoStockRepository.findOneBy({ id });
-  if (!movimiento) {
-    throw new NotFoundException(`Movimiento con ID ${id} no encontrado`);
-  }
-  await this.movimientoStockRepository.remove(movimiento);
-  return { success: true };
-}
-```
-
-### 4. `pedido.service.ts`
-
-Nuevo método `reportarProblema(id, descripcion)`:
+Nuevo método `reportarProblema(id, descripcion)` — Opción A (final):
 
 ```
 1. Validar pedido existe y estado === "Aceptado"
 2. Obtener movimientos stock del pedido (getMovimientosByPedido)
-3. Por cada movimiento tipo 'desecho':
-   - Si recurso.requierePreparacion → skip (stock derivado de sustancias)
-   - Sino → createMovimiento({ mismo recurso/edificio/cantidad, tipo: 'ingreso', pedidoId: id })
-4. Por cada movimiento (todos, desecho y en_uso):
-   - eliminarRegistroMovimiento(mov.id) → borra el registro original sin modificar stock
-5. reservaService.deleteByPedido(id) → libera laboratorio + recursos + equipos
-6. tareaService.hardDeleteByPedido(id) → borrado físico de todas las tareas
-7. pedidoRepository.update(id, { personalMantenimientoId: null, estado: Pendiente })
-8. historialService.registrarCambio(id, REPORTE_PROBLEMA, descripción)
+3. Por cada movimiento:
+   - deleteMovimiento(mov.id) → restaura stock si es desecho, borra registro si es en_uso
+4. reservaService.deleteByPedido(id)
+5. tareaService.hardDeleteByPedido(id)
+6. pedidoRepository.update(id, { personalMantenimientoId: null, estado: Pendiente })
+7. historialService.registrarCambio(id, REPORTE_PROBLEMA, descripción)
 ```
 
-**Traza en `movimiento_stock`:**
+**Traza:** Solo en `historial_pedido`. `movimiento_stock` queda limpio del pedido.
 
-| Paso | Registros |
-|---|---|
-| Al aprobar | `desecho -10` (recursos no reutilizables), `en_uso -2` (equipos/reutilizables) |
-| Al reportar | Se crea `ingreso +10` (restaura stock). Se borran los registros originales `desecho` y `en_uso` |
-| Resultado final | Solo queda `ingreso +10` como evidencia del reingreso |
-| Al re-aprobar | Se crean movimientos frescos sin conflictos de unicidad |
-
-### 5. `pedido.controller.ts`
+### 4. `pedido.controller.ts`
 
 ```ts
 @Post(':id/reportar-problema')
@@ -133,9 +108,9 @@ esMantenimiento === true
 
 | Aspecto | Antes (Aceptado) | Después (Pendiente) |
 |---|---|---|
-| Stock `desecho` | Consumido | Restaurado (vía `ingreso` + borrado original) |
-| Stock `en_uso` | Sin cambios | Sin cambios (solo se borra el registro) |
-| `movimiento_stock` | `desecho`, `en_uso` | Solo `ingreso` como evidencia |
+| Stock `desecho` | Consumido | Restaurado vía `deleteMovimiento` |
+| Stock `en_uso` | Sin cambios | Solo se borra el registro |
+| `movimiento_stock` | `desecho`, `en_uso` | Vacío (sin registros del pedido) |
 | `historial_pedido` | — | Entrada "Reporte Problema" |
 | Reservas | Ocupadas | Liberadas |
 | Tareas pre/post-clase | Activas | Borrado físico directo |
