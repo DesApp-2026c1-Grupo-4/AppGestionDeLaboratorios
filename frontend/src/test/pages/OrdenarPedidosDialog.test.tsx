@@ -5,6 +5,7 @@ import { OrdenarPedidosDialog } from "../../components/OrdenarPedidosDialog";
 
 vi.mock("@mui/icons-material", () => ({
   SortOutlined: () => null,
+  CloseOutlined: () => null,
 }));
 
 const defaultProps = {

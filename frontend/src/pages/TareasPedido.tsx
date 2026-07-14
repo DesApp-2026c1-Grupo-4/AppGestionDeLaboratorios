@@ -9,7 +9,6 @@ import {
   DialogTitle,
   Divider,
   IconButton,
-  InputAdornment,
   LinearProgress,
   Link,
   List,
@@ -33,7 +32,6 @@ import {
   AssignmentTurnedInOutlined,
   FilterListOutlined,
   ScienceOutlined,
-  SearchOutlined,
   SaveOutlined,
   WarningAmberOutlined,
 } from "@mui/icons-material";
@@ -46,7 +44,7 @@ import { DetallesGenerales } from "../components/DetallesGenerales";
 import { TareaItem } from "../components/TareaItem";
 import { formatearCantidad } from "../utils/formatearCantidad";
 import { apiPedidos, apiPersonalMantenimiento, apiTareas, apiReactivosSustancias, type PedidoResponse, type PersonalMantenimiento } from "../services/api";
-import { type Tarea, type FiltroTarea, type ReactivoSustancia } from "../types";
+import { type Tarea, type ReactivoSustancia } from "../types";
 
 // ─── Config visual de estados del pedido ─────────────────────────────────────
 
@@ -77,8 +75,7 @@ export function TareasPedido() {
   const [tareas, setTareas] = useState<Tarea[]>([]);
   const [localEstados, setLocalEstados] = useState<Record<number, 'pendiente' | 'completada'>>({});
   const [sustanciasPorTarea, setSustanciasPorTarea] = useState<Record<number, { nombre: string; cantidad: number; unidad: string }[]>>({});
-  const [filtro, setFiltro] = useState<FiltroTarea>("todas");
-  const [busqueda, setBusqueda] = useState("");
+
   const [guardado, setGuardado] = useState<Record<string, boolean>>({});
   const [tipoActivo, setTipoActivo] = useState<"pre-clase" | "post-clase">("pre-clase");
   const [personalMantenimientoList, setPersonalMantenimientoList] = useState<PersonalMantenimiento[]>([]);
@@ -113,18 +110,11 @@ export function TareasPedido() {
 
   const todasPreClaseCompletadas = tareasPreClase.length > 0 && tareasPreClase.every(t => t.estado === "completada");
 
-  // ── Lista filtrada (useMemo siempre llamado) ──────────────────────────────
-  const tareasFiltradas = useMemo(() => {
-    let lista = [...tareasDelTipoActivo];
-    if (filtro === "pendientes")  lista = lista.filter((t) => t.estado === "pendiente");
-    if (filtro === "completadas") lista = lista.filter((t) => t.estado === "completada");
-    if (busqueda.trim()) {
-      const q = busqueda.toLowerCase();
-      lista = lista.filter((t) => t.descripcion.toLowerCase().includes(q));
-    }
-    lista.sort((a, b) => (a.id ?? 0) - (b.id ?? 0));
-    return lista;
-  }, [tareasDelTipoActivo, filtro, busqueda]);
+  // ── Lista ordenada ──────────────────────────────────────────────
+  const tareasFiltradas = useMemo(() =>
+    [...tareasDelTipoActivo].sort((a, b) => (a.id ?? 0) - (b.id ?? 0)),
+    [tareasDelTipoActivo]
+  );
 
   const cargarSustancias = async (tareasList: Tarea[], pedidoData: PedidoResponse) => {
     const map: Record<number, { nombre: string; cantidad: number; unidad: string }[]> = {};
@@ -623,22 +613,6 @@ export function TareasPedido() {
                   </Typography>
                   <Chip label={`${totalTareas} tareas`} size="small" variant="outlined" sx={{ fontWeight: 700, borderRadius: 1.5, borderColor: 'grey.300' }} />
                 </Box>
-                <TextField
-                  size="small"
-                  placeholder="Buscar tarea..."
-                  value={busqueda}
-                  onChange={(e) => setBusqueda(e.target.value)}
-                  slotProps={{
-                    input: {
-                      startAdornment: (
-                        <InputAdornment position="start">
-                          <SearchOutlined fontSize="small" />
-                        </InputAdornment>
-                      ),
-                    },
-                  }}
-                  sx={{ width: { xs: "100%", sm: 220 }, '& .MuiOutlinedInput-root fieldset': { borderColor: 'grey.300' }, '& .MuiOutlinedInput-root:hover fieldset': { borderColor: 'grey.400' } }}
-                />
               </Box>
               <Tabs
                 value={tipoActivo}
@@ -659,18 +633,7 @@ export function TareasPedido() {
                   }}
                 />
               </Tabs>
-              <Tabs
-                value={filtro}
-                onChange={(_, v: FiltroTarea) => setFiltro(v)}
-                variant="scrollable"
-                scrollButtons="auto"
-                allowScrollButtonsMobile
-                sx={{ borderBottom: "1px solid", borderColor: "grey.300", px: 2, '& .MuiTabs-flexContainer': { gap: 0.5 } }}
-              >
-                <Tab value="todas"       label={`Todas (${totalTareas})`}       sx={{ minWidth: { xs: 112, sm: 130 } }} />
-                <Tab value="pendientes"  label={`Pendientes (${pendientes})`}   sx={{ minWidth: { xs: 112, sm: 130 } }} />
-                <Tab value="completadas" label={`Completadas (${completadas})`} sx={{ minWidth: { xs: 112, sm: 130 } }} />
-              </Tabs>
+
               {tareasFiltradas.length === 0 ? (
                 <Box sx={{ py: 6, textAlign: "center" }}>
                   <AssignmentTurnedInOutlined sx={{ fontSize: 48, color: 'grey.300', mb: 1 }} />

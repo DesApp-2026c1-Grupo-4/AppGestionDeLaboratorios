@@ -52,6 +52,11 @@ vi.mock("@mui/icons-material", () => ({
   DownloadOutlined: () => null,
   Inventory2Outlined: () => null,
   ScienceOutlined: () => null,
+  AddOutlined: () => null,
+  FilterListOutlined: () => null,
+  SearchOutlined: () => null,
+  SortOutlined: () => null,
+  CloseOutlined: () => null,
 }));
 
 vi.mock("../../services/api", () => ({

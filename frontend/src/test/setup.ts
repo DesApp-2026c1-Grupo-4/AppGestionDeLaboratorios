@@ -58,6 +58,12 @@ vi.mock('@mui/icons-material', () => {
     ChevronRight: createMockComponent('chevron-right-icon'),
     KeyboardArrowLeft: createMockComponent('keyboard-arrow-left-icon'),
     KeyboardArrowRight: createMockComponent('keyboard-arrow-right-icon'),
+    SearchOutlined: createMockComponent('search-outlined-icon'),
+    SortOutlined: createMockComponent('sort-outlined-icon'),
+    FilterListOutlined: createMockComponent('filter-list-outlined-icon'),
+    PersonOutlined: createMockComponent('person-outlined-icon'),
+    AddOutlined: createMockComponent('add-outlined-icon'),
+    EmailOutlined: createMockComponent('email-outlined-icon'),
   };
   return {
     ...icons,
