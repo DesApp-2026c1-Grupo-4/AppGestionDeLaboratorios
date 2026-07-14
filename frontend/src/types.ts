@@ -297,6 +297,10 @@ export type FiltroTarea = "todas" | "pendientes" | "completadas";
 export type TipoCambio =
   | "creacion"
   | "cambio_estado"
+  | "cambio_estado_pendiente"
+  | "cambio_estado_en_curso"
+  | "cambio_estado_aceptado"
+  | "cambio_estado_rechazado"
   | "cambio_laboratorio"
   | "cambio_recursos"
   | "edicion"

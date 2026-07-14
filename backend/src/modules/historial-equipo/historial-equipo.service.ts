@@ -2,6 +2,8 @@ import {
   Injectable,
   NotFoundException,
   ConflictException,
+  Inject,
+  forwardRef,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, In } from 'typeorm';
@@ -11,6 +13,7 @@ import {
   CreateEquipoHistorialDto,
   UpdateEquipoHistorialDto,
 } from './dto/historial-equipo.dto';
+import { PedidoService } from '../pedido/pedido.service';
 
 @Injectable()
 export class HistorialEquipoService {
@@ -19,6 +22,8 @@ export class HistorialEquipoService {
     private historialRepository: Repository<EquipoHistorial>,
     @InjectRepository(Equipo)
     private equipoRepository: Repository<Equipo>,
+    @Inject(forwardRef(() => PedidoService))
+    private pedidoService: PedidoService,
   ) {}
 
   async create(dto: CreateEquipoHistorialDto): Promise<EquipoHistorial> {
@@ -89,6 +94,12 @@ export class HistorialEquipoService {
     const saved = await this.historialRepository.save(record);
 
     await this.actualizarEstadoEquipo(dto.equipoId, dto.estadoNuevo);
+
+    if (dto.estadoNuevo === EstadoEquipo.FUERA_SERVICIO) {
+      await this.pedidoService.reportarProblemasPorEquipoFueraDeServicio(
+        dto.equipoId,
+      );
+    }
 
     return saved;
   }

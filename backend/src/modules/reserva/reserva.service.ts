@@ -444,9 +444,12 @@ export class ReservaService {
     });
 
     for (const re of reservasEquipo) {
-      await this.equipoRepository.update(re.equipoId, {
-        laboratorioId: undefined,
-      });
+      await this.equipoRepository
+        .createQueryBuilder()
+        .update(Equipo)
+        .set({ laboratorioId: null as any })
+        .where('id = :id', { id: re.equipoId })
+        .execute();
     }
 
     await this.reservaRecursoRepo.delete({ pedidoId });

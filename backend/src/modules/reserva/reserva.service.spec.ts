@@ -85,6 +85,15 @@ describe('ReservaService', () => {
   const mockEquipoRepository = {
     find: jest.fn(),
     update: jest.fn(),
+    createQueryBuilder: jest.fn(() => {
+      const mockQueryBuilder = {
+        update: jest.fn().mockReturnThis(),
+        set: jest.fn().mockReturnThis(),
+        where: jest.fn().mockReturnThis(),
+        execute: jest.fn().mockResolvedValue({ affected: 1 }),
+      };
+      return mockQueryBuilder;
+    }),
   };
 
   const mockRecursoRepository = {
@@ -409,9 +418,7 @@ describe('ReservaService', () => {
 
       expect(result.success).toBe(true);
       expect(result.mensaje).toBe('Reservas eliminadas correctamente');
-      expect(mockEquipoRepository.update).toHaveBeenCalledWith(1, {
-        laboratorioId: undefined,
-      });
+      expect(mockEquipoRepository.createQueryBuilder).toHaveBeenCalled();
     });
   });
 

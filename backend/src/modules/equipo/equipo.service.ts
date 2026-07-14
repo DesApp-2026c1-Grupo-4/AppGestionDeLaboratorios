@@ -2,6 +2,8 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  Inject,
+  forwardRef,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -9,6 +11,7 @@ import { Equipo, EstadoEquipo } from './equipo.entity';
 import { Laboratorio } from '../laboratorio/laboratorio.entity';
 import { Stock } from '../stock/stock.entity';
 import { HistorialEquipoService } from '../historial-equipo/historial-equipo.service';
+import { PedidoService } from '../pedido/pedido.service';
 
 @Injectable()
 export class EquipoService {
@@ -20,6 +23,8 @@ export class EquipoService {
     @InjectRepository(Stock)
     private stockRepository: Repository<Stock>,
     private historialEquipoService: HistorialEquipoService,
+    @Inject(forwardRef(() => PedidoService))
+    private pedidoService: PedidoService,
   ) {}
 
   private excludeKeys<T, K extends keyof T>(obj: T, keys: K[]): Omit<T, K> {
@@ -259,7 +264,17 @@ export class EquipoService {
     if (!entity) {
       throw new NotFoundException(`Equipo con ID ${id} no encontrado`);
     }
+
+    const oldEstado = entity.estado;
     await this.equipoRepository.update(id, data);
+
+    if (
+      data.estado === EstadoEquipo.FUERA_SERVICIO &&
+      oldEstado !== EstadoEquipo.FUERA_SERVICIO
+    ) {
+      await this.pedidoService.reportarProblemasPorEquipoFueraDeServicio(id);
+    }
+
     return (await this.findOne(id))!;
   }
 

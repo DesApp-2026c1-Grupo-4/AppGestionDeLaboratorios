@@ -59,11 +59,11 @@ describe('HistorialService', () => {
       expect(result.tipoCambio).toBe(EventoPedido.CREACION);
     });
 
-    it('should register cambio_estado correctly', async () => {
+    it('should register cambio_estado_aceptado correctly', async () => {
       const mockHistorial = {
         id: 2,
         pedidoId: 42,
-        tipoCambio: EventoPedido.CAMBIO_ESTADO,
+        tipoCambio: EventoPedido.CAMBIO_ESTADO_ACEPTADO,
         descripcion: 'Estado cambiado de Pendiente → Aceptado.',
         fecha: new Date(),
       };
@@ -73,11 +73,11 @@ describe('HistorialService', () => {
 
       const result = await service.registrarCambio(
         42,
-        EventoPedido.CAMBIO_ESTADO,
+        EventoPedido.CAMBIO_ESTADO_ACEPTADO,
         'Estado cambiado de Pendiente → Aceptado.',
       );
 
-      expect(result.tipoCambio).toBe(EventoPedido.CAMBIO_ESTADO);
+      expect(result.tipoCambio).toBe(EventoPedido.CAMBIO_ESTADO_ACEPTADO);
       expect(result.descripcion).toContain('Pendiente → Aceptado');
     });
 
@@ -133,7 +133,7 @@ describe('HistorialService', () => {
         {
           id: 2,
           pedidoId: 42,
-          tipoCambio: EventoPedido.CAMBIO_ESTADO,
+          tipoCambio: EventoPedido.CAMBIO_ESTADO_ACEPTADO,
           descripcion: 'Estado cambiado',
           fecha: new Date('2026-05-03'),
         },

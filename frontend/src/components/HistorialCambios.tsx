@@ -38,8 +38,32 @@ const tipoCambioConfig: Record<
   cambio_estado: {
     label:     "Cambio de estado",
     icon:      <SwapHorizOutlined fontSize="small" />,
+    chipColor: "default",
+    dotColor:  "#757575",
+  },
+  cambio_estado_pendiente: {
+    label:     "Pedido pendiente",
+    icon:      <SwapHorizOutlined fontSize="small" />,
     chipColor: "warning",
     dotColor:  "#ed6c02",
+  },
+  cambio_estado_en_curso: {
+    label:     "Pedido en curso",
+    icon:      <SwapHorizOutlined fontSize="small" />,
+    chipColor: "info",
+    dotColor:  "#0288d1",
+  },
+  cambio_estado_aceptado: {
+    label:     "Pedido aceptado",
+    icon:      <SwapHorizOutlined fontSize="small" />,
+    chipColor: "success",
+    dotColor:  "#2e7d32",
+  },
+  cambio_estado_rechazado: {
+    label:     "Pedido rechazado",
+    icon:      <SwapHorizOutlined fontSize="small" />,
+    chipColor: "error",
+    dotColor:  "#c62828",
   },
   cambio_laboratorio: {
     label:     "Cambio de laboratorio",
