@@ -1,4 +1,4 @@
-import { renderHook, waitFor, act } from "@testing-library/react";
+import { renderHook, act } from "@testing-library/react";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { useActividades } from "../../hooks/useActividades";
 
@@ -91,7 +91,7 @@ describe("useActividades", () => {
     const { result } = renderHook(() => useActividades());
     let ok = true;
     await act(async () => {
-      ok = await result.current.updateActividad(1, { nombre: "X" });
+      ok = await result.current.updateActividad(1, { nombre: "X", laboratorioId: 1 });
     });
     expect(ok).toBe(false);
     expect(mockMostrarSnackbar).toHaveBeenCalledWith("No se pudo actualizar la actividad.", "error");

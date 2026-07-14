@@ -24,7 +24,6 @@ vi.mock("@mui/icons-material", () => ({
   SearchOutlined: () => null,
   Undo: () => null,
   WarningOutlined: () => null,
-  SearchOutlined: () => null,
   AddOutlined: () => null,
   FilterListOutlined: () => null,
   SortOutlined: () => null,

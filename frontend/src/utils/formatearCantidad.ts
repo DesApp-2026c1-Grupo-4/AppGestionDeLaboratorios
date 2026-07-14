@@ -1,3 +1,3 @@
 export function formatearCantidad(cantidad: number | string): string {
-  return Number(cantidad).toString();
+  return Number(Number(cantidad).toFixed(3)).toString();
 }

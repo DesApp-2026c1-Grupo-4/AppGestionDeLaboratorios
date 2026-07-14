@@ -29,6 +29,7 @@ import type { Edificio, MovimientoStock, Recurso } from "../../types";
 import type { PerEdificioStats } from "../../utils/historialStock";
 import { TIPO_CONFIG, TIPOS_ORDEN, formatFecha } from "../../utils/historialStock";
 import { ResumenTipos } from "../ResumenTipos";
+import { formatearCantidad } from "../../utils/formatearCantidad";
 
 export function HistorialStockLoading() {
   return (
@@ -146,9 +147,9 @@ export function HistorialStockResumen({
   unidad: string;
 }) {
   const cards = [
-    { label: "Stock actual", value: `${stockActual ?? 0}`, detail: unidad, color: "primary.main" },
-    { label: "Total entradas", value: `${totalEntradas}`, detail: unidad, color: "success.main" },
-    { label: "Total salidas", value: `${totalSalidas}`, detail: unidad, color: "error.main" },
+    { label: "Stock actual", value: `${formatearCantidad(stockActual ?? 0)}`, detail: unidad, color: "primary.main" },
+    { label: "Total entradas", value: `${formatearCantidad(totalEntradas)}`, detail: unidad, color: "success.main" },
+    { label: "Total salidas", value: `${formatearCantidad(totalSalidas)}`, detail: unidad, color: "error.main" },
     { label: "Movimientos", value: `${totalMovimientos}`, detail: "registros", color: "text.primary" },
   ];
 
@@ -253,13 +254,13 @@ export function HistorialStockPorEdificio({
                     <Typography variant="body2" sx={{ fontWeight: 600 }}>{entry.nombre}</Typography>
                   </TableCell>
                   <TableCell align="right">
-                    <Typography variant="body2" sx={{ fontWeight: 700, color: 'primary.main' }}>{entry.stockActual} {unidad}</Typography>
+                    <Typography variant="body2" sx={{ fontWeight: 700, color: 'primary.main' }}>{formatearCantidad(entry.stockActual)} {unidad}</Typography>
                   </TableCell>
                   <TableCell align="right">
-                    <Typography variant="body2" sx={{ fontWeight: 600, color: 'success.main' }}>+{entry.totalEntradas} {unidad}</Typography>
+                    <Typography variant="body2" sx={{ fontWeight: 600, color: 'success.main' }}>+{formatearCantidad(entry.totalEntradas)} {unidad}</Typography>
                   </TableCell>
                   <TableCell align="right">
-                    <Typography variant="body2" sx={{ fontWeight: 600, color: 'error.main' }}>-{entry.totalSalidas} {unidad}</Typography>
+                    <Typography variant="body2" sx={{ fontWeight: 600, color: 'error.main' }}>-{formatearCantidad(entry.totalSalidas)} {unidad}</Typography>
                   </TableCell>
                   <TableCell align="right">
                     <Typography variant="body2" sx={{ fontWeight: 600 }}>{entry.totalMovimientos} registros</Typography>
@@ -279,9 +280,9 @@ export function HistorialStockPorEdificio({
               </Box>
               <Box sx={{ p: 1.5, display: 'flex', flexDirection: 'column', gap: 1 }}>
                 {[
-                  { label: 'Stock actual', value: `${entry.stockActual}`, detail: unidad, color: 'primary.main' },
-                  { label: 'Entradas', value: `+${entry.totalEntradas}`, detail: unidad, color: 'success.main' },
-                  { label: 'Salidas', value: `-${entry.totalSalidas}`, detail: unidad, color: 'error.main' },
+                  { label: 'Stock actual', value: `${formatearCantidad(entry.stockActual)}`, detail: unidad, color: 'primary.main' },
+                  { label: 'Entradas', value: `+${formatearCantidad(entry.totalEntradas)}`, detail: unidad, color: 'success.main' },
+                  { label: 'Salidas', value: `-${formatearCantidad(entry.totalSalidas)}`, detail: unidad, color: 'error.main' },
                   { label: 'Movimientos', value: `${entry.totalMovimientos}`, detail: 'registros', color: 'text.primary' },
                 ].map((card) => (
                   <Box key={card.label} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -347,7 +348,7 @@ export function HistorialStockTabla({ movimientos, unidad, edificioNombreMap, oc
                       </TableCell>
                       <TableCell align="right">
                         <Typography variant="body2" sx={{ fontWeight: 600, color: cfg.color === "success" ? "success.main" : cfg.color === "info" ? "info.main" : cfg.color === "warning" ? "warning.main" : "error.main" }}>
-                          {cfg.signo}{Number(movimiento.cantidad).toString()} {unidad}
+                          {cfg.signo}{formatearCantidad(movimiento.cantidad)} {unidad}
                         </Typography>
                       </TableCell>
                       <TableCell align="center">
@@ -421,7 +422,7 @@ export function HistorialStockTabla({ movimientos, unidad, edificioNombreMap, oc
                         Cantidad
                       </Typography>
                       <Typography variant="body2" sx={{ fontWeight: 700, color: cfg.color === "success" ? "success.main" : cfg.color === "info" ? "info.main" : cfg.color === "warning" ? "warning.main" : "error.main" }}>
-                        {cfg.signo}{Number(movimiento.cantidad).toString()} {unidad}
+                        {cfg.signo}{formatearCantidad(movimiento.cantidad)} {unidad}
                       </Typography>
                     </Paper>
 

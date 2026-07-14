@@ -1,6 +1,6 @@
-import { render, screen, act, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
+import { describe, expect, it } from "vitest";
 import { SnackbarProvider } from "../../components/SnackbarGlobal";
 import { useSnackbar } from "../../hooks/useSnackbar";
 

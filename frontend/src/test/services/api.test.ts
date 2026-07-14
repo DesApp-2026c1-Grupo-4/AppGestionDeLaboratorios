@@ -166,8 +166,8 @@ describe("apiRecursos", () => {
 
   it("create llama POST /recursos", async () => {
     mockPost.mockResolvedValue({ data: { id: 1 } });
-    const result = await apiRecursos.create({ nombre: "Nuevo", tipoRecursoId: 1, requierePreparacion: false });
-    expect(mockPost).toHaveBeenCalledWith("/recursos", { nombre: "Nuevo", tipoRecursoId: 1, requierePreparacion: false });
+    const result = await apiRecursos.create({ nombre: "Nuevo", tipoId: 1, requierePreparacion: false });
+    expect(mockPost).toHaveBeenCalledWith("/recursos", { nombre: "Nuevo", tipoId: 1, requierePreparacion: false });
     expect(result).toEqual({ id: 1 });
   });
 
@@ -211,14 +211,14 @@ describe("apiEquipos", () => {
 
   it("create llama POST /equipos", async () => {
     mockPost.mockResolvedValue({ data: { id: 1 } });
-    await apiEquipos.create({ recursoId: 1, numeroSerie: "S001" });
-    expect(mockPost).toHaveBeenCalledWith("/equipos", { recursoId: 1, numeroSerie: "S001" });
+    await apiEquipos.create({ recursoId: 1, estado: "disponible", laboratorioId: 1, cantidadUsos: 0 });
+    expect(mockPost).toHaveBeenCalledWith("/equipos", { recursoId: 1, estado: "disponible", laboratorioId: 1, cantidadUsos: 0 });
   });
 
   it("update llama PUT /equipos/:id", async () => {
     mockPut.mockResolvedValue({ data: {} });
-    await apiEquipos.update(1, { numeroSerie: "S002" });
-    expect(mockPut).toHaveBeenCalledWith("/equipos/1", { numeroSerie: "S002" });
+    await apiEquipos.update(1, { estado: "mantenimiento" });
+    expect(mockPut).toHaveBeenCalledWith("/equipos/1", { estado: "mantenimiento" });
   });
 
   it("delete llama DELETE /equipos/:id", async () => {
@@ -541,8 +541,8 @@ describe("apiTareas", () => {
 
   it("createBatch llama POST /tareas/batch", async () => {
     mockPost.mockResolvedValue({ data: [] });
-    const result = await apiTareas.createBatch({ pedidoId: 1, descripciones: ["t1", "t2"], tipo: "pre-clase" });
-    expect(mockPost).toHaveBeenCalledWith("/tareas/batch", { pedidoId: 1, descripciones: ["t1", "t2"], tipo: "pre-clase" });
+    const result = await apiTareas.createBatch({ pedidoId: 1, tareas: [{ descripcion: "t1", tipo: "pre-clase" }, { descripcion: "t2", tipo: "pre-clase" }] });
+    expect(mockPost).toHaveBeenCalledWith("/tareas/batch", { pedidoId: 1, tareas: [{ descripcion: "t1", tipo: "pre-clase" }, { descripcion: "t2", tipo: "pre-clase" }] });
     expect(result).toEqual([]);
   });
 
@@ -650,15 +650,15 @@ describe("apiActividades", () => {
 
   it("create llama POST /actividades", async () => {
     mockPost.mockResolvedValue({ data: { id: 1 } });
-    const result = await apiActividades.create({ nombre: "A", laboratorioId: 1 });
-    expect(mockPost).toHaveBeenCalledWith("/actividades", { nombre: "A", laboratorioId: 1 });
+    const result = await apiActividades.create({ nombre: "A", laboratorioId: 1, recursos: [] });
+    expect(mockPost).toHaveBeenCalledWith("/actividades", { nombre: "A", laboratorioId: 1, recursos: [] });
     expect(result).toEqual({ id: 1 });
   });
 
   it("update llama PUT /actividades/:id", async () => {
     mockPut.mockResolvedValue({ data: {} });
-    await apiActividades.update(1, { nombre: "A2" });
-    expect(mockPut).toHaveBeenCalledWith("/actividades/1", { nombre: "A2" });
+    await apiActividades.update(1, { nombre: "A2", laboratorioId: 1 });
+    expect(mockPut).toHaveBeenCalledWith("/actividades/1", { nombre: "A2", laboratorioId: 1 });
   });
 
   it("delete llama DELETE /actividades/:id", async () => {
@@ -683,8 +683,8 @@ describe("apiUsuarios", () => {
 
   it("create llama POST /usuarios", async () => {
     mockPost.mockResolvedValue({ data: { id: 1 } });
-    const result = await apiUsuarios.create({ email: "a@b.com", nombre: "A", password: "123", rol: "Gestor" });
-    expect(mockPost).toHaveBeenCalledWith("/usuarios", { email: "a@b.com", nombre: "A", password: "123", rol: "Gestor" });
+    const result = await apiUsuarios.create({ email: "a@b.com", nombre: "A", apellido: "B", password: "123", rol: "Gestor" });
+    expect(mockPost).toHaveBeenCalledWith("/usuarios", { email: "a@b.com", nombre: "A", apellido: "B", password: "123", rol: "Gestor" });
     expect(result).toEqual({ id: 1 });
   });
 

@@ -66,7 +66,7 @@ function StockByEdificioDialogContent({ recurso, stockEntries, edificios, initia
         ? availableStock <= 0
           ? "El edificio seleccionado no tiene stock asignado para restar."
           : localAmountNum > 0 && localAmountNum > availableStock
-            ? `No puedes restar ${localAmountNum} porque el edificio seleccionado solo tiene ${availableStock}.`
+            ? `No puedes restar ${formatearCantidad(localAmountNum)} porque el edificio seleccionado solo tiene ${formatearCantidad(availableStock)}.`
             : ""
         : "";
 
@@ -137,7 +137,7 @@ function StockByEdificioDialogContent({ recurso, stockEntries, edificios, initia
                             sx={{ borderRadius: 1, fontWeight: 600, borderColor: 'grey.300' }}
                           />
                           <Chip
-                            label={`Stock: ${s.stockActual}`}
+                            label={`Stock: ${formatearCantidad(s.stockActual)}`}
                             size="small"
                             variant="outlined"
                             color={s.stockActual > 0 ? 'success' : 'error'}
@@ -166,7 +166,7 @@ function StockByEdificioDialogContent({ recurso, stockEntries, edificios, initia
                   <Paper key={i} variant="outlined" sx={{ px: 1.5, py: 1, borderRadius: 1.5, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <Typography variant="body2" sx={{ fontWeight: 500 }}>{s.edificio?.nombre ?? `Edificio ${s.edificio?.id ?? 'N/A'}`}</Typography>
                     <Chip
-                      label={s.cantidad_actual}
+                      label={formatearCantidad(s.cantidad_actual)}
                       size="small"
                       variant="outlined"
                       color={s.cantidad_actual > 0 ? 'success' : 'default'}

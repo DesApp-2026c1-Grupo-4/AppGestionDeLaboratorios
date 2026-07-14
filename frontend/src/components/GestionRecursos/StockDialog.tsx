@@ -152,7 +152,7 @@ export function StockDialog({ open, recurso, stockActual, initialOperacion = "su
                 sx={{ fontWeight: 700 }}
                 color={isNegative ? "error.dark" : "success.dark"}
               >
-                {preview} {unidad}
+                {formatearCantidad(preview)} {unidad}
               </Typography>
             </Box>
           )}
