@@ -432,58 +432,6 @@ export function TareasPedido() {
         </Paper>
       )}
 
-      {esMantenimiento && pedido.estado === "Aceptado" && tipoActivo === "pre-clase" && (
-        <Paper
-          variant="outlined"
-          sx={{
-            mt: 2,
-            mb: 2,
-            p: 1.5,
-            borderRadius: 2,
-            borderColor: "error.light",
-            bgcolor: (theme) => alpha(theme.palette.error.main, 0.06),
-          }}
-        >
-          <Stack direction="row" spacing={1.25} sx={{ flexWrap: "wrap", alignItems: "center", justifyContent: "space-between" }}>
-            <Stack direction="row" spacing={1.25} sx={{ flexWrap: "wrap", alignItems: "center" }}>
-              <Box
-                sx={{
-                  width: 34,
-                  height: 34,
-                  borderRadius: 1.5,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  bgcolor: "error.main",
-                  color: "error.contrastText",
-                  flexShrink: 0,
-                }}
-              >
-                <WarningAmberOutlined fontSize="small" />
-              </Box>
-              <Box sx={{ minWidth: 0 }}>
-                <Typography variant="caption" color="text.secondary" sx={{ display: "block", lineHeight: 1.2 }}>
-                  ¿Ocurrió un problema?
-                </Typography>
-                <Typography variant="subtitle2" color="error.dark" sx={{ fontWeight: 600, lineHeight: 1.2 }}>
-                  Reportá el problema para que el pedido vuelva a evaluación
-                </Typography>
-              </Box>
-            </Stack>
-            <Button
-              variant="outlined"
-              color="error"
-              size="small"
-              startIcon={<WarningAmberOutlined />}
-              onClick={() => setReportModalOpen(true)}
-              sx={{ fontWeight: 700, whiteSpace: "nowrap" }}
-            >
-              Reportar Problema
-            </Button>
-          </Stack>
-        </Paper>
-      )}
-
       <Stack spacing={3}>
 
         {/* ── Información del pedido (componente reutilizable) ──────────── */}
@@ -778,6 +726,39 @@ export function TareasPedido() {
             </>
           )}
         </Paper>
+
+        {esMantenimiento && pedido.estado === "Aceptado" && tipoActivo === "pre-clase" && (
+          <Paper
+            variant="outlined"
+            sx={{
+              p: 2,
+              borderRadius: 2,
+              borderColor: "error.light",
+              bgcolor: (theme) => alpha(theme.palette.error.main, 0.06),
+            }}
+          >
+            <Stack direction="row" spacing={1.25} sx={{ flexWrap: "wrap", alignItems: "center", justifyContent: "space-between" }}>
+              <Box>
+                <Typography variant="body2" color="error.dark" sx={{ fontWeight: 600 }}>
+                  ¿Ocurrió un problema?
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  Reportá el problema para que el pedido vuelva a evaluación
+                </Typography>
+              </Box>
+              <Button
+                variant="outlined"
+                color="error"
+                size="small"
+                startIcon={<WarningAmberOutlined />}
+                onClick={() => setReportModalOpen(true)}
+                sx={{ fontWeight: 700, whiteSpace: "nowrap" }}
+              >
+                Reportar Problema
+              </Button>
+            </Stack>
+          </Paper>
+        )}
       </Stack>
 
       <Dialog open={reportModalOpen} onClose={() => !reportando && setReportModalOpen(false)} maxWidth="sm" fullWidth>
