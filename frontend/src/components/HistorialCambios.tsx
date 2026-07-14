@@ -15,6 +15,7 @@ import {
   MeetingRoomOutlined,
   SwapHorizOutlined,
   TaskOutlined,
+  WarningAmberOutlined,
 } from "@mui/icons-material";
 import type { TipoCambio, HistorialPedido } from "../types";
 import { apiHistorial } from "../services/api";
@@ -73,6 +74,12 @@ const tipoCambioConfig: Record<
   eliminacion_tarea: {
     label:     "Tarea eliminada",
     icon:      <TaskOutlined fontSize="small" />,
+    chipColor: "error",
+    dotColor:  "#c62828",
+  },
+  reporte_problema: {
+    label:     "Reporte Problema",
+    icon:      <WarningAmberOutlined fontSize="small" />,
     chipColor: "error",
     dotColor:  "#c62828",
   },

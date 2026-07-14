@@ -1153,7 +1153,7 @@ export class PedidoService {
     await this.historialService.registrarCambio(
       id,
       EventoPedido.REPORTE_PROBLEMA,
-      `Problema reportado por mantenimiento: ${descripcion.trim()}. Stock de materiales no reutilizables restaurado.`,
+      `Problema reportado por mantenimiento: ${descripcion.trim()}.`,
     );
 
     return (await this.findOne(id))!;
