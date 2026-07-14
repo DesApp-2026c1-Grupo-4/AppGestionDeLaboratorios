@@ -482,6 +482,15 @@ export class StockService {
     return { success: true };
   }
 
+  async eliminarRegistroMovimiento(id: number): Promise<{ success: boolean }> {
+    const movimiento = await this.movimientoStockRepository.findOneBy({ id });
+    if (!movimiento) {
+      throw new NotFoundException(`Movimiento con ID ${id} no encontrado`);
+    }
+    await this.movimientoStockRepository.remove(movimiento);
+    return { success: true };
+  }
+
   async getHistorial(
     recursoId: number,
     edificioId?: number,

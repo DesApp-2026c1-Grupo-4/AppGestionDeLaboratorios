@@ -1137,19 +1137,24 @@ export class PedidoService {
       }
     }
 
-    // 2. Eliminar reservas
+    // 2. Borrar registros originales de movimiento_stock (evita conflictos de unicidad al re-aprobar)
+    for (const mov of movimientos) {
+      await this.stockService.eliminarRegistroMovimiento(mov.id);
+    }
+
+    // 4. Eliminar reservas
     await this.reservaService.deleteByPedido(id);
 
-    // 3. Borrar tareas físicamente
+    // 5. Borrar tareas físicamente
     await this.tareaService.hardDeleteByPedido(id);
 
-    // 4. Desasignar personal de mantenimiento y volver a Pendiente
+    // 6. Desasignar personal de mantenimiento y volver a Pendiente
     await this.pedidoRepository.update(id, {
       personalMantenimientoId: null as unknown as undefined,
       estado: EstadoPedido.PENDIENTE,
     });
 
-    // 5. Registrar en historial
+    // 7. Registrar en historial
     await this.historialService.registrarCambio(
       id,
       EventoPedido.REPORTE_PROBLEMA,
