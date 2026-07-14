@@ -3,9 +3,6 @@ import {
   Checkbox,
   Chip,
   IconButton,
-  List,
-  ListItem,
-  ListItemText,
   Tooltip,
   Typography,
   alpha,
@@ -122,35 +119,13 @@ export function TareaItem({ tarea, numero, onToggle, onEliminar, sustancias, des
       </Box>
 
       {sustancias && sustancias.length > 0 && !completada && (
-        <Box sx={{ ml: 7, mr: 2, mb: 1 }}>
-          <Box
-            sx={{
-              px: 2, py: 1, borderRadius: 1,
-              bgcolor: (theme) => alpha(theme.palette.info.main, 0.04),
-              borderLeft: "3px solid",
-              borderColor: "info.light",
-            }}
-          >
-            <Typography variant="caption" color="text.secondary" sx={{ display: "flex", alignItems: "center", gap: 0.5, mb: 0.5 }}>
-              <ScienceOutlined sx={{ fontSize: 14 }} />
-              Requiere:
-            </Typography>
-            <List dense disablePadding>
-              {sustancias.map((s, i) => (
-                <ListItem key={i} sx={{ py: 0, px: 0 }}>
-                  <ListItemText
-                    primary={`${s.nombre}: ${formatearCantidad(s.cantidad)} ${s.unidad}`}
-                    slotProps={{
-                      primary: {
-                        variant: "caption",
-                        sx: { color: "text.secondary", fontStyle: "italic" },
-                      },
-                    }}
-                  />
-                </ListItem>
-              ))}
-            </List>
-          </Box>
+        <Box sx={{ ml: 7, mr: 2, mb: 1, display: "flex", alignItems: "flex-start", gap: 0.5 }}>
+          <ScienceOutlined sx={{ fontSize: 13, color: 'grey.400', mt: '2px', flexShrink: 0 }} />
+          <Typography variant="caption" color="grey.500">
+            {sustancias.map(s =>
+              `${s.nombre} (${formatearCantidad(s.cantidad)} ${s.unidad})`
+            ).join(", ")}
+          </Typography>
         </Box>
       )}
     </Box>
