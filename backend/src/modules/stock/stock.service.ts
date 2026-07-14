@@ -339,7 +339,7 @@ export class StockService {
     if (stock) {
       switch (tipoEnum) {
         case TipoMovimiento.INGRESO:
-          stock.cantidadActual = Number(stock.cantidadActual) + dto.cantidad;
+          stock.cantidadActual = Number(stock.cantidadActual) + Number(dto.cantidad);
           break;
         case TipoMovimiento.EN_USO:
           break;
@@ -348,7 +348,7 @@ export class StockService {
         case TipoMovimiento.EXPIRADO:
           stock.cantidadActual = Math.max(
             0,
-            Number(stock.cantidadActual) - dto.cantidad,
+            Number(stock.cantidadActual) - Number(dto.cantidad),
           );
           break;
       }
@@ -405,7 +405,7 @@ export class StockService {
     if (recurso) {
       const tipoRecurso = recurso.tipo?.nombre?.toLowerCase();
       if (tipoRecurso === 'equipo' || tipoRecurso === 'material') {
-        if (dto.cantidad % 1 !== 0) {
+      if (Number(dto.cantidad) % 1 !== 0) {
           throw new BadRequestException(
             `La cantidad para "${recurso.nombre}" (${tipoRecurso}) debe ser un número entero`,
           );

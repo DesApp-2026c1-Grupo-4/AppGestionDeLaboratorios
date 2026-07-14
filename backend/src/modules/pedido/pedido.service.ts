@@ -1130,7 +1130,7 @@ export class PedidoService {
         await this.stockService.createMovimiento({
           recursoId: mov.recursoId,
           edificioId: mov.edificioId ?? undefined,
-          cantidad: mov.cantidad,
+          cantidad: Number(mov.cantidad),
           tipo: 'ingreso',
           pedidoId: id,
         });
