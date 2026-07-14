@@ -3,6 +3,10 @@ import {
   Button,
   Checkbox,
   Chip,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
   Divider,
   IconButton,
   InputAdornment,
@@ -31,6 +35,7 @@ import {
   ScienceOutlined,
   SearchOutlined,
   SaveOutlined,
+  WarningAmberOutlined,
 } from "@mui/icons-material";
 import { useState, useMemo, useEffect, useCallback } from "react";
 import { useNavigate, useParams } from "react-router";
@@ -59,6 +64,7 @@ export function TareasPedido() {
   const navigate = useNavigate();
   const currentUser = getCurrentUser();
   const esGestor = currentUser?.role === "Gestor";
+  const esMantenimiento = currentUser?.role === "Mantenimiento";
   const tareasVolverUrl = currentUser?.role === "Docente"
     ? "/docente/mis-pedidos"
     : currentUser?.role === "Mantenimiento"
@@ -76,6 +82,9 @@ export function TareasPedido() {
   const [guardado, setGuardado] = useState<Record<string, boolean>>({});
   const [tipoActivo, setTipoActivo] = useState<"pre-clase" | "post-clase">("pre-clase");
   const [personalMantenimientoList, setPersonalMantenimientoList] = useState<PersonalMantenimiento[]>([]);
+  const [reportModalOpen, setReportModalOpen] = useState(false);
+  const [descripcionReporte, setDescripcionReporte] = useState("");
+  const [reportando, setReportando] = useState(false);
   const { mostrarSnackbar } = useSnackbar();
 
   const tareasConEstados = useMemo(() =>
@@ -306,6 +315,22 @@ export function TareasPedido() {
     }
   };
 
+  const handleReportarProblema = async () => {
+    if (!descripcionReporte.trim() || descripcionReporte.trim().length < 5) return;
+    setReportando(true);
+    try {
+      await apiPedidos.reportarProblema(Number(id), descripcionReporte.trim());
+      mostrarSnackbar("Problema reportado. El pedido volvió a Pendiente.", "success");
+      setReportModalOpen(false);
+      setDescripcionReporte("");
+      navigate("/mantenimiento/pedidos");
+    } catch {
+      mostrarSnackbar("Error al reportar el problema.", "error");
+    } finally {
+      setReportando(false);
+    }
+  };
+
   // ── Helpers visuales ──────────────────────────────────────────────────────
   const estadoPedidoInfo =
     estadoPedidoConfig[pedido.estado] ?? { color: "warning" as const, label: pedido.estado };
@@ -403,6 +428,58 @@ export function TareasPedido() {
                 {personalMantenimientoAsignado.nombre}
               </Typography>
             </Box>
+          </Stack>
+        </Paper>
+      )}
+
+      {esMantenimiento && pedido.estado === "Aceptado" && tipoActivo === "pre-clase" && (
+        <Paper
+          variant="outlined"
+          sx={{
+            mt: 2,
+            mb: 2,
+            p: 1.5,
+            borderRadius: 2,
+            borderColor: "error.light",
+            bgcolor: (theme) => alpha(theme.palette.error.main, 0.06),
+          }}
+        >
+          <Stack direction="row" spacing={1.25} sx={{ flexWrap: "wrap", alignItems: "center", justifyContent: "space-between" }}>
+            <Stack direction="row" spacing={1.25} sx={{ flexWrap: "wrap", alignItems: "center" }}>
+              <Box
+                sx={{
+                  width: 34,
+                  height: 34,
+                  borderRadius: 1.5,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  bgcolor: "error.main",
+                  color: "error.contrastText",
+                  flexShrink: 0,
+                }}
+              >
+                <WarningAmberOutlined fontSize="small" />
+              </Box>
+              <Box sx={{ minWidth: 0 }}>
+                <Typography variant="caption" color="text.secondary" sx={{ display: "block", lineHeight: 1.2 }}>
+                  ¿Ocurrió un problema?
+                </Typography>
+                <Typography variant="subtitle2" color="error.dark" sx={{ fontWeight: 600, lineHeight: 1.2 }}>
+                  Reportá el problema para que el pedido vuelva a evaluación
+                </Typography>
+              </Box>
+            </Stack>
+            <Button
+              variant="outlined"
+              color="error"
+              size="small"
+              startIcon={<WarningAmberOutlined />}
+              onClick={() => setReportModalOpen(true)}
+              sx={{ fontWeight: 700, whiteSpace: "nowrap" }}
+            >
+              Reportar Problema
+            </Button>
           </Stack>
         </Paper>
       )}
@@ -702,6 +779,50 @@ export function TareasPedido() {
           )}
         </Paper>
       </Stack>
+
+      <Dialog open={reportModalOpen} onClose={() => !reportando && setReportModalOpen(false)} maxWidth="sm" fullWidth>
+        <DialogTitle sx={{ fontWeight: 700 }}>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+            <WarningAmberOutlined color="error" />
+            Reportar Problema
+          </Box>
+        </DialogTitle>
+        <DialogContent>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            Describí el problema que impidió realizar la clase. El pedido volverá a estado Pendiente para su re-evaluación.
+          </Typography>
+          <TextField
+            autoFocus
+            fullWidth
+            multiline
+            minRows={3}
+            maxRows={6}
+            placeholder="Ej: El microscopio principal no funcionaba, no se pudo realizar la práctica..."
+            value={descripcionReporte}
+            onChange={(e) => setDescripcionReporte(e.target.value)}
+            disabled={reportando}
+            slotProps={{
+              htmlInput: { maxLength: 500 },
+            }}
+            helperText={`${descripcionReporte.length}/500 — Mínimo 5 caracteres`}
+            error={descripcionReporte.length > 0 && descripcionReporte.length < 5}
+          />
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button onClick={() => { setReportModalOpen(false); setDescripcionReporte(""); }} disabled={reportando}>
+            Cancelar
+          </Button>
+          <Button
+            variant="contained"
+            color="error"
+            onClick={handleReportarProblema}
+            disabled={descripcionReporte.trim().length < 5 || reportando}
+            startIcon={reportando ? <CircularProgress size={16} color="inherit" /> : <WarningAmberOutlined />}
+          >
+            {reportando ? "Reportando..." : "Reportar"}
+          </Button>
+        </DialogActions>
+      </Dialog>
 
     </Box>
   );

@@ -242,6 +242,9 @@ export const apiPedidos = {
   rechazar: (id: number, justificacion: string) =>
     api.post<PedidoResponse>(`/pedidos/${id}/rechazar`, { justificacion }).then(r => r.data),
 
+  reportarProblema: (id: number, descripcion: string) =>
+    api.post<PedidoResponse>(`/pedidos/${id}/reportar-problema`, { descripcion }).then(r => r.data),
+
   getRecursosStock: (id: number) =>
     api.get<{ pedidoId: number; recursos: Array<{ recursoId: number; nombre: string; tipo: string; cantidadSolicitada: number; stockActual: number; tipoMovimiento: string }> }>(`/pedidos/${id}/recursos-stock`).then(r => r.data),
 

@@ -1093,6 +1093,72 @@ export class PedidoService {
     return (await this.findOne(id))!;
   }
 
+  async reportarProblema(
+    id: number,
+    descripcion: string,
+  ): Promise<Pedido> {
+    const pedido = await this.findOne(id);
+    if (!pedido) {
+      throw new NotFoundException({
+        statusCode: 404,
+        message: `Pedido con ID ${id} no encontrado`,
+        error: 'Not Found',
+      });
+    }
+
+    if ((pedido.estado as EstadoPedido) !== EstadoPedido.ACEPTADO) {
+      throw new BadRequestException({
+        statusCode: 400,
+        message: `El pedido debe estar en estado "Aceptado" para reportar un problema. Estado actual: "${pedido.estado}"`,
+        error: 'Bad Request',
+      });
+    }
+
+    if (!descripcion || descripcion.trim().length < 5) {
+      throw new BadRequestException({
+        statusCode: 400,
+        message: 'La descripción del problema debe tener al menos 5 caracteres',
+        error: 'Bad Request',
+      });
+    }
+
+    // 1. Revertir stock: crear movimientos de ingreso para cada desecho
+    const movimientos = await this.stockService.getMovimientosByPedido(id);
+    for (const mov of movimientos) {
+      if (mov.tipo === 'desecho') {
+        if (mov.recurso?.requierePreparacion) continue;
+        await this.stockService.createMovimiento({
+          recursoId: mov.recursoId,
+          edificioId: mov.edificioId ?? undefined,
+          cantidad: mov.cantidad,
+          tipo: 'ingreso',
+          pedidoId: id,
+        });
+      }
+    }
+
+    // 2. Eliminar reservas
+    await this.reservaService.deleteByPedido(id);
+
+    // 3. Borrar tareas físicamente
+    await this.tareaService.hardDeleteByPedido(id);
+
+    // 4. Desasignar personal de mantenimiento y volver a Pendiente
+    await this.pedidoRepository.update(id, {
+      personalMantenimientoId: null as unknown as undefined,
+      estado: EstadoPedido.PENDIENTE,
+    });
+
+    // 5. Registrar en historial
+    await this.historialService.registrarCambio(
+      id,
+      EventoPedido.REPORTE_PROBLEMA,
+      `Problema reportado por mantenimiento: ${descripcion.trim()}. Stock de materiales no reutilizables restaurado.`,
+    );
+
+    return (await this.findOne(id))!;
+  }
+
   async getRecursosConStock(pedidoId: number): Promise<{
     pedidoId: number;
     recursos: {

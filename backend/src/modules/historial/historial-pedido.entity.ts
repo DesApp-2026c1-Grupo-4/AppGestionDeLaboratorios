@@ -15,6 +15,7 @@ export enum EventoPedido {
   CAMBIO_LABORATORIO = 'cambio_laboratorio',
   CAMBIO_RECURSOS = 'cambio_recursos',
   EDICION = 'edicion',
+  REPORTE_PROBLEMA = 'reporte_problema',
 }
 
 export enum EventoTarea {
