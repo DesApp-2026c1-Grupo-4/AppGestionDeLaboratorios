@@ -1196,6 +1196,18 @@ export class PedidoService {
         where: { id: pedidoActualId },
       });
       jornadaActual = pedidoActual?.jornada;
+    } else {
+      const hora = parseInt(
+        new Date().toLocaleString('en-US', {
+          timeZone: 'America/Argentina/Buenos_Aires',
+          hour: 'numeric',
+          hour12: false,
+        }),
+        10,
+      );
+      if (hora >= 8 && hora < 13) jornadaActual = 'Mañana';
+      else if (hora >= 13 && hora < 18) jornadaActual = 'Tarde';
+      else if (hora >= 18) jornadaActual = 'Noche';
     }
 
     let afectados = 0;

@@ -123,7 +123,6 @@ export class HistorialEquipoService {
     const saved = await this.historialRepository.save(record);
 
     equipo.estado = EstadoEquipo.MANTENIMIENTO;
-    equipo.usosRestantes = equipo.cantidadUsos;
     await this.equipoRepository.save(equipo);
 
     return saved;
@@ -173,6 +172,16 @@ export class HistorialEquipoService {
         usosRestantes: equipo?.usosRestantes ?? record.usosRestantes,
       });
       await this.actualizarEstadoEquipo(record.equipoId, dto.estadoNuevo);
+
+      if (
+        dto.estadoNuevo === EstadoEquipo.FUERA_SERVICIO &&
+        record.estadoNuevo !== EstadoEquipo.FUERA_SERVICIO
+      ) {
+        await this.pedidoService.reportarProblemasPorEquipoFueraDeServicio(
+          record.equipoId,
+          record.pedidoId,
+        );
+      }
     }
 
     return (await this.historialRepository.findOneBy({ id }))!;
@@ -302,7 +311,9 @@ export class HistorialEquipoService {
     const equipo = await this.equipoRepository.findOneBy({ id: equipoId });
     if (equipo) {
       equipo.estado = estadoNuevo;
-      equipo.usosRestantes = equipo.cantidadUsos;
+      if (estadoNuevo === EstadoEquipo.DISPONIBLE) {
+        equipo.usosRestantes = equipo.cantidadUsos;
+      }
       await this.equipoRepository.save(equipo);
     }
   }
