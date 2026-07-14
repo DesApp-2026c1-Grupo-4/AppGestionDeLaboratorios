@@ -102,14 +102,16 @@ export function TareaItem({ tarea, numero, onToggle, onEliminar, sustancias, des
         </Typography>
 
         {tieneSustancias && (
-          <ScienceOutlined
-            sx={{
-              fontSize: 18, color: expandida ? "primary.main" : "grey.400",
-              transition: "transform 0.2s, color 0.2s",
-              transform: expandida ? "rotate(180deg)" : "none",
-              flexShrink: 0,
-            }}
-          />
+          <Tooltip title={expandida ? "Ocultar sustancias básicas" : "Ver sustancias básicas"}>
+            <ScienceOutlined
+              sx={{
+                fontSize: 18, color: expandida ? "primary.main" : "grey.400",
+                transition: "transform 0.2s, color 0.2s",
+                transform: expandida ? "rotate(180deg)" : "none",
+                flexShrink: 0,
+              }}
+            />
+          </Tooltip>
         )}
 
         <Chip
