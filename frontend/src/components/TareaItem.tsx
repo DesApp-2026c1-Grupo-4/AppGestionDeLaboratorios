@@ -14,6 +14,7 @@ import {
   RadioButtonUnchecked,
   ScienceOutlined,
 } from "@mui/icons-material";
+import { useState } from "react";
 import { formatearCantidad } from "../utils/formatearCantidad";
 import type { Tarea } from "../types";
 
@@ -38,16 +39,22 @@ function limpiarDecimales(desc: string): string {
 
 export function TareaItem({ tarea, numero, onToggle, onEliminar, sustancias, deshabilitado }: TareaItemProps) {
   const completada = tarea.estado === "completada";
+  const tieneSustancias = sustancias && sustancias.length > 0 && !completada;
+  const [expandida, setExpandida] = useState(false);
 
   return (
     <Box>
       <Box
+        onClick={() => {
+          if (tieneSustancias) setExpandida(prev => !prev);
+        }}
         sx={{
           px: 2, py: 1.5,
           display: "flex",
           alignItems: "center",
           gap: 1.5,
           transition: "background-color 0.15s",
+          cursor: tieneSustancias ? "pointer" : "default",
           "&:hover": { bgcolor: "action.hover" },
           "&:hover .delete-btn": { opacity: 1 },
           ...(completada && { bgcolor: (theme) => alpha(theme.palette.success.main, 0.03) }),
@@ -94,6 +101,17 @@ export function TareaItem({ tarea, numero, onToggle, onEliminar, sustancias, des
           {limpiarDecimales(tarea.descripcion)}
         </Typography>
 
+        {tieneSustancias && (
+          <ScienceOutlined
+            sx={{
+              fontSize: 18, color: expandida ? "primary.main" : "grey.400",
+              transition: "transform 0.2s, color 0.2s",
+              transform: expandida ? "rotate(180deg)" : "none",
+              flexShrink: 0,
+            }}
+          />
+        )}
+
         <Chip
           label={completada ? "Completada" : "Pendiente"}
           size="small"
@@ -108,7 +126,7 @@ export function TareaItem({ tarea, numero, onToggle, onEliminar, sustancias, des
             <IconButton
               size="small"
               className="delete-btn"
-              onClick={() => onEliminar(tarea.id)}
+              onClick={(e) => { e.stopPropagation(); onEliminar(tarea.id); }}
               sx={{ opacity: 0, transition: "opacity 0.15s", color: "error.main", flexShrink: 0 }}
             >
               <DeleteOutlined fontSize="small" />
@@ -118,14 +136,17 @@ export function TareaItem({ tarea, numero, onToggle, onEliminar, sustancias, des
         )}
       </Box>
 
-      {sustancias && sustancias.length > 0 && !completada && (
-        <Box sx={{ ml: 7, mr: 2, mb: 1, display: "flex", alignItems: "flex-start", gap: 0.5 }}>
-          <ScienceOutlined sx={{ fontSize: 13, color: 'grey.400', mt: '2px', flexShrink: 0 }} />
-          <Typography variant="caption" color="grey.500">
-            {sustancias.map(s =>
-              `${s.nombre} (${formatearCantidad(s.cantidad)} ${s.unidad})`
-            ).join(", ")}
+      {expandida && tieneSustancias && (
+        <Box sx={{ ml: 7, mr: 2, mb: 1.5, p: 1.5, borderRadius: 1.5, bgcolor: (theme) => alpha(theme.palette.grey[50], 0.7), border: "1px solid", borderColor: "grey.200" }}>
+          <Typography variant="caption" sx={{ fontWeight: 600, color: "text.secondary", display: "flex", alignItems: "center", gap: 0.5, mb: 0.75 }}>
+            <ScienceOutlined sx={{ fontSize: 14 }} />
+            Sustancias requeridas
           </Typography>
+          {sustancias.map((s, i) => (
+            <Typography key={i} variant="caption" sx={{ display: "block", color: "text.secondary", pl: 2.5, lineHeight: 1.6 }}>
+              {s.nombre}: <strong>{formatearCantidad(s.cantidad)} {s.unidad}</strong>
+            </Typography>
+          ))}
         </Box>
       )}
     </Box>

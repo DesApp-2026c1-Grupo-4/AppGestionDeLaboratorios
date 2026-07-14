@@ -74,6 +74,7 @@ export function TareasPedido() {
   const [sustanciasPorTarea, setSustanciasPorTarea] = useState<Record<number, { nombre: string; cantidad: number; unidad: string }[]>>({});
 
   const [guardado, setGuardado] = useState<Record<string, boolean>>({});
+  const [tareaExpandida, setTareaExpandida] = useState<Record<number, boolean>>({});
   const [tipoActivo, setTipoActivo] = useState<"pre-clase" | "post-clase">("pre-clase");
   const [personalMantenimientoList, setPersonalMantenimientoList] = useState<PersonalMantenimiento[]>([]);
   const [reportModalOpen, setReportModalOpen] = useState(false);
@@ -564,24 +565,51 @@ export function TareasPedido() {
                 <Stack divider={<Divider sx={{ ml: 7 }} />}>
                   {tareasFiltradas.map((tarea, index) => {
                     const sustancias = sustanciasPorTarea[tarea.id];
+                    const tieneSustancias = sustancias && sustancias.length > 0 && tarea.estado !== "completada";
+                    const expandida = !!tareaExpandida[tarea.id];
                     return (
                       <Box key={tarea.id}>
-                        <Box sx={{ px: 2, py: 1.5, display: "flex", alignItems: "center", gap: 1.5 }}>
+                        <Box
+                          onClick={() => {
+                            if (tieneSustancias) {
+                              setTareaExpandida(prev => ({ ...prev, [tarea.id]: !prev[tarea.id] }));
+                            }
+                          }}
+                          sx={{
+                            px: 2, py: 1.5, display: "flex", alignItems: "center", gap: 1.5,
+                            cursor: tieneSustancias ? "pointer" : "default",
+                            transition: "background-color 0.15s",
+                            "&:hover": tieneSustancias ? { bgcolor: "action.hover" } : {},
+                          }}
+                        >
                           <Typography variant="caption" sx={{ minWidth: 24, textAlign: "right", color: "grey.400", userSelect: "none" }}>
                             {index + 1}
                           </Typography>
                           <Typography variant="body2" sx={{ flex: 1 }}>
                             {tarea.descripcion.replace(/\b(\d+\.\d+)\b/g, (_, num) => Number(num).toString())}
                           </Typography>
+                          {tieneSustancias && (
+                            <ScienceOutlined
+                              sx={{
+                                fontSize: 18, color: expandida ? "primary.main" : "grey.400",
+                                transition: "transform 0.2s, color 0.2s",
+                                transform: expandida ? "rotate(180deg)" : "none",
+                                flexShrink: 0,
+                              }}
+                            />
+                          )}
                         </Box>
-                        {sustancias && sustancias.length > 0 && tarea.estado !== "completada" && (
-                          <Box sx={{ ml: 7, mr: 2, mb: 1, display: "flex", alignItems: "flex-start", gap: 0.5 }}>
-                            <ScienceOutlined sx={{ fontSize: 13, color: 'grey.400', mt: '2px', flexShrink: 0 }} />
-                            <Typography variant="caption" color="grey.500">
-                              {sustancias.map(s =>
-                                `${s.nombre} (${formatearCantidad(s.cantidad)} ${s.unidad})`
-                              ).join(", ")}
+                        {expandida && tieneSustancias && (
+                          <Box sx={{ ml: 7, mr: 2, mb: 1.5, p: 1.5, borderRadius: 1.5, bgcolor: (theme) => alpha(theme.palette.grey[50], 0.7), border: "1px solid", borderColor: "grey.200" }}>
+                            <Typography variant="caption" sx={{ fontWeight: 600, color: "text.secondary", display: "flex", alignItems: "center", gap: 0.5, mb: 0.75 }}>
+                              <ScienceOutlined sx={{ fontSize: 14 }} />
+                              Sustancias requeridas
                             </Typography>
+                            {sustancias.map((s, i) => (
+                              <Typography key={i} variant="caption" sx={{ display: "block", color: "text.secondary", pl: 2.5, lineHeight: 1.6 }}>
+                                {s.nombre}: <strong>{formatearCantidad(s.cantidad)} {s.unidad}</strong>
+                              </Typography>
+                            ))}
                           </Box>
                         )}
                       </Box>
