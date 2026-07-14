@@ -1122,8 +1122,15 @@ export class PedidoService {
       });
     }
 
-    // 1. Revertir stock: crear movimientos de ingreso para cada desecho
+    // 1. Obtener movimientos y limpiar ingresos previos (evita conflictos de unicidad en re-reportes)
     const movimientos = await this.stockService.getMovimientosByPedido(id);
+    for (const mov of movimientos) {
+      if (mov.tipo === 'ingreso') {
+        await this.stockService.eliminarRegistroMovimiento(mov.id);
+      }
+    }
+
+    // 2. Crear movimientos de ingreso para cada desecho (restaura stock con traza)
     for (const mov of movimientos) {
       if (mov.tipo === 'desecho') {
         if (mov.recurso?.requierePreparacion) continue;
@@ -1137,9 +1144,11 @@ export class PedidoService {
       }
     }
 
-    // 2. Borrar registros originales de movimiento_stock (evita conflictos de unicidad al re-aprobar)
+    // 3. Borrar registros originales (desecho y en_uso) — el ingreso nuevo queda como evidencia
     for (const mov of movimientos) {
-      await this.stockService.eliminarRegistroMovimiento(mov.id);
+      if (mov.tipo !== 'ingreso') {
+        await this.stockService.eliminarRegistroMovimiento(mov.id);
+      }
     }
 
     // 4. Eliminar reservas
