@@ -320,7 +320,7 @@ export function TareasPedido() {
     setReportando(true);
     try {
       await apiPedidos.reportarProblema(Number(id), descripcionReporte.trim());
-      mostrarSnackbar("Problema reportado. El pedido volvió a Pendiente.", "success");
+      mostrarSnackbar("Problema reportado.", "success");
       setReportModalOpen(false);
       setDescripcionReporte("");
       navigate("/mantenimiento/pedidos");
