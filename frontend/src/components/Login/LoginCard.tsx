@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useForm, Controller } from "react-hook-form";
-import { Paper, TextField, Box, Typography, InputAdornment, IconButton, FormControlLabel, Checkbox, Button, CircularProgress } from "@mui/material";
+import { Paper, TextField, Box, Typography, InputAdornment, IconButton, FormControlLabel, Checkbox, Link, Button, CircularProgress } from "@mui/material";
 import PersonIcon from "@mui/icons-material/PersonOutlined";
 import LockIcon from "@mui/icons-material/LockOutlined";
 import VisibilityIcon from "@mui/icons-material/VisibilityOutlined";
@@ -14,7 +14,11 @@ interface LoginFormValues {
   password: string;
 }
 
-export function LoginCard() {
+interface LoginCardProps {
+  onForgotPassword?: () => void;
+}
+
+export function LoginCard({ onForgotPassword }: LoginCardProps) {
   const navigate = useNavigate();
   const { mostrarSnackbar } = useSnackbar();
   const [passwordVisible, setPasswordVisible] = useState(false);
@@ -150,9 +154,18 @@ export function LoginCard() {
             label="Recordarme"
             slotProps={{ typography: { sx: { fontSize: "0.9rem" } } }}
           />
-          <Typography variant="body2" sx={{ color: "text.secondary", fontSize: "0.75rem", textAlign: "right", maxWidth: 220, lineHeight: 1.3 }}>
-            ¿Olvidaste tu contraseña? Comunicate con el área de gestión presentando tus credenciales para restablecerla.
-          </Typography>
+          <Link
+            component="button"
+            type="button"
+            variant="body2"
+            onClick={(e) => {
+              (e.currentTarget as HTMLElement).blur();
+              onForgotPassword?.();
+            }}
+            sx={{ color: "primary.main", textDecoration: "none", cursor: "pointer", background: "none", border: "none", fontFamily: "inherit", fontSize: "0.8rem" }}
+          >
+            ¿Olvidaste tu contraseña?
+          </Link>
         </Box>
         <Button
           type="submit"
