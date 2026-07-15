@@ -11,6 +11,10 @@ import { StockService } from '../stock/stock.service';
 import { HistorialService } from '../historial/historial.service';
 import { ReservaService } from '../reserva/reserva.service';
 import { TareaService } from '../tarea/tarea.service';
+import { ActividadService } from '../actividad/actividad.service';
+import { EquipoService } from '../equipo/equipo.service';
+import { ReservaEquipo } from '../reserva/entities/reserva-equipo.entity';
+import { Usuario } from '../usuario/usuario.entity';
 import { NotFoundException, BadRequestException } from '@nestjs/common';
 
 describe('PedidoService - Evaluación', () => {
@@ -74,9 +78,25 @@ describe('PedidoService - Evaluación', () => {
     findOneBy: jest.fn(),
   };
 
+  const mockUsuarioRepository = {
+    findOne: jest.fn(),
+  };
+
+  const mockReservaEquipoRepository = {
+    find: jest.fn().mockResolvedValue([]),
+  };
+
   const mockReactivoSustanciaRepository = {
     find: jest.fn(),
   };
+
+  const mockActividadService = {
+    findOne: jest
+      .fn()
+      .mockResolvedValue({ id: 1, nombre: 'Test Actividad', recursos: [] }),
+  };
+
+  const mockEquipoService = {};
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -100,10 +120,20 @@ describe('PedidoService - Evaluación', () => {
           useValue: mockLaboratorioRepository,
         },
         { provide: getRepositoryToken(Stock), useValue: mockStockRepository },
+        {
+          provide: getRepositoryToken(Usuario),
+          useValue: mockUsuarioRepository,
+        },
+        {
+          provide: getRepositoryToken(ReservaEquipo),
+          useValue: mockReservaEquipoRepository,
+        },
         { provide: StockService, useValue: mockStockService },
         { provide: HistorialService, useValue: mockHistorialService },
         { provide: ReservaService, useValue: mockReservaService },
         { provide: TareaService, useValue: mockTareaService },
+        { provide: ActividadService, useValue: mockActividadService },
+        { provide: EquipoService, useValue: mockEquipoService },
       ],
     }).compile();
 

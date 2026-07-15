@@ -18,39 +18,56 @@ import {
   ApiBody,
   ApiQuery,
   ApiParam,
+  ApiBearerAuth,
 } from '@nestjs/swagger';
 import { EquipoService } from './equipo.service';
-import { CreateEquipoDto, UpdateEquipoDto } from './dto/equipo.dto';
+import {
+  CreateEquipoDto,
+  UpdateEquipoDto,
+  QueryEquipoDto,
+} from './dto/equipo.dto';
 import { EstadoEquipo } from './equipo.entity';
 
 @ApiTags('Equipos')
+@ApiBearerAuth('JWT-auth')
 @Controller('equipos')
 export class EquipoController {
   constructor(private readonly equipoService: EquipoService) {}
 
   @Get()
-  @ApiOperation({ summary: 'Obtener todos los equipos' })
+  @ApiOperation({
+    summary: 'Obtener todos los equipos con paginación',
+  })
+  @ApiQuery({ name: 'page', required: false, type: Number, example: 1 })
+  @ApiQuery({ name: 'limit', required: false, type: Number, example: 10 })
   @ApiResponse({
     status: 200,
-    description: 'Lista de equipos',
+    description: 'Lista paginada de equipos',
     schema: {
-      type: 'array',
-      example: [
-        {
-          id: 1,
-          estado: 'disponible',
-          recurso: {
+      type: 'object',
+      example: {
+        data: [
+          {
             id: 1,
-            nombre: 'Microscopio',
-            tipo: { id: 1, nombre: 'equipo' },
+            estado: 'disponible',
+            recurso: {
+              id: 1,
+              nombre: 'Microscopio',
+              tipo: { id: 1, nombre: 'equipo' },
+            },
+            laboratorio: { id: 1, nombre: 'Laboratorio de Química 1' },
           },
-          laboratorio: { id: 1, nombre: 'Laboratorio de Química 1' },
-        },
-      ],
+        ],
+        meta: { total: 50, page: 1, limit: 10, totalPages: 5 },
+      },
     },
   })
-  findAll() {
-    return this.equipoService.findAll();
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
+  })
+  findAll(@Query() query: QueryEquipoDto) {
+    return this.equipoService.findAll(query);
   }
 
   @Get('detallado')
@@ -78,6 +95,10 @@ export class EquipoController {
         },
       ],
     },
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
   })
   getDetallado() {
     return this.equipoService.getDetallado();
@@ -119,6 +140,10 @@ export class EquipoController {
       ],
     },
   })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
+  })
   @ApiResponse({ status: 404, description: 'Edificio no encontrado' })
   findByEdificio(
     @Param('edificioId') edificioId: string,
@@ -128,44 +153,9 @@ export class EquipoController {
     return this.equipoService.findByEdificio(+edificioId, incluir);
   }
 
-  @Get('disponibilidad')
-  @ApiOperation({ summary: 'Verificar disponibilidad de equipos por edificio' })
-  @ApiQuery({
-    name: 'laboratorioId',
-    type: Number,
-    description: 'ID del laboratorio',
-  })
-  @ApiQuery({ name: 'recursoId', type: Number, description: 'ID del recurso' })
-  @ApiQuery({
-    name: 'cantidad',
-    type: Number,
-    description: 'Cantidad solicitada',
-  })
-  @ApiResponse({
-    status: 200,
-    description: 'Disponibilidad del equipo',
-    schema: {
-      type: 'object',
-      example: {
-        disponible: true,
-        mensaje: 'Equipos disponibles',
-        edificios: ['Edificio A', 'Edificio B'],
-      },
-    },
-  })
-  verificarDisponibilidad(
-    @Query('laboratorioId') laboratorioId: string,
-    @Query('recursoId') recursoId: string,
-    @Query('cantidad') cantidad: string,
-  ) {
-    return this.equipoService.verificarDisponibilidadPorEdificio(
-      +laboratorioId,
-      +recursoId,
-      +cantidad,
-    );
-  }
   @Get(':id')
   @ApiOperation({ summary: 'Obtener un equipo por ID' })
+  @ApiParam({ name: 'id', description: 'ID del equipo', type: Number })
   @ApiResponse({
     status: 200,
     description: 'Equipo encontrado',
@@ -182,6 +172,10 @@ export class EquipoController {
         laboratorio: { id: 1, nombre: 'Laboratorio de Química 1' },
       },
     },
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
   })
   @ApiResponse({ status: 404, description: 'Equipo no encontrado' })
   findOne(@Param('id') id: string) {
@@ -208,6 +202,14 @@ export class EquipoController {
       },
     },
   })
+  @ApiResponse({
+    status: 400,
+    description: 'Error de validación (recursoId requerido, etc.)',
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
+  })
   @ApiResponse({ status: 404, description: 'Recurso no encontrado' })
   @ApiBody({
     schema: {
@@ -221,6 +223,43 @@ export class EquipoController {
   })
   create(@Body() createDto: CreateEquipoDto) {
     return this.equipoService.create(createDto);
+  }
+
+  @Patch(':id/arreglar')
+  @ApiOperation({
+    summary:
+      'Arreglar un equipo fuera de servicio: pasa a disponible y restablece usos',
+  })
+  @ApiParam({ name: 'id', description: 'ID del equipo', type: Number })
+  @ApiResponse({
+    status: 200,
+    description: 'Equipo arreglado',
+    schema: {
+      type: 'object',
+      example: {
+        id: 1,
+        estado: 'disponible',
+        usosRestantes: 10,
+        recurso: {
+          id: 1,
+          nombre: 'Microscopio',
+          tipo: { id: 1, nombre: 'equipo' },
+        },
+        laboratorio: { id: 1, nombre: 'Laboratorio de Química 1' },
+      },
+    },
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
+  })
+  @ApiResponse({ status: 404, description: 'Equipo no encontrado' })
+  @ApiResponse({
+    status: 400,
+    description: 'El equipo no está en estado fuera de servicio',
+  })
+  arreglarEquipo(@Param('id') id: string) {
+    return this.equipoService.arreglarEquipo(+id);
   }
 
   @Patch(':id/completar-mantenimiento')
@@ -253,6 +292,10 @@ export class EquipoController {
       },
     },
   })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
+  })
   @ApiResponse({ status: 404, description: 'Equipo no encontrado' })
   @ApiResponse({
     status: 400,
@@ -270,6 +313,7 @@ export class EquipoController {
 
   @Put(':id')
   @ApiOperation({ summary: 'Actualizar un equipo' })
+  @ApiParam({ name: 'id', description: 'ID del equipo', type: Number })
   @ApiResponse({
     status: 200,
     description: 'Equipo actualizado',
@@ -286,6 +330,10 @@ export class EquipoController {
         laboratorio: { id: 2, nombre: 'Laboratorio de Física 1' },
       },
     },
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
   })
   @ApiResponse({ status: 404, description: 'Equipo no encontrado' })
   @ApiBody({
@@ -304,7 +352,12 @@ export class EquipoController {
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Eliminar un equipo' })
+  @ApiParam({ name: 'id', description: 'ID del equipo', type: Number })
   @ApiResponse({ status: 204, description: 'Equipo eliminado' })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
+  })
   @ApiResponse({ status: 404, description: 'Equipo no encontrado' })
   delete(@Param('id') id: string) {
     return this.equipoService.delete(+id);

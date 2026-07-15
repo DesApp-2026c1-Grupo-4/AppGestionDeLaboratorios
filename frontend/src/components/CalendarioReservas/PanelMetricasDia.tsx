@@ -87,13 +87,13 @@ export function PanelMetricasDia({ ocupacion, vista, cargando }: PanelMetricasDi
 
   return (
     <Box sx={{ width: { xs: "100%", lg: 360 }, flexShrink: 0 }}>
-      <Paper variant="outlined" sx={{ p: 2 }}>
-        <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 2 }}>
+      <Paper variant="outlined" sx={{ p: 2.5 }}>
+        <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 3 }}>
           <Box>
             <Typography variant="caption" sx={{ fontWeight: 700, color: "text.secondary" }}>
               OCUPACIÓN GENERAL
             </Typography>
-            <Typography variant="subtitle2" sx={{ fontWeight: 700, color: "primary.main" }}>
+            <Typography variant="subtitle2" sx={{ fontWeight: 700, color: "primary.main", mt: 0.5 }}>
               {nivelOcupacion} ({ocupacion.ocupacion.toFixed(2)}%)
             </Typography>
           </Box>
@@ -107,14 +107,14 @@ export function PanelMetricasDia({ ocupacion, vista, cargando }: PanelMetricasDi
           </Box>
         </Box>
 
-        <Box sx={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 1, mb: 2 }}>
+        <Box sx={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 1.5, mb: 3 }}>
           {resumen.map((item) => (
             <Paper
               key={item.label}
               variant="outlined"
               sx={{ p: 1.5, textAlign: "center", bgcolor: item.bg, borderColor: item.border }}
             >
-              <Typography variant="caption" sx={{ fontWeight: 700, color: item.color, display: "block" }}>
+              <Typography variant="caption" sx={{ fontWeight: 700, color: item.color, display: "block", mb: 0.5 }}>
                 {item.label}
               </Typography>
               <Typography variant="h6" sx={{ fontWeight: 700, color: item.color }}>
@@ -124,20 +124,20 @@ export function PanelMetricasDia({ ocupacion, vista, cargando }: PanelMetricasDi
           ))}
         </Box>
 
-        <Box sx={{ mb: 1 }}>
-          <Typography variant="caption" sx={{ fontWeight: 700, color: "text.secondary" }}>
+        <Box sx={{ mb: 2 }}>
+          <Typography variant="caption" sx={{ fontWeight: 700, color: "text.secondary", display: "block", mb: 1 }}>
             OCUPACIÓN DEL DÍA
           </Typography>
-          <LinearProgress variant="determinate" value={ocupacion.ocupacion} sx={{ height: 10, borderRadius: 999, mt: 0.5 }} />
+          <LinearProgress variant="determinate" value={ocupacion.ocupacion} sx={{ height: 10, borderRadius: 999 }} />
         </Box>
 
         {vista === "jornada" ? (
-          <Stack spacing={1.5} sx={{ mt: 2 }}>
+          <Stack spacing={1.5}>
             <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
               Ocupación por jornada
             </Typography>
 
-            <Box sx={{ display: "grid", gap: 1.25 }}>
+            <Box sx={{ display: "grid", gap: 1.5 }}>
               {jornadas.map((item) => (
                 <Paper key={item.jornada} variant="outlined" sx={{ p: 1.5, bgcolor: item.bg, borderColor: item.border }}>
                   <Stack spacing={1}>

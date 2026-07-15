@@ -18,6 +18,7 @@ import {
   ApiBody,
   ApiParam,
   ApiQuery,
+  ApiBearerAuth,
 } from '@nestjs/swagger';
 import { PedidoService } from './pedido.service';
 import {
@@ -28,13 +29,13 @@ import {
   UpdateLaboratorioEvaluacionDto,
   UpdateCantidadRecursoDto,
   UpdateJustificacionDto,
-  EvaluacionResponseDto,
   AprobarPedidoDto,
   ValidarDisponibilidadDto,
-  CantidadPedidosQueryDto,
+  AgregarRecursoEvaluacionDto,
 } from './dto/pedido.dto';
 
 @ApiTags('Pedidos')
+@ApiBearerAuth('JWT-auth')
 @Controller('pedidos')
 export class PedidoController {
   constructor(private readonly pedidoService: PedidoService) {}
@@ -90,6 +91,10 @@ export class PedidoController {
     },
   })
   @ApiResponse({ status: 400, description: 'Error de validación' })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
+  })
   @ApiBody({
     schema: {
       type: 'object',
@@ -117,51 +122,30 @@ export class PedidoController {
     return this.pedidoService.create(createDto);
   }
 
-  @Get('cantidad')
+  @Get()
   @ApiOperation({
-    summary:
-      'Obtener cantidad de pedidos asignados a un personal de mantenimiento en una fecha y jornada específica',
+    summary: 'Obtener todos los pedidos con paginación y filtros',
+  })
+  @ApiQuery({ name: 'page', required: false, type: Number, example: 1 })
+  @ApiQuery({ name: 'limit', required: false, type: Number, example: 10 })
+  @ApiQuery({
+    name: 'estado',
+    required: false,
+    type: String,
+    example: 'Pendiente',
   })
   @ApiQuery({
     name: 'fecha',
-    required: true,
+    required: false,
     type: String,
-    example: '2026-05-15',
-    description: 'Fecha en formato YYYY-MM-DD',
+    example: '2026-05-10',
   })
-  @ApiQuery({
-    name: 'jornada',
-    required: true,
-    type: String,
-    example: 'Mañana',
-    description: 'Jornada: Mañana, Tarde o Noche',
-  })
+  @ApiQuery({ name: 'docenteId', required: false, type: Number, example: 1 })
   @ApiQuery({
     name: 'personalMantenimientoId',
     required: false,
     type: Number,
-    example: 2,
-    description: 'ID del personal de mantenimiento (opcional)',
-  })
-  @ApiResponse({
-    status: 200,
-    description: 'Cantidad de pedidos',
-    schema: { type: 'object', example: { cantidad: 3 } },
-  })
-  async contar(
-    @Query() query: CantidadPedidosQueryDto,
-  ): Promise<{ cantidad: number }> {
-    const cantidad = await this.pedidoService.contarPorFechaYJornada(
-      query.fecha,
-      query.jornada,
-      query.personalMantenimientoId,
-    );
-    return { cantidad };
-  }
-
-  @Get()
-  @ApiOperation({
-    summary: 'Obtener todos los pedidos con paginación y filtros',
+    example: 1,
   })
   @ApiResponse({
     status: 200,
@@ -186,12 +170,17 @@ export class PedidoController {
       },
     },
   })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
+  })
   findAll(@Query() query: QueryPedidoDto) {
     return this.pedidoService.findAll(query);
   }
 
   @Get(':id')
   @ApiOperation({ summary: 'Obtener un pedido por ID con todos sus recursos' })
+  @ApiParam({ name: 'id', description: 'ID del pedido', type: Number })
   @ApiResponse({
     status: 200,
     description: 'Pedido encontrado',
@@ -221,6 +210,10 @@ export class PedidoController {
       },
     },
   })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
+  })
   @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
   findOne(@Param('id') id: string) {
     return this.pedidoService.findOne(+id);
@@ -243,6 +236,10 @@ export class PedidoController {
       },
     },
   })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
+  })
   @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
   getRecursosAgrupados(@Param('id') id: string) {
     return this.pedidoService.getRecursosAgrupados(+id);
@@ -251,6 +248,12 @@ export class PedidoController {
   @Get(':id/stock-recursos')
   @ApiOperation({ summary: 'Obtener stock de todos los recursos del pedido' })
   @ApiParam({ name: 'id', description: 'ID del pedido', type: Number })
+  @ApiQuery({
+    name: 'edificioId',
+    description: 'ID del edificio para filtrar stock (opcional)',
+    required: false,
+    type: Number,
+  })
   @ApiResponse({
     status: 200,
     description: 'Stock de recursos del pedido',
@@ -265,70 +268,21 @@ export class PedidoController {
       },
     },
   })
-  @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
-  getStockRecursos(@Param('id') id: string) {
-    return this.pedidoService.getStockRecursos(+id);
-  }
-
-  @Get(':id/recursos-stock')
-  @ApiOperation({
-    summary: 'Obtener recursos del pedido con información de stock',
-  })
+  @ApiResponse({ status: 400, description: 'PedidoId inválido (NaN)' })
   @ApiResponse({
-    status: 200,
-    description: 'Recursos del pedido con stock',
-    schema: {
-      type: 'object',
-      example: {
-        pedidoId: 1,
-        recursos: [
-          {
-            recursoId: 5,
-            nombre: 'Tubos de ensayo',
-            tipo: 'material',
-            cantidadSolicitada: 20,
-            stockActual: 50,
-            tipoMovimiento: 'desecho',
-          },
-        ],
-      },
-    },
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
   })
   @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
-  getRecursosStock(@Param('id') id: string) {
-    return this.pedidoService.getRecursosConStock(+id);
+  getStockRecursos(
+    @Param('id') id: string,
+    @Query('edificioId') edificioId?: number,
+  ) {
+    return this.pedidoService.getStockRecursos(+id, edificioId);
   }
-
-  @Get(':id/prevista-stock')
-  @ApiOperation({
-    summary: 'Obtener vista previa de movimientos de stock al aprobar',
-  })
-  @ApiResponse({
-    status: 200,
-    description: 'Vista previa de movimientos de stock',
-    schema: {
-      type: 'object',
-      example: {
-        pedidoId: 1,
-        movimientos: [
-          {
-            recurso: 'Tubos de ensayo',
-            cantidad: 20,
-            tipo: 'material',
-            accion: 'desecho',
-          },
-        ],
-        resumen: { totalEquipos: 0, totalMateriales: 20, totalReactivos: 5 },
-      },
-    },
-  })
-  @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
-  getPrevistaStock(@Param('id') id: string) {
-    return this.pedidoService.getPrevistaStock(+id);
-  }
-
   @Put(':id')
   @ApiOperation({ summary: 'Actualizar un pedido' })
+  @ApiParam({ name: 'id', description: 'ID del pedido', type: Number })
   @ApiResponse({
     status: 200,
     description: 'Pedido actualizado',
@@ -358,6 +312,11 @@ export class PedidoController {
       },
     },
   })
+  @ApiResponse({ status: 400, description: 'Error de validación' })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
+  })
   @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
   @ApiBody({
     schema: {
@@ -382,7 +341,12 @@ export class PedidoController {
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Eliminar un pedido' })
+  @ApiParam({ name: 'id', description: 'ID del pedido', type: Number })
   @ApiResponse({ status: 204, description: 'Pedido eliminado' })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
+  })
   @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
   delete(@Param('id') id: string) {
     return this.pedidoService.delete(+id);
@@ -392,8 +356,13 @@ export class PedidoController {
   @ApiOperation({
     summary: 'Cambiar el estado de un pedido con validación de transiciones',
   })
+  @ApiParam({ name: 'id', description: 'ID del pedido', type: Number })
   @ApiResponse({ status: 200, description: 'Estado actualizado' })
   @ApiResponse({ status: 400, description: 'Transición no válida' })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
+  })
   @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
   @ApiBody({
     schema: {
@@ -414,7 +383,12 @@ export class PedidoController {
   @ApiOperation({
     summary: 'Actualizar el laboratorio asignado en la evaluación',
   })
+  @ApiParam({ name: 'id', description: 'ID del pedido', type: Number })
   @ApiResponse({ status: 200, description: 'Laboratorio actualizado' })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
+  })
   @ApiResponse({
     status: 404,
     description: 'Pedido o laboratorio no encontrado',
@@ -438,9 +412,14 @@ export class PedidoController {
   @ApiOperation({
     summary: 'Actualizar cantidad de un equipo en la evaluación',
   })
-  @ApiResponse({ status: 200, description: 'Cantidad actualizada' })
-  @ApiResponse({ status: 404, description: 'Pedido o recurso no encontrado' })
+  @ApiParam({ name: 'id', description: 'ID del pedido', type: Number })
   @ApiParam({ name: 'recursoId', description: 'ID del recurso (equipo)' })
+  @ApiResponse({ status: 200, description: 'Cantidad actualizada' })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
+  })
+  @ApiResponse({ status: 404, description: 'Pedido o recurso no encontrado' })
   @ApiBody({
     schema: {
       type: 'object',
@@ -466,9 +445,14 @@ export class PedidoController {
   @ApiOperation({
     summary: 'Actualizar cantidad de un material en la evaluación',
   })
-  @ApiResponse({ status: 200, description: 'Cantidad actualizada' })
-  @ApiResponse({ status: 404, description: 'Pedido o recurso no encontrado' })
+  @ApiParam({ name: 'id', description: 'ID del pedido', type: Number })
   @ApiParam({ name: 'recursoId', description: 'ID del recurso (material)' })
+  @ApiResponse({ status: 200, description: 'Cantidad actualizada' })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
+  })
+  @ApiResponse({ status: 404, description: 'Pedido o recurso no encontrado' })
   @ApiBody({
     schema: {
       type: 'object',
@@ -494,9 +478,14 @@ export class PedidoController {
   @ApiOperation({
     summary: 'Actualizar cantidad de un reactivo en la evaluación',
   })
-  @ApiResponse({ status: 200, description: 'Cantidad actualizada' })
-  @ApiResponse({ status: 404, description: 'Pedido o recurso no encontrado' })
+  @ApiParam({ name: 'id', description: 'ID del pedido', type: Number })
   @ApiParam({ name: 'recursoId', description: 'ID del recurso (reactivo)' })
+  @ApiResponse({ status: 200, description: 'Cantidad actualizada' })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
+  })
+  @ApiResponse({ status: 404, description: 'Pedido o recurso no encontrado' })
   @ApiBody({
     schema: {
       type: 'object',
@@ -518,12 +507,98 @@ export class PedidoController {
     );
   }
 
+  @Post(':id/evaluacion/equipos')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: 'Agregar un equipo al pedido en evaluación' })
+  @ApiParam({ name: 'id', description: 'ID del pedido', type: Number })
+  @ApiResponse({ status: 201, description: 'Equipo agregado' })
+  @ApiResponse({
+    status: 400,
+    description: 'Error de validación o recurso duplicado',
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
+  })
+  @ApiResponse({ status: 404, description: 'Pedido o recurso no encontrado' })
+  @ApiBody({ type: AgregarRecursoEvaluacionDto })
+  agregarEquipo(
+    @Param('id') id: string,
+    @Body() dto: AgregarRecursoEvaluacionDto,
+  ) {
+    return this.pedidoService.agregarRecursoToPedido(
+      +id,
+      dto.recursoId,
+      dto.cantidad,
+      'equipo',
+    );
+  }
+
+  @Post(':id/evaluacion/materiales')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: 'Agregar un material al pedido en evaluación' })
+  @ApiParam({ name: 'id', description: 'ID del pedido', type: Number })
+  @ApiResponse({ status: 201, description: 'Material agregado' })
+  @ApiResponse({
+    status: 400,
+    description: 'Error de validación o recurso duplicado',
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
+  })
+  @ApiResponse({ status: 404, description: 'Pedido o recurso no encontrado' })
+  @ApiBody({ type: AgregarRecursoEvaluacionDto })
+  agregarMaterial(
+    @Param('id') id: string,
+    @Body() dto: AgregarRecursoEvaluacionDto,
+  ) {
+    return this.pedidoService.agregarRecursoToPedido(
+      +id,
+      dto.recursoId,
+      dto.cantidad,
+      'material',
+    );
+  }
+
+  @Post(':id/evaluacion/reactivos')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: 'Agregar un reactivo al pedido en evaluación' })
+  @ApiParam({ name: 'id', description: 'ID del pedido', type: Number })
+  @ApiResponse({ status: 201, description: 'Reactivo agregado' })
+  @ApiResponse({
+    status: 400,
+    description: 'Error de validación o recurso duplicado',
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
+  })
+  @ApiResponse({ status: 404, description: 'Pedido o recurso no encontrado' })
+  @ApiBody({ type: AgregarRecursoEvaluacionDto })
+  agregarReactivo(
+    @Param('id') id: string,
+    @Body() dto: AgregarRecursoEvaluacionDto,
+  ) {
+    return this.pedidoService.agregarRecursoToPedido(
+      +id,
+      dto.recursoId,
+      dto.cantidad,
+      'reactivo',
+    );
+  }
+
   @Delete(':id/evaluacion/equipos/:recursoId')
   @ApiOperation({ summary: 'Eliminar un equipo del pedido en evaluación' })
+  @ApiParam({ name: 'id', description: 'ID del pedido', type: Number })
+  @ApiParam({ name: 'recursoId', description: 'ID del recurso (equipo)' })
   @ApiResponse({ status: 200, description: 'Equipo eliminado' })
   @ApiResponse({ status: 400, description: 'Tipo de recurso no válido' })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
+  })
   @ApiResponse({ status: 404, description: 'Pedido o recurso no encontrado' })
-  @ApiParam({ name: 'recursoId', description: 'ID del recurso (equipo)' })
   eliminarEquipo(
     @Param('id') id: string,
     @Param('recursoId') recursoId: string,
@@ -533,10 +608,15 @@ export class PedidoController {
 
   @Delete(':id/evaluacion/materiales/:recursoId')
   @ApiOperation({ summary: 'Eliminar un material del pedido en evaluación' })
+  @ApiParam({ name: 'id', description: 'ID del pedido', type: Number })
+  @ApiParam({ name: 'recursoId', description: 'ID del recurso (material)' })
   @ApiResponse({ status: 200, description: 'Material eliminado' })
   @ApiResponse({ status: 400, description: 'Tipo de recurso no válido' })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
+  })
   @ApiResponse({ status: 404, description: 'Pedido o recurso no encontrado' })
-  @ApiParam({ name: 'recursoId', description: 'ID del recurso (material)' })
   eliminarMaterial(
     @Param('id') id: string,
     @Param('recursoId') recursoId: string,
@@ -546,10 +626,15 @@ export class PedidoController {
 
   @Delete(':id/evaluacion/reactivos/:recursoId')
   @ApiOperation({ summary: 'Eliminar un reactivo del pedido en evaluación' })
+  @ApiParam({ name: 'id', description: 'ID del pedido', type: Number })
+  @ApiParam({ name: 'recursoId', description: 'ID del recurso (reactivo)' })
   @ApiResponse({ status: 200, description: 'Reactivo eliminado' })
   @ApiResponse({ status: 400, description: 'Tipo de recurso no válido' })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
+  })
   @ApiResponse({ status: 404, description: 'Pedido o recurso no encontrado' })
-  @ApiParam({ name: 'recursoId', description: 'ID del recurso (reactivo)' })
   eliminarReactivo(
     @Param('id') id: string,
     @Param('recursoId') recursoId: string,
@@ -559,7 +644,12 @@ export class PedidoController {
 
   @Put(':id/evaluacion/justificacion')
   @ApiOperation({ summary: 'Guardar justificación de la evaluación' })
+  @ApiParam({ name: 'id', description: 'ID del pedido', type: Number })
   @ApiResponse({ status: 200, description: 'Justificación guardada' })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
+  })
   @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
   @ApiBody({
     schema: {
@@ -586,6 +676,7 @@ export class PedidoController {
     summary:
       'Aprobar el pedido, asignar personal de mantenimiento y actualizar stock automáticamente',
   })
+  @ApiParam({ name: 'id', description: 'ID del pedido', type: Number })
   @ApiBody({ type: AprobarPedidoDto })
   @ApiResponse({
     status: 200,
@@ -607,6 +698,10 @@ export class PedidoController {
     status: 400,
     description: 'Pedido no está en estado "En Curso" o stock insuficiente',
   })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
+  })
   @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
   aprobar(@Param('id') id: string, @Body() dto: AprobarPedidoDto) {
     return this.pedidoService.aprobar(+id, dto.personalMantenimientoId);
@@ -615,6 +710,7 @@ export class PedidoController {
   @Post(':id/rechazar')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Rechazar el pedido con justificación' })
+  @ApiParam({ name: 'id', description: 'ID del pedido', type: Number })
   @ApiResponse({
     status: 200,
     description: 'Pedido rechazado exitosamente',
@@ -634,6 +730,10 @@ export class PedidoController {
     status: 400,
     description: 'Justificación requerida o estado no válido',
   })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
+  })
   @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
   @ApiBody({
     schema: {
@@ -647,11 +747,53 @@ export class PedidoController {
     return this.pedidoService.rechazar(+id, body.justificacion);
   }
 
+  @Post(':id/reportar-problema')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Reportar un problema en un pedido aprobado y revertirlo a Pendiente',
+  })
+  @ApiParam({ name: 'id', description: 'ID del pedido', type: Number })
+  @ApiResponse({
+    status: 200,
+    description: 'Problema reportado exitosamente',
+    schema: {
+      type: 'object',
+      example: {
+        id: 1,
+        estado: 'Pendiente',
+        actividad: 'Práctica de Química',
+        fecha: '2024-03-15',
+        jornada: 'Mañana',
+      },
+    },
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Pedido no está en estado "Aceptado" o descripción inválida',
+  })
+  @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
+  @ApiBody({
+    schema: {
+      type: 'object',
+      example: {
+        descripcion: 'El microscopio principal no funcionaba correctamente',
+      },
+    },
+  })
+  reportarProblema(
+    @Param('id') id: string,
+    @Body() body: { descripcion: string },
+  ) {
+    return this.pedidoService.reportarProblema(+id, body.descripcion);
+  }
+
   @Post(':id/validar-disponibilidad')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Validar disponibilidad de recursos antes de aprobar el pedido',
   })
+  @ApiParam({ name: 'id', description: 'ID del pedido', type: Number })
   @ApiResponse({
     status: 200,
     description: 'Validación de disponibilidad',
@@ -667,6 +809,10 @@ export class PedidoController {
   @ApiResponse({
     status: 400,
     description: 'Pedido no está en estado "En Curso"',
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
   })
   @ApiResponse({ status: 404, description: 'Pedido no encontrado' })
   @ApiBody({

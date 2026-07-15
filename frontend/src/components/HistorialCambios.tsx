@@ -13,8 +13,9 @@ import {
   EditOutlined,
   Inventory2Outlined,
   MeetingRoomOutlined,
-  SwapHoriz,
+  SwapHorizOutlined,
   TaskOutlined,
+  WarningAmberOutlined,
 } from "@mui/icons-material";
 import type { TipoCambio, HistorialPedido } from "../types";
 import { apiHistorial } from "../services/api";
@@ -36,9 +37,33 @@ const tipoCambioConfig: Record<
   },
   cambio_estado: {
     label:     "Cambio de estado",
-    icon:      <SwapHoriz fontSize="small" />,
+    icon:      <SwapHorizOutlined fontSize="small" />,
+    chipColor: "default",
+    dotColor:  "#757575",
+  },
+  cambio_estado_pendiente: {
+    label:     "Pedido pendiente",
+    icon:      <SwapHorizOutlined fontSize="small" />,
     chipColor: "warning",
     dotColor:  "#ed6c02",
+  },
+  cambio_estado_en_curso: {
+    label:     "Pedido en curso",
+    icon:      <SwapHorizOutlined fontSize="small" />,
+    chipColor: "info",
+    dotColor:  "#0288d1",
+  },
+  cambio_estado_aceptado: {
+    label:     "Pedido aceptado",
+    icon:      <SwapHorizOutlined fontSize="small" />,
+    chipColor: "success",
+    dotColor:  "#2e7d32",
+  },
+  cambio_estado_rechazado: {
+    label:     "Pedido rechazado",
+    icon:      <SwapHorizOutlined fontSize="small" />,
+    chipColor: "error",
+    dotColor:  "#c62828",
   },
   cambio_laboratorio: {
     label:     "Cambio de laboratorio",
@@ -73,6 +98,12 @@ const tipoCambioConfig: Record<
   eliminacion_tarea: {
     label:     "Tarea eliminada",
     icon:      <TaskOutlined fontSize="small" />,
+    chipColor: "error",
+    dotColor:  "#c62828",
+  },
+  reporte_problema: {
+    label:     "Reporte Problema",
+    icon:      <WarningAmberOutlined fontSize="small" />,
     chipColor: "error",
     dotColor:  "#c62828",
   },
@@ -131,22 +162,24 @@ export function HistorialCambios({ pedidoId }: HistorialCambiosProps) {
   );
 
   return (
-    <Paper variant="outlined" sx={{ borderRadius: 2, overflow: "hidden" }}>
+    <Paper variant="outlined" sx={{ borderRadius: 2, overflow: "hidden", borderColor: 'grey.300' }}>
       <Box
         sx={{
           px: 3,
           py: 2,
-          borderBottom: "1px solid",
-          borderColor: "divider",
+          bgcolor: "white",
+          color: "primary.main",
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
           gap: 1,
           flexWrap: "wrap",
+          borderBottom: "1px solid",
+          borderColor: "grey.300",
         }}
       >
         <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-          <SwapHoriz fontSize="small" color="action" />
+          <SwapHorizOutlined fontSize="small" />
           <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
             Historial de cambios
           </Typography>
@@ -156,6 +189,7 @@ export function HistorialCambios({ pedidoId }: HistorialCambiosProps) {
             label={`${sortedHistorial.length} registros`}
             size="small"
             variant="outlined"
+            sx={{ borderRadius: 1.5, borderColor: 'grey.300' }}
           />
         )}
       </Box>

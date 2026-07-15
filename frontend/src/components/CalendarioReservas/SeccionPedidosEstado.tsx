@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Box, Stack, Typography } from "@mui/material";
+import { Box, Chip, Collapse, Stack, Typography } from "@mui/material";
 
 interface SeccionPedidosEstadoProps<T> {
   title: string;
@@ -7,6 +7,8 @@ interface SeccionPedidosEstadoProps<T> {
   items: T[];
   emptyText: string;
   renderItem: (item: T) => ReactNode;
+  expanded: boolean;
+  onToggle: () => void;
 }
 
 export function SeccionPedidosEstado<T>({
@@ -15,29 +17,54 @@ export function SeccionPedidosEstado<T>({
   items,
   emptyText,
   renderItem,
+  expanded,
+  onToggle,
 }: SeccionPedidosEstadoProps<T>) {
   return (
     <Box>
-      <Typography
-        variant="caption"
+      <Box
+        onClick={onToggle}
         sx={{
-          fontWeight: 700,
-          color: "text.secondary",
           display: "flex",
           alignItems: "center",
-          gap: 0.5,
+          gap: 1,
+          cursor: "pointer",
+          userSelect: "none",
+          "&:hover": { opacity: 0.8 },
         }}
       >
-        <Box sx={{ width: 6, height: 6, bgcolor: dotColor, borderRadius: "50%" }} />
-        {title}
-      </Typography>
-      <Stack spacing={1} sx={{ mt: 1 }}>
-        {items.length > 0 ? items.map(renderItem) : (
-          <Typography variant="caption" sx={{ color: "text.secondary" }}>
-            {emptyText}
-          </Typography>
+        <Box sx={{ width: 8, height: 8, bgcolor: dotColor, borderRadius: "50%", flexShrink: 0 }} />
+        <Typography variant="caption" sx={{ fontWeight: 700, color: "text.secondary", flex: 1 }}>
+          {title}
+        </Typography>
+        {items.length > 0 && (
+          <Chip
+            label={items.length}
+            size="small"
+            variant="outlined"
+            sx={{
+              fontWeight: 700,
+              fontSize: "0.7rem",
+              minWidth: 22,
+              height: 22,
+              borderColor: dotColor,
+              color: dotColor,
+            }}
+          />
         )}
-      </Stack>
+      </Box>
+
+      <Collapse in={expanded}>
+        <Stack spacing={1} sx={{ mt: 1.5 }}>
+          {items.length > 0 ? (
+            items.map(renderItem)
+          ) : (
+            <Typography variant="caption" sx={{ color: "text.secondary", px: 1 }}>
+              {emptyText}
+            </Typography>
+          )}
+        </Stack>
+      </Collapse>
     </Box>
   );
 }

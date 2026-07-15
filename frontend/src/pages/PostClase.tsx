@@ -1,5 +1,5 @@
 import { Box, Chip, CircularProgress, Container, IconButton, Tooltip, Typography, Button } from "@mui/material";
-import { ArrowBack } from "@mui/icons-material";
+import { ArrowBackOutlined, AssignmentOutlined } from "@mui/icons-material";
 import { useState } from "react";
 import { useParams, useNavigate } from "react-router";
 import { usePostClase, type DescarteTarget } from "../hooks/usePostClase";
@@ -69,7 +69,7 @@ export function PostClase() {
     return (
       <Container maxWidth="md" sx={{ py: 6 }}>
         <Typography variant="h5">Pedido no encontrado</Typography>
-        <Button sx={{ mt: 2 }} onClick={() => navigate("/pedidos")}>Volver</Button>
+        <Button variant="outlined" sx={{ mt: 2, bgcolor: "white", borderColor: "grey.300", textTransform: "none", fontWeight: 700 }} onClick={() => navigate("/pedidos")}>Volver</Button>
       </Container>
     );
   }
@@ -81,23 +81,33 @@ export function PostClase() {
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
           La gestión post-clase solo está disponible para pedidos en estado Aceptado.
         </Typography>
-        <Button variant="outlined" onClick={() => navigate(`/pedidos/${pedido.id}`)}>Volver al pedido</Button>
+        <Button variant="outlined" sx={{ bgcolor: "white", borderColor: "grey.300", textTransform: "none", fontWeight: 700 }} onClick={() => navigate(`/pedidos/${pedido.id}`)}>Volver al pedido</Button>
       </Container>
     );
   }
 
   return (
     <Container maxWidth="lg" sx={{ py: 4 }}>
-      <Box sx={{ mb: 3, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1 }}>
-        <Tooltip title="Volver al listado">
-          <IconButton onClick={handleVolver} size="small">
-            <ArrowBack />
-          </IconButton>
-        </Tooltip>
-        <Typography variant="h5" component="h1" sx={{ fontWeight: 700, flex: "1 1 auto", minWidth: 150 }}>
-          Reporte post-clase — Pedido #{pedido.id}
-        </Typography>
-        <Chip label={pedido.estado} color="success" size="small" sx={{ fontWeight: 600 }} />
+      <Box sx={{ mb: 3 }}>
+        <Box sx={{ display: "flex", alignItems: "flex-start", gap: 1.5 }}>
+          <Tooltip title="Volver al listado">
+            <IconButton onClick={handleVolver} size="small" sx={{ mt: 0.25 }}>
+              <ArrowBackOutlined />
+            </IconButton>
+          </Tooltip>
+          <AssignmentOutlined color="primary" sx={{ fontSize: 28, mt: 0.25 }} />
+          <Box sx={{ flex: 1, minWidth: 200 }}>
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, flexWrap: "wrap" }}>
+              <Typography variant="h5" sx={{ fontWeight: 700, lineHeight: 1.2 }}>
+                Reporte post-clase — Pedido #{pedido.id}
+              </Typography>
+              <Chip label={pedido.estado} color="success" size="small" variant="outlined" sx={{ fontWeight: 600, borderRadius: 1.5 }} />
+            </Box>
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
+              Registrá novedades, descartes y estados de equipos posteriores a la clase.
+            </Typography>
+          </Box>
+        </Box>
       </Box>
 
       <Box sx={{ mb: 4 }}>

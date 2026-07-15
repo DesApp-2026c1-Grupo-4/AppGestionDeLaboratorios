@@ -1,5 +1,5 @@
 import { Box, Button, Paper, Alert, Typography } from "@mui/material";
-import { CheckCircle, Cancel } from "@mui/icons-material";
+import { CheckCircleOutlined, CancelOutlined } from "@mui/icons-material";
 
 interface AccionesEvaluacionProps {
   puedeAprobar: boolean;
@@ -25,29 +25,29 @@ export function AccionesEvaluacion({
   const canRechazar = puedeAccionar;
 
   return (
-    <Paper variant="outlined" sx={{ p: 3, borderRadius: 2 }}>
+    <Paper variant="outlined" sx={{ p: 3, borderRadius: 2, borderColor: 'grey.300' }}>
       <Box sx={{ display: "flex", flexDirection: { xs: "column", sm: "row" }, gap: 2 }}>
         <Button
           variant="contained"
           color="success"
-          startIcon={<CheckCircle />}
+          startIcon={<CheckCircleOutlined />}
           onClick={onAprobar}
           disabled={!canApprobar}
-          sx={{ textTransform: "none", flex: 1 }}
+          sx={{ textTransform: "none", flex: 1, fontWeight: 700 }}
         >
           Aprobar Pedido
         </Button>
         <Button
           variant="contained"
           color="error"
-          startIcon={<Cancel />}
+          startIcon={<CancelOutlined />}
           onClick={onRechazar}
           disabled={!canRechazar}
-          sx={{ textTransform: "none", flex: 1 }}
+          sx={{ textTransform: "none", flex: 1, fontWeight: 700 }}
         >
           Rechazar Pedido
         </Button>
-        <Button variant="outlined" onClick={onVolver} sx={{ textTransform: "none", flex: 1 }}>
+        <Button variant="outlined" onClick={onVolver} sx={{ textTransform: "none", flex: 1, bgcolor: 'white', borderColor: 'grey.300', fontWeight: 700 }}>
           Volver
         </Button>
       </Box>

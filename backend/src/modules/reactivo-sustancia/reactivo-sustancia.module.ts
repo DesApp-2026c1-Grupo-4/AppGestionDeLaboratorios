@@ -15,7 +15,7 @@ import { ValidateEntityExistsMiddleware } from '../../common/middlewares/validat
 import { ValidateForeignKeyMiddleware } from '../../common/middlewares/validate-foreign-key.middleware';
 
 @Injectable()
-export class ReactivoSustanciaExistsMiddleware extends ValidateEntityExistsMiddleware {
+export class ReactivoSustanciaExistsMiddleware extends ValidateEntityExistsMiddleware<ReactivoSustancia> {
   constructor(
     @InjectRepository(ReactivoSustancia)
     reactivoSustanciaRepository: Repository<ReactivoSustancia>,
@@ -25,7 +25,7 @@ export class ReactivoSustanciaExistsMiddleware extends ValidateEntityExistsMiddl
 }
 
 @Injectable()
-export class ReactivoSustanciaReactivoFKMiddleware extends ValidateForeignKeyMiddleware {
+export class ReactivoSustanciaReactivoFKMiddleware extends ValidateForeignKeyMiddleware<Recurso> {
   constructor(
     @InjectRepository(Recurso) recursoRepository: Repository<Recurso>,
   ) {
@@ -34,7 +34,7 @@ export class ReactivoSustanciaReactivoFKMiddleware extends ValidateForeignKeyMid
 }
 
 @Injectable()
-export class ReactivoSustanciaSustanciaFKMiddleware extends ValidateForeignKeyMiddleware {
+export class ReactivoSustanciaSustanciaFKMiddleware extends ValidateForeignKeyMiddleware<Recurso> {
   constructor(
     @InjectRepository(Recurso) recursoRepository: Repository<Recurso>,
   ) {

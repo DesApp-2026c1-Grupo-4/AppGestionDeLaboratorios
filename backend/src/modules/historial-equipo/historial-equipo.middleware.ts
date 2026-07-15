@@ -13,14 +13,17 @@ export class ValidateEquipoExistsMiddleware implements NestMiddleware {
   ) {}
 
   async use(req: Request, res: Response, next: NextFunction) {
-    const equipoId = req.body.equipoId || req.params.equipoId;
+    const body = req.body as Record<string, unknown>;
+    const equipoId = body.equipoId ?? req.params.equipoId;
     if (!equipoId) return next();
 
     const equipo = await this.equipoRepository.findOneBy({
       id: Number(equipoId),
     });
     if (!equipo) {
-      throw new NotFoundException(`Equipo con ID ${equipoId} no encontrado`);
+      throw new NotFoundException(
+        `Equipo con ID ${String(Number(equipoId))} no encontrado`,
+      );
     }
     next();
   }
@@ -33,14 +36,18 @@ export class ValidatePedidoExistsMiddleware implements NestMiddleware {
   ) {}
 
   async use(req: Request, res: Response, next: NextFunction) {
-    const pedidoId = req.body?.pedidoId ?? req.query.pedidoId;
+    const body = req.body as Record<string, unknown>;
+    const query = req.query as Record<string, unknown>;
+    const pedidoId = body?.pedidoId ?? query.pedidoId;
     if (pedidoId == null) return next();
 
     const pedido = await this.pedidoRepository.findOneBy({
       id: Number(pedidoId),
     });
     if (!pedido) {
-      throw new NotFoundException(`Pedido con ID ${pedidoId} no encontrado`);
+      throw new NotFoundException(
+        `Pedido con ID ${String(Number(pedidoId))} no encontrado`,
+      );
     }
     next();
   }
@@ -63,7 +70,7 @@ export class HistorialEquipoExistsMiddleware implements NestMiddleware {
     const exists = await this.historialRepository.findOneBy({ id: numericId });
     if (!exists) {
       throw new NotFoundException(
-        `Historial de equipo con ID ${id} no encontrado`,
+        `Historial de equipo con ID ${String(id)} no encontrado`,
       );
     }
     next();
@@ -84,7 +91,9 @@ export class EquipoExistsMiddleware implements NestMiddleware {
       id: Number(equipoId),
     });
     if (!equipo) {
-      throw new NotFoundException(`Equipo con ID ${equipoId} no encontrado`);
+      throw new NotFoundException(
+        `Equipo con ID ${String(Number(equipoId))} no encontrado`,
+      );
     }
     next();
   }

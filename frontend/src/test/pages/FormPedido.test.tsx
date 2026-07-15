@@ -13,6 +13,7 @@ import {
   apiRecursos,
   apiStock,
   apiPedidos,
+  apiActividades,
 } from "../../services/api";
 
 const mockNavigate = vi.fn();
@@ -30,6 +31,8 @@ let mockCurrentUser: any = { role: "Gestor" };
 vi.mock("@mui/icons-material", () => ({
   ArrowBack: () => null,
   Save: () => null,
+  SaveOutlined: () => null,
+  PostAddOutlined: () => null,
 }));
 
 vi.mock("react-router-dom", async () => {
@@ -77,7 +80,7 @@ vi.mock("react-hook-form", async () => {
 });
 
 vi.mock("../../utils/auth", () => ({
-  getRoleHome: vi.fn(() => "/inicio"),
+  getRoleHome: vi.fn(() => "/pedidos"),
   getCurrentUser: vi.fn(() => mockCurrentUser),
 }));
 
@@ -95,6 +98,7 @@ vi.mock("../../services/api", () => ({
   apiRecursos: { getAgrupados: vi.fn() },
   apiStock: { getByRecursoId: vi.fn() },
   apiPedidos: { create: vi.fn() },
+  apiActividades: { getAll: vi.fn() },
 }));
 
 vi.mock("../../components/FormPedidoYEditarPedido/InformacionPedido", () => ({
@@ -197,6 +201,8 @@ beforeEach(() => {
     sustanciasBasicas: [],
   });
   vi.mocked(apiStock.getByRecursoId).mockResolvedValue([{ recursoId: 1, cantidadActual: 10 }]);
+  vi.mocked(apiActividades.getAll).mockResolvedValue([]);
+  vi.mocked(apiActividades.getAll).mockResolvedValue([]);
 
   vi.mocked(useInformacionPedido).mockReturnValue({
     laboratorioDisabled: false,

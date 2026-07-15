@@ -10,18 +10,32 @@ export class LaboratorioService {
     private laboratorioRepository: Repository<Laboratorio>,
   ) {}
 
-  private excludeKeys(obj: any, keys: string[]): any {
+  private excludeKeys<T, K extends keyof T>(obj: T, keys: K[]): Omit<T, K> {
     const result = { ...obj };
     keys.forEach((key) => delete result[key]);
     return result;
   }
 
-  async findAll(): Promise<Laboratorio[]> {
-    const labs = await this.laboratorioRepository.find({
-      relations: ['edificio'],
-      order: { nombre: 'ASC' },
-    });
-    return labs.map((l) => this.excludeKeys(l, ['edificioId']));
+  async findAll(query?: { page?: number; limit?: number }): Promise<{
+    data: Laboratorio[];
+    meta: { total: number; page: number; limit: number; totalPages: number };
+  }> {
+    const { page = 1, limit = 10 } = query || {};
+    const skip = (page - 1) * limit;
+
+    const [labs, total] = await this.laboratorioRepository
+      .createQueryBuilder('laboratorio')
+      .leftJoinAndSelect('laboratorio.edificio', 'edificio')
+      .skip(skip)
+      .take(limit)
+      .orderBy('laboratorio.nombre', 'ASC')
+      .getManyAndCount();
+
+    const data = labs.map((l) => this.excludeKeys(l, ['edificioId']));
+    return {
+      data,
+      meta: { total, page, limit, totalPages: Math.ceil(total / limit) },
+    };
   }
 
   async findOne(id: number): Promise<Laboratorio | null> {
@@ -53,20 +67,5 @@ export class LaboratorioService {
     if (result.affected === 0) {
       throw new NotFoundException(`Laboratorio con ID ${id} no encontrado`);
     }
-  }
-
-  async getDisponiblesPorCapacidad(
-    cantidadAlumnos: number,
-  ): Promise<Laboratorio[]> {
-    const cantidad = Number(cantidadAlumnos) || 0;
-    const labs = await this.laboratorioRepository
-      .createQueryBuilder('laboratorio')
-      .leftJoinAndSelect('laboratorio.edificio', 'edificio')
-      .where('laboratorio.capacidad >= :cantidad', { cantidad })
-      .andWhere('laboratorio.deletedAt IS NULL')
-      .orderBy('laboratorio.nombre', 'ASC')
-      .getMany();
-
-    return labs.map((l) => this.excludeKeys(l, ['edificioId']));
   }
 }

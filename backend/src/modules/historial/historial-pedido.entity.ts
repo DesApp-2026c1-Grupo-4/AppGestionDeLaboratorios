@@ -11,10 +11,14 @@ import { Pedido } from '../pedido/pedido.entity';
 
 export enum EventoPedido {
   CREACION = 'creacion',
-  CAMBIO_ESTADO = 'cambio_estado',
+  CAMBIO_ESTADO_PENDIENTE = 'cambio_estado_pendiente',
+  CAMBIO_ESTADO_EN_CURSO = 'cambio_estado_en_curso',
+  CAMBIO_ESTADO_ACEPTADO = 'cambio_estado_aceptado',
+  CAMBIO_ESTADO_RECHAZADO = 'cambio_estado_rechazado',
   CAMBIO_LABORATORIO = 'cambio_laboratorio',
   CAMBIO_RECURSOS = 'cambio_recursos',
   EDICION = 'edicion',
+  REPORTE_PROBLEMA = 'reporte_problema',
 }
 
 export enum EventoTarea {

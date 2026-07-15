@@ -7,6 +7,11 @@ vi.mock("@mui/icons-material", () => ({
   Warning: () => null,
   Build: () => null,
   Delete: () => null,
+  CloseOutlined: () => <span data-testid="close-outlined-icon" />,
+  DeleteOutlined: () => <span data-testid="delete-outlined-icon" />,
+  BuildOutlined: () => <span data-testid="build-outlined-icon" />,
+  WarningOutlined: () => <span data-testid="warning-outlined-icon" />,
+  EditOutlined: () => <span data-testid="edit-outlined-icon" />,
 }));
 
 const instanciaMock = { id: 7, recurso_id: 3, estado: "disponible" as const };
@@ -124,7 +129,7 @@ describe("EstadoEquipoDialog", () => {
     expect(onConfirmar).toHaveBeenCalledWith("mantenimiento", null);
   });
 
-  it("muestra botón 'Eliminar reporte' solo en edición", () => {
+  it("muestra botón 'Eliminar' solo en edición", () => {
     const { rerender } = render(
       <EstadoEquipoDialog
         open={true}
@@ -135,7 +140,7 @@ describe("EstadoEquipoDialog", () => {
         onEliminar={vi.fn()}
       />
     );
-    expect(screen.queryByText(/Eliminar reporte/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Eliminar/i)).not.toBeInTheDocument();
 
     rerender(
       <EstadoEquipoDialog
@@ -148,10 +153,10 @@ describe("EstadoEquipoDialog", () => {
         onEliminar={vi.fn()}
       />
     );
-    expect(screen.getByText(/Eliminar reporte/i)).toBeInTheDocument();
+    expect(screen.getByText(/Eliminar/i)).toBeInTheDocument();
   });
 
-  it("llama a onEliminar con historialEditando.id al hacer clic en Eliminar reporte", async () => {
+  it("llama a onEliminar con historialEditando.id al hacer clic en Eliminar", async () => {
     const user = userEvent.setup();
     const onEliminar = vi.fn();
     render(
@@ -165,11 +170,11 @@ describe("EstadoEquipoDialog", () => {
         onEliminar={onEliminar}
       />
     );
-    await user.click(screen.getByText(/Eliminar reporte/i));
+    await user.click(screen.getByText(/Eliminar/i));
     expect(onEliminar).toHaveBeenCalledWith(1);
   });
 
-  it("llama a onClose al hacer clic en Cancelar", async () => {
+  it("llama a onClose al hacer clic en el botón cerrar", async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
     render(
@@ -182,7 +187,8 @@ describe("EstadoEquipoDialog", () => {
         onEliminar={vi.fn()}
       />
     );
-    await user.click(screen.getByText(/Cancelar/i));
+    // Click the close button in the dialog title
+    await user.click(screen.getByTestId("close-outlined-icon"));
     expect(onClose).toHaveBeenCalledOnce();
   });
 });

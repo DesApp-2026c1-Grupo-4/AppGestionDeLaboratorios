@@ -49,4 +49,4 @@ async function initDatabase() {
   }
 }
 
-initDatabase();
+void initDatabase();

@@ -70,6 +70,7 @@ export interface PedidoDetalle {
   estado: string;
   docente: Docente;
   laboratorio: Laboratorio;
+  actividadRef?: Actividad;
   pedidoRecursos: RecursoResponse[];
   evaluaciones?: RegistroEvaluacion[];
 }
@@ -89,6 +90,7 @@ export interface RecursoItemForm {
   recursoId: number;
   nombre: string;
   cantidad: number;
+  unidad?: string;
 }
 
 // Para mostrar en las listas (mantener compatibilidad)
@@ -112,6 +114,7 @@ export interface PedidoCreacionPayload {
   comentarios?: string;
   docenteId: number;
   laboratorioId: number;
+  actividadId?: number;
   equipos: RecursoItemPayload[];
   materiales: RecursoItemPayload[];
   reactivos: RecursoItemPayload[];
@@ -194,6 +197,7 @@ export interface StockRecurso {
     sustanciaId: number;
     nombre: string;
     cantidadPorUnidad: number;
+    unidad?: string;
     stockActual: number;
   }[];
 }
@@ -243,6 +247,7 @@ export interface Tarea {
   pedidoId: number;
   descripcion: string;
   estado: "pendiente" | "completada";
+  tipo: "pre-clase" | "post-clase";
   creadoEn?: string;
   actualizadoEn?: string;
   recursoId?: number;
@@ -258,11 +263,12 @@ export interface ProgresoTareas {
 export interface CreateTareaPayload {
   pedidoId: number;
   descripcion: string;
+  tipo?: 'pre-clase' | 'post-clase';
 }
 
 export interface CreateTareaBatchPayload {
   pedidoId: number;
-  tareas: Array<{ descripcion: string; recursoId?: number }>;
+  tareas: Array<{ descripcion: string; recursoId?: number; tipo?: 'pre-clase' | 'post-clase' }>;
 }
 
 export interface ReactivoSustancia {
@@ -281,6 +287,7 @@ export interface ReactivoSustancia {
 export interface UpdateTareaPayload {
   descripcion?: string;
   estado?: "pendiente" | "completada";
+  tipo?: 'pre-clase' | 'post-clase';
 }
 
 export type FiltroTarea = "todas" | "pendientes" | "completadas";
@@ -290,12 +297,17 @@ export type FiltroTarea = "todas" | "pendientes" | "completadas";
 export type TipoCambio =
   | "creacion"
   | "cambio_estado"
+  | "cambio_estado_pendiente"
+  | "cambio_estado_en_curso"
+  | "cambio_estado_aceptado"
+  | "cambio_estado_rechazado"
   | "cambio_laboratorio"
   | "cambio_recursos"
   | "edicion"
   | "creacion_tarea"
   | "cambio_estado_tarea"
-  | "eliminacion_tarea";
+  | "eliminacion_tarea"
+  | "reporte_problema";
 
 export interface HistorialPedido {
   id: number;
@@ -375,13 +387,15 @@ export interface ReservaPorPedido {
   }>;
 }
 
+export interface AgendaItem {
+  id: number;
+  actividad: string;
+  jornada: string;
+  laboratorio: string;
+}
+
 export interface AgendaResponse {
-  [fecha: string]: Array<{
-    id: number;
-    actividad: string;
-    jornada: string;
-    laboratorio: string;
-  }>;
+  agenda: Record<string, AgendaItem[]>;
 }
 
 export interface OcupacionJornadaResponse {
@@ -468,6 +482,7 @@ export interface EquipoDetallado {
   estado: string;
   esMovible: boolean;
   usosRestantes: number;
+  comentario?: string | null;
   recurso: {
     id: number;
     nombre: string;
@@ -594,8 +609,11 @@ export interface PedidoResponse {
   justificacion?: string;
   docente: Docente;
   laboratorio: Laboratorio;
+  actividadRef?: Actividad;
   pedidoRecursos: RecursoResponse[];
+  personalMantenimientoId?: number;
   personalMantenimiento?: PersonalMantenimiento;
+  docenteEmail?: string | null;
 }
 
 export interface PedidosResponse {
@@ -606,4 +624,99 @@ export interface PedidosResponse {
     limit: number;
     totalPages: number;
   };
+}
+
+// --- Actividades ---
+
+export interface ActividadRecurso {
+  id: number;
+  actividadId: number;
+  recursoId: number;
+  tipoId: number;
+  cantidad: number;
+}
+
+export interface Actividad {
+  id: number;
+  nombre: string;
+  descripcion?: string;
+  laboratorioId?: number;
+  laboratorio?: { id: number; nombre: string };
+  recursos: ActividadRecurso[];
+}
+
+
+export interface ActividadRecursoPayload {
+  recursoId: number;
+  tipoId: number;
+  cantidad: number;
+}
+
+export interface RecursosPorEdificio {
+  equipos: Recurso[];
+  materiales: Recurso[];
+  reactivos: Recurso[];
+}
+
+export interface CreateActividadPayload {
+  nombre: string;
+  descripcion?: string | null;
+  laboratorioId: number;
+  recursos: ActividadRecursoPayload[];
+}
+
+export interface UpdateActividadPayload {
+  nombre?: string;
+  descripcion?: string | null;
+  laboratorioId: number;
+  recursos?: ActividadRecursoPayload[];
+}
+
+  // --- Administrar Usuarios ---
+
+export interface UsuarioAdmin {
+  id: number;
+  nombre: string;
+  apellido: string;
+  email: string;
+  rol: string;
+  activo: boolean;
+  creadoEn: string;
+}
+
+export interface CreateUsuarioPayload {
+  nombre: string;
+  apellido: string;
+  email: string;
+  password: string;
+  rol: string;
+}
+
+// --- Paginated Responses ---
+
+export interface PaginationMeta {
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+export interface PaginatedRecursoResponse {
+  data: Recurso[];
+  meta: PaginationMeta;
+}
+
+export interface PaginatedEquipoResponse {
+  data: Equipo[];
+  meta: PaginationMeta;
+}
+
+export interface PaginatedLaboratorioResponse {
+  data: Laboratorio[];
+  meta: PaginationMeta;
+}
+
+export interface PaginatedEdificioResponse {
+  data: Edificio[];
+  meta: PaginationMeta;
 }

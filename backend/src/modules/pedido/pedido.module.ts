@@ -14,13 +14,15 @@ import { Docente } from '../docente/docente.entity';
 import { Laboratorio } from '../laboratorio/laboratorio.entity';
 import { ReactivoSustancia } from '../reactivo-sustancia/reactivo-sustancia.entity';
 import { PersonalMantenimiento } from '../personal-mantenimiento/personal-mantenimiento.entity';
+import { Usuario } from '../usuario/usuario.entity';
 import { Stock } from '../stock/stock.entity';
 import { StockModule } from '../stock/stock.module';
 import { HistorialModule } from '../historial/historial.module';
-import { HistorialService } from '../historial/historial.service';
 import { ReservaModule } from '../reserva/reserva.module';
-import { ReservaService } from '../reserva/reserva.service';
 import { TareaModule } from '../tarea/tarea.module';
+import { ActividadModule } from '../actividad/actividad.module';
+import { ReservaEquipo } from '../reserva/entities/reserva-equipo.entity';
+import { EquipoModule } from '../equipo/equipo.module';
 import { PedidoService } from './pedido.service';
 import { PedidoController } from './pedido.controller';
 import { ValidateForeignKeyMiddleware } from '../../common/middlewares/validate-foreign-key.middleware';
@@ -30,7 +32,7 @@ import { ValidateTransicionEstadoMiddleware } from './pedido.middlewares';
 import { ValidateRecursosMiddleware } from './pedido.middlewares';
 
 @Injectable()
-export class PedidoDocenteIdMiddleware extends ValidateForeignKeyMiddleware {
+export class PedidoDocenteIdMiddleware extends ValidateForeignKeyMiddleware<Docente> {
   constructor(
     @InjectRepository(Docente) docenteRepository: Repository<Docente>,
   ) {
@@ -39,7 +41,7 @@ export class PedidoDocenteIdMiddleware extends ValidateForeignKeyMiddleware {
 }
 
 @Injectable()
-export class PedidoLaboratorioIdMiddleware extends ValidateForeignKeyMiddleware {
+export class PedidoLaboratorioIdMiddleware extends ValidateForeignKeyMiddleware<Laboratorio> {
   constructor(
     @InjectRepository(Laboratorio)
     laboratorioRepository: Repository<Laboratorio>,
@@ -58,10 +60,14 @@ export class PedidoLaboratorioIdMiddleware extends ValidateForeignKeyMiddleware 
     TypeOrmModule.forFeature([PersonalMantenimiento]),
     TypeOrmModule.forFeature([ReactivoSustancia]),
     TypeOrmModule.forFeature([Stock]),
+    TypeOrmModule.forFeature([Usuario]),
+    TypeOrmModule.forFeature([ReservaEquipo]),
     StockModule,
     forwardRef(() => HistorialModule),
     forwardRef(() => ReservaModule),
     forwardRef(() => TareaModule),
+    ActividadModule,
+    forwardRef(() => EquipoModule),
   ],
   providers: [
     PedidoService,

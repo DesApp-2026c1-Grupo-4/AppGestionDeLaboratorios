@@ -9,7 +9,6 @@ import {
   Query,
   HttpCode,
   HttpStatus,
-  BadRequestException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -18,17 +17,17 @@ import {
   ApiParam,
   ApiBody,
   ApiQuery,
+  ApiBearerAuth,
 } from '@nestjs/swagger';
 import { StockService } from './stock.service';
 import {
   CreateMovimientoStockDto,
   UpdateMovimientoStockDto,
-  EstadisticasRecursoDto,
-  EstadisticasRecursoEdificioDto,
 } from './dto/stock.dto';
 import { TipoMovimiento } from './movimiento-stock.entity';
 
 @ApiTags('Stock')
+@ApiBearerAuth('JWT-auth')
 @Controller('stock')
 export class StockController {
   constructor(private readonly stockService: StockService) {}
@@ -55,6 +54,10 @@ export class StockController {
         },
       ],
     },
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
   })
   findAll() {
     return this.stockService.getStockWithRelations();
@@ -88,6 +91,10 @@ export class StockController {
       },
     },
   })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
+  })
   getAgrupadosPorTipo() {
     return this.stockService.getAgrupadosPorTipo();
   }
@@ -108,7 +115,14 @@ export class StockController {
     },
   })
   @ApiResponse({ status: 201, description: 'Movimiento registrado' })
-  @ApiResponse({ status: 400, description: 'Datos inválidos' })
+  @ApiResponse({
+    status: 400,
+    description: 'Datos inválidos',
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
+  })
   @ApiResponse({ status: 404, description: 'Recurso no encontrado' })
   createMovimiento(@Body() createDto: CreateMovimientoStockDto) {
     return this.stockService.createMovimiento(createDto);
@@ -128,6 +142,10 @@ export class StockController {
     },
   })
   @ApiResponse({ status: 200, description: 'Movimiento actualizado' })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
+  })
   @ApiResponse({ status: 404, description: 'Movimiento no encontrado' })
   updateMovimiento(
     @Param('id') id: string,
@@ -143,6 +161,10 @@ export class StockController {
   })
   @ApiParam({ name: 'id', description: 'ID del movimiento', type: Number })
   @ApiResponse({ status: 200, description: 'Movimiento eliminado' })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
+  })
   @ApiResponse({ status: 404, description: 'Movimiento no encontrado' })
   deleteMovimiento(@Param('id') id: string) {
     return this.stockService.deleteMovimiento(+id);
@@ -165,41 +187,15 @@ export class StockController {
     description: 'Filtrar por tipo de movimiento',
   })
   @ApiResponse({ status: 200, description: 'Movimientos del pedido' })
+  @ApiResponse({
+    status: 401,
+    description: 'No autorizado - Token JWT inválido o expirado',
+  })
   getMovimientosByPedido(
     @Query('pedidoId') pedidoId: string,
     @Query('tipo') tipo?: string,
   ) {
     return this.stockService.getMovimientosByPedido(+pedidoId, tipo);
-  }
-
-  @Get('movimientos/estadisticas/tipos')
-  @ApiOperation({
-    summary: 'Obtener suma total de cantidad por tipo de movimiento',
-  })
-  @ApiQuery({
-    name: 'edificioId',
-    required: false,
-    type: Number,
-    description: 'Filtrar por edificio',
-  })
-  @ApiResponse({
-    status: 200,
-    description: 'Totales por tipo',
-    schema: {
-      type: 'object',
-      example: {
-        ingreso: 1500,
-        en_uso: 340,
-        desecho: 120,
-        rotura: 15,
-        expirado: 8,
-      },
-    },
-  })
-  getEstadisticasPorTipo(@Query('edificioId') edificioId?: string) {
-    return this.stockService.getEstadisticasPorTipo(
-      edificioId ? +edificioId : undefined,
-    );
   }
 
   @Get('movimientos/estadisticas/recursos')
@@ -245,57 +241,6 @@ export class StockController {
       tipo,
       edificioId ? +edificioId : undefined,
     );
-  }
-
-  @Get('movimientos/estadisticas/recursos-edificio')
-  @ApiOperation({
-    summary:
-      'Obtener estadísticas de movimientos agrupadas por recurso y edificio',
-  })
-  @ApiQuery({
-    name: 'tipo',
-    required: false,
-    enum: Object.values(TipoMovimiento),
-    description: 'Filtrar por tipo de movimiento',
-  })
-  @ApiQuery({
-    name: 'edificioId',
-    required: false,
-    type: Number,
-    description: 'Filtrar por edificio',
-  })
-  @ApiResponse({
-    status: 200,
-    description: 'Estadísticas por recurso y edificio',
-    type: [EstadisticasRecursoEdificioDto],
-  })
-  getEstadisticasPorRecursoEdificio(
-    @Query('tipo') tipo?: string,
-    @Query('edificioId') edificioId?: string,
-  ) {
-    return this.stockService.getEstadisticasPorRecursoEdificio(
-      tipo,
-      edificioId ? +edificioId : undefined,
-    );
-  }
-
-  @Get('tipo/:tipo')
-  @ApiOperation({ summary: 'Obtener stock por tipo (material o reactivo)' })
-  @ApiParam({
-    name: 'tipo',
-    description: 'Tipo de recurso: material o reactivo',
-    enum: ['material', 'reactivo'],
-  })
-  @ApiResponse({ status: 200, description: 'Lista de stock por tipo' })
-  @ApiResponse({ status: 400, description: 'Tipo inválido' })
-  findByTipo(@Param('tipo') tipo: string) {
-    const tiposValidos = ['material', 'reactivo'];
-    if (!tiposValidos.includes(tipo.toLowerCase())) {
-      throw new BadRequestException(
-        'Tipo inválido. Debe ser "material" o "reactivo"',
-      );
-    }
-    return this.stockService.findByTipo(tipo);
   }
 
   @Get(':recursoId')

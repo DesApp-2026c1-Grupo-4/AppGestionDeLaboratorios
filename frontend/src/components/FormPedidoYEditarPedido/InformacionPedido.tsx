@@ -1,4 +1,5 @@
 import {
+  Alert,
   Box,
   Stack,
   TextField,
@@ -7,18 +8,23 @@ import {
   InputLabel,
   Select,
   MenuItem,
+  RadioGroup,
+  Radio,
+  FormControlLabel,
+  FormLabel,
+  Typography,
 } from "@mui/material";
+import { InfoOutlined } from "@mui/icons-material";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { AdapterDateFns } from "@mui/x-date-pickers/AdapterDateFns";
 import { format, parse } from "date-fns";
 import { es } from "date-fns/locale";
-import { Controller, type Control, type FieldErrors } from "react-hook-form";
+import { Controller, useWatch, type Control, type FieldErrors } from "react-hook-form";
 import { getCurrentUser } from "../../utils/auth";
-import { type Docente } from "../../types";
+import { type Docente, type Actividad } from "../../types";
 import { type FormPedidoFormValues } from "../../pages/FormPedido/formPedidoConfig";
-import { jornadas } from "../../types";
-import { getJornadaHorarioLabel } from "../../utils/jornadaHorario";
+import { getJornadaHorarioLabel, getJornadasDisponibles } from "../../utils/jornadaHorario";
 
 interface InformacionPedidoProps {
   control: Control<FormPedidoFormValues>;
@@ -30,6 +36,11 @@ interface InformacionPedidoProps {
   laboratorioDisabled?: boolean;
   laboratorioDisabledMessage?: string;
   laboratorioError?: string;
+  modoActividad?: "desde_cero" | "predefinida";
+  onModoActividadChange?: (val: "desde_cero" | "predefinida") => void;
+  actividades?: Actividad[];
+  selectedActividadId?: number;
+  onActividadChange?: (id: number) => void;
 }
 
 export function InformacionPedido({
@@ -40,12 +51,34 @@ export function InformacionPedido({
   modo,
   nombreDocente,
   laboratorioDisabled = false,
-  laboratorioDisabledMessage
+  laboratorioDisabledMessage,
+  modoActividad = "desde_cero",
+  onModoActividadChange,
+  actividades = [],
+  selectedActividadId = 0,
+  onActividadChange,
 }: InformacionPedidoProps) {
   const currentUser = getCurrentUser();
+  const watchedLaboratorioId = useWatch({ control, name: "laboratorioId" });
+  const watchedFecha = useWatch({ control, name: "fecha" });
+  const watchedJornada = useWatch({ control, name: "jornada" });
+  const actividadPredefinidaDisabled = !watchedFecha || !watchedJornada;
+  const jornadasDisponibles = getJornadasDisponibles(watchedFecha);
   return (
     <LocalizationProvider dateAdapter={AdapterDateFns} adapterLocale={es}>
-      <Box sx={{ mb: 4 }}>
+      <Box sx={{ mb: 4,
+          '& .MuiOutlinedInput-root fieldset, & .MuiPickersInput-root fieldset': { borderColor: 'grey.300' },
+          '& .MuiOutlinedInput-root:hover fieldset, & .MuiPickersInput-root:hover fieldset': { borderColor: 'grey.400' },
+          '& .MuiOutlinedInput-root.Mui-focused fieldset, & .MuiPickersInput-root.Mui-focused fieldset': { borderColor: 'primary.main' },
+          '& .MuiOutlinedInput-root.Mui-disabled fieldset, & .MuiPickersInput-root.Mui-disabled fieldset': { borderColor: 'grey.200' },
+          '& .MuiOutlinedInput-root.Mui-disabled .MuiOutlinedInput-input, & .MuiPickersInput-root.Mui-disabled .MuiPickersInput-input': { color: 'grey.400' },
+          '& .MuiInputLabel-root': { color: 'grey.400' },
+          '& .MuiInputLabel-root.Mui-focused': { color: 'primary.main' },
+          '& .MuiInputLabel-root.Mui-disabled': { color: 'grey.200' },
+          '& .MuiOutlinedInput-input, & .MuiInputBase-input, & .MuiPickersInput-input': { color: 'grey.700' },
+          '& .MuiSelect-icon': { color: 'grey.600' },
+          '& .MuiSelect-icon.Mui-disabled': { color: 'grey.300' },
+        }}>
         <Stack spacing={3}>
           <Box sx={{ display: "flex", gap: 3, flexDirection: { xs: "column", sm: "row" } }}>
             <Controller
@@ -78,7 +111,15 @@ export function InformacionPedido({
                       field.onChange("");
                     }
                   }}
-                  shouldDisableDate={(date) => date?.getDay() === 0}
+                  shouldDisableDate={(date) => {
+                    if (!date) return false;
+                    if (date.getDay() === 0) return true;
+                    const hoy = new Date();
+                    const hoyDate = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
+                    const dateDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+                    if (dateDate.getTime() === hoyDate.getTime() && hoy.getHours() >= 18) return true;
+                    return false;
+                  }}
                   slotProps={{
                     textField: {
                       fullWidth: true,
@@ -104,7 +145,7 @@ export function InformacionPedido({
                   label="Jornada"
                   value={field.value || ""}
                 >
-                  {jornadas.map((j) => (
+                  {jornadasDisponibles.map((j) => (
                     <MenuItem key={j} value={j}>{getJornadaHorarioLabel(j)}</MenuItem>
                   ))}
                 </Select>
@@ -152,24 +193,63 @@ export function InformacionPedido({
           )
         )}
 
-        <Controller
-          name="actividad"
-          control={control}
-          rules={{
-            required: "La actividad es obligatoria",
-            validate: (value) => value.replace(/\s/g, "").length >= 3 || "La actividad debe tener al menos 3 caracteres",
-          }}
-          render={({ field }) => (
-            <TextField
-              {...field}
-              fullWidth
+        {modo === "crear" && (
+          <FormControl component="fieldset">
+            <FormLabel component="legend" sx={{ fontWeight: 600, mb: 1, color: 'primary.main' }}>
+              Modo de creación
+            </FormLabel>
+            <RadioGroup
+              row
+              value={modoActividad}
+              onChange={(e) => onModoActividadChange?.(e.target.value as "desde_cero" | "predefinida")}
+              sx={{ '& .MuiFormControlLabel-label': { fontWeight: 500, color: 'grey.600' } }}
+            >
+              <FormControlLabel value="desde_cero" control={<Radio size="small" sx={{ '&.Mui-checked': { color: 'primary.main' } }} />} label="Actividad nueva" />
+              <FormControlLabel value="predefinida" control={<Radio size="small" sx={{ '&.Mui-checked': { color: 'primary.main' } }} />} label="Actividad Predefinida" />
+            </RadioGroup>
+          </FormControl>
+        )}
+
+        {modo === "crear" && modoActividad === "predefinida" ? (
+          <FormControl fullWidth>
+            <InputLabel>Actividad</InputLabel>
+            <Select
+              value={selectedActividadId || ""}
+              onChange={(e) => onActividadChange?.(e.target.value as number)}
               label="Actividad"
-              error={!!errors.actividad}
-              helperText={errors.actividad?.message as string}
-              placeholder="Ej: Práctica de química orgánica"
-            />
-          )}
-        />
+              disabled={actividadPredefinidaDisabled}
+            >
+              <MenuItem value={0} disabled sx={{ color: 'grey.400' }}>Seleccionar actividad...</MenuItem>
+              {actividades.map((a) => (
+                <MenuItem key={a.id} value={a.id}>{a.nombre}</MenuItem>
+              ))}
+            </Select>
+            {actividadPredefinidaDisabled && (
+              <Alert severity="info" icon={<InfoOutlined fontSize="small" />} sx={{ width: 'fit-content', mt: 0.5, py: 0, px: 0.75, '& .MuiAlert-message': { py: 0, px: 0 }, '& .MuiAlert-icon': { py: 0, mr: 0.5 } }}>
+                <Typography variant="caption">Seleccione fecha y jornada primero</Typography>
+              </Alert>
+            )}
+          </FormControl>
+        ) : (
+          <Controller
+            name="actividad"
+            control={control}
+            rules={{
+              required: "La actividad es obligatoria",
+              validate: (value) => value.replace(/\s/g, "").length >= 3 || "La actividad debe tener al menos 3 caracteres",
+            }}
+            render={({ field }) => (
+              <TextField
+                {...field}
+                fullWidth
+                label="Actividad"
+                error={!!errors.actividad}
+                helperText={errors.actividad?.message as string}
+                placeholder="Ej: Práctica de química orgánica"
+              />
+            )}
+          />
+        )}
 
         <Box sx={{ display: "flex", gap: 3, flexDirection: { xs: "column", sm: "row" } }}>
           <Controller
@@ -190,11 +270,20 @@ export function InformacionPedido({
                   disabled={laboratorioDisabled}
                 >
                   {laboratorios.map((lab) => (
-                    <MenuItem key={lab.id} value={lab.id}>{lab.nombre}</MenuItem>
+                    <MenuItem key={lab.id} value={lab.id}>
+                      <Box>
+                        <Typography variant="body2">{lab.nombre}</Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          Capacidad: {lab.capacidad} alumnos
+                        </Typography>
+                      </Box>
+                    </MenuItem>
                   ))}
                 </Select>
                 {laboratorioDisabled && laboratorioDisabledMessage && (
-                  <FormHelperText>{laboratorioDisabledMessage}</FormHelperText>
+                  <Alert severity="info" icon={<InfoOutlined fontSize="small" />} sx={{ width: 'fit-content', mt: 0.5, py: 0, px: 0.75, '& .MuiAlert-message': { py: 0, px: 0 }, '& .MuiAlert-icon': { py: 0, mr: 0.5 } }}>
+                    <Typography variant="caption">{laboratorioDisabledMessage}</Typography>
+                  </Alert>
                 )}
                 {errors.laboratorioId && <FormHelperText>{errors.laboratorioId.message as string}</FormHelperText>}
               </FormControl>
@@ -206,7 +295,14 @@ export function InformacionPedido({
             control={control}
             rules={{
               required: "La cantidad de alumnos es obligatoria",
-              validate: (value) => (value && Number(value) >= 1) || "La cantidad debe ser al menos 1",
+              validate: (value) => {
+                if (!value || Number(value) < 1) return "La cantidad debe ser al menos 1";
+                const lab = laboratorios.find(l => l.id === watchedLaboratorioId);
+                if (lab && Number(value) > lab.capacidad) {
+                  return `La cantidad de alumnos (${value}) supera la capacidad del laboratorio (${lab.capacidad})`;
+                }
+                return true;
+              },
             }}
             render={({ field }) => (
               <TextField

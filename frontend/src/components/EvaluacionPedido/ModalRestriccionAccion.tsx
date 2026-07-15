@@ -29,7 +29,7 @@ export function ModalRestriccionAccion({ open, mensaje, lastActiveRef, onClose }
         <DialogContentText>{mensaje}</DialogContentText>
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose} variant="contained">
+        <Button onClick={onClose} variant="outlined" sx={{ bgcolor: 'white', borderColor: 'grey.300', textTransform: 'none', fontWeight: 700 }}>
           Aceptar
         </Button>
       </DialogActions>

@@ -1,4 +1,4 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty } from '@nestjs/swagger';
 import {
   IsString,
   IsNumber,
@@ -13,8 +13,6 @@ import {
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { EstadoPedido } from '../pedido.entity';
-import { IsMultiploDe025 } from '../../../common/validators/is-multiplo-de-025.validator';
-
 export class RecursoPedidoDto {
   @ApiProperty({ description: 'ID del recurso', example: 1 })
   @IsNumber()
@@ -54,7 +52,6 @@ export class RecursoReactivoDto {
 
   @ApiProperty({ description: 'Cantidad solicitada', example: 0.75 })
   @Min(0.01)
-  @IsMultiploDe025()
   cantidad!: number;
 }
 
@@ -103,6 +100,14 @@ export class CreatePedidoDto {
   @IsOptional()
   @IsNumber()
   laboratorioId?: number;
+
+  @ApiProperty({
+    description: 'ID de la actividad predefinida (opcional)',
+    required: false,
+  })
+  @IsOptional()
+  @IsNumber()
+  actividadId?: number;
 
   @ApiProperty({
     description: 'Lista de equipos solicitados',
@@ -179,6 +184,14 @@ export class UpdatePedidoDto {
   @IsOptional()
   @IsNumber()
   laboratorioId?: number;
+
+  @ApiProperty({
+    description: 'ID de la actividad predefinida (opcional)',
+    required: false,
+  })
+  @IsOptional()
+  @IsNumber()
+  actividadId?: number;
 
   @ApiProperty({ description: 'Lista de equipos', required: false })
   @IsOptional()
@@ -262,32 +275,6 @@ export class QueryPedidoDto {
   personalMantenimientoId?: number;
 }
 
-export class CantidadPedidosQueryDto {
-  @ApiProperty({
-    description: 'Fecha en formato YYYY-MM-DD',
-    example: '2026-05-15',
-  })
-  @IsDateString()
-  fecha!: string;
-
-  @ApiProperty({
-    description: 'Jornada: Mañana, Tarde o Noche',
-    example: 'Mañana',
-  })
-  @IsString()
-  jornada!: string;
-
-  @ApiProperty({
-    description: 'ID del personal de mantenimiento',
-    required: false,
-    example: 2,
-  })
-  @IsOptional()
-  @IsNumber()
-  @Type(() => Number)
-  personalMantenimientoId?: number;
-}
-
 export class UpdateEstadoPedidoDto {
   @ApiProperty({
     description: 'Nuevo estado del pedido',
@@ -304,15 +291,24 @@ export class UpdateLaboratorioEvaluacionDto {
   laboratorioId!: number;
 }
 
+export class AgregarRecursoEvaluacionDto {
+  @ApiProperty({ description: 'ID del recurso a agregar', example: 1 })
+  @IsNumber()
+  recursoId!: number;
+
+  @ApiProperty({ description: 'Cantidad solicitada', example: 5 })
+  @IsNumber()
+  @Min(0.01)
+  cantidad!: number;
+}
+
 export class UpdateCantidadRecursoDto {
   @ApiProperty({
-    description:
-      'Nueva cantidad (debe ser mayor a 0 y múltiplo de 0.25 para reactivos)',
+    description: 'Nueva cantidad (debe ser mayor a 0)',
     example: 5,
   })
   @IsNumber()
   @IsPositive({ message: 'La cantidad debe ser un número positivo' })
-  @IsMultiploDe025()
   cantidad!: number;
 }
 

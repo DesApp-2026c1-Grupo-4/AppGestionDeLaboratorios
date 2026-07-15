@@ -10,8 +10,25 @@ export class EdificioService {
     private edificioRepository: Repository<Edificio>,
   ) {}
 
-  async findAll(): Promise<Edificio[]> {
-    return this.edificioRepository.find({ relations: ['laboratorios'] });
+  async findAll(query?: { page?: number; limit?: number }): Promise<{
+    data: Edificio[];
+    meta: { total: number; page: number; limit: number; totalPages: number };
+  }> {
+    const { page = 1, limit = 10 } = query || {};
+    const skip = (page - 1) * limit;
+
+    const [edificios, total] = await this.edificioRepository
+      .createQueryBuilder('edificio')
+      .leftJoinAndSelect('edificio.laboratorios', 'laboratorios')
+      .skip(skip)
+      .take(limit)
+      .orderBy('edificio.nombre', 'ASC')
+      .getManyAndCount();
+
+    return {
+      data: edificios,
+      meta: { total, page, limit, totalPages: Math.ceil(total / limit) },
+    };
   }
 
   async findOne(id: number): Promise<Edificio | null> {

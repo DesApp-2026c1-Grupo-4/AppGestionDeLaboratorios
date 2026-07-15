@@ -1,15 +1,16 @@
 import {
   Box,
   Button,
+  Checkbox,
   Chip,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
   Divider,
   IconButton,
-  InputAdornment,
   LinearProgress,
   Link,
-  List,
-  ListItem,
-  ListItemText,
   Paper,
   Stack,
   TextField,
@@ -21,15 +22,16 @@ import {
   alpha,
 } from "@mui/material";
 import {
-  ArrowBack,
-  CheckCircle,
+  ArrowBackOutlined,
+  BuildOutlined,
   CheckCircleOutlined,
   RadioButtonUnchecked,
-  AssignmentTurnedIn,
-  FilterList,
+  AssignmentTurnedInOutlined,
+  FilterListOutlined,
   ScienceOutlined,
-  Search,
   SaveOutlined,
+  WarningAmberOutlined,
+  PrecisionManufacturingOutlined,
 } from "@mui/icons-material";
 import { useState, useMemo, useEffect, useCallback } from "react";
 import { useNavigate, useParams } from "react-router";
@@ -39,8 +41,8 @@ import { useSnackbar } from "../hooks/useSnackbar";
 import { DetallesGenerales } from "../components/DetallesGenerales";
 import { TareaItem } from "../components/TareaItem";
 import { formatearCantidad } from "../utils/formatearCantidad";
-import { apiPedidos, apiTareas, apiReactivosSustancias, type PedidoResponse } from "../services/api";
-import { type Tarea, type FiltroTarea, type ReactivoSustancia } from "../types";
+import { apiPedidos, apiPersonalMantenimiento, apiTareas, apiReactivosSustancias, apiReservas, type PedidoResponse, type PersonalMantenimiento, type ReservaPorPedido } from "../services/api";
+import { type Tarea, type ReactivoSustancia } from "../types";
 
 // ─── Config visual de estados del pedido ─────────────────────────────────────
 
@@ -58,6 +60,7 @@ export function TareasPedido() {
   const navigate = useNavigate();
   const currentUser = getCurrentUser();
   const esGestor = currentUser?.role === "Gestor";
+  const esMantenimiento = currentUser?.role === "Mantenimiento";
   const tareasVolverUrl = currentUser?.role === "Docente"
     ? "/docente/mis-pedidos"
     : currentUser?.role === "Mantenimiento"
@@ -70,9 +73,15 @@ export function TareasPedido() {
   const [tareas, setTareas] = useState<Tarea[]>([]);
   const [localEstados, setLocalEstados] = useState<Record<number, 'pendiente' | 'completada'>>({});
   const [sustanciasPorTarea, setSustanciasPorTarea] = useState<Record<number, { nombre: string; cantidad: number; unidad: string }[]>>({});
-  const [filtro, setFiltro] = useState<FiltroTarea>("todas");
-  const [busqueda, setBusqueda] = useState("");
-  const [guardado, setGuardado] = useState(false);
+  const [equiposPorTarea, setEquiposPorTarea] = useState<Record<number, { equipoId: number; nombre: string }[]>>({});
+
+  const [guardado, setGuardado] = useState<Record<string, boolean>>({});
+  const [tareaExpandida, setTareaExpandida] = useState<Record<number, boolean>>({});
+  const [tipoActivo, setTipoActivo] = useState<"pre-clase" | "post-clase">("pre-clase");
+  const [personalMantenimientoList, setPersonalMantenimientoList] = useState<PersonalMantenimiento[]>([]);
+  const [reportModalOpen, setReportModalOpen] = useState(false);
+  const [descripcionReporte, setDescripcionReporte] = useState("");
+  const [reportando, setReportando] = useState(false);
   const { mostrarSnackbar } = useSnackbar();
 
   const tareasConEstados = useMemo(() =>
@@ -83,24 +92,28 @@ export function TareasPedido() {
     [tareas, localEstados]
   );
 
-  const totalTareas = tareasConEstados.length;
-  const completadas = tareasConEstados.filter(t => t.estado === 'completada').length;
-  const pendientes = totalTareas - completadas;
+  const tareasDelTipoActivo = useMemo(() =>
+    tareasConEstados.filter(t => t.tipo === tipoActivo),
+    [tareasConEstados, tipoActivo]
+  );
+
+  const tareasPreClase = useMemo(() =>
+    tareas.filter(t => t.tipo === "pre-clase"),
+    [tareas]
+  );
+
+  const totalTareas = tareasDelTipoActivo.length;
+  const completadas = tareasDelTipoActivo.filter(t => t.estado === 'completada').length;
   const todasCompletadas = totalTareas > 0 && completadas === totalTareas;
   const progresoPorc = totalTareas > 0 ? Math.round((completadas / totalTareas) * 100) : 0;
 
-  // ── Lista filtrada (useMemo siempre llamado) ──────────────────────────────
-  const tareasFiltradas = useMemo(() => {
-    let lista = [...tareasConEstados];
-    if (filtro === "pendientes")  lista = lista.filter((t) => t.estado === "pendiente");
-    if (filtro === "completadas") lista = lista.filter((t) => t.estado === "completada");
-    if (busqueda.trim()) {
-      const q = busqueda.toLowerCase();
-      lista = lista.filter((t) => t.descripcion.toLowerCase().includes(q));
-    }
-    lista.sort((a, b) => (a.id ?? 0) - (b.id ?? 0));
-    return lista;
-  }, [tareasConEstados, filtro, busqueda]);
+  const todasPreClaseCompletadas = tareasPreClase.length > 0 && tareasPreClase.every(t => t.estado === "completada");
+
+  // ── Lista ordenada ──────────────────────────────────────────────
+  const tareasFiltradas = useMemo(() =>
+    [...tareasDelTipoActivo].sort((a, b) => (a.id ?? 0) - (b.id ?? 0)),
+    [tareasDelTipoActivo]
+  );
 
   const cargarSustancias = async (tareasList: Tarea[], pedidoData: PedidoResponse) => {
     const map: Record<number, { nombre: string; cantidad: number; unidad: string }[]> = {};
@@ -123,6 +136,21 @@ export function TareasPedido() {
     setSustanciasPorTarea(map);
   };
 
+  const cargarEquipos = async (tareasList: Tarea[], reservas: ReservaPorPedido | null) => {
+    if (!reservas?.equipos || reservas.equipos.length === 0) return;
+    const map: Record<number, { equipoId: number; nombre: string }[]> = {};
+    for (const t of tareasList) {
+      if (!t.recursoId) continue;
+      const matches = reservas.equipos.filter((r: { equipo: { recurso: { id: number } } }) => r.equipo.recurso.id === t.recursoId);
+      if (matches.length === 0) continue;
+      map[t.id] = matches.map((r: { equipoId: number; equipo: { recurso: { nombre: string } } }) => ({
+        equipoId: r.equipoId,
+        nombre: r.equipo.recurso.nombre,
+      }));
+    }
+    setEquiposPorTarea(map);
+  };
+
   // ── Carga de datos desde la API ───────────────────────────────────────────
   useEffect(() => {
     const fetchData = async () => {
@@ -132,6 +160,11 @@ export function TareasPedido() {
         setPedido(pedidoData);
 
         const tareasData = await apiTareas.getByPedido(Number(id));
+
+        const [reservasData] = await Promise.all([
+          apiReservas.getByPedido(Number(id)),
+        ]);
+        await cargarEquipos(tareasData, reservasData);
 
         const recursosReactivos = pedidoData.pedidoRecursos.filter(
           (item) =>
@@ -153,9 +186,9 @@ export function TareasPedido() {
         } else {
           setTareas(tareasData);
           await cargarSustancias(tareasData, pedidoData);
-          if (tareasData.length > 0 && tareasData.every(t => t.estado === "completada")) {
-            setGuardado(true);
-          }
+          const preClaseCompletadas = tareasData.filter(t => t.tipo === "pre-clase").every(t => t.estado === "completada");
+          const postClaseCompletadas = tareasData.filter(t => t.tipo === "post-clase").every(t => t.estado === "completada");
+          setGuardado({ "pre-clase": preClaseCompletadas, "post-clase": postClaseCompletadas });
         }
       } catch (err) {
         setError("Error al cargar los datos");
@@ -168,19 +201,35 @@ export function TareasPedido() {
     if (id) fetchData();
   }, [id]);
 
+  useEffect(() => {
+    const fetchPersonalMantenimiento = async () => {
+      try {
+        const list = await apiPersonalMantenimiento.getAll();
+        setPersonalMantenimientoList(list);
+      } catch (err) {
+        console.error("Error al cargar personal de mantenimiento:", err);
+      }
+    };
+
+    if (esGestor) {
+      fetchPersonalMantenimiento();
+    }
+  }, [esGestor]);
+
   const guardarCambios = useCallback(async () => {
-    const todasCompletadas = tareas.every(t => {
+    const tareasTipo = tareasConEstados.filter(t => t.tipo === tipoActivo);
+    const todasCompletadasLocal = tareasTipo.every(t => {
       const estado = localEstados[t.id] ?? t.estado;
       return estado === "completada";
     });
-    if (!todasCompletadas) {
+    if (!todasCompletadasLocal) {
       mostrarSnackbar("Debe completar todas las tareas antes de guardar.", "error");
       return;
     }
     try {
-      await apiTareas.updateBatchEstado(Number(id), "completada");
+      await apiTareas.updateBatchEstado(Number(id), "completada", tipoActivo);
       mostrarSnackbar("Cambios guardados exitosamente.", "success");
-      setGuardado(true);
+      setGuardado(prev => ({ ...prev, [tipoActivo]: true }));
       setLocalEstados({});
       const tareasData = await apiTareas.getByPedido(Number(id));
       setTareas(tareasData);
@@ -188,7 +237,7 @@ export function TareasPedido() {
     } catch {
       mostrarSnackbar("Error al guardar los cambios.", "error");
     }
-  }, [tareas, localEstados, id, pedido, mostrarSnackbar]);
+  }, [tareasConEstados, localEstados, id, pedido, mostrarSnackbar, tipoActivo]);
 
   // ── Manejo de estados de carga (renderizado condicional) ─────────────────
   if (loading) {
@@ -243,6 +292,21 @@ export function TareasPedido() {
     });
   };
 
+  const seleccionarTodas = () => {
+    const todasCompletadasLocal = tareasDelTipoActivo.every(t => {
+      const estado = localEstados[t.id] ?? t.estado;
+      return estado === "completada";
+    });
+    const nuevoEstado = todasCompletadasLocal ? "pendiente" : "completada";
+    const nuevosLocales: Record<number, 'pendiente' | 'completada'> = {};
+    tareasDelTipoActivo.forEach(t => {
+      if ((localEstados[t.id] ?? t.estado) !== nuevoEstado) {
+        nuevosLocales[t.id] = nuevoEstado;
+      }
+    });
+    setLocalEstados(prev => ({ ...prev, ...nuevosLocales }));
+  };
+
   const eliminarTarea = async (tareaId: number) => {
     try {
       await apiTareas.delete(tareaId);
@@ -260,16 +324,50 @@ export function TareasPedido() {
     }
   };
 
+  const handleReportarProblema = async () => {
+    if (!descripcionReporte.trim() || descripcionReporte.trim().length < 5) return;
+    setReportando(true);
+    try {
+      await apiPedidos.reportarProblema(Number(id), descripcionReporte.trim());
+      mostrarSnackbar("Problema reportado.", "success");
+      setReportModalOpen(false);
+      setDescripcionReporte("");
+      navigate("/mantenimiento/pedidos");
+    } catch {
+      mostrarSnackbar("Error al reportar el problema.", "error");
+    } finally {
+      setReportando(false);
+    }
+  };
+
   // ── Helpers visuales ──────────────────────────────────────────────────────
   const estadoPedidoInfo =
     estadoPedidoConfig[pedido.estado] ?? { color: "warning" as const, label: pedido.estado };
-
-  const hayCambiosLocales = Object.keys(localEstados).length > 0;
 
   const progressColor =
     progresoPorc === 100 ? "success" :
     progresoPorc >= 50   ? "primary" :
     "warning";
+
+  const personalMantenimientoAsignado = (() => {
+    if (!pedido) return null;
+    if (pedido.personalMantenimiento?.nombre) return pedido.personalMantenimiento;
+
+    const personalId = pedido.personalMantenimientoId;
+    if (!personalId) return null;
+
+    return personalMantenimientoList.find((personal) => personal.id === personalId) ?? null;
+  })();
+
+  const handleTipoActivoChange = (_: unknown, nuevoTipo: "pre-clase" | "post-clase") => {
+    if (!esGestor && nuevoTipo === "post-clase" && !todasPreClaseCompletadas) {
+      const mensajeBloqueoPostClase = "Primero deben completarse las tareas de pre-clase.";
+      mostrarSnackbar(mensajeBloqueoPostClase, "error");
+      return;
+    }
+
+    setTipoActivo(nuevoTipo);
+  };
 
   return (
     <Box sx={{ maxWidth: 900, mx: "auto", px: { xs: 2, sm: 3 }, py: 4 }}>
@@ -277,30 +375,71 @@ export function TareasPedido() {
       {/* ── Encabezado ───────────────────────────────────────────────────── */}
       <Box sx={{ display: "flex", alignItems: "flex-start", gap: 1.5, mb: 3 }}>
         <Tooltip title="Volver al listado">
-          <IconButton size="small" sx={{ mt: 0.5 }} onClick={() => navigate(tareasVolverUrl)}>
-            <ArrowBack fontSize="small" />
+          <IconButton size="small" sx={{ mt: 0.5, color: 'grey.600' }} onClick={() => navigate(tareasVolverUrl)}>
+            <ArrowBackOutlined fontSize="small" />
           </IconButton>
         </Tooltip>
 
         <Box sx={{ flex: 1 }}>
           <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, flexWrap: "wrap" }}>
-            <AssignmentTurnedIn color="action" />
+            <AssignmentTurnedInOutlined sx={{ color: 'primary.main' }} />
             <Typography variant="h5" sx={{ fontWeight: 700 }}>
-              Tareas de Preparación
+              {tipoActivo === "pre-clase" ? "Tareas de Pre-Clase" : "Tareas de Post-Clase"}
             </Typography>
-            <Chip label={`Pedido #${pedido.id}`} size="small" variant="outlined" sx={{ fontWeight: 600 }} />
+            <Chip label={`Pedido #${pedido.id}`} size="small" variant="outlined" sx={{ fontWeight: 600, borderRadius: 1.5, borderColor: 'grey.300' }} />
             <Chip
               label={estadoPedidoInfo.label}
               color={estadoPedidoInfo.color}
               size="small"
-              sx={{ fontWeight: 600 }}
+              variant="outlined"
+              sx={{ fontWeight: 700, borderRadius: 1.5 }}
             />
-          </Box>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+</Box>
+           <Typography variant="body2" color="grey.600" sx={{ mt: 0.5 }}>
             {pedido.actividad}
           </Typography>
         </Box>
       </Box>
+
+      {esGestor && personalMantenimientoAsignado && (
+        <Paper
+          variant="outlined"
+          sx={{
+            mt: 2,
+            mb: 2,
+            p: 1.5,
+            borderRadius: 2,
+            borderColor: "info.light",
+            bgcolor: (theme) => alpha(theme.palette.info.main, 0.08),
+          }}
+        >
+          <Stack direction="row" spacing={1.25} sx={{ flexWrap: "wrap", alignItems: "center" }}>
+            <Box
+              sx={{
+                width: 34,
+                height: 34,
+                borderRadius: 1.5,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                bgcolor: "info.main",
+                color: "info.contrastText",
+                flexShrink: 0,
+              }}
+            >
+              <BuildOutlined fontSize="small" />
+            </Box>
+            <Box sx={{ minWidth: 0 }}>
+              <Typography variant="caption" color="text.secondary" sx={{ display: "block", lineHeight: 1.2 }}>
+                Personal de mantenimiento asignado
+              </Typography>
+              <Typography variant="subtitle1" sx={{ fontWeight: 800, color: "info.dark", lineHeight: 1.2 }}>
+                {personalMantenimientoAsignado.nombre}
+              </Typography>
+            </Box>
+          </Stack>
+        </Paper>
+      )}
 
       <Stack spacing={3}>
 
@@ -309,68 +448,59 @@ export function TareasPedido() {
 
         {!esGestor && (
         /* ── Panel de progreso ─────────────────────────────────────────── */
-        <Paper variant="outlined" sx={{ borderRadius: 2, p: 3 }}>
+        <Paper variant="outlined" sx={{ borderRadius: 2, p: 3, borderColor: 'grey.300' }}>
           <Box
             sx={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
+              display: "grid",
+              gridTemplateColumns: { xs: "1fr", sm: "1fr auto" },
+              gap: 2,
               mb: 2,
-              flexWrap: "wrap",
-              gap: 1,
+              alignItems: "start",
             }}
           >
-            <Box>
-              <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
-                Progreso de preparación
+            <Box sx={{ minWidth: 0 }}>
+              <Typography variant="subtitle1" sx={{ fontWeight: 700, color: 'primary.main' }}>
+                Progreso {tipoActivo === "pre-clase" ? "de Pre-Clase" : "de Post-Clase"}
               </Typography>
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="body2" color="grey.600">
                 {completadas} de {totalTareas} tareas completadas
               </Typography>
             </Box>
-            <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", alignItems: "center" }}>
-              <Chip
-                icon={<CheckCircleOutlined />}
-                label={`${completadas} completadas`}
-                color="success"
-                size="small"
-                variant="outlined"
-              />
-              <Chip
-                icon={<RadioButtonUnchecked />}
-                label={`${pendientes} pendientes`}
-                color="warning"
-                size="small"
-                variant="outlined"
-              />
-              <Button
-                variant="contained"
-                color="primary"
-                size="small"
-                startIcon={<SaveOutlined />}
-                onClick={guardarCambios}
-                disabled={!hayCambiosLocales || guardado}
-                sx={{ ml: 1 }}
-              >
-                Guardar cambios
-              </Button>
-            </Box>
+            <Stack
+              direction={{ xs: "column", sm: "row" }}
+              spacing={1}
+              sx={{ alignItems: { xs: "stretch", sm: "center" } }}
+            >
+              {esMantenimiento && pedido.estado === "Aceptado" && tipoActivo === "pre-clase" && (
+                <Button
+                  variant="outlined"
+                  color="error"
+                  size="small"
+                  startIcon={<WarningAmberOutlined />}
+                  onClick={() => setReportModalOpen(true)}
+                  disabled={guardado[tipoActivo]}
+                  sx={{ fontWeight: 700, whiteSpace: "nowrap" }}
+                >
+                  Reportar Problema
+                </Button>
+              )}
+            </Stack>
           </Box>
 
-          <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
-            <LinearProgress
-              variant="determinate"
-              value={progresoPorc}
-              color={progressColor}
-              sx={{ flex: 1, height: 10, borderRadius: 5 }}
-            />
-            <Typography
-              variant="body2"
-              sx={{ fontWeight: 700, minWidth: 42, textAlign: "right", color: `${progressColor}.main` }}
-            >
-              {progresoPorc}%
-            </Typography>
-          </Box>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1.25, width: "100%" }}>
+              <LinearProgress
+                variant="determinate"
+                value={progresoPorc}
+                color={progressColor}
+                sx={{ width: "100%", height: 10, borderRadius: 5 }}
+              />
+              <Typography
+                variant="body2"
+                sx={{ fontWeight: 700, minWidth: 42, color: `${progressColor}.main` }}
+              >
+                {progresoPorc}%
+              </Typography>
+            </Box>
 
           {progresoPorc === 100 && (
             <Fade in>
@@ -385,9 +515,9 @@ export function TareasPedido() {
                   gap: 1,
                 }}
               >
-                <CheckCircle color="success" fontSize="small" />
+                <CheckCircleOutlined color="success" fontSize="small" />
                 <Typography variant="body2" color="success.dark" sx={{ fontWeight: 600 }}>
-                  ¡Todas las tareas completadas! El pedido está listo para su ejecución.
+                  ¡Todas las tareas de {tipoActivo === "pre-clase" ? "pre-clase" : "post-clase"} completadas!
                 </Typography>
               </Box>
             </Fade>
@@ -396,24 +526,46 @@ export function TareasPedido() {
         )}
 
         {/* ── Lista de tareas ───────────────────────────────────────────── */}
-        <Paper variant="outlined" sx={{ borderRadius: 2, overflow: "hidden" }}>
+        <Paper variant="outlined" sx={{ borderRadius: 2, overflow: "hidden", borderColor: 'grey.300' }}>
           {esGestor ? (
             <>
-              <Box sx={{ px: 3, py: 2, borderBottom: "1px solid", borderColor: "divider", display: "flex", alignItems: "center", gap: 2 }}>
-                <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
-                  Preparativos
+              <Box sx={{ px: 3, py: 2, bgcolor: 'white', color: 'primary.main', borderBottom: "1px solid", borderColor: "grey.300", display: "flex", alignItems: "center", gap: 2 }}>
+                <BuildOutlined fontSize="small" />
+                <Typography variant="subtitle1" sx={{ fontWeight: 600, color: 'primary.main' }}>
+                  {tipoActivo === "pre-clase" ? "Preparativos Pre-Clase" : "Preparativos Post-Clase"}
                 </Typography>
                 <Chip
                   label={todasCompletadas ? "Completado" : "Pendiente"}
                   color={todasCompletadas ? "success" : "warning"}
                   size="small"
+                  variant="outlined"
+                  sx={{ borderRadius: 1.5, fontWeight: 700 }}
                 />
-                <Chip label={`${totalTareas} tareas`} size="small" variant="outlined" />
+                <Chip label={`${totalTareas} tareas`} size="small" variant="outlined" sx={{ fontWeight: 700, borderRadius: 1.5, borderColor: 'grey.300' }} />
               </Box>
+              <Tabs
+                value={tipoActivo}
+                onChange={handleTipoActivoChange}
+                variant="scrollable"
+                scrollButtons="auto"
+                allowScrollButtonsMobile
+                sx={{ borderBottom: "1px solid", borderColor: "grey.300", px: 2, '& .MuiTabs-flexContainer': { gap: 0.5 } }}
+              >
+                <Tab value="pre-clase" label={`Pre-Clase`} sx={{ minWidth: { xs: 108, sm: 120 } }} />
+                <Tab
+                  value="post-clase"
+                  label={`Post-Clase`}
+                  aria-disabled={!esGestor && !todasPreClaseCompletadas}
+                  sx={{
+                    minWidth: { xs: 108, sm: 120 },
+                    opacity: !esGestor && !todasPreClaseCompletadas ? 0.55 : 1,
+                  }}
+                />
+              </Tabs>
               {tareasFiltradas.length === 0 ? (
                 <Box sx={{ py: 6, textAlign: "center" }}>
-                  <AssignmentTurnedIn sx={{ fontSize: 48, color: "text.disabled", mb: 1 }} />
-                  <Typography variant="body1" color="text.secondary">
+                  <AssignmentTurnedInOutlined sx={{ fontSize: 48, color: 'grey.300', mb: 1 }} />
+                  <Typography variant="body1" color="grey.500">
                     No hay tareas para mostrar
                   </Typography>
                 </Box>
@@ -421,34 +573,75 @@ export function TareasPedido() {
                 <Stack divider={<Divider sx={{ ml: 7 }} />}>
                   {tareasFiltradas.map((tarea, index) => {
                     const sustancias = sustanciasPorTarea[tarea.id];
+                    const equipos = equiposPorTarea[tarea.id];
+                    const tieneSustancias = sustancias && sustancias.length > 0 && tarea.estado !== "completada";
+                    const tieneEquipos = equipos && equipos.length > 0 && tarea.estado !== "completada";
+                    const puedeExpandir = tieneSustancias || tieneEquipos;
+                    const expandida = !!tareaExpandida[tarea.id];
                     return (
                       <Box key={tarea.id}>
-                        <Box sx={{ px: 2, py: 1.5, display: "flex", alignItems: "center", gap: 1.5 }}>
-                          <Typography variant="caption" sx={{ minWidth: 24, textAlign: "right", color: "text.disabled", userSelect: "none" }}>
+                        <Box
+                          onClick={() => {
+                            if (puedeExpandir) {
+                              setTareaExpandida(prev => ({ ...prev, [tarea.id]: !prev[tarea.id] }));
+                            }
+                          }}
+                          sx={{
+                            px: 2, py: 1.5, display: "flex", alignItems: "center", gap: 1.5,
+                            cursor: puedeExpandir ? "pointer" : "default",
+                            transition: "background-color 0.15s",
+                            "&:hover": puedeExpandir ? { bgcolor: "action.hover" } : {},
+                          }}
+                        >
+                          <Typography variant="caption" sx={{ minWidth: 24, textAlign: "right", color: "grey.400", userSelect: "none" }}>
                             {index + 1}
                           </Typography>
                           <Typography variant="body2" sx={{ flex: 1 }}>
                             {tarea.descripcion.replace(/\b(\d+\.\d+)\b/g, (_, num) => Number(num).toString())}
                           </Typography>
+                          {puedeExpandir && (
+                            <Tooltip title={expandida ? "Ocultar detalles" : "Ver detalles"}>
+                              <Box sx={{ display: "flex", alignItems: "center", gap: 0.25 }}>
+                                {tieneSustancias && (
+                                  <ScienceOutlined sx={{ fontSize: 16, color: expandida ? "primary.main" : "grey.400", flexShrink: 0 }} />
+                                )}
+                                {tieneEquipos && (
+                                  <PrecisionManufacturingOutlined sx={{ fontSize: 16, color: expandida ? "primary.main" : "grey.400", flexShrink: 0 }} />
+                                )}
+                                <Box sx={{ width: 10, height: 10, borderLeft: "4px solid transparent", borderRight: "4px solid transparent", borderTop: `4px solid ${expandida ? "primary.main" : "grey.400"}`, transition: "transform 0.2s", transform: expandida ? "rotate(180deg)" : "none", ml: 0.25 }} />
+                              </Box>
+                            </Tooltip>
+                          )}
                         </Box>
-                        {sustancias && sustancias.length > 0 && tarea.estado !== "completada" && (
-                          <Box sx={{ ml: 7, mr: 2, mb: 1 }}>
-                            <Box sx={{ px: 2, py: 1, borderRadius: 1, bgcolor: (theme) => alpha(theme.palette.info.main, 0.04), borderLeft: "3px solid", borderColor: "info.light" }}>
-                              <Typography variant="caption" color="text.secondary" sx={{ display: "flex", alignItems: "center", gap: 0.5, mb: 0.5 }}>
-                                <ScienceOutlined sx={{ fontSize: 14 }} />
-                                Requiere:
-                              </Typography>
-                              <List dense disablePadding>
+                        {expandida && (tieneSustancias || tieneEquipos) && (
+                          <Box sx={{ ml: 7, mr: 2, mb: 1.5, p: 1.5, borderRadius: 1.5, bgcolor: (theme) => alpha(theme.palette.grey[50], 0.7), border: "1px solid", borderColor: "grey.200" }}>
+                            {tieneSustancias && (
+                              <>
+                                <Typography variant="caption" sx={{ fontWeight: 600, color: "text.secondary", display: "flex", alignItems: "center", gap: 0.5, mb: 0.75 }}>
+                                  <ScienceOutlined sx={{ fontSize: 14 }} />
+                                  Sustancias requeridas
+                                </Typography>
                                 {sustancias.map((s, i) => (
-                                  <ListItem key={i} sx={{ py: 0, px: 0 }}>
-                                    <ListItemText
-                                      primary={`${s.nombre}: ${formatearCantidad(s.cantidad)} ${s.unidad}`}
-                                      slotProps={{ primary: { variant: "caption", sx: { color: "text.secondary", fontStyle: "italic" } } }}
-                                    />
-                                  </ListItem>
+                                  <Typography key={i} variant="caption" sx={{ display: "block", color: "text.secondary", pl: 2.5, lineHeight: 1.6 }}>
+                                    {s.nombre}: <strong>{formatearCantidad(s.cantidad)} {s.unidad}</strong>
+                                  </Typography>
                                 ))}
-                              </List>
-                            </Box>
+                              </>
+                            )}
+                            {tieneEquipos && (
+                              <>
+                                {tieneSustancias && <Box sx={{ height: 8 }} />}
+                                <Typography variant="caption" sx={{ fontWeight: 600, color: "text.secondary", display: "flex", alignItems: "center", gap: 0.5, mb: 0.75 }}>
+                                  <PrecisionManufacturingOutlined sx={{ fontSize: 14 }} />
+                                  IDs de equipos
+                                </Typography>
+                                {equipos.map((eq, i) => (
+                                  <Typography key={i} variant="caption" sx={{ display: "block", color: "text.secondary", pl: 2.5, lineHeight: 1.6 }}>
+                                    #{eq.equipoId}
+                                  </Typography>
+                                ))}
+                              </>
+                            )}
                           </Box>
                         )}
                       </Box>
@@ -459,44 +652,49 @@ export function TareasPedido() {
             </>
           ) : (
             <>
-              <Box sx={{ px: 3, py: 2, borderBottom: "1px solid", borderColor: "divider", display: "flex", alignItems: "center", gap: 2, flexWrap: "wrap" }}>
+              <Box sx={{ px: 3, py: 2, bgcolor: 'white', color: 'primary.main', borderBottom: "1px solid", borderColor: "grey.300", display: "flex", alignItems: "center", gap: 2, flexWrap: "wrap" }}>
                 <Box sx={{ display: "flex", alignItems: "center", gap: 1, flex: 1 }}>
-                  <FilterList fontSize="small" color="action" />
-                  <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
-                    Checklist
+                  <FilterListOutlined fontSize="small" sx={{ color: 'primary.main' }} />
+                  <Typography variant="subtitle1" sx={{ fontWeight: 600, color: 'primary.main' }}>
+                    {tipoActivo === "pre-clase" ? "Checklist Pre-Clase" : "Checklist Post-Clase"}
                   </Typography>
-                  <Chip label={`${totalTareas} tareas`} size="small" variant="outlined" />
+                  <Chip label={`${totalTareas} tareas`} size="small" variant="outlined" sx={{ fontWeight: 700, borderRadius: 1.5, borderColor: 'grey.300' }} />
                 </Box>
-                <TextField
+                <Button
+                  variant="outlined"
                   size="small"
-                  placeholder="Buscar tarea..."
-                  value={busqueda}
-                  onChange={(e) => setBusqueda(e.target.value)}
-                  slotProps={{
-                    input: {
-                      startAdornment: (
-                        <InputAdornment position="start">
-                          <Search fontSize="small" />
-                        </InputAdornment>
-                      ),
-                    },
-                  }}
-                  sx={{ width: { xs: "100%", sm: 220 } }}
-                />
+                  startIcon={<SaveOutlined />}
+                  onClick={guardarCambios}
+                  disabled={!todasCompletadas || guardado[tipoActivo]}
+                  sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'primary.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}
+                >
+                  Guardar cambios
+                </Button>
               </Box>
               <Tabs
-                value={filtro}
-                onChange={(_, v: FiltroTarea) => setFiltro(v)}
-                sx={{ borderBottom: "1px solid", borderColor: "divider", px: 2 }}
+                value={tipoActivo}
+                onChange={handleTipoActivoChange}
+                variant="scrollable"
+                scrollButtons="auto"
+                allowScrollButtonsMobile
+                sx={{ borderBottom: "1px solid", borderColor: "grey.300", px: 2, '& .MuiTabs-flexContainer': { gap: 0.5 } }}
               >
-                <Tab value="todas"       label={`Todas (${totalTareas})`}       />
-                <Tab value="pendientes"  label={`Pendientes (${pendientes})`}   />
-                <Tab value="completadas" label={`Completadas (${completadas})`} />
+                <Tab value="pre-clase" label={`Pre-Clase`} sx={{ minWidth: { xs: 108, sm: 120 } }} />
+                <Tab
+                  value="post-clase"
+                  label={`Post-Clase`}
+                  aria-disabled={!todasPreClaseCompletadas}
+                  sx={{
+                    minWidth: { xs: 108, sm: 120 },
+                    opacity: !todasPreClaseCompletadas ? 0.55 : 1,
+                  }}
+                />
               </Tabs>
+
               {tareasFiltradas.length === 0 ? (
                 <Box sx={{ py: 6, textAlign: "center" }}>
-                  <AssignmentTurnedIn sx={{ fontSize: 48, color: "text.disabled", mb: 1 }} />
-                  <Typography variant="body1" color="text.secondary">
+                  <AssignmentTurnedInOutlined sx={{ fontSize: 48, color: 'grey.300', mb: 1 }} />
+                  <Typography variant="body1" color="grey.500">
                     No hay tareas para mostrar
                   </Typography>
                 </Box>
@@ -510,15 +708,91 @@ export function TareasPedido() {
                       onToggle={toggleTarea}
                       onEliminar={eliminarTarea}
                       sustancias={sustanciasPorTarea[tarea.id]}
-                      deshabilitado={guardado}
+                      equipos={equiposPorTarea[tarea.id]}
+                      deshabilitado={guardado[tipoActivo]}
                     />
                   ))}
+                  {!guardado[tipoActivo] && (
+                  <Box
+                    sx={{
+                      px: 2, py: 1.5,
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 1.5,
+                      transition: "background-color 0.15s",
+                      "&:hover": { bgcolor: "action.hover" },
+                      cursor: "pointer",
+                    }}
+                    onClick={seleccionarTodas}
+                  >
+                    <Box sx={{ minWidth: 24 }} />
+                    <Checkbox
+                      checked={todasCompletadas}
+                      icon={<RadioButtonUnchecked />}
+                      checkedIcon={<CheckCircleOutlined />}
+                      color="primary"
+                      sx={{ p: 0.5 }}
+                    />
+                    <BuildOutlined fontSize="small" sx={{ color: 'primary.main', flexShrink: 0 }} />
+                    <Typography
+                      variant="body2"
+                      sx={{ flex: 1, fontWeight: 600, color: 'primary.main' }}
+                    >
+                      {todasCompletadas ? "Deseleccionar todas" : "Completar todas"}
+                    </Typography>
+                  </Box>
+                  )}
                 </Stack>
               )}
             </>
           )}
         </Paper>
+
       </Stack>
+
+      <Dialog open={reportModalOpen} onClose={() => !reportando && setReportModalOpen(false)} maxWidth="sm" fullWidth>
+        <DialogTitle sx={{ fontWeight: 700 }}>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+            <WarningAmberOutlined color="error" />
+            Reportar Problema
+          </Box>
+        </DialogTitle>
+        <DialogContent>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            Describí el problema que impidió realizar la clase. El pedido volverá a estado Pendiente para su re-evaluación.
+          </Typography>
+          <TextField
+            autoFocus
+            fullWidth
+            multiline
+            minRows={3}
+            maxRows={6}
+            placeholder="Ej: El microscopio principal no funcionaba, no se pudo realizar la práctica..."
+            value={descripcionReporte}
+            onChange={(e) => setDescripcionReporte(e.target.value)}
+            disabled={reportando}
+            slotProps={{
+              htmlInput: { maxLength: 500 },
+            }}
+            helperText={`${descripcionReporte.length}/500 — Mínimo 5 caracteres`}
+            error={descripcionReporte.length > 0 && descripcionReporte.length < 5}
+          />
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button onClick={() => { setReportModalOpen(false); setDescripcionReporte(""); }} disabled={reportando}>
+            Cancelar
+          </Button>
+          <Button
+            variant="contained"
+            color="error"
+            onClick={handleReportarProblema}
+            disabled={descripcionReporte.trim().length < 5 || reportando}
+            startIcon={reportando ? <CircularProgress size={16} color="inherit" /> : <WarningAmberOutlined />}
+          >
+            {reportando ? "Reportando..." : "Reportar"}
+          </Button>
+        </DialogActions>
+      </Dialog>
 
     </Box>
   );

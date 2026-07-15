@@ -1,11 +1,12 @@
 import { useState } from "react";
+import { useSnackbar } from "../../hooks/useSnackbar";
 import {
+  Alert,
   Box,
   Button,
   Card,
   CardContent,
   Divider,
-  Alert,
   IconButton,
   Stack,
   TextField,
@@ -13,28 +14,30 @@ import {
   type SxProps,
   type Theme,
 } from "@mui/material";
-import { Delete as DeleteIcon, Add as AddIcon, Edit as EditIcon, Check as CheckIcon, Close as CloseIcon } from "@mui/icons-material";
+import { DeleteOutlined as DeleteIcon, AddOutlined as AddIcon, EditOutlined as EditIcon, CheckOutlined as CheckIcon, CloseOutlined as CloseIcon, InfoOutlined } from "@mui/icons-material";
 import type { Recurso } from "../../services/api";
-import { type SeccionRecurso } from "../../pages/FormPedido/formPedidoConfig";
-import { ModalAgregarRecurso } from "./ModalAgregarRecurso";
-import { formatearCantidad, sugerirRedondeoMultiplos } from "../../utils/formatearCantidad";
 
-interface RecursoItem {
+import { ModalAgregarRecurso } from "./ModalAgregarRecurso";
+import { formatearCantidad } from "../../utils/formatearCantidad";
+
+export interface RecursoItem {
   id: string;
   recursoId?: number;
   nombre: string;
   cantidad: number;
+  unidad?: string;
+  tipoNombre?: string;
 }
 
 export interface SeccionRecursosFormProps {
-  seccion: { id: SeccionRecurso; titulo: string; obligatorio: boolean };
+  seccion: { id: string; titulo: string; obligatorio: boolean };
   titulo: string;
   items: RecursoItem[];
   remove?: (index: number) => void;
   updateCantidad?: (index: number, cantidad: number) => void;
   recursosDisponibles?: Recurso[];
   stockPorRecurso?: Record<number, number>;
-  errorLista?: string;
+  unidadMap?: Record<number, string>;
   color: string;
   modalOpen?: boolean;
   onOpenModal?: () => void;
@@ -57,7 +60,7 @@ export function SeccionRecursosForm({
   updateCantidad,
   recursosDisponibles = [],
   stockPorRecurso = {},
-  errorLista = "",
+  unidadMap = {},
   color,
   modalOpen,
   onOpenModal,
@@ -71,6 +74,7 @@ export function SeccionRecursosForm({
   agregarDisabled = false,
   agregarDisabledMessage,
 }: SeccionRecursosFormProps) {
+  const { mostrarSnackbar } = useSnackbar();
   const tieneModal = modalOpen !== undefined && onOpenModal && onCloseModal && onConfirmAdd;
   const esSoloLectura = remove === undefined;
   const [editandoIndex, setEditandoIndex] = useState<number | null>(null);
@@ -82,9 +86,19 @@ export function SeccionRecursosForm({
   };
 
   const handleGuardarEdicion = (index: number) => {
-    const esReactivo = seccion.id === "reactivo";
+    const item = items[index];
+    const esReactivo = item?.tipoNombre === "reactivo" || seccion.id === "reactivo";
     const nuevaCantidad = esReactivo ? parseFloat(cantidadEditada) : parseInt(cantidadEditada, 10);
-    if (esReactivo ? nuevaCantidad >= 0.01 : nuevaCantidad >= 1) {
+    const recursoId = item?.recursoId ?? 0;
+    const stock = stockPorRecurso[recursoId] ?? 0;
+
+    if (nuevaCantidad > stock) {
+      mostrarSnackbar(`Stock insuficiente. Stock disponible: ${stock} ${unidadMap[recursoId] || "unidades"}`, "error");
+      return;
+    }
+
+    const minimoValido = esReactivo ? nuevaCantidad >= 0.01 : nuevaCantidad >= 1;
+    if (minimoValido) {
       if (updateCantidad) {
         updateCantidad(index, nuevaCantidad);
       }
@@ -99,10 +113,10 @@ export function SeccionRecursosForm({
 
   return (
     <Box sx={sx}>
-      <Divider sx={{ mt: 3, mb:2 }} />
-      <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1 }}>
+      <Divider sx={{ mt: 4, mb: 2 }} />
+      <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1.5 }}>
         {icon}
-        <Typography variant="subtitle1" sx={{ fontWeight: 700, color }}>
+        <Typography sx={{ fontWeight: 700, color }}>
           {titulo}
           {seccion?.obligatorio && !esSoloLectura && (
             <Typography component="span" variant="caption" color="text.secondary"> (obligatorio)</Typography>
@@ -114,16 +128,18 @@ export function SeccionRecursosForm({
           </Typography>
         )}
       </Box>
-      <Stack spacing={1} sx={{ mb: 2 }}>
+      <Stack spacing={1.5} sx={{ mb: 0.5 }}>
         {items.map((item, index) => {
           const recursoId = item.recursoId ?? 0;
           const stock = stockPorRecurso[recursoId] ?? 0;
           const cantidadValida = item.cantidad <= stock;
+          const esReactivo = item.tipoNombre === "reactivo" || seccion.id === "reactivo";
 
           return (
             <Card key={item.id} variant="outlined" sx={{ 
-              borderColor: cantidadValida ? "divider" : "error.main",
-              bgcolor: cantidadValida ? "transparent" : "error.lighter"
+              borderColor: cantidadValida ? "grey.300" : "error.main",
+              bgcolor: cantidadValida ? "white" : "error.lighter",
+              borderRadius: 1.5,
             }}>
               <CardContent sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", py: 1.5, "&:last-child": { pb: 1.5 } }}>
                 <Box sx={{ flex: 1 }}>
@@ -135,27 +151,25 @@ export function SeccionRecursosForm({
                         type="number"
                         value={cantidadEditada}
                         onChange={(e) => setCantidadEditada(e.target.value)}
-                        slotProps={{ htmlInput: { min: seccion.id === "reactivo" ? 0.25 : 1, step: seccion.id === "reactivo" ? 0.25 : 1, style: { width: 80 } } }}
+                        slotProps={{ htmlInput: { min: seccion.id === "reactivo" ? 0.01 : 1, step: seccion.id === "reactivo" ? 0.01 : 1, style: { width: 80 } } }}
                         error={
                           cantidadEditada !== "" && (
                             seccion.id === "reactivo"
-                              ? parseFloat(cantidadEditada) < 0.25 || parseFloat(cantidadEditada) > stock || parseFloat(cantidadEditada) % 0.25 !== 0
+                              ? parseFloat(cantidadEditada) < 0.01 || parseFloat(cantidadEditada) > stock
                               : parseInt(cantidadEditada, 10) < 1 || parseInt(cantidadEditada, 10) > stock
                           )
                         }
                         helperText={
                           cantidadEditada !== "" ? (
-                            seccion.id === "reactivo" && parseFloat(cantidadEditada) > stock
+                            esReactivo && parseFloat(cantidadEditada) > stock
                               ? `Stock: ${stock}`
-                              : seccion.id === "reactivo" && parseFloat(cantidadEditada) < 0.25
-                                ? "Debe ser al menos 0.25"
-                                : seccion.id === "reactivo" && parseFloat(cantidadEditada) % 0.25 !== 0
-                                  ? `La cantidad debe ser múltiplo de 0.25. ${sugerirRedondeoMultiplos(parseFloat(cantidadEditada))}`
-                                  : !(seccion.id === "reactivo") && parseInt(cantidadEditada, 10) > stock
-                                    ? `Stock: ${stock}`
-                                    : !(seccion.id === "reactivo") && parseInt(cantidadEditada, 10) < 1
-                                      ? "Debe ser al menos 1"
-                                      : ""
+                              : seccion.id === "reactivo" && parseFloat(cantidadEditada) < 0.01
+                                ? "Debe ser al menos 0.01"
+                                : !(seccion.id === "reactivo") && parseInt(cantidadEditada, 10) > stock
+                                  ? `Stock: ${stock}`
+                                  : !(seccion.id === "reactivo") && parseInt(cantidadEditada, 10) < 1
+                                    ? "Debe ser al menos 1"
+                                    : ""
                           ) : ""
                         }
                       />
@@ -168,10 +182,10 @@ export function SeccionRecursosForm({
                     </Box>
                   ) : (
                     <Typography variant="body2" color="text.secondary">
-                      Cantidad: {formatearCantidad(item.cantidad)}
+                      Cantidad: {formatearCantidad(item.cantidad)} {unidadMap[item.recursoId ?? -1] || item.unidad || "unidades"}
                       {!cantidadValida && (
                         <Typography component="span" variant="caption" color="error" sx={{ ml: 1 }}>
-                          (Stock insuficiente: {stock})
+                          (Stock insuficiente: {stock} {unidadMap[recursoId] || "unidades"})
                         </Typography>
                       )}
                     </Typography>
@@ -182,7 +196,7 @@ export function SeccionRecursosForm({
                     {updateCantidad && (
                       <IconButton
                         size="small"
-                        color="primary"
+                        color="secondary"
                         onClick={() => handleEditar(index, item.cantidad)}
                         sx={{ mr: 0.5 }}
                       >
@@ -209,25 +223,23 @@ export function SeccionRecursosForm({
 
       {tieneModal && (
         <>
-          <Button
-            variant="outlined"
-            startIcon={<AddIcon />}
-            onClick={onOpenModal}
-            disabled={agregarDisabled}
-            sx={{ textTransform: "none", mt: 1, pb: 1 }}
-          >
-            Agregar {titulo.toLowerCase()}
-          </Button>
-          {agregarDisabled && agregarDisabledMessage && (
-            <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: "block" }}>
-              {agregarDisabledMessage}
-            </Typography>
-          )}
-          {errorLista && (
-            <Alert severity="error" sx={{ mt: 0.5 }}>
-              {errorLista}
-            </Alert>
-          )}
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+            <Button
+              variant="outlined"
+              size="small"
+              startIcon={<AddIcon />}
+              onClick={onOpenModal}
+              disabled={agregarDisabled}
+              sx={{ fontWeight: 700, fontSize: '0.75rem', textTransform: 'none', bgcolor: 'white', borderColor: 'grey.300', color: 'success.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}
+            >
+              Agregar {titulo.toLowerCase()}
+            </Button>
+            {agregarDisabled && agregarDisabledMessage && (
+              <Alert severity="info" icon={<InfoOutlined fontSize="small" />} sx={{ width: 'fit-content', py: 0, px: 0.75, '& .MuiAlert-message': { py: 0, px: 0 }, '& .MuiAlert-icon': { py: 0, mr: 0.5 } }}>
+                <Typography variant="caption">{agregarDisabledMessage}</Typography>
+              </Alert>
+            )}
+          </Stack>
 
           <ModalAgregarRecurso
             open={modalOpen}

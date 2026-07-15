@@ -65,6 +65,7 @@ export function EvaluacionPedido() {
     laboratorios: state.laboratorios,
     stockPorRecurso: state.stockPorRecurso,
     pedidoId: state.pedido?.id,
+    edificioId: state.edificioId,
   });
 
   const handleGuardarLaboratorio = async (laboratorio: string) => {
@@ -253,9 +254,13 @@ export function EvaluacionPedido() {
       onHayCambiosSinGuardarLaboratorio={actions.actualizarHayCambiosSinGuardar}
       onGuardarCantidad={actions.guardarCantidad}
       onEliminarRecurso={actions.eliminarRecurso}
+      onAgregarRecurso={actions.agregarRecurso}
+      recursosAgrupados={state.recursosAgrupados}
+      equiposDisponiblesEdificio={state.equiposDisponiblesEdificio}
       onRecursosChange={actions.actualizarRecursos}
       onActualizarCantidadOriginal={actions.actualizarCantidadOriginal}
       onHayCambiosSinGuardarRecursos={actions.actualizarHayCambiosSinGuardar}
+      onMostrarSnackbar={mostrarSnackbar}
       onJustificacionChange={handleJustificacionChange}
       onCerrarRestriccion={() => setModalRestriccionAbierto(false)}
       onCerrarValidacion={() => {

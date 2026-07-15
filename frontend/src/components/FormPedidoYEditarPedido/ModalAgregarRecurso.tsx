@@ -12,8 +12,9 @@ import {
   FormHelperText,
   Chip,
 } from "@mui/material";
+import { AddOutlined } from "@mui/icons-material";
 import type { Recurso } from "../../services/api";
-import { formatearCantidad, sugerirRedondeoMultiplos } from "../../utils/formatearCantidad";
+import { formatearCantidad } from "../../utils/formatearCantidad";
 
 interface ModalAgregarRecursoProps {
   open: boolean;
@@ -42,7 +43,7 @@ export function ModalAgregarRecurso({
   const [error, setError] = useState<string>("");
 
   const esReactivo = recursoSeleccionado?.tipo?.nombre === 'reactivo';
-  const minCant = esReactivo ? 0.25 : 1;
+  const minCant = esReactivo ? 0.01 : 1;
 
   const handleConfirm = () => {
     if (!recursoSeleccionado) {
@@ -55,14 +56,9 @@ export function ModalAgregarRecurso({
       setError(`La cantidad debe ser al menos ${minCant}`);
       return;
     }
-    if (esReactivo && cantidadNum % 0.25 !== 0) {
-      setError(`La cantidad debe ser múltiplo de 0.25. ${sugerirRedondeoMultiplos(cantidadNum)}`);
-      return;
-    }
-
     const stock = stockPorRecurso[recursoSeleccionado.id] ?? 0;
     if (cantidadNum > stock) {
-      setError(`Stock insuficiente. Stock disponible: ${stock}`);
+      setError(`Stock insuficiente. Stock disponible: ${stock} ${recursoSeleccionado.unidad || "unidades"}`);
       return;
     }
 
@@ -92,8 +88,10 @@ export function ModalAgregarRecurso({
         },
       }}
     >
-      <DialogTitle>Agregar {titulo}</DialogTitle>
-      <DialogContent>
+      <DialogTitle sx={{ fontWeight: 700, pb: 1 }}>
+        Agregar {titulo}
+      </DialogTitle>
+      <DialogContent sx={{ '& .MuiOutlinedInput-root fieldset': { borderColor: 'grey.300' }, '& .MuiOutlinedInput-root:hover fieldset': { borderColor: 'grey.400' } }}>
         <Box sx={{ display: "flex", flexDirection: "column", gap: 3, mt: 1 }}>
           <TextField
             select
@@ -115,11 +113,11 @@ export function ModalAgregarRecurso({
                 <Box sx={{ display: "flex", justifyContent: "space-between", width: "100%", alignItems: "center" }}>
                   <Typography>{r.nombre}</Typography>
                   <Chip 
-                    label={`Stock: ${formatearCantidad(stockPorRecurso[r.id] ?? 0)}`} 
+                    label={`Stock: ${formatearCantidad(stockPorRecurso[r.id] ?? 0)} ${r.unidad || "unidades"}`} 
                     size="small" 
                     color={stockPorRecurso[r.id] ? "success" : "error"}
                     variant="outlined"
-                    sx={{ ml: 2 }}
+                    sx={{ ml: 2, fontWeight: 600, borderRadius: 1.5 }}
                   />
                 </Box>
               </MenuItem>
@@ -131,7 +129,7 @@ export function ModalAgregarRecurso({
             type="number"
             value={cantidad}
             onChange={(e) => setCantidad(e.target.value === "" ? "" : Number(e.target.value))}
-            slotProps={{ htmlInput: { min: minCant, step: esReactivo ? 0.25 : 1 } }}
+            slotProps={{ htmlInput: { min: minCant, max: recursoSeleccionado ? stockPorRecurso[recursoSeleccionado.id] ?? Infinity : Infinity, step: esReactivo ? 0.25 : 1 } }}
             fullWidth
           />
 
@@ -140,12 +138,33 @@ export function ModalAgregarRecurso({
           )}
         </Box>
       </DialogContent>
-      <DialogActions>
-        <Button onClick={handleClose}>Cancelar</Button>
+      <DialogActions sx={{ px: 3, pb: 2 }}>
+        <Button
+          onClick={handleClose}
+          variant="outlined"
+          sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'error.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}
+        >
+          Cancelar
+        </Button>
         <Button
           onClick={handleConfirm}
-          variant="contained"
+          variant="outlined"
           disabled={!recursoSeleccionado}
+          startIcon={<AddOutlined />}
+          sx={{
+            display: "inline-flex",
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "center",
+            fontWeight: 700,
+            textTransform: "none",
+            borderRadius: "8px",
+            whiteSpace: "nowrap",
+            bgcolor: 'white',
+            borderColor: 'grey.300',
+            color: 'primary.main',
+            '&:hover': { bgcolor: 'white', borderColor: 'grey.400' },
+          }}
         >
           Agregar
         </Button>

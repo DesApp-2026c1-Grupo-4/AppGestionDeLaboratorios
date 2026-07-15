@@ -1,7 +1,7 @@
 import {
-  AccessTime,
-  ApartmentRounded,
-  ChevronRight,
+  AccessTimeOutlined,
+  ApartmentOutlined,
+  ChevronRightOutlined,
 } from "@mui/icons-material";
 import {
   Box,
@@ -48,7 +48,7 @@ export function ListaReservasDia({
           border: (theme) => `2px dashed ${theme.palette.divider}`,
         }}
       >
-        <ApartmentRounded sx={{ fontSize: 48, color: "text.secondary", mb: 1, opacity: 0.2 }} />
+        <ApartmentOutlined sx={{ fontSize: 48, color: "text.secondary", mb: 1, opacity: 0.2 }} />
         {selectedDate ? (
           <>
             <Typography variant="h6" sx={{ fontWeight: 700, color: "text.secondary" }}>
@@ -91,18 +91,17 @@ export function ListaReservasDia({
               },
             }}
           >
-            <Box
-              sx={{
-                display: "flex",
-                flexDirection: { xs: "column", sm: "row" },
-                justifyContent: "space-between",
-                alignItems: { xs: "stretch", sm: "center" },
-                gap: 2,
-              }}
-            >
-              <Box sx={{ flex: 1, display: "flex", flexDirection: { xs: "row", sm: "row" }, gap: { xs: 1, sm: 3 }, alignItems: "center" }}>
-                <Box sx={{ textAlign: "center", minWidth: { xs: 50, sm: 60 } }}>
-                  <Typography variant="h6" sx={{ fontWeight: 700 }}>
+            <Stack spacing={2}>
+              <Box
+                sx={{
+                  display: "flex",
+                  flexDirection: { xs: "column", sm: "row" },
+                  alignItems: { xs: "flex-start", sm: "center" },
+                  gap: { xs: 1.5, sm: 3 },
+                }}
+              >
+                <Box sx={{ textAlign: "center", minWidth: { xs: 50, sm: 60 }, flexShrink: 0 }}>
+                  <Typography variant="h6" sx={{ fontWeight: 700, lineHeight: 1.1 }}>
                     {hora}:00
                   </Typography>
                   <Typography variant="caption" sx={{ color: "text.secondary" }}>
@@ -113,19 +112,20 @@ export function ListaReservasDia({
                   <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
                     {reserva.actividad}
                   </Typography>
-                  <Stack direction="row" spacing={1} sx={{ mt: 0.5, flexWrap: "wrap" }}>
+                  <Stack direction="row" spacing={0.5} sx={{ mt: 0.5, flexWrap: "wrap", gap: 0.5 }}>
                     {reserva.laboratorio?.nombre ? (
-                      <Chip label={reserva.laboratorio.nombre} size="small" />
+                      <Chip label={reserva.laboratorio.nombre} size="small" variant="outlined" />
                     ) : (
-                      <Chip label="Sin laboratorio" size="small" color="default" />
+                      <Chip label="Sin laboratorio" size="small" color="default" variant="outlined" />
                     )}
-                    <Chip label={reserva.jornada} size="small" icon={<AccessTime />} />
-                    <Chip label="Confirmado" size="small" color="success" />
+                    <Chip label={reserva.jornada} size="small" variant="outlined" icon={<AccessTimeOutlined />} />
+                    <Chip label="Confirmado" size="small" color="success" variant="outlined" />
                   </Stack>
                 </Box>
               </Box>
-              <Box sx={{ display: "flex", flexDirection: { xs: "row", sm: "row" }, justifyContent: "space-between", alignItems: "center", gap: 1, mt: { xs: 1, sm: 0 } }}>
-                <Box sx={{ textAlign: { xs: "left", sm: "right" } }}>
+
+              <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 1 }}>
+                <Box>
                   <Typography variant="caption" sx={{ color: "text.secondary" }}>
                     Docente
                   </Typography>
@@ -135,11 +135,11 @@ export function ListaReservasDia({
                 </Box>
                 <Tooltip title="Ver detalles">
                   <IconButton color="primary" size="small">
-                    <ChevronRight />
+                    <ChevronRightOutlined />
                   </IconButton>
                 </Tooltip>
               </Box>
-            </Box>
+            </Stack>
           </Card>
         );
       })}

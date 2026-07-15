@@ -20,20 +20,36 @@ Validar el correcto funcionamiento de los flujos críticos del sistema desde la 
 | Creación de pedidos | `FormPedido.test.tsx` |
 | Gestión de recursos | `GestionRecursos.test.tsx` |
 | Gestión de recursos (hook) | `useGestionRecursos.test.tsx` |
+| Gestión de recursos — Diálogo de recurso | `RecursoDialog.test.tsx` |
+| Gestión de recursos — Stock por edificio | `StockByEdificioDialog.test.tsx` |
 | Historial de stock | `HistorialStock.test.tsx` |
+| Historial de stock (componente) | `HistorialStockView.test.tsx` |
 | Lista de pedidos | `ListaPedidos.test.tsx` |
 | Detalle de pedido | `DetallePedido.test.tsx` |
 | Inicio de sesión | `Login.test.tsx` |
+| Login — Recuperar contraseña | `ForgotPasswordDialog.test.tsx` |
 | Rutas protegidas | `ProtectedRoute.test.tsx` |
 | Calendario de reservas | `CalendarioReservas.test.tsx` |
 | Ordenar pedidos (diálogo) | `OrdenarPedidosDialog.test.tsx` |
+| Ordenar genérico (diálogo) | `SortDialog.test.tsx` |
+| TablaHeader (componente) | `TablaHeader.test.tsx` |
 | PostClase — Reportar estado equipos | `EstadoEquipoDialog.test.tsx` |
 | PostClase — Tabla de estado de equipos | `EquiposEstadoTable.test.tsx` |
 | PostClase — Descartes de materiales | `DescarteDialog.test.tsx` |
 | PostClase — Tabla de descartes de materiales | `MaterialesDescarteTable.test.tsx` |
+| PostClase — Tabla de descartes (extra) | `MaterialesDescarteTableExtra.test.tsx` |
 | PostClase — Sección de recursos | `SeccionRecursos.test.tsx` |
 | PostClase — Hook usePostClase | `usePostClase.test.ts` |
 | Transformaciones (utilidades) | `transformaciones.test.ts` |
+| Servicios de API | `api.test.ts` |
+| Utilidades de autenticación | `auth.test.ts` |
+| Snackbar global | `SnackbarGlobal.test.tsx` |
+| Resumen de tipos | `ResumenTipos.test.tsx` |
+| Gestión de usuarios — Formulario | `UserFormDialog.test.tsx` |
+| Gestión de usuarios — Filtros | `FiltroUsuariosDialog.test.tsx` |
+| Gestión de usuarios — Ordenamiento | `OrdenarUsuariosDialog.test.tsx` |
+| Actividades (hook) | `useActividades.test.ts` |
+| Actividades — Recursos | `SeccionRecursosActividad.test.tsx` |
 
 ---
 
@@ -156,6 +172,7 @@ Validar el correcto funcionamiento de los flujos críticos del sistema desde la 
 | 5 | Filtro por estado | Filtrado correcto de la lista por estado del pedido. |
 | 6 | Error al evaluar pendiente | Cuando falla `updateEstado`, no navega a evaluación. |
 | 7 | Limpieza de filtros | Reset de filtros manteniendo estado y limpiando fecha. |
+| 8 | Cambiar página y filas por página | Selector de paginación y límite funciona, llama API con parámetros correctos. |
 
 ### 4.6 Detalle de Pedido (`DetallePedido.test.tsx`)
 
@@ -342,6 +359,222 @@ Validar el correcto funcionamiento de los flujos críticos del sistema desde la 
 | 30 | editarRecurso sin sustancias | No vincula ni refresca. |
 | 31 | vincularSustancias en edición elimina enlaces removidos | DELETE + PUT sobre vínculos existentes. |
 
+### 4.19 Servicios de API (`api.test.ts`)
+
+| # | Caso | Descripción |
+|---|---|---|
+| 1 | Docentes — getAll | GET /docentes |
+| 2 | Edificios — getAll | GET /edificios con fetchAllPaginated (1 página y múltiples páginas) |
+| 3 | Edificios — getAllPaginated, getById, create, update, delete | CRUD completo |
+| 4 | Laboratorios — getAll, getAllPaginated, getById, create, update, delete | CRUD completo |
+| 5 | TiposRecurso — getAll | GET /tipos-recurso |
+| 6 | Recursos — getAll, getAllPaginated, getById, getAgrupados, create, update, delete | CRUD completo |
+| 7 | Equipos — getAll, getAllPaginated, getById, getByEdificio, getDetallados, updateEstado, create, update, delete, createHistorial, updateHistorial, deleteHistorial, completarMantenimiento, arreglarEquipo, getHistorialByPedido, getHistorialByEquipo, getHistorialEstadisticasPorTipo | CRUD + endpoints específicos |
+| 8 | Pedidos — getAll (sin parámetros, con página, con filtros), getById, create, update, updateEstado, updateLaboratorioEvaluacion, updateCantidadRecurso, eliminarRecursoEvaluacion, agregarRecursoEvaluacion, updateJustificacionEvaluacion, validarDisponibilidad, aprobar, rechazar, getRecursosStock, getPrevistaStock, getRecursosAgrupadosPedido, getStockRecursosPedido | CRUD + evaluación |
+| 9 | PersonalMantenimiento — getAll | GET /personal-mantenimiento |
+| 10 | Stock — getAgrupados, getByRecursoId, getByTipo, createMovimiento, getMovimientosByPedido, getHistorial, getEstadisticasPorTipo, getEstadisticasPorRecurso, getEstadisticasPorRecursoEdificio, updateMovimiento, deleteMovimiento | CRUD + estadísticas |
+| 11 | ReactivosSustancias — getByReactivo, create, update, delete | CRUD |
+| 12 | Historial — getByPedido | GET /historial/pedido/:id |
+| 13 | Tareas — getByPedido (con/sin tipo), getProgreso, getById, create, createBatch, update, updateEstado, updateBatchEstado, delete | CRUD |
+| 14 | Reservas — getByFecha, getOcupacion, getByRango, getByPedido, getAgenda, create, deleteByPedido | CRUD |
+| 15 | Disponibilidad — getLaboratorios, getEquipos, getMateriales, getReactivos (con/sin parámetros opcionales) | Consultas |
+| 16 | Actividades — getAll, getById, create, update, delete, getRecursosPorEdificio | CRUD |
+| 17 | Usuarios — getAll, create, update, updateStatus | CRUD |
+
+### 4.20 Utilidades de autenticación (`auth.test.ts`)
+
+| # | Caso | Descripción |
+|---|---|---|
+| 1 | getCurrentUser sin sesión | Retorna null |
+| 2 | getCurrentUser con sesión | Retorna usuario parseado |
+| 3 | getCurrentUser JSON inválido | Retorna null |
+| 4 | getRoleHome sin usuario | Retorna '/' |
+| 5 | getRoleHome — Docente | Ruta /docente |
+| 6 | getRoleHome — Mantenimiento | Ruta /mantenimiento |
+| 7 | getRoleHome — Gestor | Ruta /gestor |
+| 8 | login exitoso | Fetch a /auth/login y guarda token/usuario |
+| 9 | login error | Lanza error si respuesta no es ok |
+| 10 | login error genérico | Lanza error sin mensaje |
+| 11 | logout | Limpia localStorage y redirige |
+| 12 | getToken null | Retorna null sin token |
+| 13 | getToken existente | Retorna el token |
+| 14 | getTokenPayload null | Retorna null sin token |
+| 15 | getTokenPayload válido | Decodifica payload |
+| 16 | getTokenPayload inválido | Retorna null |
+| 17 | isAuthenticated sin token | false |
+| 18 | isAuthenticated sin payload | false |
+| 19 | isAuthenticated expirado | false |
+| 20 | isAuthenticated válido | true |
+| 21 | forgotPassword | POST /auth/forgot-password |
+| 22 | resetPassword | POST /auth/reset-password |
+
+### 4.21 Snackbar global (`SnackbarGlobal.test.tsx`)
+
+| # | Caso | Descripción |
+|---|---|---|
+| 1 | Renderiza children | El provider renderiza correctamente |
+| 2 | Sin snackbar inicial | No se muestra al montar |
+| 3 | Snackbar éxito | Muestra alerta de éxito con mensaje |
+| 4 | Snackbar error | Muestra alerta de error |
+| 5 | Cerrar snackbar | Al hacer clic en cerrar, se oculta |
+
+### 4.22 Historial de Stock — Componente (`HistorialStockView.test.tsx`)
+
+| # | Caso | Descripción |
+|---|---|---|
+| 1 | Carga (loading) | Muestra CircularProgress |
+| 2 | Error | Muestra mensaje de error y botón Volver |
+| 3 | ID inválido | Muestra advertencia |
+| 4 | Restricción a equipos | Muestra mensaje informativo |
+| 5 | Encabezado con nombre | Muestra nombre del recurso |
+| 6 | Subtitle con/sin edificio | Muestra edificio o "Stock global" |
+| 7 | Tipo reactivo/sustancia | Muestra preparación correcta |
+| 8 | Botón PDF deshabilitado | Durante descarga |
+| 9 | Cards de resumen | 4 cards con valores correctos |
+| 10 | Stock actual null | Muestra 0 |
+| 11 | ResumenTipos con datos | Chips con valores |
+| 12 | Filtro por edificio | Select con opciones, onChange, limpiar |
+| 13 | Tabla por edificio | Renderizado condicional |
+| 14 | Tabla de movimientos | Datos, columna edificio, vacío |
+
+### 4.23 MaterialesDescarteTable — Tests extra (`MaterialesDescarteTableExtra.test.tsx`)
+
+| # | Caso | Descripción |
+|---|---|---|
+| 1 | Filtro por búsqueda | Filtra materiales por nombre |
+| 2 | Búsqueda sin resultados | Mensaje "No hay materiales que coincidan" |
+| 3 | Ambos tipos ocupados | Oculta expirado/rotura cuando todos los edificios tienen entradas |
+| 4 | existingEntries en onRegistrar | Pasa entradas previas al callback |
+
+### 4.24 Gestión de usuarios — Formulario (`UserFormDialog.test.tsx`)
+
+| # | Caso | Descripción |
+|---|---|---|
+| 1 | Modo creación vs edición | Título y campos correctos |
+| 2 | Open/close | Se abre y cierra según prop |
+| 3 | Precarga de datos en edición | Valores iniciales correctos |
+| 4 | Campos contraseña/rol visibles solo en creación | Ocultos en edición |
+| 5 | onSave crear | POST con datos correctos |
+| 6 | onSave editar | PUT con datos correctos |
+| 7 | Validación nombre requerido | Error si vacío |
+| 8 | Contraseñas no coinciden | Error visible |
+| 9 | Email inválido | Error de formato |
+| 10 | Contraseña corta | Error < 6 caracteres |
+| 11 | Toggle visibilidad contraseña | Mostrar/ocultar contraseña |
+
+### 4.25 Gestión de usuarios — Filtros (`FiltroUsuariosDialog.test.tsx`)
+
+| # | Caso | Descripción |
+|---|---|---|
+| 1 | Open/close | Se muestra/oculta según prop |
+| 2 | Filtro por rol | onChange con rol seleccionado |
+| 3 | Filtro por estado | onChange con activo/inactivo |
+| 4 | Limpiar filtros | Deshabilita botón aplicar |
+| 5 | Valores iniciales | Carga con filtros predefinidos |
+
+### 4.26 Gestión de usuarios — Ordenamiento (`OrdenarUsuariosDialog.test.tsx`)
+
+| # | Caso | Descripción |
+|---|---|---|
+| 1 | Open/close | Se muestra/oculta según prop |
+| 2 | Opciones de ordenamiento | Lista de campos y direcciones |
+| 3 | onChange al seleccionar | Callback con campo/dirección |
+| 4 | onClear | Limpia y cierra |
+
+### 4.27 Actividades — Hook (`useActividades.test.ts`)
+
+| # | Caso | Descripción |
+|---|---|---|
+| 1 | fetchActividades éxito | Carga lista de actividades |
+| 2 | fetchActividades error | Muestra error |
+| 3 | createActividad éxito | POST y refetch |
+| 4 | createActividad error | Muestra error |
+| 5 | updateActividad éxito | PUT y refetch |
+| 6 | updateActividad error | Muestra error |
+| 7 | deleteActividad éxito | DELETE y refetch |
+| 8 | deleteActividad error | Muestra error |
+| 9 | fetchLaboratorios | Carga laboratorios |
+| 10 | Loading state | Se actualiza durante fetch |
+
+### 4.28 Actividades — Recursos (`SeccionRecursosActividad.test.tsx`)
+
+| # | Caso | Descripción |
+|---|---|---|
+| 1 | Renderiza título en chip | Título en chip de color |
+| 2 | Recursos seleccionados | Tabla con items agregados |
+| 3 | Recursos disponibles | Tabla con items disponibles |
+| 4 | onRemove | Click en eliminar recurso |
+| 5 | onAdd | Click en agregar recurso |
+| 6 | Sin recursos disponibles | Mensaje informativo |
+| 7 | Sin seleccionados | Oculta tabla de agregados |
+| 8 | Encabezado Agregados | Visible cuando hay items |
+| 9 | Encabezado Disponibles | Siempre visible |
+
+### 4.29 Gestión de recursos — Diálogo de recurso (`RecursoDialog.test.tsx`)
+
+| # | Caso | Descripción |
+|---|---|---|
+| 1 | Formulario básico para crear reactivo | Renderiza campos básicos |
+| 2 | Sin preparación ni reutilizable para sustancias básicas | Switches ocultos según tipo |
+| 3 | Sección de sustancias al activar preparación | Muestra sección al marcar requiere preparación |
+| 4 | Agregar sustancia básica | Permite agregar a la lista |
+| 5 | Eliminar sustancia | Permite remover de la lista |
+| 6 | Validación sin sustancias | No guarda si requiere preparación y no hay sustancias |
+| 7 | Guardar con sustancias | Llama onGuardar con la lista de sustancias |
+| 8 | Switch deshabilitado con stock | No permite cambiar preparación si hay stock |
+| 9 | Tabs al editar reactivo con preparación | Muestra pestañas de información y sustancias |
+
+### 4.30 Gestión de recursos — Stock por edificio (`StockByEdificioDialog.test.tsx`)
+
+| # | Caso | Descripción |
+|---|---|---|
+| 1 | Título y nombre del recurso | Muestra encabezado con datos del recurso |
+| 2 | Tabla de stock por edificio | Renderiza filas con cantidad y ubicación |
+| 3 | Modo readOnly para reactivos con preparación | Muestra composición sin controles |
+| 4 | Sin controles en readOnly | Oculta botones de sumar/restar |
+| 5 | Sumar stock | Selecciona edificio y registra ingreso |
+| 6 | Restar stock | Registra egreso con tipo de salida |
+| 7 | Validación de cantidad | Error si cantidad supera stock disponible |
+| 8 | Botón Aplicar deshabilitado | Deshabilitado sin datos suficientes |
+| 9 | Loading durante operación | Muestra indicador de progreso |
+
+### 4.31 Login — Recuperar contraseña (`ForgotPasswordDialog.test.tsx`)
+
+| # | Caso | Descripción |
+|---|---|---|
+| 1 | Open/close | Se muestra/oculta según prop open |
+| 2 | Email vacío | Muestra error de validación |
+| 3 | Email inválido | Muestra error de formato |
+| 4 | forgotPassword exitoso | Llama API con email y pasa al paso reset |
+| 5 | forgotPassword error | Maneja error de la API |
+| 6 | Contraseña corta | Validación < 6 caracteres en paso reset |
+| 7 | resetPassword exitoso | Llama API y cierra el diálogo |
+| 8 | resetPassword error | Maneja error en reset |
+| 9 | Cancelar | Cierra el diálogo |
+
+### 4.32 TablaHeader — Componente (`TablaHeader.test.tsx`)
+
+| # | Caso | Descripción |
+|---|---|---|
+| 1 | Campo de búsqueda por defecto | Renderiza input de búsqueda |
+| 2 | Placeholder personalizado | Muestra texto personalizado |
+| 3 | Ocultar búsqueda | No renderiza input cuando mostrarBusqueda=false |
+| 4 | onChange al escribir | Llama callback con el texto |
+| 5 | Botón Filtrar con contador | Muestra badge con cantidad de filtros activos |
+| 6 | Botón Filtrar sin contador | Sin badge cuando no hay filtros |
+| 7 | Ocultar botón Filtrar | No renderiza cuando mostrarFiltrar=false |
+| 8 | Ocultar botón Ordenar | No renderiza cuando mostrarOrdenar=false |
+| 9 | Ocultar botón Crear | No renderiza cuando mostrarCrear=false |
+| 10 | Label personalizado en Crear | Texto del botón configurable |
+| 11 | onClick en Nuevo | Llama onCreateClick |
+| 12 | onClick en Filtrar | Llama onAbrirFiltros |
+| 13 | onClick en Ordenar | Llama onAbrirSort |
+| 14 | Chips de filtros activos | Muestra chips cuando hay filtros |
+| 15 | Chip de sort activo | Muestra chip de ordenamiento |
+| 16 | Sin chips | No renderiza cuando no hay filtros ni sort |
+| 17 | Botón Limpiar todo | Visible cuando hay chips |
+| 18 | onClick en Limpiar todo | Llama onLimpiarTodo |
+
 ---
 
 ## 5. Resultados actuales
@@ -350,19 +583,19 @@ Validar el correcto funcionamiento de los flujos críticos del sistema desde la 
 
 | Métrica | Valor |
 |---|---|
-| Archivos de test | 20 |
-| Tests totales | 211 |
-| Tests pasados | 211 (100%) |
+| Archivos de test | 34 |
+| Tests totales | 454 |
+| Tests pasados | 454 (100%) |
 | Tests fallidos | 0 |
 
 ### 5.2 Cobertura de código
 
 | Métrica | Porcentaje |
-|---|---|
-| Statements (sentencias) | 81.86% |
-| Branches (ramas condicionales) | 71.13% |
-| Functions (funciones) | 66.18% |
-| Lines (líneas) | 85.15% |
+|---|---|---|
+| Statements (sentencias) | 81.14% |
+| Branches (ramas condicionales) | 67.41% |
+| Functions (funciones) | 79.62% |
+| Lines (líneas) | 84.04% |
 
 ### 5.3 Desglose por módulo
 
@@ -370,32 +603,53 @@ Validar el correcto funcionamiento de los flujos críticos del sistema desde la 
 |---|---|---|---|---|
 | `theme.ts` | 100% | 100% | 100% | 100% |
 | `types.ts` | 100% | 50% | 100% | 100% |
-| `transformaciones.ts` | 100% | 100% | 100% | 100% |
-| `formPedidoConfig.ts` | 100% | 100% | 100% | 100% |
+| `FiltroDialog.tsx` | 57.14% | 63.63% | 66.66% | 57.14% |
+| `InformacionProfesorCard.tsx` | 100% | 100% | 100% | 100% |
+| `OrdenarPedidosDialog.tsx` | 100% | 100% | 100% | 100% |
+| `ProtectedRoute.tsx` | 100% | 90% | 100% | 100% |
+| `ResumenTipos.tsx` | 100% | 100% | 100% | 100% |
 | `SeccionRecursos.tsx` | 100% | 100% | 100% | 100% |
+| `SeccionRecursosActividad.tsx` | 100% | 100% | 100% | 100% |
+| `SnackbarGlobal.tsx` | 100% | 100% | 100% | 100% |
+| `SortDialog.tsx` | 75% | 77.77% | 80% | 75% |
+| `TablaHeader.tsx` | 100% | 100% | 100% | 100% |
+| `PaginationControls.tsx` | 77.77% | 60% | 60% | 77.77% |
+| `RecursoDialog.tsx` | 72.8% | 66.97% | 72.91% | 82.47% |
+| `StockByEdificioDialog.tsx` | 86.66% | 78.16% | 87.5% | 92.5% |
+| `HistorialStockView.tsx` | 85% | 62.5% | 80% | 84.21% |
+| `ForgotPasswordDialog.tsx` | 100% | 100% | 100% | 100% |
+| `LoginCard.tsx` | 88% | 66.66% | 71.42% | 88% |
+| `LoginFooter.tsx` | 100% | 100% | 100% | 100% |
+| `LoginHeader.tsx` | 100% | 100% | 100% | 100% |
+| `LoginLayout.tsx` | 87.5% | 50% | 100% | 87.5% |
+| `DescarteDialog.tsx` | 92.85% | 71.2% | 100% | 92.59% |
+| `EquiposEstadoTable.tsx` | 89.65% | 81.48% | 66.66% | 89.65% |
 | `EstadoEquipoDialog.tsx` | 100% | 100% | 100% | 100% |
-| `ProtectedRoute.tsx` | 100% | 87.5% | 100% | 100% |
-| `EquiposEstadoTable.tsx` | 100% | 81.25% | 100% | 100% |
-| `useSnackbar.ts` | 100% | 100% | 100% | 100% |
-| `HistorialStockView.tsx` | 97.5% | 82% | 100% | 100% |
+| `MaterialesDescarteTable.tsx` | 41.55% | 33.33% | 33.33% | 45.16% |
+| `FiltroUsuariosDialog.tsx` | 100% | 86.36% | 100% | 100% |
+| `OrdenarUsuariosDialog.tsx` | 100% | 100% | 100% | 100% |
+| `UserFormDialog.tsx` | 86.17% | 89.58% | 75% | 88.88% |
+| `useActividades.ts` | 97.56% | 100% | 100% | 97.56% |
+| `useGestionRecursos.ts` | 77.68% | 42.04% | 63.23% | 82.75% |
 | `useHistorialStock.ts` | 95.16% | 78.26% | 100% | 100% |
+| `usePostClase.ts` | 60.18% | 34.48% | 58.69% | 62.58% |
+| `useSnackbar.ts` | 100% | 100% | 100% | 100% |
+| `CalendarioReservas.tsx` | 88.14% | 74.13% | 92.59% | 91.26% |
+| `DetallePedido.tsx` | 97.95% | 72.97% | 92.3% | 100% |
+| `EvaluacionPedido.tsx` | 83.47% | 75% | 66.66% | 88.39% |
+| `GestionRecursos.tsx` | 91.3% | 93.75% | 81.81% | 91.3% |
+| `HistorialStock.tsx` | 82.22% | 91.66% | 66.66% | 89.47% |
+| `ListaPedidos.tsx` | 72.39% | 67.11% | 63.63% | 76.02% |
+| `Login.tsx` | 90.9% | 100% | 80% | 90.9% |
+| `FormPedido.tsx` | 60.97% | 53.84% | 53.48% | 68.18% |
+| `formPedidoConfig.ts` | 100% | 100% | 100% | 100% |
+| `api.ts` | 99.11% | 86.95% | 98.87% | 99.29% |
+| `axios.ts` | 84.61% | 50% | 66.66% | 84.61% |
+| `auth.ts` | 100% | 92.3% | 100% | 100% |
+| `formatearCantidad.ts` | 100% | 100% | 100% | 100% |
 | `historialStock.ts` | 95.45% | 67.64% | 100% | 95.45% |
-| `HistorialStock.tsx` | 96.77% | 90.9% | 100% | 100% |
-| `DescarteDialog.tsx` | 90.66% | 72.99% | 95.65% | 91.22% |
-| `FormPedido.tsx` | 88.88% | 82.81% | 60% | 91.96% |
-| `Login.tsx` | 88.57% | 85.29% | 100% | 88.23% |
-| `CalendarioReservas.tsx` | 87.17% | 72.72% | 91.3% | 90.82% |
-| `GestionRecursos.tsx` | 82.75% | 94.44% | 71.42% | 85.71% |
-| `usePostClase.ts` | 81.76% | 57.14% | 79.31% | 85.54% |
-| `DetallePedido.tsx` | 98.03% | 71.42% | 92.85% | 100% |
-| `EvaluacionPedido.tsx` | 85.34% | 75.71% | 69.56% | 89.81% |
-| `ListaPedidos.tsx` | 76.61% | 73.43% | 61.11% | 78.81% |
-| `useGestionRecursos.ts` | 76.19% | 72.13% | 76.19% | 85.07% |
-| `MaterialesDescarteTable.tsx` | 75.6% | 55.55% | 66.66% | 80.64% |
-| `StockByEdificioDialog.tsx` | 86.36% | 76.62% | 86.66% | 92.3% |
-| `RecursoDialog.tsx` | 72.58% | 68.86% | 72.91% | 82.1% |
-| `OrdenarPedidosDialog.tsx` | 82.35% | 50% | 85.71% | 81.25% |
-| `api.ts` | 14.92% | 6.66% | 2.19% | 15.87% |
+| `jornadaHorario.ts` | 30% | 16.66% | 50% | 33.33% |
+| `transformaciones.ts` | 100% | 100% | 100% | 100% |
 
 ---
 
@@ -421,7 +675,13 @@ npm run test:watch     # Ejecutar en modo watch (reejecución ante cambios)
 ## 7. Notas técnicas
 
 - Los módulos pesados (`@mui/icons-material`, `jspdf`) se mockean para evitar errores de resolución y mejorar la velocidad de ejecución.
-- El archivo `src/test/setup.ts` contiene la configuración global del entorno jsdom.
+- El archivo `src/test/setup.ts` contiene la configuración global del entorno jsdom, incluyendo mocks globales de iconos MUI y silenciado de `console.error`.
 - Los estilos y animaciones de MUI se resuelven automáticamente gracias a jsdom; no requieren mockeo adicional.
 - Los tests se ejecutan en un entorno headless, sin necesidad de navegador gráfico.
-- La configuración de Vitest reside en `vite.config.ts` con el plugin `@vitest/plugin-vue` (o el correspondiente para React) y entorno `jsdom`.
+- La configuración de Vitest reside en `vite.config.ts` con entorno `jsdom`.
+- Los tests de API (`api.test.ts`) mockean `axios` directamente a nivel de módulo usando `vi.mock("axios")`, reemplazando los métodos `get`, `post`, `put`, `patch` y `delete` con `vi.fn()`. Cada test verifica que se llame al endpoint correcto con los parámetros esperados.
+- Los tests de hooks (`usePostClase`, `useActividades`, `useGestionRecursos`) utilizan `renderHook` de `@testing-library/react` y mockean los servicios de API. Se encapsulan en `Wrapper` con `SnackbarProvider` y `MemoryRouter` cuando es necesario.
+- Los tests de autenticación (`auth.test.ts`) mockean `localStorage` y `window.location` usando `vi.stubGlobal` y spies de `vi.fn()`.
+- Los tests de componentes de PostClase (`MaterialesDescarteTable`, `EquiposEstadoTable`) mockean `@mui/icons-material` localmente en cada archivo para evitar conflictos con otros tests que puedan usar mocks diferentes.
+- Los diálogos de gestión de usuarios (`UserFormDialog`, `FiltroUsuariosDialog`, `OrdenarUsuariosDialog`) se prueban renderizando con `Dialog` abierto/cerrado y verificando callbacks y renderizado condicional.
+- Los tests de actividades (`SeccionRecursosActividad`) verifican la interacción de dos listas (seleccionados y disponibles) con botones de agregar/remover.

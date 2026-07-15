@@ -2,15 +2,18 @@ import {
   Injectable,
   NotFoundException,
   ConflictException,
+  Inject,
+  forwardRef,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Repository, In } from 'typeorm';
 import { EquipoHistorial } from './historial-equipo.entity';
 import { Equipo, EstadoEquipo } from '../equipo/equipo.entity';
 import {
   CreateEquipoHistorialDto,
   UpdateEquipoHistorialDto,
 } from './dto/historial-equipo.dto';
+import { PedidoService } from '../pedido/pedido.service';
 
 @Injectable()
 export class HistorialEquipoService {
@@ -19,6 +22,8 @@ export class HistorialEquipoService {
     private historialRepository: Repository<EquipoHistorial>,
     @InjectRepository(Equipo)
     private equipoRepository: Repository<Equipo>,
+    @Inject(forwardRef(() => PedidoService))
+    private pedidoService: PedidoService,
   ) {}
 
   async create(dto: CreateEquipoHistorialDto): Promise<EquipoHistorial> {
@@ -90,6 +95,13 @@ export class HistorialEquipoService {
 
     await this.actualizarEstadoEquipo(dto.equipoId, dto.estadoNuevo);
 
+    if (dto.estadoNuevo === EstadoEquipo.FUERA_SERVICIO) {
+      await this.pedidoService.reportarProblemasPorEquipoFueraDeServicio(
+        dto.equipoId,
+        dto.pedidoId,
+      );
+    }
+
     return saved;
   }
 
@@ -111,7 +123,6 @@ export class HistorialEquipoService {
     const saved = await this.historialRepository.save(record);
 
     equipo.estado = EstadoEquipo.MANTENIMIENTO;
-    equipo.usosRestantes = equipo.cantidadUsos;
     await this.equipoRepository.save(equipo);
 
     return saved;
@@ -130,6 +141,14 @@ export class HistorialEquipoService {
       usosRestantes,
     });
     return this.historialRepository.save(record);
+  }
+
+  async deleteUso(equipoId: number, pedidoId: number): Promise<void> {
+    await this.historialRepository.delete({
+      equipoId,
+      pedidoId,
+      tipo: 'uso',
+    });
   }
 
   async update(
@@ -153,17 +172,51 @@ export class HistorialEquipoService {
         usosRestantes: equipo?.usosRestantes ?? record.usosRestantes,
       });
       await this.actualizarEstadoEquipo(record.equipoId, dto.estadoNuevo);
+
+      if (
+        dto.estadoNuevo === EstadoEquipo.FUERA_SERVICIO &&
+        record.estadoNuevo !== EstadoEquipo.FUERA_SERVICIO
+      ) {
+        await this.pedidoService.reportarProblemasPorEquipoFueraDeServicio(
+          record.equipoId,
+          record.pedidoId,
+        );
+      }
     }
 
     return (await this.historialRepository.findOneBy({ id }))!;
   }
 
   async findByPedido(pedidoId: number): Promise<EquipoHistorial[]> {
-    return this.historialRepository.find({
-      where: { pedidoId },
+    const registros = await this.historialRepository.find({
+      where: [{ pedidoId }],
       relations: ['equipo', 'equipo.recurso'],
       order: { createdAt: 'DESC' },
     });
+
+    const equipoIdsConReporte = [
+      ...new Set(
+        registros
+          .filter((h) => h.tipo === 'desperfecto')
+          .map((h) => h.equipoId),
+      ),
+    ];
+
+    if (equipoIdsConReporte.length > 0) {
+      const arreglos = await this.historialRepository.find({
+        where: {
+          equipoId: In(equipoIdsConReporte),
+          tipo: 'arreglo',
+        },
+        relations: ['equipo', 'equipo.recurso'],
+      });
+      registros.push(...arreglos);
+      registros.sort(
+        (a, b) => (b.createdAt?.getTime() || 0) - (a.createdAt?.getTime() || 0),
+      );
+    }
+
+    return registros;
   }
 
   async findByEquipo(equipoId: number): Promise<EquipoHistorial[]> {
@@ -204,6 +257,27 @@ export class HistorialEquipoService {
     return { success: true };
   }
 
+  async findUltimosComentariosPorEquipos(
+    equipoIds: number[],
+  ): Promise<Map<number, string | null>> {
+    if (equipoIds.length === 0) return new Map();
+
+    const historiales = await this.historialRepository.find({
+      where: { equipoId: In(equipoIds) },
+      order: { createdAt: 'DESC' },
+    });
+
+    const comentarioMap = new Map<number, string | null>();
+    const seen = new Set<number>();
+    for (const h of historiales) {
+      if (!seen.has(h.equipoId)) {
+        seen.add(h.equipoId);
+        comentarioMap.set(h.equipoId, h.comentario ?? null);
+      }
+    }
+    return comentarioMap;
+  }
+
   async getEstadisticasPorTipo(
     equipoId: number,
   ): Promise<Record<string, number>> {
@@ -214,7 +288,8 @@ export class HistorialEquipoService {
       .where('eh.equipoId = :equipoId', { equipoId })
       .groupBy('eh.tipo');
 
-    const rows = await query.getRawMany();
+    const rows: Array<{ tipo: string; total: string }> =
+      await query.getRawMany();
 
     const result: Record<string, number> = {
       uso: 0,
@@ -229,37 +304,16 @@ export class HistorialEquipoService {
     return result;
   }
 
-  async getEstadisticasPorEquipo(tipo?: string): Promise<any[]> {
-    const query = this.historialRepository
-      .createQueryBuilder('eh')
-      .innerJoin(Equipo, 'eq', 'eq.id = eh.equipoId')
-      .innerJoin('eq.recurso', 'r')
-      .select('eh.equipoId', 'equipoId')
-      .addSelect('r.nombre', 'recurso')
-      .addSelect('eq.estado', 'estadoActual')
-      .addSelect('COUNT(eh.id)', 'total');
-
-    if (tipo) {
-      query.where('eh.tipo = :tipo', { tipo });
-    }
-
-    query
-      .groupBy('eh.equipoId')
-      .addGroupBy('r.nombre')
-      .addGroupBy('eq.estado')
-      .orderBy('r.nombre');
-
-    return query.getRawMany();
-  }
-
   private async actualizarEstadoEquipo(
     equipoId: number,
-    estadoNuevo: string,
+    estadoNuevo: EstadoEquipo,
   ): Promise<void> {
     const equipo = await this.equipoRepository.findOneBy({ id: equipoId });
     if (equipo) {
-      equipo.estado = estadoNuevo as EstadoEquipo;
-      equipo.usosRestantes = equipo.cantidadUsos;
+      equipo.estado = estadoNuevo;
+      if (estadoNuevo === EstadoEquipo.DISPONIBLE) {
+        equipo.usosRestantes = equipo.cantidadUsos;
+      }
       await this.equipoRepository.save(equipo);
     }
   }

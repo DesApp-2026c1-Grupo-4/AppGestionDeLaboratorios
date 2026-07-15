@@ -1,6 +1,5 @@
 import {
   ApartmentOutlined,
-  ArrowBack,
   BiotechOutlined,
   Inventory2Outlined,
   MeetingRoomOutlined,
@@ -9,7 +8,6 @@ import {
 } from "@mui/icons-material";
 import {
   Box,
-  Button,
   Chip,
   CircularProgress,
   Paper,
@@ -19,7 +17,6 @@ import {
 } from "@mui/material";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { getRoleHome } from "../utils/auth";
 import { RecursosTabla as RecursosTablaComp, EquiposTabla as EquiposTablaComp, LaboratoriosTabla as LaboratoriosTablaComp, EdificiosTabla as EdificiosTablaComp } from "../components/GestionRecursos";
 import { useGestionRecursos } from "../hooks/useGestionRecursos";
 
@@ -62,6 +59,8 @@ export function GestionRecursos() {
     crearEquipo,
     editarEquipo,
     eliminarEquipo,
+    arreglarEquipo,
+    reportarEquipoFueraServicio,
     crearEquipoConNuevoRecurso,
     crearLaboratorio,
     editarLaboratorio,
@@ -94,17 +93,18 @@ export function GestionRecursos() {
 
   return (
     <Box sx={{ maxWidth: 1100, mx: "auto", px: { xs: 2, sm: 3 }, py: 4 }}>
-      <Button startIcon={<ArrowBack />} onClick={() => navigate(getRoleHome())} sx={{ mb: 2 }}>
-        Volver al inicio
-      </Button>
-
       <Box sx={{ mb: 3 }}>
-        <Typography variant="h5" sx={{ fontWeight: 700 }}>
-          Gestión de recursos
-        </Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-          Administrá materiales, reactivos, sustancias básicas, equipos y laboratorios del sistema.
-        </Typography>
+        <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
+          <Inventory2Outlined color="primary" sx={{ fontSize: 28 }} />
+          <Box>
+            <Typography variant="h5" sx={{ fontWeight: 700, lineHeight: 1.2 }}>
+              Gestión de recursos
+            </Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
+              Administrá materiales, reactivos, sustancias básicas, equipos y laboratorios del sistema.
+            </Typography>
+          </Box>
+        </Box>
       </Box>
 
       <Paper variant="outlined" sx={{ borderRadius: 2, overflow: "hidden" }}>
@@ -125,7 +125,8 @@ export function GestionRecursos() {
                     <Chip
                       label={counts[i]}
                       size="small"
-                      sx={{ height: 18, fontSize: "0.65rem", ml: 0.5 }}
+                      variant="outlined"
+                      sx={{ height: 18, fontSize: "0.65rem", ml: 0.5, fontWeight: 600, borderRadius: 1.5 }}
                     />
                   </Box>
                 }
@@ -184,6 +185,8 @@ export function GestionRecursos() {
               onEditar={editarEquipo}
               onEliminar={eliminarEquipo}
               onCrearConNuevoRecurso={crearEquipoConNuevoRecurso}
+              onArreglarEquipo={arreglarEquipo}
+              onReportarFueraServicio={reportarEquipoFueraServicio}
             />
           )}
           {tab === 4 && (

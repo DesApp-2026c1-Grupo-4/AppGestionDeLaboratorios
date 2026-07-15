@@ -1,10 +1,16 @@
-import { Module, MiddlewareConsumer, RequestMethod } from '@nestjs/common';
+import {
+  Module,
+  MiddlewareConsumer,
+  RequestMethod,
+  forwardRef,
+} from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { Equipo } from '../equipo/equipo.entity';
 import { Pedido } from '../pedido/pedido.entity';
 import { EquipoHistorial } from './historial-equipo.entity';
 import { HistorialEquipoService } from './historial-equipo.service';
 import { HistorialEquipoController } from './historial-equipo.controller';
+import { PedidoModule } from '../pedido/pedido.module';
 import {
   ValidateEquipoExistsMiddleware,
   ValidatePedidoExistsMiddleware,
@@ -13,7 +19,10 @@ import {
 } from './historial-equipo.middleware';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([EquipoHistorial, Equipo, Pedido])],
+  imports: [
+    TypeOrmModule.forFeature([EquipoHistorial, Equipo, Pedido]),
+    forwardRef(() => PedidoModule),
+  ],
   providers: [
     HistorialEquipoService,
     ValidateEquipoExistsMiddleware,

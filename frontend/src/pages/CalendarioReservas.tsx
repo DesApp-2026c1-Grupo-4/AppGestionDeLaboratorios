@@ -1,7 +1,7 @@
 import { useLayoutEffect, useEffect, useState, useRef, type MouseEvent } from "react";
 import { format, isSameDay } from "date-fns";
 import { useNavigate } from "react-router-dom";
-import { Box, Container, LinearProgress, Stack } from "@mui/material";
+import { Box, LinearProgress, Stack } from "@mui/material";
 import { AdapterDateFns } from "@mui/x-date-pickers/AdapterDateFns";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { es } from "date-fns/locale";
@@ -11,12 +11,20 @@ import { CalendarioHeader } from "../components/CalendarioReservas/CalendarioHea
 import { DetalleReservaDialog } from "../components/CalendarioReservas/DetalleReservaDialog";
 import { DiaCalendarioCard } from "../components/CalendarioReservas/DiaCalendarioCard";
 import type { CalendarioReservaItem } from "../components/CalendarioReservas/types";
-import { getRoleHome } from "../utils/auth";
 import { useCalendarioReservas } from "../hooks/useCalendarioReservas";
+
+const FECHA_KEY = "calendario_fecha";
 
 export function CalendarioReservas() {
   const navigate = useNavigate();
-  const [selectedDate, setSelectedDate] = useState<Date | null>(null);
+  const [selectedDate, setSelectedDate] = useState<Date | null>(() => {
+    try {
+      const stored = localStorage.getItem(FECHA_KEY);
+      return stored ? new Date(stored) : null;
+    } catch {
+      return null;
+    }
+  });
   const [scrollRequest, setScrollRequest] = useState<{ dateKey: string; mode: "center" | "end" } | null>(null);
   const dayCardRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const {
@@ -32,6 +40,14 @@ export function CalendarioReservas() {
     goToPreviousWeek,
     goToNextWeek,
   } = useCalendarioReservas(selectedDate);
+
+  useEffect(() => {
+    if (selectedDate) {
+      localStorage.setItem(FECHA_KEY, selectedDate.toISOString());
+    } else {
+      localStorage.removeItem(FECHA_KEY);
+    }
+  }, [selectedDate]);
 
   const [selectedReserva, setSelectedReserva] = useState<CalendarioReservaItem | null>(null);
   const [openDetail, setOpenDetail] = useState(false);
@@ -214,10 +230,9 @@ export function CalendarioReservas() {
           onSelectDate={handleSelectDateFromPicker}
           onPreviousWeek={goToPreviousWeek}
           onNextWeek={goToNextWeek}
-          onBack={() => navigate(getRoleHome())}
         />
 
-        <Container maxWidth="xl" sx={{ py: 4 }}>
+        <Box sx={{ px: { xs: 2, sm: 3, lg: 4 }, py: 4 }}>
           <Box
             ref={scrollRef}
             onMouseDown={handleMouseDown}
@@ -227,7 +242,7 @@ export function CalendarioReservas() {
             sx={{ overflowX: "auto", overflowY: "hidden", pb: 2 }}
             style={{ cursor: "grab" }}
           >
-            <Stack direction="row" spacing={2} sx={{ minWidth: { xs: 280, sm: "max-content" } }}>
+            <Stack direction="row" spacing={2} sx={{ minWidth: { xs: 280, sm: "max-content" }, width: "100%" }}>
               {weekDays.map((day) => {
                 const fechaFormatted = format(day, "yyyy-MM-dd");
                 const isDayLoading = loadingFechas[fechaFormatted] ?? false;
@@ -254,7 +269,7 @@ export function CalendarioReservas() {
               })}
             </Stack>
           </Box>
-        </Container>
+        </Box>
 
         <AgendaDetalle
           selectedDate={selectedDate}

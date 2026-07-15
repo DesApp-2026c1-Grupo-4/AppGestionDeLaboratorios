@@ -13,7 +13,7 @@ import { EdificioController } from './edificio.controller';
 import { ValidateEntityExistsMiddleware } from '../../common/middlewares/validate-entity-exists.middleware';
 
 @Injectable()
-export class EdificiosExistsMiddleware extends ValidateEntityExistsMiddleware {
+export class EdificiosExistsMiddleware extends ValidateEntityExistsMiddleware<Edificio> {
   constructor(
     @InjectRepository(Edificio) edificioRepository: Repository<Edificio>,
   ) {

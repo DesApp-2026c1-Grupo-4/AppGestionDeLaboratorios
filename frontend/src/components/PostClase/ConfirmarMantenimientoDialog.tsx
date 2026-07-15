@@ -6,7 +6,7 @@ import {
   DialogTitle,
   Typography,
 } from "@mui/material";
-import { CheckCircle, Delete, Undo } from "@mui/icons-material";
+import { CheckCircleOutlined, UndoOutlined } from "@mui/icons-material";
 import { type EquipoInstancia } from "../../services/api";
 
 interface ConfirmarMantenimientoDialogProps {
@@ -32,8 +32,8 @@ export function ConfirmarMantenimientoDialog({
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth>
-      <DialogTitle sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-        {modo === "completar" ? <CheckCircle color="success" /> : <Undo color="secondary" />}
+      <DialogTitle sx={{ display: "flex", alignItems: "center", gap: 1, fontWeight: 700 }}>
+        {modo === "completar" ? <CheckCircleOutlined color="success" /> : <UndoOutlined color="secondary" />}
         {modo === "completar" ? "Completar mantenimiento" : "Deshacer mantenimiento"}
       </DialogTitle>
       <DialogContent>
@@ -43,25 +43,15 @@ export function ConfirmarMantenimientoDialog({
             : `¿Eliminar el registro de mantenimiento completado del equipo ${nombreTipo} #${instancia.id}?`}
         </Typography>
       </DialogContent>
-      <DialogActions sx={{ justifyContent: "flex-end", gap: 1, px: 3, pb: 2 }}>
-        <Button onClick={onClose} color="inherit">Cancelar</Button>
+      <DialogActions>
+        <Button onClick={onClose} variant="outlined">Cancelar</Button>
         {modo === "completar" ? (
-          <Button
-            variant="contained"
-            color="success"
-            startIcon={<CheckCircle />}
-            onClick={() => onConfirmar(instancia.id)}
-          >
-            Confirmar mantenimiento
+          <Button variant="outlined" color="success" onClick={() => onConfirmar(instancia.id)}>
+            Confirmar
           </Button>
         ) : (
-          <Button
-            variant="contained"
-            color="error"
-            startIcon={<Delete />}
-            onClick={() => onEliminar(instancia.id)}
-          >
-            Eliminar registro
+          <Button variant="outlined" color="error" onClick={() => onEliminar(instancia.id)}>
+            Eliminar
           </Button>
         )}
       </DialogActions>

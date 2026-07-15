@@ -13,16 +13,19 @@ import { Recurso } from '../recurso/recurso.entity';
 import { ReactivoSustancia } from '../reactivo-sustancia/reactivo-sustancia.entity';
 import { Laboratorio } from '../laboratorio/laboratorio.entity';
 import { Stock } from '../stock/stock.entity';
+import { Usuario } from '../usuario/usuario.entity';
 import { StockService } from '../stock/stock.service';
 import { HistorialService } from '../historial/historial.service';
 import { ReservaService } from '../reserva/reserva.service';
 import { TareaService } from '../tarea/tarea.service';
+import { ActividadService } from '../actividad/actividad.service';
+import { EquipoService } from '../equipo/equipo.service';
 import { EventoPedido } from '../historial/historial-pedido.entity';
+import { ReservaEquipo } from '../reserva/entities/reserva-equipo.entity';
 import {
   CreatePedidoDto,
   UpdatePedidoDto,
   QueryPedidoDto,
-  RecursoPedidoDto,
   RecursoEquipoDto,
   RecursoMaterialDto,
   RecursoReactivoDto,
@@ -44,6 +47,10 @@ export class PedidoService {
     private laboratorioRepository: Repository<Laboratorio>,
     @InjectRepository(Stock)
     private stockRepository: Repository<Stock>,
+    @InjectRepository(Usuario)
+    private usuarioRepository: Repository<Usuario>,
+    @InjectRepository(ReservaEquipo)
+    private reservaEquipoRepo: Repository<ReservaEquipo>,
     private stockService: StockService,
     @Inject(forwardRef(() => HistorialService))
     private historialService: HistorialService,
@@ -51,29 +58,44 @@ export class PedidoService {
     private reservaService: ReservaService,
     @Inject(forwardRef(() => TareaService))
     private tareaService: TareaService,
+    private actividadService: ActividadService,
+    @Inject(forwardRef(() => EquipoService))
+    private equipoService: EquipoService,
   ) {}
 
-  private excludeKeys(obj: any, keys: string[]): any {
+  private excludeKeys<T, K extends keyof T>(obj: T, keys: K[]): Omit<T, K> {
     if (!obj) return obj;
     const result = { ...obj };
     keys.forEach((key) => delete result[key]);
     return result;
   }
 
-  private excludePedidoKeys(pedido: any): any {
+  private excludePedidoKeys(
+    pedido: Pedido,
+  ): Omit<Pedido, 'docenteId' | 'laboratorioId' | 'actividadId'> {
     return this.excludeKeys(pedido, [
       'docenteId',
       'laboratorioId',
-      'personalMantenimientoId',
+      'actividadId',
     ]);
   }
 
-  private excludePedidoRecursoKeys(pedidoRecurso: any): any {
-    return this.excludeKeys(pedidoRecurso, ['recursoId', 'tipoId', 'pedidoId']);
+  private excludePedidoRecursoKeys(
+    pedidoRecurso: PedidoRecurso,
+  ): PedidoRecurso {
+    return this.excludeKeys(pedidoRecurso, [
+      'recursoId',
+      'tipoId',
+      'pedidoId',
+    ]) as unknown as PedidoRecurso;
   }
 
   async create(createPedidoDto: CreatePedidoDto): Promise<Pedido> {
     const { equipos, materiales, reactivos, ...pedidoData } = createPedidoDto;
+
+    if (pedidoData.actividadId) {
+      await this.actividadService.findOne(pedidoData.actividadId);
+    }
 
     const pedido = this.pedidoRepository.create({
       ...pedidoData,
@@ -146,7 +168,7 @@ export class PedidoService {
   }
 
   private async autoExpiarVencidos(): Promise<void> {
-    const hoy = new Date().toISOString().split('T')[0];
+    const hoy = new Date().toLocaleDateString('en-CA');
 
     const vencidos = await this.pedidoRepository.find({
       where: [
@@ -165,7 +187,7 @@ export class PedidoService {
 
         await this.historialService.registrarCambio(
           pedido.id,
-          EventoPedido.CAMBIO_ESTADO,
+          EventoPedido.CAMBIO_ESTADO_RECHAZADO,
           `Estado cambiado de ${estadoAnterior} → Rechazado (fecha vencida).`,
         );
       }
@@ -188,6 +210,7 @@ export class PedidoService {
       .createQueryBuilder('pedido')
       .leftJoinAndSelect('pedido.docente', 'docente')
       .leftJoinAndSelect('pedido.laboratorio', 'laboratorio')
+      .leftJoinAndSelect('pedido.actividadRef', 'actividadRef')
       .leftJoinAndSelect('pedido.pedidoRecursos', 'pedidoRecurso')
       .leftJoinAndSelect('pedidoRecurso.recurso', 'recurso')
       .leftJoinAndSelect('recurso.tipo', 'tipo')
@@ -220,8 +243,8 @@ export class PedidoService {
     const data = pedidos.map((p) => {
       const cleaned = this.excludePedidoKeys(p);
       if (cleaned.pedidoRecursos) {
-        cleaned.pedidoRecursos = cleaned.pedidoRecursos.map((pr: any) =>
-          this.excludePedidoRecursoKeys(pr),
+        cleaned.pedidoRecursos = cleaned.pedidoRecursos.map(
+          (pr: PedidoRecurso) => this.excludePedidoRecursoKeys(pr),
         );
       }
       return cleaned;
@@ -244,6 +267,7 @@ export class PedidoService {
       relations: [
         'docente',
         'laboratorio',
+        'actividadRef',
         'pedidoRecursos',
         'pedidoRecursos.recurso',
         'pedidoRecursos.recurso.tipo',
@@ -252,12 +276,20 @@ export class PedidoService {
     if (!pedido) return null;
 
     const cleaned = this.excludePedidoKeys(pedido);
+
+    const usuario = pedido.docente?.id
+      ? await this.usuarioRepository.findOne({
+          where: { docenteId: pedido.docente.id },
+        })
+      : null;
+    (cleaned as Record<string, unknown>).docenteEmail = usuario?.email ?? null;
+
     if (cleaned.pedidoRecursos) {
-      cleaned.pedidoRecursos = cleaned.pedidoRecursos.map((pr: any) =>
+      cleaned.pedidoRecursos = cleaned.pedidoRecursos.map((pr: PedidoRecurso) =>
         this.excludePedidoRecursoKeys(pr),
       );
     }
-    return cleaned;
+    return cleaned as unknown as Pedido;
   }
 
   async update(id: number, updatePedidoDto: UpdatePedidoDto): Promise<Pedido> {
@@ -346,6 +378,21 @@ export class PedidoService {
         )?.nombre || `ID ${pedidoData.laboratorioId}`;
       cambios.push(`• Laboratorio: ${labAnterior} → ${labNuevo}`);
     }
+    if (
+      pedidoData.actividadId !== undefined &&
+      pedidoData.actividadId !== pedidoActual.actividadId
+    ) {
+      if (pedidoData.actividadId) {
+        await this.actividadService.findOne(pedidoData.actividadId);
+      }
+      const nombreAnterior = pedidoActual.actividad || 'Sin actividad';
+      const nombreNuevo = pedidoData.actividadId
+        ? (await this.actividadService.findOne(pedidoData.actividadId)).nombre
+        : 'Sin actividad';
+      cambios.push(
+        `• Actividad predefinida: ${nombreAnterior} → ${nombreNuevo}`,
+      );
+    }
 
     await this.pedidoRepository.update(id, pedidoData);
 
@@ -429,19 +476,6 @@ export class PedidoService {
     return (await this.findOne(id))!;
   }
 
-  async contarPorFechaYJornada(
-    fecha: string,
-    jornada: string,
-    personalMantenimientoId?: number,
-  ): Promise<number> {
-    await this.autoExpiarVencidos();
-    const where: any = { fecha, jornada };
-    if (personalMantenimientoId !== undefined) {
-      where.personalMantenimientoId = personalMantenimientoId;
-    }
-    return this.pedidoRepository.count({ where });
-  }
-
   async delete(id: number): Promise<void> {
     const result = await this.pedidoRepository.softDelete(id);
     if (result.affected === 0) {
@@ -453,7 +487,7 @@ export class PedidoService {
     }
   }
 
-  async updateEstado(id: number, estado: string): Promise<Pedido> {
+  async updateEstado(id: number, estado: EstadoPedido): Promise<Pedido> {
     const pedido = await this.findOne(id);
     if (!pedido) {
       throw new NotFoundException({
@@ -472,14 +506,21 @@ export class PedidoService {
       });
     }
 
-    const estadoAnterior = pedido.estado;
+    const estadoAnterior = pedido.estado as EstadoPedido;
     await this.pedidoRepository.update(id, { estado });
+
+    const estadoEventMap: Record<string, EventoPedido> = {
+      [EstadoPedido.PENDIENTE]: EventoPedido.CAMBIO_ESTADO_PENDIENTE,
+      [EstadoPedido.EN_CURSO]: EventoPedido.CAMBIO_ESTADO_EN_CURSO,
+      [EstadoPedido.ACEPTADO]: EventoPedido.CAMBIO_ESTADO_ACEPTADO,
+      [EstadoPedido.RECHAZADO]: EventoPedido.CAMBIO_ESTADO_RECHAZADO,
+    };
 
     // Registrar primero el cambio de estado para que aparezca antes
     // de la creación automática de reservas/tareas en el historial.
     await this.historialService.registrarCambio(
       id,
-      EventoPedido.CAMBIO_ESTADO,
+      estadoEventMap[estado] ?? EventoPedido.CAMBIO_ESTADO_EN_CURSO,
       `Estado cambiado de ${estadoAnterior} → ${estado}.`,
     );
 
@@ -633,6 +674,108 @@ export class PedidoService {
     };
   }
 
+  async agregarRecursoToPedido(
+    id: number,
+    recursoId: number,
+    cantidad: number,
+    tipoRecurso: string,
+  ): Promise<{
+    success: boolean;
+    recurso: { id: number; nombre: string; cantidad: number };
+  }> {
+    const pedido = await this.findOne(id);
+    if (!pedido) {
+      throw new NotFoundException({
+        statusCode: 404,
+        message: `Pedido con ID ${id} no encontrado`,
+        error: 'Not Found',
+      });
+    }
+
+    const recurso = await this.recursoRepository.findOne({
+      where: { id: recursoId },
+      relations: ['tipo'],
+    });
+    if (!recurso) {
+      throw new NotFoundException({
+        statusCode: 404,
+        message: `Recurso con ID ${recursoId} no encontrado`,
+        error: 'Not Found',
+      });
+    }
+
+    const tipoRecursoNombre = recurso.tipo?.nombre?.toLowerCase();
+    if (tipoRecursoNombre !== tipoRecurso.toLowerCase()) {
+      throw new BadRequestException({
+        statusCode: 400,
+        message: `El recurso "${recurso.nombre}" es de tipo "${tipoRecursoNombre}", no se puede agregar desde /evaluacion/${tipoRecurso}`,
+        error: 'Bad Request',
+      });
+    }
+
+    if (cantidad <= 0) {
+      throw new BadRequestException({
+        statusCode: 400,
+        message: `La cantidad debe ser mayor a 0`,
+        error: 'Bad Request',
+      });
+    }
+
+    if (tipoRecurso === 'equipo' || tipoRecurso === 'material') {
+      if (cantidad % 1 !== 0) {
+        throw new BadRequestException({
+          statusCode: 400,
+          message: `La cantidad para ${tipoRecurso} debe ser un número entero`,
+          error: 'Bad Request',
+        });
+      }
+    }
+
+    const existente = await this.pedidoRecursoRepository.findOne({
+      where: { pedidoId: id, recursoId },
+    });
+    if (existente) {
+      throw new BadRequestException({
+        statusCode: 400,
+        message: `El recurso "${recurso.nombre}" ya existe en el pedido`,
+        error: 'Bad Request',
+      });
+    }
+
+    const stockDisponible =
+      await this.stockService.getCantidadDisponible(recursoId);
+    if (cantidad > stockDisponible) {
+      throw new BadRequestException({
+        statusCode: 400,
+        message: `Cantidad solicitada (${cantidad}) excede el stock disponible total (${stockDisponible})`,
+        error: 'Bad Request',
+      });
+    }
+
+    const pedidoRecurso = this.pedidoRecursoRepository.create({
+      pedidoId: id,
+      recursoId,
+      cantidad,
+      tipoId: recurso.tipoId,
+    });
+    await this.pedidoRecursoRepository.save(pedidoRecurso);
+
+    await this.historialService.registrarCambio(
+      id,
+      EventoPedido.CAMBIO_RECURSOS,
+      `Recursos actualizados: se agregó ${recurso.nombre} - cantidad: ${cantidad}.`,
+    );
+
+    return {
+      success: true,
+      recurso: {
+        id: recurso.id,
+        nombre: recurso.nombre,
+        cantidad,
+      },
+    };
+  }
+
   async eliminarRecurso(
     id: number,
     recursoId: number,
@@ -726,7 +869,7 @@ export class PedidoService {
       });
     }
 
-    if (pedido.estado !== EstadoPedido.EN_CURSO) {
+    if ((pedido.estado as EstadoPedido) !== EstadoPedido.EN_CURSO) {
       throw new BadRequestException({
         statusCode: 400,
         message: `El pedido debe estar en estado "En Curso" para ser aprobado. Estado actual: "${pedido.estado}"`,
@@ -906,13 +1049,13 @@ export class PedidoService {
     // de crear reservas y tareas para que los registros aparezcan en orden.
     await this.historialService.registrarCambio(
       id,
-      EventoPedido.CAMBIO_ESTADO,
+      EventoPedido.CAMBIO_ESTADO_ACEPTADO,
       `Estado cambiado de ${estadoAnterior} → ${EstadoPedido.ACEPTADO}.`,
     );
 
     await this.historialService.registrarCambio(
       id,
-      EventoPedido.CAMBIO_ESTADO,
+      EventoPedido.CAMBIO_ESTADO_ACEPTADO,
       `Pedido aprobado. Stock actualizado automáticamente.`,
     );
 
@@ -933,7 +1076,7 @@ export class PedidoService {
       });
     }
 
-    if (pedido.estado !== EstadoPedido.EN_CURSO) {
+    if ((pedido.estado as EstadoPedido) !== EstadoPedido.EN_CURSO) {
       throw new BadRequestException({
         statusCode: 400,
         message: `El pedido debe estar en estado "En Curso" para ser rechazado. Estado actual: "${pedido.estado}"`,
@@ -956,126 +1099,160 @@ export class PedidoService {
 
     await this.historialService.registrarCambio(
       id,
-      EventoPedido.CAMBIO_ESTADO,
+      EventoPedido.CAMBIO_ESTADO_RECHAZADO,
       `Pedido rechazado. Justificación: ${justificacion.trim()}`,
     );
 
     return (await this.findOne(id))!;
   }
 
-  async getRecursosConStock(
-    pedidoId: number,
-  ): Promise<{ pedidoId: number; recursos: any[] }> {
-    const pedido = await this.findOne(pedidoId);
+  async reportarProblema(id: number, descripcion: string): Promise<Pedido> {
+    const pedido = await this.findOne(id);
     if (!pedido) {
       throw new NotFoundException({
         statusCode: 404,
-        message: `Pedido con ID ${pedidoId} no encontrado`,
+        message: `Pedido con ID ${id} no encontrado`,
         error: 'Not Found',
       });
     }
 
-    const recursos: {
-      recursoId: number;
-      nombre: string;
-      tipo: string;
-      cantidadSolicitada: number;
-      stockActual: number;
-      tipoMovimiento: string;
-    }[] = [];
-
-    for (const pr of pedido.pedidoRecursos || []) {
-      const tipoRecurso = pr.recurso?.tipo?.nombre?.toLowerCase() || 'desecho';
-      let tipoMovimiento: string;
-
-      if (tipoRecurso === 'equipo') {
-        tipoMovimiento = 'en_uso';
-      } else if (tipoRecurso === 'material' || tipoRecurso === 'reactivo') {
-        tipoMovimiento = pr.recurso?.esReutilizable ? 'en_uso' : 'desecho';
-      } else {
-        tipoMovimiento = 'desecho';
-      }
-
-      const stockActual = await this.stockService.getCantidadDisponible(
-        pr.recursoId,
-      );
-
-      recursos.push({
-        recursoId: pr.recursoId,
-        nombre: pr.recurso?.nombre || `Recurso ${pr.recursoId}`,
-        tipo: tipoRecurso,
-        cantidadSolicitada: pr.cantidad,
-        stockActual,
-        tipoMovimiento,
+    if ((pedido.estado as EstadoPedido) !== EstadoPedido.ACEPTADO) {
+      throw new BadRequestException({
+        statusCode: 400,
+        message: `El pedido debe estar en estado "Aceptado" para reportar un problema. Estado actual: "${pedido.estado}"`,
+        error: 'Bad Request',
       });
     }
 
-    return { pedidoId, recursos };
+    if (!descripcion || descripcion.trim().length < 5) {
+      throw new BadRequestException({
+        statusCode: 400,
+        message: 'La descripción del problema debe tener al menos 5 caracteres',
+        error: 'Bad Request',
+      });
+    }
+
+    // 1. Revertir stock: deleteMovimiento restaura stock en desecho, solo borra registro en en_uso
+    const movimientos = await this.stockService.getMovimientosByPedido(id);
+    for (const mov of movimientos) {
+      await this.stockService.deleteMovimiento(mov.id);
+    }
+
+    // 2. Eliminar reservas
+    await this.reservaService.deleteByPedido(id);
+
+    // 3. Borrar tareas físicamente
+    await this.tareaService.hardDeleteByPedido(id);
+
+    // 4. Desasignar personal de mantenimiento y volver a Pendiente
+    await this.pedidoRepository.update(id, {
+      personalMantenimientoId: null as unknown as undefined,
+      estado: EstadoPedido.PENDIENTE,
+    });
+
+    // 5. Registrar en historial
+    await this.historialService.registrarCambio(
+      id,
+      EventoPedido.REPORTE_PROBLEMA,
+      `Problema reportado por mantenimiento: ${descripcion.trim()}.`,
+    );
+
+    return (await this.findOne(id))!;
   }
 
-  async getPrevistaStock(pedidoId: number): Promise<{
-    pedidoId: number;
-    movimientos: {
-      recurso: string;
-      cantidad: number;
-      tipo: string;
-      accion: string;
-    }[];
-    resumen: {
-      totalEquipos: number;
-      totalMateriales: number;
-      totalReactivos: number;
-    };
-  }> {
-    const pedido = await this.findOne(pedidoId);
-    if (!pedido) {
+  async reportarProblemasPorEquipoFueraDeServicio(
+    equipoId: number,
+    pedidoActualId?: number,
+  ): Promise<{ pedidosAfectados: number }> {
+    const equipo = await this.equipoService.findOne(equipoId);
+    if (!equipo) {
       throw new NotFoundException({
         statusCode: 404,
-        message: `Pedido con ID ${pedidoId} no encontrado`,
+        message: `Equipo con ID ${equipoId} no encontrado`,
         error: 'Not Found',
       });
     }
+    const nombreEquipo = equipo.recurso?.nombre
+      ? `${equipo.recurso.nombre} (#${equipoId})`
+      : `Equipo #${equipoId}`;
 
-    const movimientos: {
-      recurso: string;
-      cantidad: number;
-      tipo: string;
-      accion: string;
-    }[] = [];
-    let totalEquipos = 0;
-    let totalMateriales = 0;
-    let totalReactivos = 0;
+    const reservas = await this.reservaEquipoRepo.find({
+      where: { equipoId },
+    });
 
-    for (const pr of pedido.pedidoRecursos || []) {
-      const tipoRecurso = pr.recurso?.tipo?.nombre?.toLowerCase() || 'desecho';
-      let accion: string;
+    if (reservas.length === 0) return { pedidosAfectados: 0 };
 
-      if (tipoRecurso === 'equipo') {
-        accion = 'en_uso';
-        totalEquipos += pr.cantidad;
-      } else if (tipoRecurso === 'material') {
-        accion = pr.recurso?.esReutilizable ? 'en_uso' : 'desecho';
-        totalMateriales += pr.cantidad;
-      } else if (tipoRecurso === 'reactivo') {
-        accion = pr.recurso?.esReutilizable ? 'en_uso' : 'desecho';
-        totalReactivos += pr.cantidad;
-      } else {
-        accion = 'desecho';
-      }
+    const pedidoIds = [...new Set(reservas.map((r) => r.pedidoId))];
+    const today = new Date().toISOString().split('T')[0];
+    const ordenJornada: Record<string, number> = {
+      Mañana: 0,
+      Tarde: 1,
+      Noche: 2,
+    };
 
-      movimientos.push({
-        recurso: pr.recurso?.nombre || `Recurso ${pr.recursoId}`,
-        cantidad: pr.cantidad,
-        tipo: tipoRecurso,
-        accion,
+    let jornadaActual: string | undefined;
+    if (pedidoActualId) {
+      const pedidoActual = await this.pedidoRepository.findOne({
+        where: { id: pedidoActualId },
       });
+      jornadaActual = pedidoActual?.jornada;
+    } else {
+      const hora = parseInt(
+        new Date().toLocaleString('en-US', {
+          timeZone: 'America/Argentina/Buenos_Aires',
+          hour: 'numeric',
+          hour12: false,
+        }),
+        10,
+      );
+      if (hora >= 8 && hora < 13) jornadaActual = 'Mañana';
+      else if (hora >= 13 && hora < 18) jornadaActual = 'Tarde';
+      else if (hora >= 18) jornadaActual = 'Noche';
     }
 
-    return {
-      pedidoId,
-      movimientos,
-      resumen: { totalEquipos, totalMateriales, totalReactivos },
-    };
+    let afectados = 0;
+
+    for (const pedidoId of pedidoIds) {
+      if (pedidoActualId && pedidoId === pedidoActualId) continue;
+
+      const pedido = await this.pedidoRepository.findOne({
+        where: { id: pedidoId, estado: EstadoPedido.ACEPTADO },
+      });
+
+      if (!pedido) continue;
+      if (pedido.fecha < today) continue;
+
+      if (pedido.fecha === today && jornadaActual) {
+        const ordenOtro = ordenJornada[pedido.jornada] ?? -1;
+        const ordenActual = ordenJornada[jornadaActual] ?? -1;
+        if (ordenOtro <= ordenActual) continue;
+      }
+
+      const movimientos =
+        await this.stockService.getMovimientosByPedido(pedidoId);
+      for (const mov of movimientos) {
+        await this.stockService.deleteMovimiento(mov.id);
+      }
+
+      await this.reservaService.deleteByPedido(pedidoId);
+
+      await this.tareaService.hardDeleteByPedido(pedidoId);
+
+      await this.pedidoRepository.update(pedidoId, {
+        personalMantenimientoId: null as unknown as undefined,
+        estado: EstadoPedido.PENDIENTE,
+      });
+
+      await this.historialService.registrarCambio(
+        pedidoId,
+        EventoPedido.REPORTE_PROBLEMA,
+        `El equipo ${nombreEquipo} se encuentra fuera de servicio.`,
+      );
+
+      afectados++;
+    }
+
+    return { pedidosAfectados: afectados };
   }
 
   async validarDisponibilidad(
@@ -1086,10 +1263,22 @@ export class PedidoService {
   ): Promise<{
     valido: boolean;
     conflictos: string[];
-    recursosInsuficientes: any[];
+    recursosInsuficientes: {
+      recursoId: number;
+      nombre: string;
+      tipo: string;
+      solicitado: number;
+      disponible: number;
+    }[];
   }> {
     const conflictos: string[] = [];
-    const recursosInsuficientes: any[] = [];
+    const recursosInsuficientes: {
+      recursoId: number;
+      nombre: string;
+      tipo: string;
+      solicitado: number;
+      disponible: number;
+    }[] = [];
 
     const pedido = await this.pedidoRepository.findOne({
       where: { id: pedidoId },
@@ -1104,7 +1293,7 @@ export class PedidoService {
       throw new NotFoundException(`Pedido con ID ${pedidoId} no encontrado`);
     }
 
-    if (pedido.estado !== EstadoPedido.EN_CURSO) {
+    if ((pedido.estado as EstadoPedido) !== EstadoPedido.EN_CURSO) {
       conflictos.push(
         'El pedido debe estar en estado "En Curso" para validar disponibilidad',
       );
@@ -1196,9 +1385,9 @@ export class PedidoService {
   async getRecursosAgrupados(pedidoId: number): Promise<{
     id: number;
     estado: string;
-    equipos: any[];
-    materiales: any[];
-    reactivos: any[];
+    equipos: Record<string, unknown>[];
+    materiales: Record<string, unknown>[];
+    reactivos: Record<string, unknown>[];
   }> {
     const pedido = await this.pedidoRepository.findOne({
       where: { id: pedidoId },
@@ -1215,21 +1404,18 @@ export class PedidoService {
       throw new NotFoundException(`Pedido con ID ${pedidoId} no encontrado`);
     }
 
-    const reservasEquipo = (pedido.reservasEquipo || []).reduce(
-      (map, re) => {
-        const recursoId = re.equipo?.recursoId;
-        if (recursoId != null) {
-          if (!map.has(recursoId)) map.set(recursoId, []);
-          map.get(recursoId)!.push(re.equipoId);
-        }
-        return map;
-      },
-      new Map<number, number[]>(),
-    );
+    const reservasEquipo = (pedido.reservasEquipo || []).reduce((map, re) => {
+      const recursoId = re.equipo?.recursoId;
+      if (recursoId != null) {
+        if (!map.has(recursoId)) map.set(recursoId, []);
+        map.get(recursoId)!.push(re.equipoId);
+      }
+      return map;
+    }, new Map<number, number[]>());
 
-    const equipos: any[] = [];
-    const materiales: any[] = [];
-    const reactivos: any[] = [];
+    const equipos: Record<string, unknown>[] = [];
+    const materiales: Record<string, unknown>[] = [];
+    const reactivos: Record<string, unknown>[] = [];
 
     for (const pr of pedido.pedidoRecursos || []) {
       const item: Record<string, unknown> = {
@@ -1252,9 +1438,15 @@ export class PedidoService {
       }
     }
 
-    equipos.sort((a, b) => a.nombre.localeCompare(b.nombre));
-    materiales.sort((a, b) => a.nombre.localeCompare(b.nombre));
-    reactivos.sort((a, b) => a.nombre.localeCompare(b.nombre));
+    equipos.sort((a, b) =>
+      (a.nombre as string).localeCompare(b.nombre as string),
+    );
+    materiales.sort((a, b) =>
+      (a.nombre as string).localeCompare(b.nombre as string),
+    );
+    reactivos.sort((a, b) =>
+      (a.nombre as string).localeCompare(b.nombre as string),
+    );
 
     return {
       id: pedido.id,
@@ -1265,7 +1457,10 @@ export class PedidoService {
     };
   }
 
-  async getStockRecursos(pedidoId: number): Promise<{
+  async getStockRecursos(
+    pedidoId: number,
+    edificioId?: number,
+  ): Promise<{
     pedidoId: number;
     stockPorRecurso: { recursoId: number; cantidadActual: number }[];
   }> {
@@ -1275,22 +1470,36 @@ export class PedidoService {
 
     const pedido = await this.pedidoRepository.findOne({
       where: { id: pedidoId },
-      relations: ['pedidoRecursos'],
+      relations: [
+        'pedidoRecursos',
+        'pedidoRecursos.recurso',
+        'pedidoRecursos.recurso.tipo',
+      ],
     });
 
     if (!pedido) {
       throw new NotFoundException(`Pedido con ID ${pedidoId} no encontrado`);
     }
 
-    const recursoIds = (pedido.pedidoRecursos || []).map((pr) => pr.recursoId);
-
     const stockPorRecurso: { recursoId: number; cantidadActual: number }[] =
       await Promise.all(
-        recursoIds.map(async (recursoId) => ({
-          recursoId,
-          cantidadActual:
-            await this.stockService.getCantidadDisponible(recursoId),
-        })),
+        (pedido.pedidoRecursos || []).map(async (pr) => {
+          const tipoRecurso = pr.recurso?.tipo?.nombre?.toLowerCase();
+          let cantidadActual: number;
+
+          if (tipoRecurso === 'equipo') {
+            cantidadActual = await this.equipoService.contarDisponibles(
+              pr.recursoId,
+              edificioId,
+            );
+          } else {
+            cantidadActual = await this.stockService.getCantidadDisponible(
+              pr.recursoId,
+            );
+          }
+
+          return { recursoId: pr.recursoId, cantidadActual };
+        }),
       );
 
     return { pedidoId, stockPorRecurso };

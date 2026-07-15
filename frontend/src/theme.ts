@@ -71,7 +71,11 @@ export const theme = createTheme({
     },
   },
   typography: {
-    fontFamily: '"Roboto", "Helvetica", "Arial", sans-serif',
+    fontFamily: '"Inter", "Poppins", "Roboto", "Helvetica", "Arial", sans-serif',
+    h4: {
+      fontFamily: '"Poppins", "Inter", sans-serif',
+      fontWeight: 700,
+    },
   },
   components: {
     MuiTableHead: {
@@ -100,6 +104,11 @@ export const theme = createTheme({
             backgroundColor: "grey.200",
           },
         },
+      },
+    },
+    MuiDialog: {
+      defaultProps: {
+        disableRestoreFocus: true,
       },
     },
     MuiPaper: {

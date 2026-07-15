@@ -1,4 +1,6 @@
+export { ConfirmDialog } from "./ConfirmDialog";
 export { DeleteDialog } from "./DeleteDialog";
+export { EquiposMantenimientoTable } from "./EquiposMantenimientoTable";
 export { StockDialog } from "./StockDialog";
 export { RecursoDialog } from "./RecursoDialog";
 export { EquipoDialog } from "./EquipoDialog";
@@ -8,3 +10,4 @@ export { RecursosTabla } from "./RecursosTabla";
 export { EquiposTabla } from "./EquiposTabla";
 export { LaboratoriosTabla } from "./LaboratoriosTabla";
 export { EdificiosTabla } from "./EdificiosTabla";
+export { PaginationControls } from "./PaginationControls";

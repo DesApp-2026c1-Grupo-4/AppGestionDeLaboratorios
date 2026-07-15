@@ -1,7 +1,5 @@
 import {
-  Assessment,
-  ChevronRight,
-  WarningRounded,
+  WarningOutlined,
 } from "@mui/icons-material";
 import {
   Alert,
@@ -137,24 +135,37 @@ export function DetalleReservaDialog({
       {selectedReserva ? (
         <>
           <DialogTitle sx={{ pb: 1 }}>
-            <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <Box>
-                <Chip label={getEstadoInfo(selectedReserva).label} color={getEstadoInfo(selectedReserva).color} sx={{ mb: 1 }} />
-                <Typography variant="h6" sx={{ fontWeight: 700 }}>
+            {/* Mobile: stacked rows */}
+            <Box sx={{ display: { xs: "block", sm: "none" } }}>
+              <Stack spacing={1}>
+                <Chip label={getEstadoInfo(selectedReserva).label} color={getEstadoInfo(selectedReserva).color} size="small" variant="outlined" sx={{ alignSelf: "flex-start" }} />
+                <Typography variant="h6" sx={{ fontWeight: 700, lineHeight: 1.3 }}>
                   {selectedReserva.actividad}
                 </Typography>
                 <Typography variant="body2" sx={{ color: "text.secondary" }}>
                   {selectedReserva.laboratorio?.nombre || "Sin laboratorio especificado"}
                 </Typography>
+                <Typography variant="body2" sx={{ color: "primary.main", fontWeight: 600 }}>
+                  {getJornadaHorarioLabel(selectedReserva.jornada)}
+                </Typography>
+              </Stack>
+            </Box>
+            {/* Desktop: left (chip+actividad+laboratorio) + right (jornada) */}
+            <Box sx={{ display: { xs: "none", sm: "flex" }, justifyContent: "space-between", alignItems: "flex-start", gap: 2 }}>
+              <Box>
+                <Chip label={getEstadoInfo(selectedReserva).label} color={getEstadoInfo(selectedReserva).color} size="small" variant="outlined" sx={{ mb: 1 }} />
+                <Typography variant="h6" sx={{ fontWeight: 700 }}>
+                  {selectedReserva.actividad}
+                </Typography>
+                <Typography variant="body2" sx={{ color: "text.secondary", mt: 0.5 }}>
+                  {selectedReserva.laboratorio?.nombre || "Sin laboratorio especificado"}
+                </Typography>
               </Box>
               <Box sx={{ textAlign: "right" }}>
                 <Typography variant="caption" sx={{ color: "text.secondary" }}>
-                  Turno
+                  Jornada
                 </Typography>
-                <Typography
-                  variant="body2"
-                  sx={{ fontWeight: 700, color: "primary.main", lineHeight: 1.2, whiteSpace: "nowrap" }}
-                >
+                <Typography variant="body2" sx={{ fontWeight: 700, color: "primary.main", whiteSpace: "nowrap" }}>
                   {getJornadaHorarioLabel(selectedReserva.jornada)}
                 </Typography>
               </Box>
@@ -162,28 +173,20 @@ export function DetalleReservaDialog({
           </DialogTitle>
 
           <DialogContent dividers>
-            <Stack spacing={2}>
-              <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 2 }}>
-                <Paper variant="outlined" sx={{ p: 1.5 }}>
-                  <Typography variant="caption" sx={{ fontWeight: 700, color: "text.secondary" }}>
-                    LABORATORIO
-                  </Typography>
-                  <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
-                    {selectedReserva.laboratorio?.nombre || "Sin laboratorio"}
-                  </Typography>
-                </Paper>
-                <Paper variant="outlined" sx={{ p: 1.5 }}>
+            <Stack spacing={2.5}>
+              <Box sx={{ width: { xs: "100%", sm: "50%" } }}>
+                <Paper variant="outlined" sx={{ p: 2 }}>
                   <Typography variant="caption" sx={{ fontWeight: 700, color: "text.secondary" }}>
                     CAPACIDAD
                   </Typography>
-                  <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                  <Typography variant="subtitle2" sx={{ fontWeight: 700, mt: 0.5 }}>
                     {selectedReserva.cantidadAlumnos} Alumnos
                   </Typography>
                 </Paper>
               </Box>
 
               <Box>
-                <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1 }}>
+                <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1.5 }}>
                   Recursos Solicitados
                 </Typography>
                 <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
@@ -200,7 +203,7 @@ export function DetalleReservaDialog({
               </Box>
 
               {(esReserva(selectedReserva) || selectedReserva.estado?.toLowerCase() === 'aceptado') && (
-                <Alert severity="info" icon={<WarningRounded />}>
+                <Alert severity="info" icon={<WarningOutlined />}>
                   <Typography variant="caption">
                     <strong>Recordatorio:</strong> Esta reserva incluye 1 hora de preparación previa y 30 minutos de limpieza posterior.
                   </Typography>
@@ -210,33 +213,33 @@ export function DetalleReservaDialog({
           </DialogContent>
 
           <DialogActions>
-            <Button onClick={onClose} variant="outlined">
+            <Button onClick={onClose} size="small" variant="outlined">
               Cerrar
             </Button>
 
             {esReserva(selectedReserva) ? (
-              <Button onClick={handleGoToDetalle} variant="contained" color="success" startIcon={<ChevronRight />}>
-                Ver Detalle del Pedido
+              <Button onClick={handleGoToDetalle} size="small" variant="outlined" color="success">
+                Ver Detalle
               </Button>
             ) : null}
 
             {esPedido(selectedReserva) && selectedReserva.estado?.toLowerCase() === "pendiente" ? (
               <>
-                <Button onClick={handleGoToDetalle} variant="contained" color="warning" startIcon={<ChevronRight />}>
+                <Button onClick={handleGoToDetalle} size="small" variant="outlined" color="warning">
                   Ver Detalle
                 </Button>
-                <Button onClick={handleGoToEvaluacion} variant="contained" color="warning" startIcon={<Assessment />}>
-                  Evaluar Pedido
+                <Button onClick={handleGoToEvaluacion} size="small" variant="outlined" color="warning">
+                  Evaluar
                 </Button>
               </>
             ) : null}
 
             {esPedido(selectedReserva) && selectedReserva.estado?.toLowerCase() === "en curso" ? (
               <>
-                <Button onClick={handleGoToDetalle} variant="contained" color="info" startIcon={<ChevronRight />}>
+                <Button onClick={handleGoToDetalle} size="small" variant="outlined" color="info">
                   Ver Detalle
                 </Button>
-                <Button onClick={handleGoToEvaluacion} variant="contained" color="info" startIcon={<Assessment />}>
+                <Button onClick={handleGoToEvaluacion} size="small" variant="outlined" color="info">
                   Continuar Evaluación
                 </Button>
               </>
@@ -245,9 +248,9 @@ export function DetalleReservaDialog({
             {esPedido(selectedReserva) && selectedReserva.estado?.toLowerCase() !== "pendiente" && selectedReserva.estado?.toLowerCase() !== "en curso" ? (
               <Button
                 onClick={handleGoToDetalle}
-                variant="contained"
+                size="small"
+                variant="outlined"
                 color={selectedReserva.estado?.toLowerCase() === "rechazado" ? "error" : "success"}
-                startIcon={<ChevronRight />}
               >
                 Ver Detalle
               </Button>

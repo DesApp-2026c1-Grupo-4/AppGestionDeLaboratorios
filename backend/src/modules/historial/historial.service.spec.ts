@@ -1,12 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { HistorialService } from './historial.service';
-import {
-  HistorialPedido,
-  EventoPedido,
-  EventoTarea,
-  TipoCambio,
-} from './historial-pedido.entity';
+import { HistorialPedido, EventoPedido } from './historial-pedido.entity';
 
 describe('HistorialService', () => {
   let service: HistorialService;
@@ -64,11 +59,11 @@ describe('HistorialService', () => {
       expect(result.tipoCambio).toBe(EventoPedido.CREACION);
     });
 
-    it('should register cambio_estado correctly', async () => {
+    it('should register cambio_estado_aceptado correctly', async () => {
       const mockHistorial = {
         id: 2,
         pedidoId: 42,
-        tipoCambio: EventoPedido.CAMBIO_ESTADO,
+        tipoCambio: EventoPedido.CAMBIO_ESTADO_ACEPTADO,
         descripcion: 'Estado cambiado de Pendiente → Aceptado.',
         fecha: new Date(),
       };
@@ -78,11 +73,11 @@ describe('HistorialService', () => {
 
       const result = await service.registrarCambio(
         42,
-        EventoPedido.CAMBIO_ESTADO,
+        EventoPedido.CAMBIO_ESTADO_ACEPTADO,
         'Estado cambiado de Pendiente → Aceptado.',
       );
 
-      expect(result.tipoCambio).toBe(EventoPedido.CAMBIO_ESTADO);
+      expect(result.tipoCambio).toBe(EventoPedido.CAMBIO_ESTADO_ACEPTADO);
       expect(result.descripcion).toContain('Pendiente → Aceptado');
     });
 
@@ -138,7 +133,7 @@ describe('HistorialService', () => {
         {
           id: 2,
           pedidoId: 42,
-          tipoCambio: EventoPedido.CAMBIO_ESTADO,
+          tipoCambio: EventoPedido.CAMBIO_ESTADO_ACEPTADO,
           descripcion: 'Estado cambiado',
           fecha: new Date('2026-05-03'),
         },
@@ -187,7 +182,13 @@ describe('HistorialService', () => {
 
       mockHistorialRepository.find.mockResolvedValue(mockHistorial);
 
-      const result = await service.obtenerPorPedidoConDetalles(42);
+      const result = (await service.obtenerPorPedidoConDetalles(42)) as {
+        fecha: string;
+        tipoCambio: string;
+        descripcion: string;
+        id: number;
+        pedidoId: number;
+      }[];
 
       expect(result).toHaveLength(1);
       expect(result[0].fecha).toBe(fecha.toISOString());

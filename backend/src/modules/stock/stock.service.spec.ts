@@ -108,8 +108,7 @@ describe('StockService', () => {
       expect(result).toHaveLength(1);
       expect(result[0].recursoId).toBe(1);
       expect(result[0].cantidadActual).toBe(50);
-      expect(result[0].recurso.nombre).toBe('Tubos');
-      expect(result[0].edificio).toBeUndefined();
+      expect(result[0].recurso!.nombre).toBe('Tubos');
       expect(mockStockRepository.find).toHaveBeenCalledWith({
         relations: ['recurso', 'recurso.tipo'],
       });
@@ -159,44 +158,6 @@ describe('StockService', () => {
         where: { recursoId: 1, edificioId: 1 },
         relations: ['recurso', 'recurso.tipo', 'edificio'],
       });
-    });
-  });
-
-  describe('findByTipo', () => {
-    it('should return stocks for material type', async () => {
-      const mockStocks = [{ id: 1, recursoId: 1, cantidadActual: 50 }];
-      const mockQueryBuilder = {
-        innerJoinAndSelect: jest.fn().mockReturnThis(),
-        leftJoinAndSelect: jest.fn().mockReturnThis(),
-        andWhere: jest.fn().mockReturnThis(),
-        getMany: jest.fn().mockResolvedValue(mockStocks),
-      };
-      mockStockRepository.createQueryBuilder.mockReturnValue(mockQueryBuilder);
-
-      const result = await service.findByTipo('material');
-
-      expect(result).toEqual(mockStocks);
-    });
-
-    it('should return stocks for reactivo type', async () => {
-      const mockStocks = [{ id: 1, recursoId: 2, cantidadActual: 30 }];
-      const mockQueryBuilder = {
-        innerJoinAndSelect: jest.fn().mockReturnThis(),
-        leftJoinAndSelect: jest.fn().mockReturnThis(),
-        andWhere: jest.fn().mockReturnThis(),
-        getMany: jest.fn().mockResolvedValue(mockStocks),
-      };
-      mockStockRepository.createQueryBuilder.mockReturnValue(mockQueryBuilder);
-
-      const result = await service.findByTipo('reactivo');
-
-      expect(result).toEqual(mockStocks);
-    });
-
-    it('should return empty array for invalid type', async () => {
-      const result = await service.findByTipo('invalid');
-
-      expect(result).toEqual([]);
     });
   });
 
@@ -371,8 +332,7 @@ describe('StockService', () => {
       expect(result).toHaveLength(1);
       expect(result[0].recursoId).toBe(1);
       expect(result[0].cantidadActual).toBe(50);
-      expect(result[0].recurso.nombre).toBe('Tubos');
-      expect(result[0].edificio).toBeUndefined();
+      expect(result[0].recurso!.nombre).toBe('Tubos');
     });
   });
 });

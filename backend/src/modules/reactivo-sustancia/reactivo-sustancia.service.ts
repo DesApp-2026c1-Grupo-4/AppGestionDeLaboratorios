@@ -18,12 +18,6 @@ export class ReactivoSustanciaService {
     private recursoRepository: Repository<Recurso>,
   ) {}
 
-  async findAll(): Promise<ReactivoSustancia[]> {
-    return this.reactivoSustanciaRepository.find({
-      relations: ['reactivo', 'reactivo.tipo', 'sustancia', 'sustancia.tipo'],
-    });
-  }
-
   async findOne(id: number): Promise<ReactivoSustancia | null> {
     return this.reactivoSustanciaRepository.findOne({
       where: { id },

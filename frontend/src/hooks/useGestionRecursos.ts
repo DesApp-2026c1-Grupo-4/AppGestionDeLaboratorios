@@ -17,8 +17,8 @@ import {
 import { useSnackbar } from "./useSnackbar";
 
 const initRecursos = async (): Promise<Recurso[]> => {
-  const res = await apiRecursos.getAll();
-  return res.map(toLocalRecurso);
+  const res = await apiRecursos.getAllPaginated({ limit: 500 });
+  return res.data.map(toLocalRecurso);
 };
 
 const initStock = async (): Promise<Stock[]> => {
@@ -28,8 +28,8 @@ const initStock = async (): Promise<Stock[]> => {
 };
 
 const initEquipos = async (): Promise<Equipo[]> => {
-  const res = await apiEquipos.getAll();
-  return res.map(toLocalEquipo);
+  const res = await apiEquipos.getAllPaginated({ limit: 500 });
+  return res.data.map(toLocalEquipo);
 };
 
 const initEquiposDetallados = async (): Promise<EquipoDetallado[]> => {
@@ -37,12 +37,13 @@ const initEquiposDetallados = async (): Promise<EquipoDetallado[]> => {
 };
 
 const initLaboratorios = async (): Promise<Laboratorio[]> => {
-  const res = await apiLaboratorios.getAll();
-  return res.map(toLocalLaboratorio);
+  const res = await apiLaboratorios.getAllPaginated({ limit: 500 });
+  return res.data.map(toLocalLaboratorio);
 };
 
 const initEdificios = async (): Promise<Edificio[]> => {
-  return apiEdificios.getAll();
+  const res = await apiEdificios.getAllPaginated({ limit: 500 });
+  return res.data;
 };
 
 export function useGestionRecursos() {
@@ -258,7 +259,6 @@ export function useGestionRecursos() {
         es_movible: data.es_movible,
         cantidad_usos: data.cantidad_usos ?? 10,
       }]);
-      await inicializar();
       mostrarSnackbar("Equipo creado correctamente", "success");
       await refreshEquiposDetallados();
     } catch (error) {
@@ -284,7 +284,7 @@ export function useGestionRecursos() {
           equipoId: id,
           estadoNuevo: data.estado,
           comentario,
-          tipo: "arreglo",
+          tipo: data.estado === "fuera_servicio" ? "desperfecto" : "arreglo",
         });
       }
 
@@ -296,7 +296,6 @@ export function useGestionRecursos() {
         es_movible: data.es_movible,
         cantidad_usos: data.cantidad_usos ?? e.cantidad_usos,
       } : e));
-      await inicializar();
       mostrarSnackbar("Equipo actualizado correctamente", "success");
       await refreshEquiposDetallados();
     } catch (error) {
@@ -309,12 +308,49 @@ export function useGestionRecursos() {
     try {
       await apiEquipos.delete(id);
       setEquipos(prev => prev.filter(e => e.id !== id));
-      await inicializar();
       mostrarSnackbar("Equipo eliminado correctamente", "success");
       await refreshEquiposDetallados();
     } catch (error) {
       console.error("Error al eliminar equipo:", error);
       mostrarSnackbar("Error al eliminar el equipo", "error");
+    }
+  };
+
+  const arreglarEquipo = async (id: number) => {
+    try {
+      await apiEquipos.arreglarEquipo(id);
+      await refreshEquiposDetallados();
+      mostrarSnackbar("Equipo vuelto a disponible correctamente", "success");
+    } catch (error) {
+      console.error("Error al arreglar equipo:", error);
+      mostrarSnackbar("Error al volver a disponible el equipo", "error");
+    }
+  };
+
+  const reportarEquipoFueraServicio = async (id: number, comentario?: string | null) => {
+    try {
+      const comentarioFinal = comentario
+        ? comentario
+        : `Equipo #${id} reportado como fuera de servicio`;
+
+      await apiEquipos.createHistorial({
+        equipoId: id,
+        estadoNuevo: "fuera_servicio",
+        comentario: comentarioFinal,
+        tipo: "desperfecto",
+      });
+
+      setEquiposDetallados(prev =>
+        prev.map(e => e.id === id ? { ...e, estado: "fuera_servicio" as const } : e)
+      );
+      setEquipos(prev =>
+        prev.map(e => e.id === id ? { ...e, estado: "fuera_servicio" as const } : e)
+      );
+      mostrarSnackbar(`Equipo #${id} reportado como fuera de servicio`, "success");
+      await refreshEquiposDetallados();
+    } catch (error) {
+      console.error("Error al reportar equipo como fuera de servicio:", error);
+      mostrarSnackbar("Error al reportar el equipo como fuera de servicio", "error");
     }
   };
 
@@ -364,12 +400,18 @@ export function useGestionRecursos() {
         es_movible: equipoData.es_movible,
         cantidad_usos: equipoData.cantidad_usos ?? 10,
       }]);
-      await inicializar();
       mostrarSnackbar("Equipo creado correctamente", "success");
       await refreshEquiposDetallados();
     } catch (error) {
       console.error("Error al crear equipo con nuevo recurso:", error);
-      mostrarSnackbar("Error al crear el equipo", "error");
+      const err = error as { response?: { data?: { message?: string } }; message?: string };
+      const backendMsg = err?.response?.data?.message || err?.message || "";
+      const isDuplicate = backendMsg.includes("Ya existe un recurso con el nombre");
+      const msg = isDuplicate
+        ? 'Ya existe un tipo de equipo con ese nombre'
+        : backendMsg || "Error al crear el equipo";
+      mostrarSnackbar(`No se pudo crear. ${msg}`, "error");
+      throw error;
     }
   };
 
@@ -475,6 +517,8 @@ export function useGestionRecursos() {
     crearEquipo,
     editarEquipo,
     eliminarEquipo,
+    arreglarEquipo,
+    reportarEquipoFueraServicio,
     crearEquipoConNuevoRecurso,
     crearLaboratorio,
     editarLaboratorio,

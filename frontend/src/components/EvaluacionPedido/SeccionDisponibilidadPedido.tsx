@@ -8,8 +8,8 @@ interface SeccionDisponibilidadPedidoProps {
 
 export function SeccionDisponibilidadPedido({ verificacion }: SeccionDisponibilidadPedidoProps) {
   return (
-    <Paper variant="outlined" sx={{ p: 3, mb: 4, borderRadius: 2 }}>
-      <Typography variant="h6" sx={{ mb: 3, fontWeight: 700 }}>
+    <Paper variant="outlined" sx={{ p: 3, mb: 4, borderRadius: 2, borderColor: 'grey.300' }}>
+      <Typography variant="subtitle1" sx={{ mb: 3, fontWeight: 700, color: 'primary.main' }}>
         Verificación de Disponibilidad
       </Typography>
       <PanelDisponibilidad verificacion={verificacion} />

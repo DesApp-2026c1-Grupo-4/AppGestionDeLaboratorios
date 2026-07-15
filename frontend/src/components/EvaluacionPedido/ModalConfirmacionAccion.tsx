@@ -64,6 +64,7 @@ export function ModalConfirmacionAccion({
                 label="Personal de mantenimiento"
                 value={personalMantenimientoSeleccionadoId}
                 onChange={onPersonalMantenimientoChange}
+                sx={{ '& .MuiOutlinedInput-notchedOutline': { borderColor: 'grey.300' } }}
               >
                 <MenuItem value="">Seleccione una opción</MenuItem>
                 {personalMantenimientoList.map((personal) => (
@@ -88,7 +89,7 @@ export function ModalConfirmacionAccion({
         )}
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose} color="inherit">
+        <Button onClick={onClose} variant="outlined" sx={{ bgcolor: 'white', borderColor: 'grey.300', textTransform: 'none', fontWeight: 700 }}>
           Cancelar
         </Button>
         <Button
@@ -97,6 +98,7 @@ export function ModalConfirmacionAccion({
           color={accionPendiente === "aprobado" ? "success" : "error"}
           disabled={saving}
           autoFocus
+          sx={{ textTransform: 'none', fontWeight: 700 }}
         >
           {saving ? "Guardando..." : "Confirmar"}
         </Button>

@@ -2,6 +2,8 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  Inject,
+  forwardRef,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -9,6 +11,7 @@ import { Equipo, EstadoEquipo } from './equipo.entity';
 import { Laboratorio } from '../laboratorio/laboratorio.entity';
 import { Stock } from '../stock/stock.entity';
 import { HistorialEquipoService } from '../historial-equipo/historial-equipo.service';
+import { PedidoService } from '../pedido/pedido.service';
 
 @Injectable()
 export class EquipoService {
@@ -20,24 +23,40 @@ export class EquipoService {
     @InjectRepository(Stock)
     private stockRepository: Repository<Stock>,
     private historialEquipoService: HistorialEquipoService,
+    @Inject(forwardRef(() => PedidoService))
+    private pedidoService: PedidoService,
   ) {}
 
-  private excludeKeys(obj: any, keys: string[]): any {
+  private excludeKeys<T, K extends keyof T>(obj: T, keys: K[]): Omit<T, K> {
     const result = { ...obj };
     keys.forEach((key) => delete result[key]);
     return result;
   }
 
-  async findAll(): Promise<Equipo[]> {
-    const equipos = await this.equipoRepository.find({
-      relations: ['recurso', 'laboratorio'],
-    });
-    equipos.sort((a, b) =>
-      (a.recurso?.nombre || '').localeCompare(b.recurso?.nombre || ''),
-    );
-    return equipos.map((e) =>
+  async findAll(query?: { page?: number; limit?: number }): Promise<{
+    data: Equipo[];
+    meta: { total: number; page: number; limit: number; totalPages: number };
+  }> {
+    const { page = 1, limit = 10 } = query || {};
+    const skip = (page - 1) * limit;
+
+    const [equipos, total] = await this.equipoRepository
+      .createQueryBuilder('equipo')
+      .leftJoinAndSelect('equipo.recurso', 'recurso')
+      .leftJoinAndSelect('equipo.laboratorio', 'laboratorio')
+      .skip(skip)
+      .take(limit)
+      .orderBy('recurso.nombre', 'ASC')
+      .getManyAndCount();
+
+    const data = equipos.map((e) =>
       this.excludeKeys(e, ['recursoId', 'laboratorioId']),
-    );
+    ) as unknown as Equipo[];
+
+    return {
+      data,
+      meta: { total, page, limit, totalPages: Math.ceil(total / limit) },
+    };
   }
 
   async findByEdificio(
@@ -96,6 +115,22 @@ export class EquipoService {
     return stocks.some((s) => s.cantidadActual > 0);
   }
 
+  async contarDisponibles(
+    recursoId: number,
+    edificioId?: number,
+  ): Promise<number> {
+    const equipos = await this.equipoRepository.find({
+      where: { recursoId, estado: EstadoEquipo.DISPONIBLE },
+      relations: ['laboratorio', 'laboratorio.edificio'],
+    });
+
+    return equipos.filter((eq) => {
+      if (!edificioId) return true;
+      if (eq.esMovible) return true;
+      return eq.laboratorio?.edificio?.id === edificioId;
+    }).length;
+  }
+
   async findOne(id: number): Promise<Equipo | null> {
     if (!id || isNaN(id)) {
       return null;
@@ -105,7 +140,10 @@ export class EquipoService {
       relations: ['recurso', 'laboratorio'],
     });
     if (!equipo) return null;
-    return this.excludeKeys(equipo, ['recursoId', 'laboratorioId']);
+    return this.excludeKeys(equipo, [
+      'recursoId',
+      'laboratorioId',
+    ]) as unknown as Equipo;
   }
 
   async create(data: Partial<Equipo>): Promise<Equipo> {
@@ -114,7 +152,10 @@ export class EquipoService {
       usosRestantes: data.cantidadUsos,
     });
     const saved = await this.equipoRepository.save(equipo);
-    return this.excludeKeys(saved, ['recursoId', 'laboratorioId']);
+    return this.excludeKeys(saved, [
+      'recursoId',
+      'laboratorioId',
+    ]) as unknown as Equipo;
   }
 
   async decrementarUsos(equipoId: number, pedidoId?: number): Promise<void> {
@@ -122,18 +163,21 @@ export class EquipoService {
     if (!equipo || equipo.usosRestantes <= 0) return;
     equipo.usosRestantes -= 1;
     await this.equipoRepository.save(equipo);
-    await this.historialEquipoService.createUso(
-      equipoId,
-      equipo.usosRestantes,
-      pedidoId,
-    );
+    if (pedidoId) {
+      await this.historialEquipoService.deleteUso(equipoId, pedidoId);
+      await this.historialEquipoService.createUso(
+        equipoId,
+        equipo.usosRestantes,
+        pedidoId,
+      );
+    }
     if (equipo.usosRestantes === 0) {
       equipo.estado = EstadoEquipo.MANTENIMIENTO;
       await this.historialEquipoService.createAutomatico(equipoId);
     }
   }
 
-  async incrementarUsos(equipoId: number): Promise<void> {
+  async incrementarUsos(equipoId: number, pedidoId?: number): Promise<void> {
     const equipo = await this.equipoRepository.findOneBy({ id: equipoId });
     if (!equipo || equipo.usosRestantes >= equipo.cantidadUsos) return;
     equipo.usosRestantes += 1;
@@ -144,6 +188,40 @@ export class EquipoService {
       equipo.estado = EstadoEquipo.DISPONIBLE;
     }
     await this.equipoRepository.save(equipo);
+    if (pedidoId) {
+      await this.historialEquipoService.deleteUso(equipoId, pedidoId);
+    }
+  }
+
+  async arreglarEquipo(equipoId: number): Promise<Equipo> {
+    const equipo = await this.equipoRepository.findOne({
+      where: { id: equipoId },
+      relations: ['recurso', 'laboratorio'],
+    });
+    if (!equipo) {
+      throw new NotFoundException(`Equipo con ID ${equipoId} no encontrado`);
+    }
+    if (equipo.estado !== EstadoEquipo.FUERA_SERVICIO) {
+      throw new BadRequestException(
+        'El equipo no está en estado fuera de servicio',
+      );
+    }
+
+    equipo.estado = EstadoEquipo.DISPONIBLE;
+    equipo.usosRestantes = equipo.cantidadUsos;
+    const saved = await this.equipoRepository.save(equipo);
+
+    await this.historialEquipoService.create({
+      equipoId,
+      estadoNuevo: EstadoEquipo.DISPONIBLE,
+      comentario: 'Equipo reparado y vuelto a disponible',
+      tipo: 'arreglo',
+    });
+
+    return this.excludeKeys(saved, [
+      'recursoId',
+      'laboratorioId',
+    ]) as unknown as Equipo;
   }
 
   async completarMantenimiento(
@@ -175,7 +253,10 @@ export class EquipoService {
       tipo: 'mantenimiento',
     });
 
-    return this.excludeKeys(saved, ['recursoId', 'laboratorioId']);
+    return this.excludeKeys(saved, [
+      'recursoId',
+      'laboratorioId',
+    ]) as unknown as Equipo;
   }
 
   async update(id: number, data: Partial<Equipo>): Promise<Equipo> {
@@ -183,7 +264,17 @@ export class EquipoService {
     if (!entity) {
       throw new NotFoundException(`Equipo con ID ${id} no encontrado`);
     }
+
+    const oldEstado = entity.estado;
     await this.equipoRepository.update(id, data);
+
+    if (
+      data.estado === EstadoEquipo.FUERA_SERVICIO &&
+      oldEstado !== EstadoEquipo.FUERA_SERVICIO
+    ) {
+      await this.pedidoService.reportarProblemasPorEquipoFueraDeServicio(id);
+    }
+
     return (await this.findOne(id))!;
   }
 
@@ -192,74 +283,6 @@ export class EquipoService {
     if (result.affected === 0) {
       throw new NotFoundException(`Equipo con ID ${id} no encontrado`);
     }
-  }
-
-  async verificarDisponibilidadPorEdificio(
-    laboratorioId: number,
-    recursoId: number,
-    cantidadSolicitada: number,
-  ): Promise<{ disponible: boolean; mensaje?: string; edificios?: string[] }> {
-    const laboratorio = await this.laboratorioRepository.findOne({
-      where: { id: laboratorioId },
-      relations: ['edificio'],
-    });
-
-    if (!laboratorio) {
-      throw new NotFoundException(
-        `Laboratorio con ID ${laboratorioId} no encontrado`,
-      );
-    }
-
-    if (!laboratorio.edificioId) {
-      return {
-        disponible: false,
-        mensaje: 'El laboratorio no tiene edificio asignado',
-      };
-    }
-
-    const equipos = await this.equipoRepository.find({
-      where: { recursoId },
-      relations: ['recurso'],
-    });
-
-    if (equipos.length === 0) {
-      return {
-        disponible: false,
-        mensaje: 'No existen equipos físicos para el recurso solicitado',
-        edificios: [],
-      };
-    }
-
-    const equiposDisponibles = equipos.filter(
-      (e) => e.estado === EstadoEquipo.DISPONIBLE,
-    );
-
-    if (equiposDisponibles.length === 0) {
-      return {
-        disponible: false,
-        mensaje: 'No hay equipos disponibles del recurso solicitado',
-        edificios: [],
-      };
-    }
-
-    const tieneStockEnEdificio = await this.tieneStockEnEdificio(
-      recursoId,
-      laboratorio.edificioId,
-    );
-
-    const equiposEnEdificio = equiposDisponibles.filter(
-      (e) => tieneStockEnEdificio || e.esMovible,
-    );
-
-    if (equiposEnEdificio.length >= cantidadSolicitada) {
-      return { disponible: true };
-    }
-
-    return {
-      disponible: false,
-      mensaje: `No hay suficientes equipos disponibles en el edificio (${equiposEnEdificio.length}) para la cantidad solicitada (${cantidadSolicitada})`,
-      edificios: [],
-    };
   }
 
   async getDetallado(): Promise<any[]> {
@@ -276,11 +299,25 @@ export class EquipoService {
       (a.recurso?.nombre || '').localeCompare(b.recurso?.nombre || ''),
     );
 
+    const equipoIdsConProblemas = equipos
+      .filter(
+        (e) =>
+          e.estado === EstadoEquipo.FUERA_SERVICIO ||
+          e.estado === EstadoEquipo.MANTENIMIENTO,
+      )
+      .map((e) => e.id);
+
+    const comentarioMap =
+      await this.historialEquipoService.findUltimosComentariosPorEquipos(
+        equipoIdsConProblemas,
+      );
+
     return equipos.map((e) => ({
       id: e.id,
       estado: e.estado,
       esMovible: e.esMovible,
       usosRestantes: e.usosRestantes,
+      comentario: comentarioMap.get(e.id) ?? null,
       recurso: e.recurso
         ? {
             id: e.recurso.id,
