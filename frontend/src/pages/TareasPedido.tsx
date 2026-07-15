@@ -31,6 +31,7 @@ import {
   ScienceOutlined,
   SaveOutlined,
   WarningAmberOutlined,
+  PrecisionManufacturingOutlined,
 } from "@mui/icons-material";
 import { useState, useMemo, useEffect, useCallback } from "react";
 import { useNavigate, useParams } from "react-router";
@@ -40,7 +41,7 @@ import { useSnackbar } from "../hooks/useSnackbar";
 import { DetallesGenerales } from "../components/DetallesGenerales";
 import { TareaItem } from "../components/TareaItem";
 import { formatearCantidad } from "../utils/formatearCantidad";
-import { apiPedidos, apiPersonalMantenimiento, apiTareas, apiReactivosSustancias, type PedidoResponse, type PersonalMantenimiento } from "../services/api";
+import { apiPedidos, apiPersonalMantenimiento, apiTareas, apiReactivosSustancias, apiReservas, type PedidoResponse, type PersonalMantenimiento, type ReservaPorPedido } from "../services/api";
 import { type Tarea, type ReactivoSustancia } from "../types";
 
 // ─── Config visual de estados del pedido ─────────────────────────────────────
@@ -72,6 +73,7 @@ export function TareasPedido() {
   const [tareas, setTareas] = useState<Tarea[]>([]);
   const [localEstados, setLocalEstados] = useState<Record<number, 'pendiente' | 'completada'>>({});
   const [sustanciasPorTarea, setSustanciasPorTarea] = useState<Record<number, { nombre: string; cantidad: number; unidad: string }[]>>({});
+  const [equiposPorTarea, setEquiposPorTarea] = useState<Record<number, { equipoId: number; nombre: string }[]>>({});
 
   const [guardado, setGuardado] = useState<Record<string, boolean>>({});
   const [tareaExpandida, setTareaExpandida] = useState<Record<number, boolean>>({});
@@ -102,7 +104,6 @@ export function TareasPedido() {
 
   const totalTareas = tareasDelTipoActivo.length;
   const completadas = tareasDelTipoActivo.filter(t => t.estado === 'completada').length;
-  const pendientes = totalTareas - completadas;
   const todasCompletadas = totalTareas > 0 && completadas === totalTareas;
   const progresoPorc = totalTareas > 0 ? Math.round((completadas / totalTareas) * 100) : 0;
 
@@ -135,6 +136,21 @@ export function TareasPedido() {
     setSustanciasPorTarea(map);
   };
 
+  const cargarEquipos = async (tareasList: Tarea[], reservas: ReservaPorPedido | null) => {
+    if (!reservas?.equipos || reservas.equipos.length === 0) return;
+    const map: Record<number, { equipoId: number; nombre: string }[]> = {};
+    for (const t of tareasList) {
+      if (!t.recursoId) continue;
+      const matches = reservas.equipos.filter((r: { equipo: { recurso: { id: number } } }) => r.equipo.recurso.id === t.recursoId);
+      if (matches.length === 0) continue;
+      map[t.id] = matches.map((r: { equipoId: number; equipo: { recurso: { nombre: string } } }) => ({
+        equipoId: r.equipoId,
+        nombre: r.equipo.recurso.nombre,
+      }));
+    }
+    setEquiposPorTarea(map);
+  };
+
   // ── Carga de datos desde la API ───────────────────────────────────────────
   useEffect(() => {
     const fetchData = async () => {
@@ -144,6 +160,11 @@ export function TareasPedido() {
         setPedido(pedidoData);
 
         const tareasData = await apiTareas.getByPedido(Number(id));
+
+        const [reservasData] = await Promise.all([
+          apiReservas.getByPedido(Number(id)),
+        ]);
+        await cargarEquipos(tareasData, reservasData);
 
         const recursosReactivos = pedidoData.pedidoRecursos.filter(
           (item) =>
@@ -552,21 +573,24 @@ export function TareasPedido() {
                 <Stack divider={<Divider sx={{ ml: 7 }} />}>
                   {tareasFiltradas.map((tarea, index) => {
                     const sustancias = sustanciasPorTarea[tarea.id];
+                    const equipos = equiposPorTarea[tarea.id];
                     const tieneSustancias = sustancias && sustancias.length > 0 && tarea.estado !== "completada";
+                    const tieneEquipos = equipos && equipos.length > 0 && tarea.estado !== "completada";
+                    const puedeExpandir = tieneSustancias || tieneEquipos;
                     const expandida = !!tareaExpandida[tarea.id];
                     return (
                       <Box key={tarea.id}>
                         <Box
                           onClick={() => {
-                            if (tieneSustancias) {
+                            if (puedeExpandir) {
                               setTareaExpandida(prev => ({ ...prev, [tarea.id]: !prev[tarea.id] }));
                             }
                           }}
                           sx={{
                             px: 2, py: 1.5, display: "flex", alignItems: "center", gap: 1.5,
-                            cursor: tieneSustancias ? "pointer" : "default",
+                            cursor: puedeExpandir ? "pointer" : "default",
                             transition: "background-color 0.15s",
-                            "&:hover": tieneSustancias ? { bgcolor: "action.hover" } : {},
+                            "&:hover": puedeExpandir ? { bgcolor: "action.hover" } : {},
                           }}
                         >
                           <Typography variant="caption" sx={{ minWidth: 24, textAlign: "right", color: "grey.400", userSelect: "none" }}>
@@ -575,30 +599,47 @@ export function TareasPedido() {
                           <Typography variant="body2" sx={{ flex: 1 }}>
                             {tarea.descripcion.replace(/\b(\d+\.\d+)\b/g, (_, num) => Number(num).toString())}
                           </Typography>
-                          {tieneSustancias && (
-                            <Tooltip title={expandida ? "Ocultar sustancias básicas" : "Ver sustancias básicas"}>
-                              <ScienceOutlined
-                                sx={{
-                                  fontSize: 18, color: expandida ? "primary.main" : "grey.400",
-                                  transition: "transform 0.2s, color 0.2s",
-                                  transform: expandida ? "rotate(180deg)" : "none",
-                                  flexShrink: 0,
-                                }}
-                              />
+                          {puedeExpandir && (
+                            <Tooltip title={expandida ? "Ocultar detalles" : "Ver detalles"}>
+                              <Box sx={{ display: "flex", alignItems: "center", gap: 0.25 }}>
+                                {tieneSustancias && (
+                                  <ScienceOutlined sx={{ fontSize: 16, color: expandida ? "primary.main" : "grey.400", flexShrink: 0 }} />
+                                )}
+                                {tieneEquipos && (
+                                  <PrecisionManufacturingOutlined sx={{ fontSize: 16, color: expandida ? "primary.main" : "grey.400", flexShrink: 0 }} />
+                                )}
+                                <Box sx={{ width: 10, height: 10, borderLeft: "4px solid transparent", borderRight: "4px solid transparent", borderTop: `4px solid ${expandida ? "primary.main" : "grey.400"}`, transition: "transform 0.2s", transform: expandida ? "rotate(180deg)" : "none", ml: 0.25 }} />
+                              </Box>
                             </Tooltip>
                           )}
                         </Box>
-                        {expandida && tieneSustancias && (
+                        {expandida && (tieneSustancias || tieneEquipos) && (
                           <Box sx={{ ml: 7, mr: 2, mb: 1.5, p: 1.5, borderRadius: 1.5, bgcolor: (theme) => alpha(theme.palette.grey[50], 0.7), border: "1px solid", borderColor: "grey.200" }}>
-                            <Typography variant="caption" sx={{ fontWeight: 600, color: "text.secondary", display: "flex", alignItems: "center", gap: 0.5, mb: 0.75 }}>
-                              <ScienceOutlined sx={{ fontSize: 14 }} />
-                              Sustancias requeridas
-                            </Typography>
-                            {sustancias.map((s, i) => (
-                              <Typography key={i} variant="caption" sx={{ display: "block", color: "text.secondary", pl: 2.5, lineHeight: 1.6 }}>
-                                {s.nombre}: <strong>{formatearCantidad(s.cantidad)} {s.unidad}</strong>
-                              </Typography>
-                            ))}
+                            {tieneSustancias && (
+                              <>
+                                <Typography variant="caption" sx={{ fontWeight: 600, color: "text.secondary", display: "flex", alignItems: "center", gap: 0.5, mb: 0.75 }}>
+                                  <ScienceOutlined sx={{ fontSize: 14 }} />
+                                  Sustancias requeridas
+                                </Typography>
+                                {sustancias.map((s, i) => (
+                                  <Typography key={i} variant="caption" sx={{ display: "block", color: "text.secondary", pl: 2.5, lineHeight: 1.6 }}>
+                                    {s.nombre}: <strong>{formatearCantidad(s.cantidad)} {s.unidad}</strong>
+                                  </Typography>
+                                ))}
+                              </>
+                            )}
+                            {tieneEquipos && (
+                              <>
+                                {tieneSustancias && <Box sx={{ height: 8 }} />}
+                                <Typography variant="caption" sx={{ fontWeight: 600, color: "text.secondary", display: "flex", alignItems: "center", gap: 0.5, mb: 0.75 }}>
+                                  <PrecisionManufacturingOutlined sx={{ fontSize: 14 }} />
+                                  IDs de equipos
+                                </Typography>
+                                <Typography variant="caption" sx={{ color: "text.secondary", pl: 2.5, lineHeight: 1.6 }}>
+                                  {equipos.map(eq => `#${eq.equipoId}`).join(", ")}
+                                </Typography>
+                              </>
+                            )}
                           </Box>
                         )}
                       </Box>
@@ -665,6 +706,7 @@ export function TareasPedido() {
                       onToggle={toggleTarea}
                       onEliminar={eliminarTarea}
                       sustancias={sustanciasPorTarea[tarea.id]}
+                      equipos={equiposPorTarea[tarea.id]}
                       deshabilitado={guardado[tipoActivo]}
                     />
                   ))}

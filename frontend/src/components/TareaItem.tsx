@@ -13,6 +13,7 @@ import {
   DeleteOutlined,
   RadioButtonUnchecked,
   ScienceOutlined,
+  PrecisionManufacturingOutlined,
 } from "@mui/icons-material";
 import { useState } from "react";
 import { formatearCantidad } from "../utils/formatearCantidad";
@@ -30,6 +31,7 @@ interface TareaItemProps {
   onToggle: (id: number) => void;
   onEliminar: (id: number) => void;
   sustancias?: SustanciaInfo[];
+  equipos?: { equipoId: number; nombre: string }[];
   deshabilitado?: boolean;
 }
 
@@ -37,16 +39,18 @@ function limpiarDecimales(desc: string): string {
   return desc.replace(/\b(\d+\.\d+)\b/g, (_, num) => Number(num).toString());
 }
 
-export function TareaItem({ tarea, numero, onToggle, onEliminar, sustancias, deshabilitado }: TareaItemProps) {
+export function TareaItem({ tarea, numero, onToggle, onEliminar, sustancias, equipos, deshabilitado }: TareaItemProps) {
   const completada = tarea.estado === "completada";
   const tieneSustancias = sustancias && sustancias.length > 0 && !completada;
+  const tieneEquipos = equipos && equipos.length > 0 && !completada;
+  const puedeExpandir = tieneSustancias || tieneEquipos;
   const [expandida, setExpandida] = useState(false);
 
   return (
     <Box>
       <Box
         onClick={() => {
-          if (tieneSustancias) setExpandida(prev => !prev);
+          if (puedeExpandir) setExpandida(prev => !prev);
         }}
         sx={{
           px: 2, py: 1.5,
@@ -54,7 +58,7 @@ export function TareaItem({ tarea, numero, onToggle, onEliminar, sustancias, des
           alignItems: "center",
           gap: 1.5,
           transition: "background-color 0.15s",
-          cursor: tieneSustancias ? "pointer" : "default",
+          cursor: puedeExpandir ? "pointer" : "default",
           "&:hover": { bgcolor: "action.hover" },
           "&:hover .delete-btn": { opacity: 1 },
           ...(completada && { bgcolor: (theme) => alpha(theme.palette.success.main, 0.03) }),
@@ -101,16 +105,27 @@ export function TareaItem({ tarea, numero, onToggle, onEliminar, sustancias, des
           {limpiarDecimales(tarea.descripcion)}
         </Typography>
 
-        {tieneSustancias && (
-          <Tooltip title={expandida ? "Ocultar sustancias básicas" : "Ver sustancias básicas"}>
-            <ScienceOutlined
-              sx={{
-                fontSize: 18, color: expandida ? "primary.main" : "grey.400",
-                transition: "transform 0.2s, color 0.2s",
-                transform: expandida ? "rotate(180deg)" : "none",
-                flexShrink: 0,
-              }}
-            />
+        {puedeExpandir && (
+          <Tooltip title={expandida ? "Ocultar detalles" : "Ver detalles"}>
+            <Box sx={{ display: "flex", alignItems: "center", gap: 0.25 }}>
+              {tieneSustancias && (
+                <ScienceOutlined sx={{ fontSize: 16, color: expandida ? "primary.main" : "grey.400", flexShrink: 0 }} />
+              )}
+              {tieneEquipos && (
+                <PrecisionManufacturingOutlined sx={{ fontSize: 16, color: expandida ? "primary.main" : "grey.400", flexShrink: 0 }} />
+              )}
+              <Box
+                sx={{
+                  width: 10, height: 10,
+                  borderLeft: "4px solid transparent",
+                  borderRight: "4px solid transparent",
+                  borderTop: `4px solid ${expandida ? "primary.main" : "grey.400"}`,
+                  transition: "transform 0.2s",
+                  transform: expandida ? "rotate(180deg)" : "none",
+                  ml: 0.25,
+                }}
+              />
+            </Box>
           </Tooltip>
         )}
 
@@ -138,17 +153,33 @@ export function TareaItem({ tarea, numero, onToggle, onEliminar, sustancias, des
         )}
       </Box>
 
-      {expandida && tieneSustancias && (
+      {expandida && (tieneSustancias || tieneEquipos) && (
         <Box sx={{ ml: 7, mr: 2, mb: 1.5, p: 1.5, borderRadius: 1.5, bgcolor: (theme) => alpha(theme.palette.grey[50], 0.7), border: "1px solid", borderColor: "grey.200" }}>
-          <Typography variant="caption" sx={{ fontWeight: 600, color: "text.secondary", display: "flex", alignItems: "center", gap: 0.5, mb: 0.75 }}>
-            <ScienceOutlined sx={{ fontSize: 14 }} />
-            Sustancias requeridas
-          </Typography>
-          {sustancias.map((s, i) => (
-            <Typography key={i} variant="caption" sx={{ display: "block", color: "text.secondary", pl: 2.5, lineHeight: 1.6 }}>
-              {s.nombre}: <strong>{formatearCantidad(s.cantidad)} {s.unidad}</strong>
-            </Typography>
-          ))}
+          {tieneSustancias && (
+            <>
+              <Typography variant="caption" sx={{ fontWeight: 600, color: "text.secondary", display: "flex", alignItems: "center", gap: 0.5, mb: 0.75 }}>
+                <ScienceOutlined sx={{ fontSize: 14 }} />
+                Sustancias requeridas
+              </Typography>
+              {sustancias.map((s, i) => (
+                <Typography key={i} variant="caption" sx={{ display: "block", color: "text.secondary", pl: 2.5, lineHeight: 1.6 }}>
+                  {s.nombre}: <strong>{formatearCantidad(s.cantidad)} {s.unidad}</strong>
+                </Typography>
+              ))}
+            </>
+          )}
+          {tieneEquipos && (
+            <>
+              {tieneSustancias && <Box sx={{ height: 8 }} />}
+              <Typography variant="caption" sx={{ fontWeight: 600, color: "text.secondary", display: "flex", alignItems: "center", gap: 0.5, mb: 0.75 }}>
+                <PrecisionManufacturingOutlined sx={{ fontSize: 14 }} />
+                IDs de equipos
+              </Typography>
+              <Typography variant="caption" sx={{ color: "text.secondary", pl: 2.5, lineHeight: 1.6 }}>
+                {equipos.map(eq => `#${eq.equipoId}`).join(", ")}
+              </Typography>
+            </>
+          )}
         </Box>
       )}
     </Box>
