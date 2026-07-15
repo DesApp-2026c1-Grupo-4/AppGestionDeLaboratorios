@@ -8,11 +8,13 @@ import {
   Stack,
   TextField,
   MenuItem,
+  Typography,
   InputAdornment,
   IconButton,
   useMediaQuery,
   useTheme,
 } from "@mui/material";
+import LockResetIcon from "@mui/icons-material/LockResetOutlined";
 import { VisibilityOutlined, VisibilityOffOutlined } from "@mui/icons-material";
 import type { UsuarioAdmin, CreateUsuarioPayload } from "../../types";
 
@@ -33,6 +35,8 @@ export function UserFormDialog({ open, user, onClose, onSave }: UserFormDialogPr
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [editingPassword, setEditingPassword] = useState(false);
+  const [confirmPasswordChangeOpen, setConfirmPasswordChangeOpen] = useState(false);
   const wasOpen = useRef(false);
   const lastActiveRef = useRef<HTMLElement | null>(null);
 
@@ -59,6 +63,7 @@ export function UserFormDialog({ open, user, onClose, onSave }: UserFormDialogPr
           setForm(emptyForm);
         }
         setTouched({});
+        setEditingPassword(false);
       }, 0);
     }
     wasOpen.current = open;
@@ -73,19 +78,21 @@ export function UserFormDialog({ open, user, onClose, onSave }: UserFormDialogPr
     if (!form.apellido.trim()) e.apellido = "Requerido";
     if (!form.email.trim()) e.email = "Requerido";
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) e.email = "Email inválido";
-    if (!isEdit) {
+    if (!isEdit || editingPassword) {
       if (!form.password) e.password = "Requerido";
       else if (form.password.length < 6) e.password = "Mínimo 6 caracteres";
       if (form.password !== form.confirmPassword) e.confirmPassword = "Las contraseñas no coinciden";
     }
     return e;
-  }, [form, isEdit]);
+  }, [form, isEdit, editingPassword]);
 
   const hasErrors = Object.keys(errors).length > 0;
 
   const handleGuardar = () => {
     const allFields = isEdit
-      ? ["nombre", "apellido", "email"]
+      ? editingPassword
+        ? ["nombre", "apellido", "email", "password", "confirmPassword"]
+        : ["nombre", "apellido", "email"]
       : ["nombre", "apellido", "email", "password", "confirmPassword"];
     const newTouched: Record<string, boolean> = {};
     allFields.forEach((f) => { newTouched[f] = true; });
@@ -93,7 +100,9 @@ export function UserFormDialog({ open, user, onClose, onSave }: UserFormDialogPr
     if (hasErrors) return;
 
     if (isEdit) {
-      onSave({ nombre: form.nombre, apellido: form.apellido, email: form.email }, user!.id);
+      const payload: Partial<CreateUsuarioPayload & { activo: boolean }> = { nombre: form.nombre, apellido: form.apellido, email: form.email };
+      if (editingPassword && form.password) payload.password = form.password;
+      onSave(payload, user!.id);
     } else {
       onSave({ nombre: form.nombre, apellido: form.apellido, email: form.email, password: form.password, rol: form.rol });
     }
@@ -151,7 +160,7 @@ export function UserFormDialog({ open, user, onClose, onSave }: UserFormDialogPr
             error={touched.email && !!errors.email}
             helperText={touched.email && errors.email ? errors.email : ""}
           />
-          {!isEdit && (
+          {(!isEdit || editingPassword) && (
             <>
               <TextField
                 label="Contraseña"
@@ -197,6 +206,17 @@ export function UserFormDialog({ open, user, onClose, onSave }: UserFormDialogPr
               />
             </>
           )}
+          {isEdit && !editingPassword && (
+            <Button
+              variant="outlined"
+              color="warning"
+              startIcon={<LockResetIcon />}
+              onClick={() => setConfirmPasswordChangeOpen(true)}
+              sx={{ fontWeight: 700, textTransform: "none", borderColor: 'grey.300', '&:hover': { borderColor: 'grey.400' } }}
+            >
+              Editar contraseña
+            </Button>
+          )}
           {!isEdit && (
             <TextField
               select
@@ -229,5 +249,36 @@ export function UserFormDialog({ open, user, onClose, onSave }: UserFormDialogPr
         </Button>
       </DialogActions>
     </Dialog>
+
+      <Dialog open={confirmPasswordChangeOpen} onClose={() => setConfirmPasswordChangeOpen(false)} maxWidth="xs" fullWidth>
+        <DialogTitle sx={{ textAlign: "center" }}>
+          <LockResetIcon sx={{ fontSize: 40, color: "warning.main", mb: 1 }} />
+          <Typography variant="h6" component="div" sx={{ fontWeight: 600 }}>
+            ¿Editar contraseña?
+          </Typography>
+        </DialogTitle>
+        <DialogContent>
+          <Typography variant="body2" color="text.secondary" sx={{ textAlign: "center" }}>
+            Al cambiar la contraseña, el usuario perderá el acceso con la contraseña anterior.
+          </Typography>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 3, justifyContent: "center", gap: 1 }}>
+          <Button
+            onClick={() => setConfirmPasswordChangeOpen(false)}
+            variant="outlined"
+            sx={{ fontWeight: 700, borderColor: 'grey.300', '&:hover': { borderColor: 'grey.400' } }}
+          >
+            No
+          </Button>
+          <Button
+            onClick={() => { setConfirmPasswordChangeOpen(false); setEditingPassword(true); }}
+            variant="contained"
+            color="warning"
+            sx={{ fontWeight: 700 }}
+          >
+            Sí
+          </Button>
+        </DialogActions>
+      </Dialog>
   );
 }
