@@ -114,6 +114,7 @@ export function UserFormDialog({ open, user, onClose, onSave }: UserFormDialogPr
   };
 
   return (
+    <>
     <Dialog
       open={open}
       onClose={onClose}
@@ -250,7 +251,7 @@ export function UserFormDialog({ open, user, onClose, onSave }: UserFormDialogPr
       </DialogActions>
     </Dialog>
 
-      <Dialog open={confirmPasswordChangeOpen} onClose={() => setConfirmPasswordChangeOpen(false)} maxWidth="xs" fullWidth>
+      <Dialog open={confirmPasswordChangeOpen} onClose={() => { setConfirmPasswordChangeOpen(false); }} maxWidth="xs" fullWidth>
         <DialogTitle sx={{ textAlign: "center" }}>
           <LockResetIcon sx={{ fontSize: 40, color: "warning.main", mb: 1 }} />
           <Typography variant="h6" component="div" sx={{ fontWeight: 600 }}>
@@ -280,5 +281,6 @@ export function UserFormDialog({ open, user, onClose, onSave }: UserFormDialogPr
           </Button>
         </DialogActions>
       </Dialog>
+    </>
   );
 }
