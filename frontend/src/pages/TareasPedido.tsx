@@ -635,9 +635,11 @@ export function TareasPedido() {
                                   <PrecisionManufacturingOutlined sx={{ fontSize: 14 }} />
                                   IDs de equipos
                                 </Typography>
-                                <Typography variant="caption" sx={{ color: "text.secondary", pl: 2.5, lineHeight: 1.6 }}>
-                                  {equipos.map(eq => `#${eq.equipoId}`).join(", ")}
-                                </Typography>
+                                {equipos.map((eq, i) => (
+                                  <Typography key={i} variant="caption" sx={{ display: "block", color: "text.secondary", pl: 2.5, lineHeight: 1.6 }}>
+                                    #{eq.equipoId}
+                                  </Typography>
+                                ))}
                               </>
                             )}
                           </Box>
