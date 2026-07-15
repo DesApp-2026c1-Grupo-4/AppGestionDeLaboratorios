@@ -450,32 +450,19 @@ export function TareasPedido() {
               spacing={1}
               sx={{ alignItems: { xs: "stretch", sm: "center" } }}
             >
-              <Chip
-                icon={<CheckCircleOutlined />}
-                label={`${completadas} completadas`}
-                color="success"
-                size="small"
-                variant="outlined"
-                sx={{ fontWeight: 700, borderRadius: 1.5, borderColor: 'grey.300' }}
-              />
-              <Chip
-                icon={<RadioButtonUnchecked />}
-                label={`${pendientes} pendientes`}
-                color="warning"
-                size="small"
-                variant="outlined"
-                sx={{ fontWeight: 700, borderRadius: 1.5, borderColor: 'grey.300' }}
-              />
-              <Button
-                variant="outlined"
-                size="small"
-                startIcon={<SaveOutlined />}
-                onClick={guardarCambios}
-                disabled={!todasCompletadas || guardado[tipoActivo]}
-                sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'primary.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}
-              >
-                Guardar cambios
-              </Button>
+              {esMantenimiento && pedido.estado === "Aceptado" && tipoActivo === "pre-clase" && (
+                <Button
+                  variant="outlined"
+                  color="error"
+                  size="small"
+                  startIcon={<WarningAmberOutlined />}
+                  onClick={() => setReportModalOpen(true)}
+                  disabled={guardado[tipoActivo]}
+                  sx={{ fontWeight: 700, whiteSpace: "nowrap" }}
+                >
+                  Reportar Problema
+                </Button>
+              )}
             </Stack>
           </Box>
 
@@ -630,6 +617,16 @@ export function TareasPedido() {
                   </Typography>
                   <Chip label={`${totalTareas} tareas`} size="small" variant="outlined" sx={{ fontWeight: 700, borderRadius: 1.5, borderColor: 'grey.300' }} />
                 </Box>
+                <Button
+                  variant="outlined"
+                  size="small"
+                  startIcon={<SaveOutlined />}
+                  onClick={guardarCambios}
+                  disabled={!todasCompletadas || guardado[tipoActivo]}
+                  sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'primary.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}
+                >
+                  Guardar cambios
+                </Button>
               </Box>
               <Tabs
                 value={tipoActivo}
@@ -707,38 +704,6 @@ export function TareasPedido() {
           )}
         </Paper>
 
-        {esMantenimiento && pedido.estado === "Aceptado" && tipoActivo === "pre-clase" && (
-          <Paper
-            variant="outlined"
-            sx={{
-              p: 2,
-              borderRadius: 2,
-              borderColor: "error.light",
-              bgcolor: (theme) => alpha(theme.palette.error.main, 0.06),
-            }}
-          >
-            <Stack direction="row" spacing={1.25} sx={{ flexWrap: "wrap", alignItems: "center", justifyContent: "space-between" }}>
-              <Box>
-                <Typography variant="body2" color="error.dark" sx={{ fontWeight: 600 }}>
-                  ¿Ocurrió un problema?
-                </Typography>
-                <Typography variant="caption" color="text.secondary">
-                  Reportá el problema para que el pedido vuelva a evaluación
-                </Typography>
-              </Box>
-              <Button
-                variant="outlined"
-                color="error"
-                size="small"
-                startIcon={<WarningAmberOutlined />}
-                onClick={() => setReportModalOpen(true)}
-                sx={{ fontWeight: 700, whiteSpace: "nowrap" }}
-              >
-                Reportar Problema
-              </Button>
-            </Stack>
-          </Paper>
-        )}
       </Stack>
 
       <Dialog open={reportModalOpen} onClose={() => !reportando && setReportModalOpen(false)} maxWidth="sm" fullWidth>
