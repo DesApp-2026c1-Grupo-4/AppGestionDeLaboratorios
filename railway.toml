@@ -1,0 +1,9 @@
+[build]
+builder = "nixpacks"
+buildCommand = "cd backend && npm install && npm run build"
+startCommand = "cd backend && node dist/main"
+
+[deploy]
+healthcheckPath = "/docentes"
+restartPolicyType = "on_failure"
+restartPolicyMaxRetries = 10
