@@ -13,7 +13,7 @@ import { UsuarioModule } from '../usuario/usuario.module';
     UsuarioModule,
     PassportModule,
     JwtModule.register({
-      secret: 'jwtSecretKey',
+      secret: process.env.JWT_SECRET || 'jwtSecretKey',
       signOptions: { expiresIn: '8h' },
     }),
   ],
