@@ -315,7 +315,7 @@ paginados.map(r => {
                       {tipoId === "reactivo" && (
                         <TableCell align="center">
                           {r.requiere_preparacion
-                            ? <Chip label="Sí" size="small" color="warning" variant="outlined" sx={{ fontWeight: 700, borderRadius: 1.5, borderColor: 'grey.300' }} />
+                            ? <Chip label="Sí" size="small" color="info" variant="outlined" sx={{ fontWeight: 700, borderRadius: 1.5, borderColor: 'grey.300' }} />
                             : <Chip label="No" size="small" variant="outlined" sx={{ fontWeight: 700, borderRadius: 1.5, borderColor: 'grey.300' }} />}
                         </TableCell>
                       )}
@@ -377,7 +377,7 @@ paginados.map(r => {
                           {tieneHistorial && (
                             <Tooltip title="Historial">
                               <IconButton size="small" color="secondary" onClick={() => (onHistorial ? onHistorial(r.id) : navigate(`/historial/${r.id}`))}>
-                                <HistoryOutlined fontSize="small" />
+                                <HistoryOutlined fontSize="small" sx={{ color: "#f06292" }} />
                               </IconButton>
                             </Tooltip>
                           )}
@@ -442,7 +442,7 @@ const stockEntries = stock.filter(s => s.recurso_id === r.id);
                     {tieneHistorial && (
                       <Tooltip title="Historial">
                         <IconButton size="small" color="secondary" onClick={() => (onHistorial ? onHistorial(r.id) : navigate(`/historial/${r.id}`))}>
-                          <HistoryOutlined fontSize="small" />
+                          <HistoryOutlined fontSize="small" sx={{ color: "#f06292" }} />
                         </IconButton>
                       </Tooltip>
                     )}
@@ -463,7 +463,7 @@ const stockEntries = stock.filter(s => s.recurso_id === r.id);
                     <Paper variant="outlined" sx={{ p: 1.25, borderRadius: 1.5, borderColor: 'grey.300', bgcolor: 'grey.50' }}>
                       <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>Prep. previa</Typography>
                       {r.requiere_preparacion
-                        ? <Chip label="Con prep." size="small" color="warning" variant="outlined" sx={{ mt: 0.5, fontWeight: 700, borderRadius: 1.5 }} />
+                        ? <Chip label="Con prep." size="small" color="info" variant="outlined" sx={{ mt: 0.5, fontWeight: 700, borderRadius: 1.5 }} />
                         : <Chip label="Sin prep." size="small" variant="outlined" sx={{ mt: 0.5, fontWeight: 700, borderRadius: 1.5 }} />
                       }
                     </Paper>

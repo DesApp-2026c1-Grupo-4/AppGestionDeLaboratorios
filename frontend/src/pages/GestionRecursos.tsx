@@ -60,6 +60,7 @@ export function GestionRecursos() {
     editarEquipo,
     eliminarEquipo,
     arreglarEquipo,
+    reportarEquipoFueraServicio,
     crearEquipoConNuevoRecurso,
     crearLaboratorio,
     editarLaboratorio,
@@ -185,6 +186,7 @@ export function GestionRecursos() {
               onEliminar={eliminarEquipo}
               onCrearConNuevoRecurso={crearEquipoConNuevoRecurso}
               onArreglarEquipo={arreglarEquipo}
+              onReportarFueraServicio={reportarEquipoFueraServicio}
             />
           )}
           {tab === 4 && (

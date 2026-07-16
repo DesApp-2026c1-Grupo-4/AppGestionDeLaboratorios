@@ -1172,7 +1172,9 @@ export class PedidoService {
         error: 'Not Found',
       });
     }
-    const nombreEquipo = equipo.recurso?.nombre || `Equipo #${equipoId}`;
+    const nombreEquipo = equipo.recurso?.nombre
+      ? `${equipo.recurso.nombre} (#${equipoId})`
+      : `Equipo #${equipoId}`;
 
     const reservas = await this.reservaEquipoRepo.find({
       where: { equipoId },

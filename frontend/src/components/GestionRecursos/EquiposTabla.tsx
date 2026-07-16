@@ -29,6 +29,7 @@ interface EquiposTablaProps {
     equipoData: Omit<Equipo, "id" | "recurso_id">
   ) => void;
   onArreglarEquipo?: (id: number) => void;
+  onReportarFueraServicio?: (id: number, comentario?: string | null) => void;
 }
 
 function toLocalEquipo(detallado: EquipoDetallado): Equipo {
@@ -42,7 +43,7 @@ function toLocalEquipo(detallado: EquipoDetallado): Equipo {
   };
 }
 
-export function EquiposTabla({ equiposDetallados, recursos, laboratorios, edificios, onCrear, onEditar, onEliminar, onCrearConNuevoRecurso, onArreglarEquipo }: EquiposTablaProps) {
+export function EquiposTabla({ equiposDetallados, recursos, laboratorios, edificios, onCrear, onEditar, onEliminar, onCrearConNuevoRecurso, onArreglarEquipo, onReportarFueraServicio }: EquiposTablaProps) {
   const navigate = useNavigate();
   const [busqueda, setBusqueda] = useState("");
   const [filtrosEstado, setFiltrosEstado] = useState<string[]>([]);
@@ -292,7 +293,7 @@ export function EquiposTabla({ equiposDetallados, recursos, laboratorios, edific
                           )}
                           <Tooltip title="Ver historial">
                             <IconButton size="small" color="secondary" onClick={() => navigate(`/equipos/${eq.id}/historial`)}>
-                              <HistoryOutlined fontSize="small" />
+                              <HistoryOutlined fontSize="small" sx={{ color: "#f06292" }} />
                             </IconButton>
                           </Tooltip>
                           <Tooltip title="Editar">
@@ -346,7 +347,7 @@ export function EquiposTabla({ equiposDetallados, recursos, laboratorios, edific
                   <Box sx={{ display: "flex", gap: 0.25 }}>
                     <Tooltip title="Ver historial">
                       <IconButton size="small" color="secondary" onClick={() => navigate(`/equipos/${eq.id}/historial`)}>
-                        <HistoryOutlined fontSize="small" />
+                        <HistoryOutlined fontSize="small" sx={{ color: "#f06292" }} />
                       </IconButton>
                     </Tooltip>
                     <Tooltip title="Editar">
@@ -496,6 +497,7 @@ export function EquiposTabla({ equiposDetallados, recursos, laboratorios, edific
         laboratorios={laboratorios}
         onClose={() => setDialogOpen(false)}
         onGuardar={handleGuardar}
+        onReportarFueraServicio={onReportarFueraServicio}
       />
 
       <DeleteDialog

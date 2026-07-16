@@ -146,7 +146,7 @@ export function DetalleRecurso() {
 
         <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, mt: 2 }}>
           {recurso.requierePreparacion && (
-            <Chip label="Requiere preparación" size="small" color="warning" variant="outlined" />
+            <Chip label="Requiere preparación" size="small" color="info" variant="outlined" />
           )}
           {recurso.esReutilizable === true && (
             <Chip

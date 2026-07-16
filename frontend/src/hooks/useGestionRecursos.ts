@@ -284,7 +284,7 @@ export function useGestionRecursos() {
           equipoId: id,
           estadoNuevo: data.estado,
           comentario,
-          tipo: "arreglo",
+          tipo: data.estado === "fuera_servicio" ? "desperfecto" : "arreglo",
         });
       }
 
@@ -324,6 +324,33 @@ export function useGestionRecursos() {
     } catch (error) {
       console.error("Error al arreglar equipo:", error);
       mostrarSnackbar("Error al volver a disponible el equipo", "error");
+    }
+  };
+
+  const reportarEquipoFueraServicio = async (id: number, comentario?: string | null) => {
+    try {
+      const comentarioFinal = comentario
+        ? `Equipo #${id} - ${comentario}`
+        : `Equipo #${id} reportado como fuera de servicio`;
+
+      await apiEquipos.createHistorial({
+        equipoId: id,
+        estadoNuevo: "fuera_servicio",
+        comentario: comentarioFinal,
+        tipo: "desperfecto",
+      });
+
+      setEquiposDetallados(prev =>
+        prev.map(e => e.id === id ? { ...e, estado: "fuera_servicio" as const } : e)
+      );
+      setEquipos(prev =>
+        prev.map(e => e.id === id ? { ...e, estado: "fuera_servicio" as const } : e)
+      );
+      mostrarSnackbar(`Equipo #${id} reportado como fuera de servicio`, "success");
+      await refreshEquiposDetallados();
+    } catch (error) {
+      console.error("Error al reportar equipo como fuera de servicio:", error);
+      mostrarSnackbar("Error al reportar el equipo como fuera de servicio", "error");
     }
   };
 
@@ -491,6 +518,7 @@ export function useGestionRecursos() {
     editarEquipo,
     eliminarEquipo,
     arreglarEquipo,
+    reportarEquipoFueraServicio,
     crearEquipoConNuevoRecurso,
     crearLaboratorio,
     editarLaboratorio,
