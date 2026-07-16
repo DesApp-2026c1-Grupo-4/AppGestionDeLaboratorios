@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { BuildCircleOutlined, DeleteOutlined, EditOutlined, HistoryOutlined, CloseOutlined, FilterListOutlined, SortOutlined } from "@mui/icons-material";
-import { Box, Button, Chip, Dialog, DialogTitle, DialogContent, DialogActions, Checkbox, FormLabel, Grid, Divider, IconButton, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tooltip, Typography, useMediaQuery } from "@mui/material";
+import { BuildCircleOutlined, DeleteOutlined, EditOutlined, HistoryOutlined, CloseOutlined, FilterListOutlined, SortOutlined, WarningAmberOutlined } from "@mui/icons-material";
+import { Box, Button, Chip, Dialog, DialogTitle, DialogContent, DialogActions, Checkbox, FormLabel, Grid, Divider, IconButton, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Tooltip, Typography, useMediaQuery } from "@mui/material";
 import type { EquipoDetallado, Edificio } from "../../types";
 import type { Equipo, Recurso, Laboratorio } from "../../utils/transformaciones";
 import { EquipoDialog } from "./EquipoDialog";
@@ -63,6 +63,9 @@ export function EquiposTabla({ equiposDetallados, recursos, laboratorios, edific
   const [deleteTarget, setDeleteTarget] = useState<EquipoDetallado | null>(null);
   const [arreglarConfirmOpen, setArreglarConfirmOpen] = useState(false);
   const [arreglarTarget, setArreglarTarget] = useState<EquipoDetallado | null>(null);
+  const [reportConfirmOpen, setReportConfirmOpen] = useState(false);
+  const [reportTarget, setReportTarget] = useState<EquipoDetallado | null>(null);
+  const [reportComentario, setReportComentario] = useState("");
   const [filtroDialogOpen, setFiltroDialogOpen] = useState(false);
   const [filtroSeleccionado, setFiltroSeleccionado] = useState<string[]>([]);
   const [sortDialogOpen, setSortDialogOpen] = useState(false);
@@ -284,6 +287,13 @@ export function EquiposTabla({ equiposDetallados, recursos, laboratorios, edific
                       </TableCell>
 <TableCell align="right">
                         <Box sx={{ display: "flex", gap: 0.5, justifyContent: "flex-end" }}>
+                          {eq.estado !== "fuera_servicio" && onReportarFueraServicio && (
+                            <Tooltip title="Reportar fuera de servicio">
+                              <IconButton size="small" color="warning" onClick={() => { setReportTarget(eq); setReportComentario(""); setReportConfirmOpen(true); }}>
+                                <WarningAmberOutlined fontSize="small" />
+                              </IconButton>
+                            </Tooltip>
+                          )}
                           {eq.estado === "fuera_servicio" && onArreglarEquipo && (
                             <Tooltip title="Volver a disponible">
                               <IconButton size="small" color="success" onClick={() => { setArreglarTarget(eq); setArreglarConfirmOpen(true); }}>
@@ -345,6 +355,20 @@ export function EquiposTabla({ equiposDetallados, recursos, laboratorios, edific
                     <Typography variant="caption" color="text.disabled">ID inst. #{eq.id}</Typography>
                   </Box>
                   <Box sx={{ display: "flex", gap: 0.25 }}>
+                    {eq.estado !== "fuera_servicio" && onReportarFueraServicio && (
+                      <Tooltip title="Reportar fuera de servicio">
+                        <IconButton size="small" color="error" onClick={() => { setReportTarget(eq); setReportComentario(""); setReportConfirmOpen(true); }}>
+                          <WarningAmberOutlined fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
+                    )}
+                    {eq.estado === "fuera_servicio" && onArreglarEquipo && (
+                      <Tooltip title="Volver a disponible">
+                        <IconButton size="small" color="success" onClick={() => { setArreglarTarget(eq); setArreglarConfirmOpen(true); }}>
+                          <BuildCircleOutlined fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
+                    )}
                     <Tooltip title="Ver historial">
                       <IconButton size="small" color="secondary" onClick={() => navigate(`/equipos/${eq.id}/historial`)}>
                         <HistoryOutlined fontSize="small" sx={{ color: "#f06292" }} />
@@ -497,7 +521,6 @@ export function EquiposTabla({ equiposDetallados, recursos, laboratorios, edific
         laboratorios={laboratorios}
         onClose={() => setDialogOpen(false)}
         onGuardar={handleGuardar}
-        onReportarFueraServicio={onReportarFueraServicio}
       />
 
       <DeleteDialog
@@ -523,6 +546,50 @@ export function EquiposTabla({ equiposDetallados, recursos, laboratorios, edific
         }}
         onClose={() => setArreglarConfirmOpen(false)}
       />
+
+      {/* Reportar fuera de servicio — confirmación */}
+      <Dialog open={reportConfirmOpen} onClose={() => setReportConfirmOpen(false)} maxWidth="sm" fullWidth>
+        <DialogTitle sx={{ display: "flex", alignItems: "center", gap: 1, fontWeight: 700 }}>
+          <WarningAmberOutlined color="error" />
+          Reportar como fuera de servicio
+        </DialogTitle>
+        <DialogContent>
+          <Stack spacing={2} sx={{ mt: 1 }}>
+            <Typography variant="body2" color="text.secondary">
+              ¿Estás seguro? Todos los pedidos aceptados que tengan este equipo reservado serán revertidos a <strong>Pendiente</strong> y se eliminarán sus reservas, tareas y movimientos de stock.
+            </Typography>
+            <TextField
+              label="Comentario (opcional)"
+              value={reportComentario}
+              onChange={e => setReportComentario(e.target.value)}
+              multiline
+              rows={2}
+              size="small"
+              fullWidth
+              placeholder="Ej: Equipo dañado, requiere reparación"
+            />
+          </Stack>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button onClick={() => setReportConfirmOpen(false)} variant="outlined" sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'error.main' }}>
+            Cancelar
+          </Button>
+          <Button
+            onClick={() => {
+              if (reportTarget && onReportarFueraServicio) {
+                onReportarFueraServicio(reportTarget.id, reportComentario || null);
+              }
+              setReportConfirmOpen(false);
+              setReportTarget(null);
+            }}
+            variant="contained"
+            color="error"
+            sx={{ fontWeight: 700 }}
+          >
+            Confirmar
+          </Button>
+        </DialogActions>
+      </Dialog>
     </>
   );
 }

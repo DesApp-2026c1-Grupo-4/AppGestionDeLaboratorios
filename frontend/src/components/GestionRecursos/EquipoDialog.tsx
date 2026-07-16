@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from "react";
-import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Divider, FormControlLabel, MenuItem, Stack, Switch, TextField, Typography, useMediaQuery, useTheme } from "@mui/material";
-import { WarningAmberOutlined } from "@mui/icons-material";
+import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Divider, FormControlLabel, MenuItem, Stack, Switch, TextField, useMediaQuery, useTheme } from "@mui/material";
 import type { Equipo, Recurso, Laboratorio } from "../../utils/transformaciones";
 
 interface EquipoDialogProps {
@@ -15,10 +14,9 @@ interface EquipoDialogProps {
     nuevoRecurso?: Pick<Recurso, "nombre" | "unidad" | "requiere_preparacion"> & { tipo_nombre: string },
     comentario?: string,
   ) => void;
-  onReportarFueraServicio?: (id: number, comentario?: string | null) => void;
 }
 
-export function EquipoDialog({ open, equipo, recursos, laboratorios, onClose, onGuardar, onReportarFueraServicio }: EquipoDialogProps) {
+export function EquipoDialog({ open, equipo, recursos, laboratorios, onClose, onGuardar }: EquipoDialogProps) {
   const isEdit = !!equipo;
   const isMobile = useMediaQuery(useTheme().breakpoints.down("sm"));
 
@@ -37,9 +35,6 @@ export function EquipoDialog({ open, equipo, recursos, laboratorios, onClose, on
 
   const emptyRec = useMemo(() => ({ nombre: "", requiere_preparacion: false }), []);
   const [rec, setRec] = useState(emptyRec);
-
-  const [reportConfirmOpen, setReportConfirmOpen] = useState(false);
-  const [reportComentario, setReportComentario] = useState("");
 
   const [touched, setTouched] = useState({ recurso_id: false, laboratorio_id: false, nombre: false });
   const wasOpen = useRef(false);
@@ -121,15 +116,7 @@ export function EquipoDialog({ open, equipo, recursos, laboratorios, onClose, on
     setTouched(prev => ({ ...prev, [field]: true }));
   };
 
-  const handleReportar = async () => {
-    if (!equipo || !onReportarFueraServicio) return;
-    await onReportarFueraServicio(equipo.id, reportComentario || null);
-    setReportConfirmOpen(false);
-    onClose();
-  };
-
   return (
-    <>
     <Dialog
       open={open}
       onClose={onClose}
@@ -258,70 +245,22 @@ export function EquipoDialog({ open, equipo, recursos, laboratorios, onClose, on
           />
         </Stack>
       </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2, flexDirection: { xs: "column", sm: "row" }, gap: 1, '& > :not(:first-of-type)': { ml: { sm: 1, xs: 0 } } }}>
-        {isEdit && onReportarFueraServicio && (
-          <Button
-            onClick={() => { setReportComentario(""); setReportConfirmOpen(true); }}
-            variant="outlined"
-            color="error"
-            size="small"
-            startIcon={<WarningAmberOutlined />}
-            sx={{ fontWeight: 700, bgcolor: 'white', width: { xs: '100%', sm: 'auto' }, order: { xs: 0, sm: 0 } }}
-          >
-            Reportar
-          </Button>
-        )}
-        <Box sx={{ display: "flex", gap: 1, ml: { sm: isEdit && onReportarFueraServicio ? "auto" : 0 }, width: { xs: '100%', sm: 'auto' }, order: { xs: 1, sm: 1 } }}>
-          <Button
-            onClick={onClose}
-            variant="outlined"
-            sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'error.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' }, flex: { xs: 1, sm: 'none' } }}
-          >
-            Cancelar
-          </Button>
-          <Button
-            onClick={handleGuardar}
-            variant="outlined"
-            sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'primary.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' }, flex: { xs: 1, sm: 'none' } }}
-          >
-            {isEdit ? "Guardar cambios" : "Crear"}
-          </Button>
-        </Box>
-      </DialogActions>
-    </Dialog>
-
-    {/* Reportar fuera de servicio — confirmación */}
-    <Dialog open={reportConfirmOpen} onClose={() => setReportConfirmOpen(false)} maxWidth="sm" fullWidth>
-      <DialogTitle sx={{ display: "flex", alignItems: "center", gap: 1, fontWeight: 700 }}>
-        <WarningAmberOutlined color="error" />
-        Reportar como fuera de servicio
-      </DialogTitle>
-      <DialogContent>
-        <Stack spacing={2} sx={{ mt: 1 }}>
-          <Typography variant="body2" color="text.secondary">
-            ¿Estás seguro? Todos los pedidos aceptados que tengan este equipo reservado serán revertidos a <strong>Pendiente</strong> y se eliminarán sus reservas, tareas y movimientos de stock.
-          </Typography>
-          <TextField
-            label="Comentario (opcional)"
-            value={reportComentario}
-            onChange={e => setReportComentario(e.target.value)}
-            multiline
-            rows={2}
-            size="small"
-            fullWidth
-            placeholder="Ej: Equipo dañado, requiere reparación"
-          />
-        </Stack>
-      </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2 }}>
-        <Button onClick={() => setReportConfirmOpen(false)} variant="outlined" sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'error.main' }}>
+        <Button
+          onClick={onClose}
+          variant="outlined"
+          sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'error.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}
+        >
           Cancelar
         </Button>
-        <Button onClick={handleReportar} variant="contained" color="error" sx={{ fontWeight: 700 }}>
-          Confirmar
+        <Button
+          onClick={handleGuardar}
+          variant="outlined"
+          sx={{ fontWeight: 700, bgcolor: 'white', borderColor: 'grey.300', color: 'primary.main', '&:hover': { bgcolor: 'white', borderColor: 'grey.400' } }}
+        >
+          {isEdit ? "Guardar cambios" : "Crear"}
         </Button>
       </DialogActions>
     </Dialog>
-    </>
   );
 }

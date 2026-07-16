@@ -330,7 +330,7 @@ export function useGestionRecursos() {
   const reportarEquipoFueraServicio = async (id: number, comentario?: string | null) => {
     try {
       const comentarioFinal = comentario
-        ? `Equipo #${id} - ${comentario}`
+        ? comentario
         : `Equipo #${id} reportado como fuera de servicio`;
 
       await apiEquipos.createHistorial({
