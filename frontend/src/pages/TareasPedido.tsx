@@ -140,8 +140,10 @@ export function TareasPedido() {
     if (!reservas?.equipos || reservas.equipos.length === 0) return;
     const map: Record<number, { equipoId: number; nombre: string }[]> = {};
     for (const t of tareasList) {
-      if (!t.recursoId) continue;
-      const matches = reservas.equipos.filter((r: { equipo: { recurso: { id: number } } }) => r.equipo.recurso.id === t.recursoId);
+      if (!t.recursoId || !t.laboratorioId) continue;
+      const matches = reservas.equipos.filter((r: { equipo: { recurso: { id: number }; laboratorio: { id: number } } }) =>
+        r.equipo.recurso.id === t.recursoId && r.equipo.laboratorio.id === t.laboratorioId
+      );
       if (matches.length === 0) continue;
       map[t.id] = matches.map((r: { equipoId: number; equipo: { recurso: { nombre: string } } }) => ({
         equipoId: r.equipoId,
@@ -575,7 +577,7 @@ export function TareasPedido() {
                     const sustancias = sustanciasPorTarea[tarea.id];
                     const equipos = equiposPorTarea[tarea.id];
                     const tieneSustancias = sustancias && sustancias.length > 0 && tarea.estado !== "completada";
-                    const tieneEquipos = equipos && equipos.length > 0 && tarea.estado !== "completada";
+                    const tieneEquipos = equipos && equipos.length > 0 && tarea.estado !== "completada" && !!tarea.laboratorioId;
                     const puedeExpandir = tieneSustancias || tieneEquipos;
                     const expandida = !!tareaExpandida[tarea.id];
                     return (

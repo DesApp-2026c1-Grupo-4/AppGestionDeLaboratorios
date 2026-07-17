@@ -251,6 +251,7 @@ export interface Tarea {
   creadoEn?: string;
   actualizadoEn?: string;
   recursoId?: number;
+  laboratorioId?: number;
 }
 
 export interface ProgresoTareas {

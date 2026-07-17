@@ -42,9 +42,10 @@ function limpiarDecimales(desc: string): string {
 export function TareaItem({ tarea, numero, onToggle, onEliminar, sustancias, equipos, deshabilitado }: TareaItemProps) {
   const completada = tarea.estado === "completada";
   const tieneSustancias = sustancias && sustancias.length > 0 && !completada;
-  const tieneEquipos = equipos && equipos.length > 0 && !completada;
+  const tieneEquipos = equipos && equipos.length > 0 && !completada && !!tarea.laboratorioId;
   const puedeExpandir = tieneSustancias || tieneEquipos;
   const [expandida, setExpandida] = useState(false);
+
 
   return (
     <Box>

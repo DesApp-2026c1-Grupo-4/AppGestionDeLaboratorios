@@ -477,6 +477,8 @@ describe('TareaService', () => {
           pedidoId: 42,
           descripcion: 'Recoger de Lab A (Edif Norte) Microscopio (2 unidades)',
           estado: EstadoTarea.PENDIENTE,
+          recursoId: 1,
+          laboratorioId: 10,
           tipo: 'pre-clase',
         },
         {
@@ -484,6 +486,8 @@ describe('TareaService', () => {
           pedidoId: 42,
           descripcion: 'Devolver Microscopio (2 unidades) a Lab A (Edif Norte)',
           estado: EstadoTarea.PENDIENTE,
+          recursoId: 1,
+          laboratorioId: 10,
           tipo: 'post-clase',
         },
       ];
@@ -503,6 +507,7 @@ describe('TareaService', () => {
         descripcion: 'Recoger de Lab A (Edif Norte) Microscopio (2 unidades)',
         estado: EstadoTarea.PENDIENTE,
         recursoId: 1,
+        laboratorioId: 10,
         tipo: 'pre-clase',
       });
       expect(mockTareaRepository.create).toHaveBeenCalledWith({
@@ -510,6 +515,7 @@ describe('TareaService', () => {
         descripcion: 'Devolver Microscopio (2 unidades) a Lab A (Edif Norte)',
         estado: EstadoTarea.PENDIENTE,
         recursoId: 1,
+        laboratorioId: 10,
         tipo: 'post-clase',
       });
     });
@@ -557,6 +563,7 @@ describe('TareaService', () => {
       expect(result).toHaveLength(1);
       expect(result[0].tipo).toBe('pre-clase');
       expect(result[0].descripcion).toContain('Preparar');
+      expect(result[0].laboratorioId).toBe(10);
     });
 
     it('should create pre-clase for reactivos without post-clase', async () => {

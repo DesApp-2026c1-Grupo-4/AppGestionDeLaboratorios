@@ -1,12 +1,13 @@
 import {
   Injectable,
   NotFoundException,
+  BadRequestException,
   ConflictException,
   Inject,
   forwardRef,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, In } from 'typeorm';
+import { Repository, In, LessThan } from 'typeorm';
 import { EquipoHistorial } from './historial-equipo.entity';
 import { Equipo, EstadoEquipo } from '../equipo/equipo.entity';
 import {
@@ -235,18 +236,30 @@ export class HistorialEquipoService {
     }
 
     const equipoId = record.equipoId;
+
+    const newest = await this.historialRepository.findOne({
+      where: { equipoId },
+      order: { createdAt: 'DESC' },
+    });
+    if (newest && newest.id !== id) {
+      throw new BadRequestException(
+        `No se puede eliminar el reporte porque hay cambios más recientes para el equipo #${equipoId}. Elimine primero el reporte más actual.`,
+      );
+    }
+
+    const createdAt = record.createdAt;
     await this.historialRepository.remove(record);
 
     const equipo = await this.equipoRepository.findOneBy({ id: equipoId });
     if (equipo) {
-      const last = await this.historialRepository.findOne({
-        where: { equipoId },
+      const previous = await this.historialRepository.findOne({
+        where: { equipoId, createdAt: LessThan(createdAt) },
         order: { createdAt: 'DESC' },
       });
 
-      if (last) {
-        equipo.estado = last.estadoNuevo as EstadoEquipo;
-        equipo.usosRestantes = last.usosRestantes ?? equipo.cantidadUsos;
+      if (previous) {
+        equipo.estado = previous.estadoNuevo as EstadoEquipo;
+        equipo.usosRestantes = previous.usosRestantes ?? equipo.cantidadUsos;
       } else {
         equipo.estado = EstadoEquipo.DISPONIBLE;
         equipo.usosRestantes = equipo.cantidadUsos;

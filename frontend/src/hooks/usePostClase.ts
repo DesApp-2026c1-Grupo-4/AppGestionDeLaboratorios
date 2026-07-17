@@ -308,6 +308,11 @@ export function usePostClase(id: string | undefined) {
       setMensajeOk(`Reporte del equipo #${equipoTarget.id} eliminado, vuelve a disponible`);
     } catch (err) {
       console.error("Error al eliminar historial del equipo", err);
+      if (err instanceof Error) {
+        mostrarSnackbar(err.message, "error");
+      } else {
+        mostrarSnackbar("Error al eliminar el reporte", "error");
+      }
     } finally {
       setEquipoTarget(null);
       setHistorialEditando(null);

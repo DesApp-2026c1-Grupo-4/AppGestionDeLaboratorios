@@ -116,6 +116,7 @@ export class TareaService {
         descripcion: t.descripcion,
         estado: EstadoTarea.PENDIENTE,
         recursoId: t.recursoId,
+        laboratorioId: t.laboratorioId,
         tipo: t.tipo || 'pre-clase',
       }),
     );
@@ -355,6 +356,7 @@ export class TareaService {
     const tareasData: {
       descripcion: string;
       recursoId?: number;
+      laboratorioId?: number;
       tipo: string;
     }[] = [];
 
@@ -371,7 +373,7 @@ export class TareaService {
         );
         const porLab = new Map<
           string,
-          { lab: string; edif: string; count: number }
+          { lab: string; labId: number; edif: string; count: number }
         >();
         for (const r of reservas) {
           if (r.equipo?.laboratorioId === pedido.laboratorioId) continue;
@@ -381,6 +383,7 @@ export class TareaService {
           if (!porLab.has(key)) {
             porLab.set(key, {
               lab: lab?.nombre || '',
+              labId: lab?.id ?? 0,
               edif: edif?.nombre || '',
               count: 0,
             });
@@ -395,6 +398,7 @@ export class TareaService {
           tareasData.push({
             descripcion: `Preparar ${recurso.nombre} (${mismaLabCount} unidades)`,
             recursoId: recurso.id,
+            laboratorioId: pedido.laboratorioId,
             tipo: 'pre-clase',
           });
         }
@@ -402,6 +406,7 @@ export class TareaService {
           tareasData.push({
             descripcion: `Recoger de ${info.lab} (${info.edif}) ${recurso.nombre} (${info.count} unidades)`,
             recursoId: recurso.id,
+            laboratorioId: info.labId,
             tipo: 'pre-clase',
           });
         }
@@ -409,6 +414,7 @@ export class TareaService {
           tareasData.push({
             descripcion: `Devolver ${recurso.nombre} (${info.count} unidades) a ${info.lab} (${info.edif})`,
             recursoId: recurso.id,
+            laboratorioId: info.labId,
             tipo: 'post-clase',
           });
         }
@@ -533,6 +539,7 @@ export class TareaService {
         descripcion: t.descripcion,
         estado: EstadoTarea.PENDIENTE,
         recursoId: t.recursoId,
+        laboratorioId: t.laboratorioId,
         tipo: t.tipo,
       }),
     );

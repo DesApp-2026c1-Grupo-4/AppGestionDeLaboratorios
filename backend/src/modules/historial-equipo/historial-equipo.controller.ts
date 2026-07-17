@@ -89,6 +89,11 @@ export class HistorialEquipoController {
   })
   @ApiResponse({ status: 200, description: 'Historial eliminado exitosamente' })
   @ApiResponse({
+    status: 400,
+    description:
+      'No se puede eliminar porque hay cambios más recientes para ese equipo',
+  })
+  @ApiResponse({
     status: 401,
     description: 'No autorizado - Token JWT inválido o expirado',
   })

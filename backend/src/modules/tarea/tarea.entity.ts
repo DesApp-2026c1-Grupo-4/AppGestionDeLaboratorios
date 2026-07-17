@@ -75,6 +75,13 @@ export class Tarea {
   @Column({ nullable: true })
   recursoId?: number;
 
+  @ApiProperty({
+    description: 'ID del laboratorio asociado a la tarea (para filtrar equipos)',
+    required: false,
+  })
+  @Column({ nullable: true })
+  laboratorioId?: number;
+
   @ManyToOne(() => Pedido, (pedido) => pedido.tareas)
   @JoinColumn({ name: 'pedidoId' })
   pedido!: Pedido;
