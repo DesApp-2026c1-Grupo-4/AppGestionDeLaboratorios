@@ -1028,7 +1028,20 @@ export class PedidoService {
       });
     }
 
+    // Agrupar movimientos por (recursoId, edificioId, tipo) para evitar violar
+    // la unique constraint cuando dos reactivos comparten la misma sustancia.
+    const movimientosAgrupados = new Map<string, typeof movimientosPorRecurso[0]>();
     for (const mov of movimientosPorRecurso) {
+      const key = `${mov.recursoId}-${mov.edificioId ?? 'null'}-${mov.tipo}`;
+      const existente = movimientosAgrupados.get(key);
+      if (existente) {
+        existente.cantidad += mov.cantidad;
+      } else {
+        movimientosAgrupados.set(key, { ...mov });
+      }
+    }
+
+    for (const mov of movimientosAgrupados.values()) {
       await this.stockService.createMovimiento({
         recursoId: mov.recursoId,
         edificioId: mov.edificioId,
