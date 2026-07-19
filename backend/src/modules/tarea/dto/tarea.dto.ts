@@ -51,7 +51,8 @@ export class TareaDescripcionDto {
   recursoId?: number;
 
   @ApiPropertyOptional({
-    description: 'ID del laboratorio asociado (para filtrar equipos en tareas de equipo)',
+    description:
+      'ID del laboratorio asociado (para filtrar equipos en tareas de equipo)',
   })
   @IsOptional()
   @IsNumber()

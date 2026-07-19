@@ -67,6 +67,11 @@ vi.mock('@mui/icons-material', () => {
     VisibilityOutlined: createMockComponent('visibility-outlined-icon'),
     VisibilityOffOutlined: createMockComponent('visibility-off-outlined-icon'),
     DownloadOutlined: createMockComponent('download-outlined-icon'),
+    ErrorOutlined: createMockComponent('error-outlined-icon'),
+    InfoOutlined: createMockComponent('info-outlined-icon'),
+    WarningAmberOutlined: createMockComponent('warning-amber-outlined-icon'),
+    HomeOutlined: createMockComponent('home-outlined-icon'),
+    RefreshOutlined: createMockComponent('refresh-outlined-icon'),
   };
   return {
     ...icons,

@@ -4,7 +4,6 @@ import {
   CircularProgress,
   Divider,
   IconButton,
-  Link,
   Paper,
   Stack,
   TableContainer,
@@ -31,6 +30,7 @@ import { InformacionProfesorCard } from "../components/InformacionProfesorCard";
 import { SeccionRecursos, type SeccionRecursosProps } from "../components/SeccionRecursos";
 import { HistorialCambios } from "../components/HistorialCambios";
 import { apiPedidos, type PedidoResponse, type PedidoRecursosAgrupados } from "../services/api";
+import { DateRestrictionError, UnauthorizedError, ServerError } from "../components/ErrorDisplay";
 
 const estadoConfig: Record<
   string,
@@ -47,7 +47,8 @@ export function DetallePedido() {
   const navigate = useNavigate();
   const theme = useTheme();
   const currentUser = getCurrentUser();
-  const detalleVolverUrl = currentUser?.role === "Docente" ? "/docente/mis-pedidos" : currentUser?.role === "Mantenimiento" ? "/mantenimiento/pedidos" : "/pedidos";
+  const { role, docenteId, personalMantenimientoId } = currentUser || {};
+  const detalleVolverUrl = role === "Docente" ? "/docente/mis-pedidos" : role === "Mantenimiento" ? "/mantenimiento/pedidos" : "/pedidos";
   
   const [loading, setLoading] = useState(true);
   const [pedido, setPedido] = useState<PedidoResponse | null>(null);
@@ -62,6 +63,29 @@ export function DetallePedido() {
           apiPedidos.getById(Number(id)),
           apiPedidos.getRecursosAgrupadosPedido(Number(id)),
         ]);
+
+        if (role === "Docente" && docenteId && data.docente.id !== docenteId) {
+          setError("No tienes permiso para ver este pedido.");
+          setLoading(false);
+          return;
+        }
+        if (role === "Mantenimiento" && personalMantenimientoId && data.personalMantenimientoId !== personalMantenimientoId) {
+          setError("No tienes permiso para ver este pedido.");
+          setLoading(false);
+          return;
+        }
+
+        // Mantenimiento solo puede acceder a pedidos de la fecha actual
+        if (role === "Mantenimiento") {
+          const hoy = new Date();
+          const hoyStr = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, "0")}-${String(hoy.getDate()).padStart(2, "0")}`;
+          if (data.fecha !== hoyStr) {
+            setError("Solo puedes acceder a los pedidos de la fecha actual.");
+            setLoading(false);
+            return;
+          }
+        }
+
         setPedido(data);
         setRecursosAgrupados(recursos);
       } catch (err) {
@@ -78,7 +102,7 @@ export function DetallePedido() {
     }
     
     window.scrollTo(0, 0);
-  }, [id]);
+  }, [id, role, docenteId, personalMantenimientoId]);
 
   const handleVolver = () => navigate(detalleVolverUrl);
 
@@ -90,24 +114,21 @@ export function DetallePedido() {
     );
   }
 
-  if (error || !pedido) {
-    return (
-      <Box sx={{ p: 4, textAlign: "center" }}>
-        <Typography variant="h5" color="error">
-          Error al cargar el pedido
-        </Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-          {error || "El pedido no existe o no se encontró."}
-        </Typography>
-        <Link
-          component="button"
-          onClick={handleVolver}
-          sx={{ mt: 2 }}
-        >
-          Volver
-        </Link>
-      </Box>
-    );
+  if (error && !pedido) {
+    const isDateError = error.includes("fecha actual");
+    const isPermisoError = error.includes("permiso");
+    
+    if (isDateError) {
+      return <DateRestrictionError onGoBack={handleVolver} />;
+    }
+    if (isPermisoError) {
+      return <UnauthorizedError onGoBack={handleVolver} />;
+    }
+    return <ServerError message={error} onRetry={() => window.location.reload()} onGoBack={handleVolver} />;
+  }
+
+  if (!pedido) {
+    return <ServerError message="No se pudo cargar el pedido" onRetry={() => window.location.reload()} onGoBack={handleVolver} />;
   }
 
   const esGestion = currentUser?.role === "Gestor";

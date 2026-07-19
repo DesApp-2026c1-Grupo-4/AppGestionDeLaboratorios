@@ -76,7 +76,8 @@ export class Tarea {
   recursoId?: number;
 
   @ApiProperty({
-    description: 'ID del laboratorio asociado a la tarea (para filtrar equipos)',
+    description:
+      'ID del laboratorio asociado a la tarea (para filtrar equipos)',
     required: false,
   })
   @Column({ nullable: true })

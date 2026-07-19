@@ -10,7 +10,6 @@ import {
   Divider,
   IconButton,
   LinearProgress,
-  Link,
   Paper,
   Stack,
   TextField,
@@ -36,11 +35,12 @@ import {
 import { useState, useMemo, useEffect, useCallback } from "react";
 import { useNavigate, useParams } from "react-router";
 import { CircularProgress } from "@mui/material";
-import { getCurrentUser, getRoleHome } from "../utils/auth";
+import { getCurrentUser } from "../utils/auth";
 import { useSnackbar } from "../hooks/useSnackbar";
 import { DetallesGenerales } from "../components/DetallesGenerales";
 import { TareaItem } from "../components/TareaItem";
 import { formatearCantidad } from "../utils/formatearCantidad";
+import { ErrorDisplay } from "../components/ErrorDisplay";
 import { apiPedidos, apiPersonalMantenimiento, apiTareas, apiReactivosSustancias, apiReservas, type PedidoResponse, type PersonalMantenimiento, type ReservaPorPedido } from "../services/api";
 import { type Tarea, type ReactivoSustancia } from "../types";
 
@@ -59,11 +59,13 @@ export function TareasPedido() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const currentUser = getCurrentUser();
-  const esGestor = currentUser?.role === "Gestor";
-  const esMantenimiento = currentUser?.role === "Mantenimiento";
-  const tareasVolverUrl = currentUser?.role === "Docente"
+  const role = currentUser?.role;
+  const personalMantenimientoId = currentUser?.personalMantenimientoId;
+  const esGestor = role === "Gestor";
+  const esMantenimiento = role === "Mantenimiento";
+  const tareasVolverUrl = role === "Docente"
     ? "/docente/mis-pedidos"
-    : currentUser?.role === "Mantenimiento"
+    : role === "Mantenimiento"
     ? "/mantenimiento/pedidos"
     : "/pedidos";
 
@@ -159,6 +161,22 @@ export function TareasPedido() {
       try {
         setLoading(true);
         const pedidoData = await apiPedidos.getById(Number(id));
+
+        if (role === "Mantenimiento" && personalMantenimientoId && pedidoData.personalMantenimientoId !== personalMantenimientoId) {
+          setError("No tienes permiso para ver las tareas de este pedido.");
+          setLoading(false);
+          return;
+        }
+
+        // Mantenimiento solo puede acceder a pedidos de la fecha actual
+        const hoy = new Date();
+        const hoyStr = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, "0")}-${String(hoy.getDate()).padStart(2, "0")}`;
+        if (role === "Mantenimiento" && pedidoData.fecha !== hoyStr) {
+          setError("Solo puedes acceder a las tareas de pedidos de la fecha actual.");
+          setLoading(false);
+          return;
+        }
+
         setPedido(pedidoData);
 
         const tareasData = await apiTareas.getByPedido(Number(id));
@@ -201,7 +219,7 @@ export function TareasPedido() {
     };
 
     if (id) fetchData();
-  }, [id]);
+  }, [id, role, personalMantenimientoId]);
 
   useEffect(() => {
     const fetchPersonalMantenimiento = async () => {
@@ -251,35 +269,27 @@ export function TareasPedido() {
   }
 
   if (error || !pedido) {
+    const isDateRestriction = error?.includes("fecha actual");
+    const isUnauthorized = error?.includes("permiso");
     return (
-      <Box sx={{ p: 4, textAlign: "center" }}>
-        <Typography variant="h5">Error al cargar el pedido</Typography>
-        <Link
-          component="button"
-          onClick={() => navigate(id ? `/pedidos/${id}` : getRoleHome())}
-          sx={{ mt: 2 }}
-        >
-          Volver al detalle
-        </Link>
-      </Box>
+      <ErrorDisplay
+        type={isDateRestriction ? "date-restriction" : isUnauthorized ? "forbidden" : "not-found"}
+        message={error || "Error al cargar el pedido"}
+        onGoBack={() => navigate(tareasVolverUrl)}
+        showRetry={false}
+      />
     );
   }
 
   if (pedido.estado !== "Aceptado") {
     return (
-      <Box sx={{ p: 4, textAlign: "center" }}>
-        <Typography variant="h5">Acceso denegado</Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-          Las tareas de preparación solo están disponibles para pedidos aceptado.
-        </Typography>
-        <Link
-          component="button"
-          onClick={() => navigate(tareasVolverUrl)}
-          sx={{ mt: 2 }}
-        >
-          Volver
-        </Link>
-      </Box>
+      <ErrorDisplay
+        type="forbidden"
+        title="Acceso denegado"
+        message="Las tareas de preparación solo están disponibles para pedidos aceptados."
+        onGoBack={() => navigate(tareasVolverUrl)}
+        showRetry={false}
+      />
     );
   }
 

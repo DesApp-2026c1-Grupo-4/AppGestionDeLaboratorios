@@ -23,6 +23,7 @@ import { InformacionPedido } from "../../components/FormPedidoYEditarPedido/Info
 import { SeccionRecursosForm } from "../../components/FormPedidoYEditarPedido/SeccionRecursosForm";
 import { getJornadasDisponibles } from "../../utils/jornadaHorario";
 import type { Jornada } from "../../types";
+import { UnauthorizedError, ServerError } from "../../components/ErrorDisplay";
 
 const DEFAULT_VALUES: FormPedidoFormValues = {
   fecha: "",
@@ -47,7 +48,9 @@ export function EdicionPedido() {
   const submitRef = useRef(false);
 
   const currentUser = getCurrentUser();
-  const backToList = currentUser?.role === "Docente" ? "/docente/mis-pedidos" : "/pedidos";
+  const role = currentUser?.role;
+  const docenteId = currentUser?.docenteId;
+  const backToList = role === "Docente" ? "/docente/mis-pedidos" : "/pedidos";
 
   const [loading, setLoading] = useState(true);
   const [guardando, setGuardando] = useState(false);
@@ -164,6 +167,12 @@ export function EdicionPedido() {
           return;
         }
 
+        if (role === "Docente" && docenteId && pedidoData.docente.id !== docenteId) {
+          setError("No tienes permiso para editar este pedido.");
+          setLoading(false);
+          return;
+        }
+
         setPedido(pedidoData);
         setRecursosAgrupados(recursosAgrupadosData);
         setLaboratorios(laboratoriosData);
@@ -229,7 +238,7 @@ export function EdicionPedido() {
       }
     };
     fetchData();
-  }, [id, reset]);
+  }, [id, reset, role, docenteId]);
 
   const aplicarActividad = useCallback((actividad: Actividad) => {
     setValue("laboratorioId", actividad.laboratorioId!);
@@ -341,14 +350,16 @@ export function EdicionPedido() {
   }
 
   if (error) {
-    return (
-      <Container maxWidth="md" sx={{ py: 4 }}>
-        <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>
-        <Button startIcon={<ArrowBackOutlined />} onClick={() => navigate(-1)}>
-          Volver
-        </Button>
-      </Container>
-    );
+    const isPermisoError = error.includes("permiso");
+    const isEstadoError = error.includes("estado no es Pendiente");
+    
+    if (isPermisoError) {
+      return <UnauthorizedError onGoBack={() => navigate(backToList)} />;
+    }
+    if (isEstadoError) {
+      return <ServerError message={error} onGoBack={() => navigate(backToList)} showRetry={false} />;
+    }
+    return <ServerError message={error} onRetry={() => window.location.reload()} onGoBack={() => navigate(backToList)} />;
   }
 
   const equiposIdsEnUso = getValues("equipos").map((e) => e.recursoId);

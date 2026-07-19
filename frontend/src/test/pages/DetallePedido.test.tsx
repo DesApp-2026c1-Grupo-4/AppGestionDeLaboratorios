@@ -89,8 +89,8 @@ describe("DetallePedido page", () => {
 
     renderDetalle();
 
-    expect(await screen.findByText("Error al cargar el pedido")).toBeInTheDocument();
-    expect(screen.getByText("404")).toBeInTheDocument();
+    // El nuevo componente ErrorDisplay muestra el mensaje de error directamente
+    expect(await screen.findByText("404")).toBeInTheDocument();
   });
 
   it("muestra detalle, secciones y justificacion cuando corresponde", async () => {

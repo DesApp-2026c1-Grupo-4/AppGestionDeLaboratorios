@@ -94,9 +94,34 @@ La aplicación maneja 3 roles mediante autenticación local (localStorage):
 
 | Rol | Descripción |
 |-----|-------------|
-| **Docente** | Crear y gestionar sus propios pedidos |
-| **Gestor** | Evaluar, gestionar recursos, ver reservas y reportes |
-| **Mantenimiento** | Gestionar tareas y post-clase de pedidos |
+| **Docente** | Crear y gestionar sus propios pedidos (solo ve sus pedidos) |
+| **Gestor** | Evaluar, gestionar recursos, ver reservas y reportes (acceso total) |
+| **Mantenimiento** | Gestionar tareas y post-clase solo de pedidos asignados y de fecha actual |
+
+---
+
+## Autorización y Validaciones (Frontend)
+
+Se implementaron controles de acceso por ownership y fecha:
+
+### Ownership por Rol
+- **Docente**: Solo accede a `/pedidos/:id`, `/pedidos/:id/editar` si `pedido.docente.id === user.docenteId`
+- **Mantenimiento**: Solo accede a `/pedidos/:id`, `/pedidos/:id/tareas`, `/pedidos/:id/post-clase` si `pedido.personalMantenimientoId === user.personalMantenimientoId`
+- **Gestor**: Acceso sin restricciones de ownership
+
+### Restricción de Fecha Actual (Mantenimiento)
+El rol Mantenimiento solo puede acceder a pedidos cuya `fecha === hoy`:
+- Detalle de pedido
+- Tareas de preparación
+- Post-clase
+
+### Componente `ErrorDisplay` (Reutilizable)
+Nuevo componente en `frontend/src/components/ErrorDisplay.tsx` para estados de error consistentes:
+- Tipos: `unauthorized`, `date-restriction`, `not-found`, `server-error`, `validation`, `forbidden`, `generic`
+- Iconos y colores semánticos por tipo
+- Layout responsive (apilado en móvil, lado a lado en desktop)
+- Botones contextuales: Reintentar, Volver, Ir al inicio
+- Variantes predefinidas: `UnauthorizedError`, `DateRestrictionError`, `NotFoundError`, `ServerError`, `FormError`
 
 ---
 

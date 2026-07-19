@@ -2,14 +2,16 @@ import { Box, Chip, CircularProgress, Container, IconButton, Tooltip, Typography
 import { ArrowBackOutlined, AssignmentOutlined } from "@mui/icons-material";
 import { useState } from "react";
 import { useParams, useNavigate } from "react-router";
+import { getCurrentUser } from "../utils/auth";
 import { usePostClase, type DescarteTarget } from "../hooks/usePostClase";
+import type { EquipoInstancia } from "../services/api";
 import { DetallesGenerales } from "../components/DetallesGenerales";
 import { MaterialesDescarteTable } from "../components/PostClase/MaterialesDescarteTable";
 import { EquiposEstadoTable } from "../components/PostClase/EquiposEstadoTable";
 import { DescarteDialog } from "../components/PostClase/DescarteDialog";
 import { EstadoEquipoDialog } from "../components/PostClase/EstadoEquipoDialog";
 import { ConfirmarMantenimientoDialog } from "../components/PostClase/ConfirmarMantenimientoDialog";
-import type { EquipoInstancia } from "../services/api";
+import { DateRestrictionError, UnauthorizedError, ServerError } from "../components/ErrorDisplay";
 
 export function PostClase() {
   const { id } = useParams<{ id: string }>();
@@ -46,6 +48,16 @@ export function PostClase() {
   } = usePostClase(id);
 
   const [mantenimientoConfirm, setMantenimientoConfirm] = useState<{ instancia: EquipoInstancia; modo: "completar" | "deshacer" } | null>(null);
+  const currentUser = getCurrentUser();
+
+  // Validación de autorización durante render (no en useEffect)
+  const isMantenimiento = currentUser?.role === "Mantenimiento";
+  const hasPermission = pedido && isMantenimiento && pedido.personalMantenimientoId === currentUser?.personalMantenimientoId;
+  const isToday = pedido && isMantenimiento && (() => {
+    const hoy = new Date();
+    const hoyStr = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, "0")}-${String(hoy.getDate()).padStart(2, "0")}`;
+    return pedido.fecha === hoyStr;
+  })();
 
   const handleRegistrarDescarte = (target: DescarteTarget) => {
     setDescarteTarget(target);
@@ -65,13 +77,22 @@ export function PostClase() {
     );
   }
 
-  if (error || !pedido) {
-    return (
-      <Container maxWidth="md" sx={{ py: 6 }}>
-        <Typography variant="h5">Pedido no encontrado</Typography>
-        <Button variant="outlined" sx={{ mt: 2, bgcolor: "white", borderColor: "grey.300", textTransform: "none", fontWeight: 700 }} onClick={() => navigate("/pedidos")}>Volver</Button>
-      </Container>
-    );
+  // Verificar autorización: permiso y fecha
+  if (isMantenimiento) {
+    if (pedido && !hasPermission) {
+      return <UnauthorizedError onGoBack={() => navigate("/mantenimiento/pedidos")} />;
+    }
+    if (pedido && !isToday) {
+      return <DateRestrictionError onGoBack={() => navigate("/mantenimiento/pedidos")} />;
+    }
+  }
+
+  if (error && !pedido) {
+    return <ServerError message={error} onRetry={() => window.location.reload()} onGoBack={() => navigate("/mantenimiento/pedidos")} />;
+  }
+
+  if (!pedido) {
+    return <ServerError message="No se pudo cargar el pedido" onRetry={() => window.location.reload()} onGoBack={() => navigate("/mantenimiento/pedidos")} />;
   }
 
   if (pedido.estado !== "Aceptado") {
