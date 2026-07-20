@@ -477,11 +477,18 @@ export class StockService {
 
     const stocksActivos = stocks.filter((s) => s.recurso !== null);
 
-    if (stocksActivos.length === 0) {
+    const recurso =
+      stocksActivos.length > 0
+        ? stocksActivos[0].recurso
+        : await this.recursoRepository.findOne({
+            where: { id: recursoId },
+            relations: ['tipo'],
+          });
+
+    if (!recurso) {
       return [];
     }
 
-    const recurso = stocksActivos[0].recurso;
     if (
       recurso.tipo?.nombre?.toLowerCase() === 'reactivo' &&
       recurso.requierePreparacion
@@ -519,6 +526,10 @@ export class StockService {
           },
         },
       ];
+    }
+
+    if (stocksActivos.length === 0) {
+      return [];
     }
 
     return stocksActivos.map((s) => ({

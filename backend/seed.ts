@@ -173,6 +173,13 @@ async function seed() {
     await queryRunner.query(`INSERT INTO actividad_recurso ("actividadId", "recursoId", "tipoId", cantidad) VALUES (10, 6, 2, 1)`);
     await queryRunner.query(`INSERT INTO actividad_recurso ("actividadId", "recursoId", "tipoId", cantidad) VALUES (10, 9, 2, 1)`);
     await queryRunner.query(`INSERT INTO actividad_recurso ("actividadId", "recursoId", "tipoId", cantidad) VALUES (10, 12, 3, 0.01)`);
+    // Actividad 11: Análisis de Muestras (Lab 3 - compatible con centrífuga disponible)
+    await queryRunner.query(`INSERT INTO actividad (id, nombre, descripcion, "laboratorioId", "deletedAt") VALUES (11, 'Análisis de Muestras', 'Análisis de muestras con centrífuga y preparación de soluciones', 3, NULL)`);
+    await queryRunner.query(`INSERT INTO actividad_recurso ("actividadId", "recursoId", "tipoId", cantidad) VALUES (11, 4, 1, 1)`);
+    await queryRunner.query(`INSERT INTO actividad_recurso ("actividadId", "recursoId", "tipoId", cantidad) VALUES (11, 8, 2, 1)`);
+    await queryRunner.query(`INSERT INTO actividad_recurso ("actividadId", "recursoId", "tipoId", cantidad) VALUES (11, 6, 2, 1)`);
+    await queryRunner.query(`INSERT INTO actividad_recurso ("actividadId", "recursoId", "tipoId", cantidad) VALUES (11, 12, 3, 0.01)`);
+    await queryRunner.query(`INSERT INTO actividad_recurso ("actividadId", "recursoId", "tipoId", cantidad) VALUES (11, 11, 3, 0.01)`);
     console.log('ActividadRecursos created');
 
     // ============================================================
@@ -190,9 +197,9 @@ async function seed() {
     await queryRunner.query(`INSERT INTO equipo (id, "recursoId", estado, "laboratorioId", "esMovible", "cantidadUsos", "usosRestantes", "deletedAt") VALUES (10, 2, 'disponible', 3, false, 8, 8, NULL)`);
     await queryRunner.query(`INSERT INTO equipo (id, "recursoId", estado, "laboratorioId", "esMovible", "cantidadUsos", "usosRestantes", "deletedAt") VALUES (11, 3, 'disponible', 3, false, 15, 15, NULL)`);
     await queryRunner.query(`INSERT INTO equipo (id, "recursoId", estado, "laboratorioId", "esMovible", "cantidadUsos", "usosRestantes", "deletedAt") VALUES (12, 3, 'disponible', 3, false, 15, 14, NULL)`);
-    await queryRunner.query(`INSERT INTO equipo (id, "recursoId", estado, "laboratorioId", "esMovible", "cantidadUsos", "usosRestantes", "deletedAt") VALUES (13, 4, 'disponible', 3, false, 8, 2, NULL)`);
-    await queryRunner.query(`INSERT INTO equipo (id, "recursoId", estado, "laboratorioId", "esMovible", "cantidadUsos", "usosRestantes", "deletedAt") VALUES (14, 4, 'disponible', 3, false, 8, 8, NULL)`);
-    await queryRunner.query(`INSERT INTO equipo (id, "recursoId", estado, "laboratorioId", "esMovible", "cantidadUsos", "usosRestantes", "deletedAt") VALUES (15, 4, 'disponible', 3, false, 8, 8, NULL)`);
+    await queryRunner.query(`INSERT INTO equipo (id, "recursoId", estado, "laboratorioId", "esMovible", "cantidadUsos", "usosRestantes", "deletedAt") VALUES (13, 4, 'disponible', 3, false, 8, 1, NULL)`);
+    await queryRunner.query(`INSERT INTO equipo (id, "recursoId", estado, "laboratorioId", "esMovible", "cantidadUsos", "usosRestantes", "deletedAt") VALUES (14, 4, 'fuera_servicio', 3, false, 8, 8, NULL)`);
+    await queryRunner.query(`INSERT INTO equipo (id, "recursoId", estado, "laboratorioId", "esMovible", "cantidadUsos", "usosRestantes", "deletedAt") VALUES (15, 4, 'fuera_servicio', 3, false, 8, 8, NULL)`);
     await queryRunner.query(`INSERT INTO equipo (id, "recursoId", estado, "laboratorioId", "esMovible", "cantidadUsos", "usosRestantes", "deletedAt") VALUES (16, 5, 'disponible', 1, true, 10, 10, NULL)`);
     await queryRunner.query(`INSERT INTO equipo (id, "recursoId", estado, "laboratorioId", "esMovible", "cantidadUsos", "usosRestantes", "deletedAt") VALUES (17, 5, 'disponible', 1, true, 10, 10, NULL)`);
     await queryRunner.query(`INSERT INTO equipo (id, "recursoId", estado, "laboratorioId", "esMovible", "cantidadUsos", "usosRestantes", "deletedAt") VALUES (18, 5, 'disponible', 1, true, 10, 10, NULL)`);
@@ -254,6 +261,14 @@ async function seed() {
       INSERT INTO pedido (id, fecha, jornada, estado, actividad, "cantidadAlumnos", "docenteId", "laboratorioId", "personalMantenimientoId", "creadoEn")
       VALUES (7, '2026-06-19', 'Tarde', 'Aceptado', 'Práctica de Química', 18, 4, 2, 4, '2026-06-17 19:55:44.844728')
     `);
+    await queryRunner.query(`
+      INSERT INTO pedido (id, fecha, jornada, estado, actividad, "cantidadAlumnos", "docenteId", "laboratorioId", "personalMantenimientoId", "creadoEn")
+      VALUES (8, '2026-06-18', 'Mañana', 'Aceptado', 'Práctica de Centrifugación', 15, 2, 3, 2, '2026-06-17 20:00:00.000000')
+    `);
+    await queryRunner.query(`
+      INSERT INTO pedido (id, fecha, jornada, estado, actividad, "cantidadAlumnos", "docenteId", "laboratorioId", "personalMantenimientoId", "creadoEn")
+      VALUES (9, '2026-06-18', 'Tarde', 'Aceptado', 'Práctica de Centrifugación Avanzada', 12, 2, 3, 3, '2026-06-17 20:00:00.000000')
+    `);
     console.log('Pedidos created');
 
     // ============================================================
@@ -286,6 +301,8 @@ async function seed() {
     await queryRunner.query(`INSERT INTO pedido_recurso (id, "pedidoId", "recursoId", "tipoId", cantidad) VALUES (25, 7, 14, 3, 3)`);
     await queryRunner.query(`INSERT INTO pedido_recurso (id, "pedidoId", "recursoId", "tipoId", cantidad) VALUES (26, 7, 9, 2, 10)`);
     await queryRunner.query(`INSERT INTO pedido_recurso (id, "pedidoId", "recursoId", "tipoId", cantidad) VALUES (27, 7, 6, 2, 16)`);
+    await queryRunner.query(`INSERT INTO pedido_recurso (id, "pedidoId", "recursoId", "tipoId", cantidad) VALUES (28, 8, 4, 1, 1)`);
+    await queryRunner.query(`INSERT INTO pedido_recurso (id, "pedidoId", "recursoId", "tipoId", cantidad) VALUES (29, 9, 4, 1, 1)`);
     console.log('PedidoRecursos created');
 
     // ============================================================
@@ -453,6 +470,8 @@ async function seed() {
     await queryRunner.query(`INSERT INTO historial_pedido (id, "pedidoId", fecha, "tipoCambio", descripcion) VALUES (41, 6, '2026-06-17 19:56:16.336473', 'creacion_tarea', '5 tareas de preparación generadas automáticamente.')`);
     await queryRunner.query(`INSERT INTO historial_pedido (id, "pedidoId", fecha, "tipoCambio", descripcion) VALUES (42, 7, '2026-06-17 19:56:50.718111', 'cambio_estado_tarea', '3 tareas actualizadas a estado pendiente.')`);
     await queryRunner.query(`INSERT INTO historial_pedido (id, "pedidoId", fecha, "tipoCambio", descripcion) VALUES (43, 6, '2026-06-17 19:57:01.439908', 'cambio_estado_tarea', '5 tareas actualizadas a estado pendiente.')`);
+    await queryRunner.query(`INSERT INTO historial_pedido (id, "pedidoId", fecha, "tipoCambio", descripcion) VALUES (44, 8, '2026-06-17 20:00:00.000000', 'creacion', 'Pedido creado por María García.\nEquipos:\n- Centrífuga: 1')`);
+    await queryRunner.query(`INSERT INTO historial_pedido (id, "pedidoId", fecha, "tipoCambio", descripcion) VALUES (45, 9, '2026-06-17 20:00:00.000000', 'creacion', 'Pedido creado por María García.\nEquipos:\n- Centrífuga: 1')`);
     console.log('Historial de pedidos created');
 
     // ============================================================
@@ -509,6 +528,8 @@ async function seed() {
     await queryRunner.query(`INSERT INTO reserva_laboratorio (id, "pedidoId", "laboratorioId", fecha, jornada) VALUES (4, 5, 1, '2026-06-18', 'Tarde')`);
     await queryRunner.query(`INSERT INTO reserva_laboratorio (id, "pedidoId", "laboratorioId", fecha, jornada) VALUES (5, 7, 2, '2026-06-19', 'Tarde')`);
     await queryRunner.query(`INSERT INTO reserva_laboratorio (id, "pedidoId", "laboratorioId", fecha, jornada) VALUES (6, 6, 3, '2026-06-19', 'Mañana')`);
+    await queryRunner.query(`INSERT INTO reserva_laboratorio (id, "pedidoId", "laboratorioId", fecha, jornada) VALUES (7, 8, 3, '2026-06-18', 'Mañana')`);
+    await queryRunner.query(`INSERT INTO reserva_laboratorio (id, "pedidoId", "laboratorioId", fecha, jornada) VALUES (8, 9, 3, '2026-06-18', 'Tarde')`);
     console.log('Reservas laboratorio created');
 
     // ============================================================
@@ -548,6 +569,8 @@ async function seed() {
     await queryRunner.query(`INSERT INTO reserva_equipo (id, "pedidoId", "equipoId", fecha, jornada) VALUES (11, 6, 5, '2026-06-19', 'Mañana')`);
     await queryRunner.query(`INSERT INTO reserva_equipo (id, "pedidoId", "equipoId", fecha, jornada) VALUES (12, 6, 11, '2026-06-19', 'Mañana')`);
     await queryRunner.query(`INSERT INTO reserva_equipo (id, "pedidoId", "equipoId", fecha, jornada) VALUES (13, 6, 12, '2026-06-19', 'Mañana')`);
+    await queryRunner.query(`INSERT INTO reserva_equipo (id, "pedidoId", "equipoId", fecha, jornada) VALUES (14, 8, 14, '2026-06-18', 'Mañana')`);
+    await queryRunner.query(`INSERT INTO reserva_equipo (id, "pedidoId", "equipoId", fecha, jornada) VALUES (15, 9, 15, '2026-06-18', 'Tarde')`);
     console.log('Reservas equipo created');
 
 // ============================================================
@@ -579,6 +602,8 @@ async function seed() {
     await queryRunner.query(`INSERT INTO historial_equipos (id, "equipoId", "pedidoId", "estadoNuevo", tipo, "usosRestantes", "createdAt", "updatedAt") VALUES (24, 13, 5, 'disponible', 'uso', 4, '2026-06-19 09:00:00.000000', '2026-06-19 09:00:00.000000')`);
     await queryRunner.query(`INSERT INTO historial_equipos (id, "equipoId", "pedidoId", "estadoNuevo", tipo, "usosRestantes", "createdAt", "updatedAt") VALUES (25, 13, 6, 'disponible', 'uso', 3, '2026-06-19 11:00:00.000000', '2026-06-19 11:00:00.000000')`);
     await queryRunner.query(`INSERT INTO historial_equipos (id, "equipoId", "pedidoId", "estadoNuevo", tipo, "usosRestantes", "createdAt", "updatedAt") VALUES (26, 13, 7, 'disponible', 'uso', 2, '2026-06-19 15:00:00.000000', '2026-06-19 15:00:00.000000')`);
+    await queryRunner.query(`INSERT INTO historial_equipos (id, "equipoId", "pedidoId", "estadoNuevo", tipo, comentario, "usosRestantes", "createdAt", "updatedAt") VALUES (27, 15, 9, 'fuera_servicio', 'desperfecto', 'Equipo fuera de servicio', 8, '2026-06-20 10:00:00.000000', '2026-06-20 10:00:00.000000')`);
+    await queryRunner.query(`INSERT INTO historial_equipos (id, "equipoId", "pedidoId", "estadoNuevo", tipo, comentario, "usosRestantes", "createdAt", "updatedAt") VALUES (28, 14, 8, 'fuera_servicio', 'desperfecto', 'Equipo fuera de servicio', 8, '2026-06-20 10:00:00.000000', '2026-06-20 10:00:00.000000')`);
     console.log('Historial de equipos created');
 
     // ============================================================
@@ -587,24 +612,24 @@ async function seed() {
 await queryRunner.query(`SELECT pg_catalog.setval('public.docente_id_seq', 5, true)`);
     await queryRunner.query(`SELECT pg_catalog.setval('public.edificio_id_seq', 2, true)`);
     await queryRunner.query(`SELECT pg_catalog.setval('public.equipo_id_seq', 19, true)`);
-    await queryRunner.query(`SELECT pg_catalog.setval('public.historial_equipos_id_seq', 26, true)`);
-    await queryRunner.query(`SELECT pg_catalog.setval('public.historial_pedido_id_seq', 43, true)`);
+    await queryRunner.query(`SELECT pg_catalog.setval('public.historial_equipos_id_seq', 28, true)`);
+    await queryRunner.query(`SELECT pg_catalog.setval('public.historial_pedido_id_seq', 45, true)`);
     await queryRunner.query(`SELECT pg_catalog.setval('public.laboratorio_id_seq', 3, true)`);
     await queryRunner.query(`SELECT pg_catalog.setval('public.movimiento_stock_id_seq', 51, true)`);
-    await queryRunner.query(`SELECT pg_catalog.setval('public.pedido_id_seq', 7, true)`);
-    await queryRunner.query(`SELECT pg_catalog.setval('public.pedido_recurso_id_seq', 27, true)`);
+    await queryRunner.query(`SELECT pg_catalog.setval('public.pedido_id_seq', 9, true)`);
+    await queryRunner.query(`SELECT pg_catalog.setval('public.pedido_recurso_id_seq', 29, true)`);
     await queryRunner.query(`SELECT pg_catalog.setval('public.personal_mantenimiento_id_seq', 5, true)`);
-    await queryRunner.query(`SELECT pg_catalog.setval('public.reactivo_sustancia_id_seq', 3, true)`);
+    await queryRunner.query(`SELECT pg_catalog.setval('public.reactivo_sustancia_id_seq', 6, true)`);
     await queryRunner.query(`SELECT pg_catalog.setval('public.recurso_id_seq', 18, true)`);
-    await queryRunner.query(`SELECT pg_catalog.setval('public.reserva_equipo_id_seq', 13, true)`);
-    await queryRunner.query(`SELECT pg_catalog.setval('public.reserva_laboratorio_id_seq', 6, true)`);
+    await queryRunner.query(`SELECT pg_catalog.setval('public.reserva_equipo_id_seq', 15, true)`);
+    await queryRunner.query(`SELECT pg_catalog.setval('public.reserva_laboratorio_id_seq', 8, true)`);
     await queryRunner.query(`SELECT pg_catalog.setval('public.reserva_recurso_id_seq', 16, true)`);
     await queryRunner.query(`SELECT pg_catalog.setval('public.stock_id_seq', 21, true)`);
     await queryRunner.query(`SELECT pg_catalog.setval('public.tarea_id_seq', 39, true)`);
     await queryRunner.query(`SELECT pg_catalog.setval('public.tipo_recurso_id_seq', 4, true)`);
     await queryRunner.query(`SELECT pg_catalog.setval('public.usuarios_id_seq', 11, true)`);
-    await queryRunner.query(`SELECT pg_catalog.setval('public.actividad_id_seq', 10, true)`);
-    await queryRunner.query(`SELECT pg_catalog.setval('public.actividad_recurso_id_seq', 37, true)`);
+    await queryRunner.query(`SELECT pg_catalog.setval('public.actividad_id_seq', 11, true)`);
+    await queryRunner.query(`SELECT pg_catalog.setval('public.actividad_recurso_id_seq', 42, true)`);
 
     console.log('Seed completed!');
   } finally {

@@ -105,7 +105,7 @@ export function RecursoDialog({ open, tipoId, recurso, onClose, onGuardar, susta
         setSustanciasVinculadas(links.map(l => ({
           sustanciaId: l.sustanciaId,
           nombre: l.sustancia?.nombre ?? "",
-          cantidad: l.cantidad,
+          cantidad: Number(l.cantidad),
           id: l.id,
         })));
       }).catch(() => {});
