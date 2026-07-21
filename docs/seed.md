@@ -834,12 +834,53 @@ Ver detalle de cada pedido abajo para los movimientos asociados. Tipos de movimi
 
 ---
 
+### Pedido 12 — "Práctica de Centrifugación - Grupo C"
+| Campo | Valor |
+|-------|-------|
+| **Docente** | María García (2) |
+| **Fecha** | 2026-06-20 |
+| **Jornada** | Tarde |
+| **Estado** | Aceptado |
+| **Laboratorio** | Unidad de Laboratorio (MA-007) (3) |
+| **Cant. Alumnos** | 8 |
+| **Personal Mant.** | Laura Rodríguez (2) |
+| **Creado en** | 2026-06-20 11:30:00 |
+
+#### Recursos del Pedido
+| ID | Recurso | Tipo | Cantidad |
+|:--:|---------|:----:|:--------:|
+| 43 | Centrífuga (4) | equipo | 1 |
+
+#### Historial
+| # | Fecha | Tipo | Descripción |
+|:-:|:-----:|:----:|-------------|
+| 70 | 20/06 11:30:00 | creacion | Pedido creado. Equipos: Centrífuga 1 |
+| 71 | 20/06 11:31:00 | cambio_estado | Pendiente → En Curso |
+| 72 | 20/06 11:32:00 | cambio_estado | En Curso → Aceptado |
+| 73 | 20/06 11:32:00 | cambio_estado | Pedido aprobado. Stock actualizado |
+| 74 | 20/06 11:32:02 | creacion_tarea | 2 tareas de preparación generadas |
+
+#### Tareas (pendientes)
+| # | Descripción | Tipo |
+|:-:|-------------|:----:|
+| 48 | Recoger Centrífuga (1 uds) de Unidad Lab (MA-007) (Malvinas Argentinas) | pre-clase |
+| 49 | Devolver Centrífuga (1 uds) a Unidad Lab (MA-007) (Malvinas Argentinas) | post-clase |
+
+#### Reservas
+- **Laboratorio:** Unidad de Laboratorio (MA-007) — Tarde 20/06
+- **Equipo:** Centrífuga #13 — Tarde 20/06
+
+#### Historial de Equipos
+- Equipo 13 (Centrífuga #13): uso en pedido 12, usos restantes: 1
+
+---
+
 ## Historial de Equipos (31 registros)
 
 ### Ingresos (19 registros, ids 1–19)
 Registro de ingreso para cada equipo (1–19) con estado inicial `disponible` y sus usos totales correspondientes.
 
-### Uso en pedidos (10 registros)
+### Uso en pedidos (11 registros)
 | # | Equipo | Pedido | Usos Restantes | Detalle |
 |:-:|:------:|:------:|:--------------:|---------|
 | 20 | Centrífuga #13 | 1 | 7 | Uso post-clase |
@@ -851,7 +892,7 @@ Registro de ingreso para cada equipo (1–19) con estado inicial `disponible` y 
 | 26 | Centrífuga #13 | 7 | 2 | Uso |
 | 27 | Centrífuga #14 | 10 | 7 | Uso |
 | 28 | Centrífuga #15 | 11 | 7 | Uso |
-| 29 | Centrífuga #13 | — | 1 | Uso sin pedido |
+| 29 | Centrífuga #13 | 12 | 1 | Uso |
 
 ### Desperfectos (2 registros)
 | # | Equipo | Pedido | Estado | Comentario |
@@ -876,6 +917,7 @@ Registro de ingreso para cada equipo (1–19) con estado inicial `disponible` y 
 | 9 | Práctica de Centrifugación Avanzada | 18/06 Tarde | Aceptado | María García |
 | 10 | Práctica de Centrifugación - Grupo B | 18/06 Tarde | Aceptado | María García |
 | 11 | Práctica de Centrifugación Avanzada - Grupo B | 19/06 Tarde | Aceptado | María García |
+| 12 | Práctica de Centrifugación - Grupo C | 20/06 Tarde | Aceptado | María García |
 
 ---
 
@@ -900,13 +942,13 @@ A continuación se detallan los problemas encontrados y las correcciones realiza
 
 | Secuencia | Valor anterior | Valor corregido |
 |-----------|:--------------:|:---------------:|
-| `pedido_id_seq` | 9 | **11** |
-| `tarea_id_seq` | 39 | **47** |
-| `pedido_recurso_id_seq` | 40 | **42** |
-| `reserva_equipo_id_seq` | 15 | **24** |
+| `pedido_id_seq` | 9 | **12** |
+| `tarea_id_seq` | 39 | **49** |
+| `pedido_recurso_id_seq` | 40 | **43** |
+| `reserva_equipo_id_seq` | 15 | **25** |
 | `reserva_recurso_id_seq` | 16 | **21** |
-| `reserva_laboratorio_id_seq` | 8 | **10** |
-| `historial_pedido_id_seq` | 45 | **69** |
+| `reserva_laboratorio_id_seq` | 8 | **11** |
+| `historial_pedido_id_seq` | 45 | **74** |
 | `movimiento_stock_id_seq` | 51 | **53** |
 | `stock_id_seq` | 21 | **23** |
 | `historial_equipos_id_seq` | 29 | **31** |
@@ -988,6 +1030,19 @@ Las centrífugas **#14** y **#15** ahora tienen el flujo completo:
 - `historial_equipos`: agregados IDs 27 (uso pedido 10), 28 (uso pedido 11), 30 y 31 (fuera_servicio)
 - `historial_pedido`: agregados IDs 52–69 para pedidos 8–11
 - Secuencias actualizadas: `historial_equipos_id_seq`: 31, `historial_pedido_id_seq`: 69, `reserva_equipo_id_seq`: 24
+
+### 11. Pedido 12 — Último uso de Centrífuga #13
+
+Se creó el pedido 12 para asignar el último uso de la Centrífuga #13 que estaba huérfano:
+
+- **Pedido 12:** "Práctica de Centrifugación - Grupo C", 20/06 Tarde, María García, Lab 3
+- `pedido_recurso` ID 43 (Centrífuga, cantidad 1)
+- `historial_pedido` IDs 70–74 (creacion → En Curso → Aceptado → tareas)
+- `reserva_laboratorio` ID 11 (Lab 3, Tarde 20/06)
+- `reserva_equipo` ID 25 (Centrífuga #13, Tarde 20/06)
+- `historial_equipos` ID 29: pedidoId corregido de NULL → 12
+- Tareas IDs 48 (pre-clase), 49 (post-clase)
+- Secuencias actualizadas: `pedido_id_seq`: 12, `pedido_recurso_id_seq`: 43, `reserva_equipo_id_seq`: 25, `reserva_laboratorio_id_seq`: 11, `historial_pedido_id_seq`: 74, `tarea_id_seq`: 49
 
 ---
 
