@@ -126,7 +126,7 @@ export class TareaService {
     await this.historialService.registrarCambio(
       createBatchDto.pedidoId,
       EventoTarea.CREACION,
-      `${savedTareas.length} tareas creadas en batch.`,
+      `${savedTareas.length} tareas de preparación generadas automáticamente.`,
     );
 
     return savedTareas.map((t) => this.excludeTareaKeys(t));
@@ -424,7 +424,7 @@ export class TareaService {
       ) {
         if (tipoRecurso === 'reactivo' && recurso.requierePreparacion) {
           tareasData.push({
-            descripcion: `Preparar ${recurso.nombre} (${pedidoRecurso.cantidad} ${recurso.unidad || 'unidades'})`,
+            descripcion: `Preparar ${recurso.nombre} (${Number(pedidoRecurso.cantidad)} ${recurso.unidad || 'unidades'})`,
             recursoId: recurso.id,
             tipo: 'pre-clase',
           });
@@ -434,14 +434,14 @@ export class TareaService {
           );
           if (movs.length === 0) {
             tareasData.push({
-              descripcion: `Recoger ${recurso.nombre} (${pedidoRecurso.cantidad} ${recurso.unidad || 'unidades'})`,
+              descripcion: `Recoger ${recurso.nombre} (${Number(pedidoRecurso.cantidad)} ${recurso.unidad || 'unidades'})`,
               recursoId: recurso.id,
               tipo: 'pre-clase',
             });
           } else {
             for (const m of movs) {
               tareasData.push({
-                descripcion: `Recoger ${recurso.nombre} (${m.cantidad} ${recurso.unidad || 'unidades'}) del deposito de ${m.edificio?.nombre || 'Desconocido'}`,
+                descripcion: `Recoger ${recurso.nombre} (${Number(m.cantidad)} ${recurso.unidad || 'unidades'}) del deposito de ${m.edificio?.nombre || 'Desconocido'}`,
                 recursoId: recurso.id,
                 tipo: 'pre-clase',
               });
@@ -471,7 +471,7 @@ export class TareaService {
             } else {
               for (const m of movsSustancia) {
                 tareasData.push({
-                  descripcion: `Recoger ${sustancia.nombre} (${m.cantidad} ${sustancia.unidad || 'unidades'}) del deposito de ${m.edificio?.nombre || 'Desconocido'}`,
+                  descripcion: `Recoger ${sustancia.nombre} (${Number(m.cantidad)} ${sustancia.unidad || 'unidades'}) del deposito de ${m.edificio?.nombre || 'Desconocido'}`,
                   recursoId: sustancia.id,
                   tipo: 'pre-clase',
                 });
@@ -486,24 +486,24 @@ export class TareaService {
         if (recurso.esReutilizable) {
           if (movs.length === 0) {
             tareasData.push({
-              descripcion: `Recoger ${recurso.nombre} (${pedidoRecurso.cantidad} ${recurso.unidad || 'unidades'})`,
+              descripcion: `Recoger ${recurso.nombre} (${Number(pedidoRecurso.cantidad)} ${recurso.unidad || 'unidades'})`,
               recursoId: recurso.id,
               tipo: 'pre-clase',
             });
             tareasData.push({
-              descripcion: `Devolver ${recurso.nombre} (${pedidoRecurso.cantidad} ${recurso.unidad || 'unidades'})`,
+              descripcion: `Devolver ${recurso.nombre} (${Number(pedidoRecurso.cantidad)} ${recurso.unidad || 'unidades'})`,
               recursoId: recurso.id,
               tipo: 'post-clase',
             });
           } else {
             for (const m of movs) {
               tareasData.push({
-                descripcion: `Recoger ${recurso.nombre} (${m.cantidad} ${recurso.unidad || 'unidades'}) del deposito de ${m.edificio?.nombre || 'Desconocido'}`,
+                descripcion: `Recoger ${recurso.nombre} (${Number(m.cantidad)} ${recurso.unidad || 'unidades'}) del deposito de ${m.edificio?.nombre || 'Desconocido'}`,
                 recursoId: recurso.id,
                 tipo: 'pre-clase',
               });
               tareasData.push({
-                descripcion: `Devolver ${recurso.nombre} (${m.cantidad} ${recurso.unidad || 'unidades'}) del deposito de ${m.edificio?.nombre || 'Desconocido'}`,
+                descripcion: `Devolver ${recurso.nombre} (${Number(m.cantidad)} ${recurso.unidad || 'unidades'}) del deposito de ${m.edificio?.nombre || 'Desconocido'}`,
                 recursoId: recurso.id,
                 tipo: 'post-clase',
               });
@@ -512,14 +512,14 @@ export class TareaService {
         } else {
           if (movs.length === 0) {
             tareasData.push({
-              descripcion: `Recoger ${recurso.nombre} (${pedidoRecurso.cantidad} ${recurso.unidad || 'unidades'})`,
+              descripcion: `Recoger ${recurso.nombre} (${Number(pedidoRecurso.cantidad)} ${recurso.unidad || 'unidades'})`,
               recursoId: recurso.id,
               tipo: 'pre-clase',
             });
           } else {
             for (const m of movs) {
               tareasData.push({
-                descripcion: `Recoger ${recurso.nombre} (${m.cantidad} ${recurso.unidad || 'unidades'}) del deposito de ${m.edificio?.nombre || 'Desconocido'}`,
+                descripcion: `Recoger ${recurso.nombre} (${Number(m.cantidad)} ${recurso.unidad || 'unidades'}) del deposito de ${m.edificio?.nombre || 'Desconocido'}`,
                 recursoId: recurso.id,
                 tipo: 'pre-clase',
               });

@@ -219,7 +219,7 @@ describe('TareaService', () => {
       expect(mockHistorialService.registrarCambio).toHaveBeenCalledWith(
         42,
         expect.any(String),
-        '2 tareas creadas en batch.',
+        '2 tareas de preparación generadas automáticamente.',
       );
     });
   });
