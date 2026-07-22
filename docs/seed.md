@@ -719,7 +719,7 @@ Ver detalle de cada pedido abajo para los movimientos asociados. Tipos de movimi
 | Campo | Valor |
 |-------|-------|
 | **Docente** | María García (2) |
-| **Fecha** | 2026-06-18 |
+| **Fecha** | 2026-06-22 |
 | **Jornada** | Tarde |
 | **Estado** | Aceptado |
 | **Laboratorio** | Unidad de Laboratorio (MA-007) (3) |
@@ -748,7 +748,7 @@ Ver detalle de cada pedido abajo para los movimientos asociados. Tipos de movimi
 | 43 | Devolver Centrífuga (1 uds) a Unidad Lab (MA-007) (Malvinas Argentinas) | post-clase |
 
 #### Reservas
-- **Laboratorio:** Unidad de Laboratorio (MA-007) — Tarde 18/06
+- **Laboratorio:** Unidad de Laboratorio (MA-007) — Tarde 22/06
 
 ---
 
@@ -838,7 +838,7 @@ Ver detalle de cada pedido abajo para los movimientos asociados. Tipos de movimi
 | Campo | Valor |
 |-------|-------|
 | **Docente** | María García (2) |
-| **Fecha** | 2026-06-20 |
+| **Fecha** | 2026-06-23 |
 | **Jornada** | Tarde |
 | **Estado** | Aceptado |
 | **Laboratorio** | Unidad de Laboratorio (MA-007) (3) |
@@ -867,8 +867,8 @@ Ver detalle de cada pedido abajo para los movimientos asociados. Tipos de movimi
 | 49 | Devolver Centrífuga (1 uds) a Unidad Lab (MA-007) (Malvinas Argentinas) | post-clase |
 
 #### Reservas
-- **Laboratorio:** Unidad de Laboratorio (MA-007) — Tarde 20/06
-- **Equipo:** Centrífuga #13 — Tarde 20/06
+- **Laboratorio:** Unidad de Laboratorio (MA-007) — Tarde 23/06
+- **Equipo:** Centrífuga #13 — Tarde 23/06
 
 #### Historial de Equipos
 - Equipo 13 (Centrífuga #13): uso en pedido 12, usos restantes: 1
@@ -914,10 +914,10 @@ Registro de ingreso para cada equipo (1–19) con estado inicial `disponible` y 
 | 6 | Practicas de Microbiologia | 19/06 Mañana | Aceptado | Roberto Sánchez |
 | 7 | Práctica de Química | 19/06 Tarde | Aceptado | Ana Martínez |
 | 8 | Práctica de Centrifugación | 18/06 Mañana | Aceptado | María García |
-| 9 | Práctica de Centrifugación Avanzada | 18/06 Tarde | Aceptado | María García |
+| 9 | Práctica de Centrifugación Avanzada | 22/06 Tarde | Aceptado | María García |
 | 10 | Práctica de Centrifugación - Grupo B | 18/06 Tarde | Aceptado | María García |
 | 11 | Práctica de Centrifugación Avanzada - Grupo B | 19/06 Tarde | Aceptado | María García |
-| 12 | Práctica de Centrifugación - Grupo C | 20/06 Tarde | Aceptado | María García |
+| 12 | Práctica de Centrifugación - Grupo C | 23/06 Tarde | Aceptado | María García |
 
 ---
 
@@ -928,8 +928,8 @@ Registro de ingreso para cada equipo (1–19) con estado inicial `disponible` y 
 3. **Centrífugas #14 y #15** se usan en pedidos 10 y 11 respectivamente, pasan a `fuera_servicio` tras su uso
 4. **Espectrofotómetro** en pedidos 4 y 6
 5. **Stock agotado:** Microscopio en Gratuidad Universitaria = 0
-6. **Pedidos 8-11** son casos de solo centrífuga para probar disponibilidad y solapamiento de equipos
-7. **Pedidos 8 y 9** el mismo día en distintas jornadas (Mañana vs Tarde) en el mismo laboratorio
+6. **Pedidos 8-12** son casos de solo centrífuga para probar disponibilidad y solapamiento de equipos
+7. **Pedidos 8 y 10** el mismo día (18/06) en distintas jornadas (Mañana vs Tarde) en el mismo laboratorio (Lab 3)
 8. **Pedidos 5 y 10** el mismo día (18/06 Tarde) en distintos laboratorios (Lab 1 vs Lab 3)
 
 ---
@@ -1031,7 +1031,24 @@ Las centrífugas **#14** y **#15** ahora tienen el flujo completo:
 - `historial_pedido`: agregados IDs 52–69 para pedidos 8–11
 - Secuencias actualizadas: `historial_equipos_id_seq`: 31, `historial_pedido_id_seq`: 69, `reserva_equipo_id_seq`: 24
 
-### 11. Pedido 12 — Último uso de Centrífuga #13
+### 11. Conflictos de laboratorio resueltos — Pedidos 9 y 12
+
+Se detectaron dos conflictos de reserva de laboratorio donde dos pedidos `Aceptado` compartían el mismo laboratorio, fecha y jornada:
+
+| Pedidos | Laboratorio | Fecha original | Jornada | Problema |
+|:-------:|:-----------:|:--------------:|:-------:|:---------|
+| 9 y 10 | Lab 3 (MA-007) | 18/06 | Tarde | Misma fecha y jornada |
+| 2 y 12 | Lab 3 (MA-007) | 20/06 | Tarde | Misma fecha y jornada |
+
+**Solución:**
+- **Pedido 9** ("Práctica de Centrifugación Avanzada"): fecha cambiada de `18/06` → `22/06` (lunes). Actualizada su `reserva_laboratorio`.
+- **Pedido 12** ("Práctica de Centrifugación - Grupo C"): fecha cambiada de `20/06` → `23/06` (martes). Actualizadas su `reserva_laboratorio` y `reserva_equipo` (Centrífuga #13).
+
+**Notas actualizadas en Conflictos:**
+- Nota 7: ahora refiere a **Pedidos 8 y 10** (Mañana vs Tarde, 18/06, Lab 3)
+- Nota 8: **Pedidos 5 y 10** (18/06 Tarde, Lab 1 vs Lab 3) — sin cambios
+
+### 12. Pedido 12 — Último uso de Centrífuga #13
 
 Se creó el pedido 12 para asignar el último uso de la Centrífuga #13 que estaba huérfano:
 
