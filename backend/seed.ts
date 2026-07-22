@@ -267,7 +267,7 @@ async function seed() {
     `);
     await queryRunner.query(`
       INSERT INTO pedido (id, fecha, jornada, estado, actividad, "cantidadAlumnos", "docenteId", "laboratorioId", "personalMantenimientoId", "creadoEn")
-      VALUES (9, '2026-06-18', 'Tarde', 'Aceptado', 'Práctica de Centrifugación Avanzada', 12, 2, 3, 3, '2026-06-17 20:00:01.000000')
+      VALUES (9, '2026-06-22', 'Tarde', 'Aceptado', 'Práctica de Centrifugación Avanzada', 12, 2, 3, 3, '2026-06-17 20:00:01.000000')
     `);
     await queryRunner.query(`
       INSERT INTO pedido (id, fecha, jornada, estado, actividad, "cantidadAlumnos", "docenteId", "laboratorioId", "personalMantenimientoId", "creadoEn")
@@ -279,7 +279,7 @@ async function seed() {
     `);
     await queryRunner.query(`
       INSERT INTO pedido (id, fecha, jornada, estado, actividad, "cantidadAlumnos", "docenteId", "laboratorioId", "personalMantenimientoId", "creadoEn")
-      VALUES (12, '2026-06-20', 'Tarde', 'Aceptado', 'Práctica de Centrifugación - Grupo C', 8, 2, 3, 2, '2026-06-20 11:30:00.000000')
+      VALUES (12, '2026-06-23', 'Tarde', 'Aceptado', 'Práctica de Centrifugación - Grupo C', 8, 2, 3, 2, '2026-06-20 11:30:00.000000')
     `);
     console.log('Pedidos created');
 
@@ -613,10 +613,10 @@ async function seed() {
     await queryRunner.query(`INSERT INTO reserva_laboratorio (id, "pedidoId", "laboratorioId", fecha, jornada) VALUES (5, 7, 2, '2026-06-19', 'Tarde')`);
     await queryRunner.query(`INSERT INTO reserva_laboratorio (id, "pedidoId", "laboratorioId", fecha, jornada) VALUES (6, 6, 3, '2026-06-19', 'Mañana')`);
     await queryRunner.query(`INSERT INTO reserva_laboratorio (id, "pedidoId", "laboratorioId", fecha, jornada) VALUES (7, 8, 3, '2026-06-18', 'Mañana')`);
-    await queryRunner.query(`INSERT INTO reserva_laboratorio (id, "pedidoId", "laboratorioId", fecha, jornada) VALUES (8, 9, 3, '2026-06-18', 'Tarde')`);
+    await queryRunner.query(`INSERT INTO reserva_laboratorio (id, "pedidoId", "laboratorioId", fecha, jornada) VALUES (8, 9, 3, '2026-06-22', 'Tarde')`);
     await queryRunner.query(`INSERT INTO reserva_laboratorio (id, "pedidoId", "laboratorioId", fecha, jornada) VALUES (9, 10, 3, '2026-06-18', 'Tarde')`);
     await queryRunner.query(`INSERT INTO reserva_laboratorio (id, "pedidoId", "laboratorioId", fecha, jornada) VALUES (10, 11, 3, '2026-06-19', 'Tarde')`);
-    await queryRunner.query(`INSERT INTO reserva_laboratorio (id, "pedidoId", "laboratorioId", fecha, jornada) VALUES (11, 12, 3, '2026-06-20', 'Tarde')`);
+    await queryRunner.query(`INSERT INTO reserva_laboratorio (id, "pedidoId", "laboratorioId", fecha, jornada) VALUES (11, 12, 3, '2026-06-23', 'Tarde')`);
     console.log('Reservas laboratorio created');
 
     // ============================================================
@@ -672,7 +672,7 @@ async function seed() {
     await queryRunner.query(`INSERT INTO reserva_equipo (id, "pedidoId", "equipoId", fecha, jornada) VALUES (22, 7, 13, '2026-06-19', 'Tarde')`);
     await queryRunner.query(`INSERT INTO reserva_equipo (id, "pedidoId", "equipoId", fecha, jornada) VALUES (23, 10, 14, '2026-06-18', 'Tarde')`);
     await queryRunner.query(`INSERT INTO reserva_equipo (id, "pedidoId", "equipoId", fecha, jornada) VALUES (24, 11, 15, '2026-06-19', 'Tarde')`);
-    await queryRunner.query(`INSERT INTO reserva_equipo (id, "pedidoId", "equipoId", fecha, jornada) VALUES (25, 12, 13, '2026-06-20', 'Tarde')`);
+    await queryRunner.query(`INSERT INTO reserva_equipo (id, "pedidoId", "equipoId", fecha, jornada) VALUES (25, 12, 13, '2026-06-23', 'Tarde')`);
     console.log('Reservas equipo created');
 
 // ============================================================
