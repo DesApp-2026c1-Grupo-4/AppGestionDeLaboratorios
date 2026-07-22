@@ -5,7 +5,7 @@ import { SnackbarContext } from "../hooks/useSnackbar";
 interface SnackbarState {
   open: boolean;
   message: string;
-  severity: "success" | "error";
+  severity: "success" | "error" | "warning";
 }
 
 export function SnackbarProvider({ children }: { children: ReactNode }) {
@@ -16,7 +16,7 @@ export function SnackbarProvider({ children }: { children: ReactNode }) {
   });
 
   const mostrarSnackbar = useCallback(
-    (message: string, severity: "success" | "error") => {
+    (message: string, severity: "success" | "error" | "warning") => {
       setSnackbar({ open: true, message, severity });
     },
     []

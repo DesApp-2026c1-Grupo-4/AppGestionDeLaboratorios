@@ -371,11 +371,29 @@ export function TareasPedido() {
     return personalMantenimientoList.find((personal) => personal.id === personalId) ?? null;
   })();
 
-  const handleTipoActivoChange = (_: unknown, nuevoTipo: "pre-clase" | "post-clase") => {
+  const handleTipoActivoChange = async (_: unknown, nuevoTipo: "pre-clase" | "post-clase") => {
     if (!esGestor && nuevoTipo === "post-clase" && !todasPreClaseCompletadas) {
-      const mensajeBloqueoPostClase = "Primero deben completarse las tareas de pre-clase.";
-      mostrarSnackbar(mensajeBloqueoPostClase, "error");
+      mostrarSnackbar("Primero deben completarse las tareas de pre-clase.", "error");
       return;
+    }
+
+    if (!esGestor && nuevoTipo === "post-clase") {
+      try {
+        const reservasData = await apiReservas.getByPedido(Number(id));
+        if (reservasData?.equipos) {
+          const enMantenimiento = reservasData.equipos
+            .filter((r) => r.equipo.estado === "mantenimiento")
+            .map((r) => ({ id: r.equipo.id, nombre: r.equipo.recurso.nombre }));
+          if (enMantenimiento.length > 0) {
+            const texto = enMantenimiento
+              .map((e) => `${e.nombre}(#${e.id})`)
+              .join(", ");
+            mostrarSnackbar(`Hay equipo(s) que necesitan mantenimiento: ${texto}`, "warning");
+          }
+        }
+      } catch {
+        // si falla la consulta, se ignora
+      }
     }
 
     setTipoActivo(nuevoTipo);

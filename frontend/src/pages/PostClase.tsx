@@ -1,10 +1,11 @@
 import { Box, Chip, CircularProgress, Container, IconButton, Tooltip, Typography, Button } from "@mui/material";
 import { ArrowBackOutlined, AssignmentOutlined } from "@mui/icons-material";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router";
 import { getCurrentUser } from "../utils/auth";
 import { usePostClase, type DescarteTarget } from "../hooks/usePostClase";
 import type { EquipoInstancia } from "../services/api";
+import { useSnackbar } from "../hooks/useSnackbar";
 import { DetallesGenerales } from "../components/DetallesGenerales";
 import { MaterialesDescarteTable } from "../components/PostClase/MaterialesDescarteTable";
 import { EquiposEstadoTable } from "../components/PostClase/EquiposEstadoTable";
@@ -49,6 +50,19 @@ export function PostClase() {
 
   const [mantenimientoConfirm, setMantenimientoConfirm] = useState<{ instancia: EquipoInstancia; modo: "completar" | "deshacer" } | null>(null);
   const currentUser = getCurrentUser();
+  const { mostrarSnackbar } = useSnackbar();
+
+  useEffect(() => {
+    if (!loading && pedido && instancias.length > 0) {
+      const enMantenimiento = instancias.filter((i) => i.estado === "mantenimiento");
+      if (enMantenimiento.length > 0) {
+        const texto = enMantenimiento
+          .map((i) => `${getNombreTipo(i.recurso_id)}(#${i.id})`)
+          .join(", ");
+        mostrarSnackbar(`Hay equipo(s) que necesitan mantenimiento: ${texto}`, "warning");
+      }
+    }
+  }, [loading, pedido, instancias]);
 
   // Validación de autorización durante render (no en useEffect)
   const isMantenimiento = currentUser?.role === "Mantenimiento";
